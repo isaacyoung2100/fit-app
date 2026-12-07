@@ -6,14 +6,18 @@
  * ========================================================= */
 const STORE_KEY = 'gymlog.v1';
 const TARGET_MIN = 40;
-const SESSIONS_PER_WEEK = PROGRAM.days.length;
 const WEEKDAY = ['日', '一', '二', '三', '四', '五', '六'];
 const MOODS = ['😫', '😮‍💨', '🙂', '💪', '🔥'];
 const KG_PER_LB = 0.45359237;
 
-const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], active: null };
+const GROUPS = ['臀腿', '背部', '胸大肌', '肩膀', '三頭肌', '二頭肌', '核心', '其他'];
+const DAY_COLORS = 6;      // style.css 的 --dc-0 ~ --dc-5
+const HEAT_COLOR_MAX = 3;  // 超過 3 天，日曆改用單一顏色（太多顏色在格子上分不出來）
+
+const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], active: null, program: null };
 
 let state = loadState();
+let planEditing = false;
 let tab = 'train';
 let progressEx = null;
 let progressMetric = 'top';
@@ -22,11 +26,61 @@ let wakeLock = null;
 let audioCtx = null;
 
 function loadState() {
+  let s = null;
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY));
-    if (saved && saved.version === 1) return { ...DEFAULT_STATE, ...saved };
+    if (saved && saved.version === 1) s = { ...DEFAULT_STATE, ...saved };
   } catch (e) { /* 壞掉的資料就從頭開始 */ }
-  return structuredClone(DEFAULT_STATE);
+  s = s || structuredClone(DEFAULT_STATE);
+  s.program = cleanProgram(s.program) || structuredClone(DEFAULT_PROGRAM);
+  for (const x of s.sessions) {
+    if (x.dayName) continue;
+    const d = s.program.days.find((y) => y.id === x.dayId);
+    if (d) x.dayName = d.name;
+  }
+  return s;
+}
+
+const prog = () => state.program;
+
+// 課表可能來自手機儲存或備份檔：只留下認得的欄位
+function cleanProgram(p) {
+  const safeId = (v) => typeof v === 'string' && /^[\w-]{1,40}$/.test(v);
+  const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+  const int = (v, lo, hi, dflt) => (Number.isInteger(v) && v >= lo && v <= hi ? v : dflt);
+  if (!p || typeof p !== 'object' || !p.exercises || !Array.isArray(p.days)) return null;
+  const exercises = {};
+  for (const [id, ex] of Object.entries(p.exercises)) {
+    if (!safeId(id) || !ex) continue;
+    exercises[id] = {
+      name: str(ex.name, 40) || '未命名動作',
+      muscle: str(ex.muscle, 20),
+      group: GROUPS.includes(ex.group) ? ex.group : '其他',
+      ...(ex.note ? { note: str(ex.note, 20) } : {}),
+    };
+  }
+  const days = p.days
+    .filter((d) => d && safeId(d.id) && Array.isArray(d.items))
+    .map((d, i) => ({
+      id: d.id,
+      color: int(d.color, 0, DAY_COLORS - 1, i % DAY_COLORS),
+      name: str(d.name, 20) || `第 ${i + 1} 天`,
+      focus: str(d.focus, 30),
+      items: d.items
+        .filter((it) => Array.isArray(it) && exercises[it[0]])
+        .map(([id, n, r]) => [id, int(n, 1, 10, 3), int(r, 1, 50, 10)]),
+    }));
+  if (!days.length) return null;
+  return {
+    id: safeId(p.id) ? p.id : 'p' + Date.now().toString(36),
+    title: str(p.title, 40) || '我的課表',
+    subtitle: str(p.subtitle, 80),
+    exercises,
+    days,
+    notes: Array.isArray(p.notes)
+      ? p.notes.filter((n) => n).map((n) => ({ title: str(n.title, 30), body: str(n.body, 2000) }))
+      : [],
+  };
 }
 
 function saveState() {
@@ -45,8 +99,15 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const dayById = (id) => PROGRAM.days.find((d) => d.id === id) || { id, name: id, focus: '', items: [] };
-const exById = (id) => PROGRAM.exercises[id] || { name: id, muscle: '', group: '其他' };
+const dayById = (id) => prog().days.find((d) => d.id === id) || { id, name: '已刪除的課表', focus: '', items: [], color: null };
+const exById = (id) => prog().exercises[id] || { name: '已刪除的動作', muscle: '', group: '其他' };
+const perWeek = () => prog().days.length;
+const dayCls = (d) => (d.color == null ? 'dc-none' : `dc-${d.color}`);
+// 紀錄存了當時的天名；天被刪掉或改名後，舊紀錄仍顯示當時的名字
+function sessionDay(s) {
+  const d = prog().days.find((x) => x.id === s.dayId);
+  return { name: d ? d.name : (s.dayName || '已刪除的課表'), color: d ? d.color : null };
+}
 
 function convert(w, from, to = state.unit) {
   if (w == null || from === to) return w;
@@ -129,9 +190,9 @@ function bestWeight(exId, sessions = state.sessions) {
 
 function nextDayId() {
   const last = state.sessions[state.sessions.length - 1];
-  if (!last) return PROGRAM.days[0].id;
-  const i = PROGRAM.days.findIndex((d) => d.id === last.dayId);
-  return PROGRAM.days[(i + 1) % PROGRAM.days.length].id;
+  if (!last) return prog().days[0].id;
+  const i = prog().days.findIndex((d) => d.id === last.dayId);
+  return prog().days[(i + 1) % prog().days.length].id;
 }
 
 function thisWeekSessions() {
@@ -144,10 +205,12 @@ function thisWeekSessions() {
  * ========================================================= */
 function startSession(dayId) {
   const day = dayById(dayId);
+  if (!day.items.length) { toast('這天還沒有動作，先到「課表」加動作'); return; }
   state.active = {
     id: uid(),
     dayId,
-    programId: PROGRAM.id,
+    dayName: day.name,
+    programId: prog().id,
     unit: state.unit,
     startedAt: Date.now(),
     note: '',
@@ -187,6 +250,7 @@ function finishSession() {
   const session = {
     id: a.id,
     dayId: a.dayId,
+    dayName: a.dayName,
     programId: a.programId,
     unit: a.unit,
     startedAt: a.startedAt,
@@ -341,13 +405,13 @@ function renderTrain() {
 function pickerHtml() {
   const week = thisWeekSessions();
   const suggested = nextDayId();
-  const dots = Array.from({ length: SESSIONS_PER_WEEK }, (_, i) => `<span class="week-dot${i < week.length ? ' on' : ''}"></span>`).join('');
+  const dots = Array.from({ length: perWeek() }, (_, i) => `<span class="week-dot${i < week.length ? ' on' : ''}"></span>`).join('');
 
-  const cards = PROGRAM.days.map((d) => {
+  const cards = prog().days.map((d) => {
     const lastS = [...state.sessions].reverse().find((s) => s.dayId === d.id);
     const total = d.items.reduce((n, [, sets]) => n + sets, 0);
     return `
-      <button type="button" class="card day-card day-${d.id}${d.id === suggested ? ' suggested' : ''}" data-action="start" data-day="${d.id}">
+      <button type="button" class="card day-card ${dayCls(d)}${d.id === suggested ? ' suggested' : ''}" data-action="start" data-day="${d.id}">
         ${d.id === suggested ? '<span class="badge">今天練這個</span>' : ''}
         <span class="day-name">${esc(d.name)}</span><span class="day-focus">${esc(d.focus)} · ${total} 組</span>
         <ul>${d.items.map(([id, n, r]) => `<li><span>${esc(exById(id).name)}</span><span class="num">${n} × ${r}</span></li>`).join('')}</ul>
@@ -359,7 +423,7 @@ function pickerHtml() {
     <div class="card row">
       <div>
         <div class="small muted">本週進度</div>
-        <div><b class="num" style="font-size:20px">${week.length}</b> <span class="muted">/ ${SESSIONS_PER_WEEK} 次</span></div>
+        <div><b class="num" style="font-size:20px">${week.length}</b> <span class="muted">/ ${perWeek()} 次</span></div>
       </div>
       <div class="spacer"></div>
       <div class="week-strip" aria-hidden="true">${dots}</div>
@@ -371,9 +435,9 @@ function pickerHtml() {
 
 function sessionHtml() {
   const a = state.active;
-  const d = dayById(a.dayId);
+  const d = { ...dayById(a.dayId), ...sessionDay(a) };
   return `
-    <div class="card day-${d.id}">
+    <div class="card ${dayCls(d)}">
       <div class="session-head">
         <div>
           <span class="chip">${esc(d.name)}</span>
@@ -466,7 +530,7 @@ function tickClock() {
 }
 
 function showSummary(session, prs) {
-  const d = dayById(session.dayId);
+  const d = sessionDay(session);
   const prHtml = prs.length
     ? `<div class="pr-banner">🏆 新紀錄！<br>${prs.map((p) => `<b>${esc(exById(p.exId).name)}</b> ${fmtW(p.prev)} → ${fmtW(p.w)} ${state.unit}`).join('<br>')}</div>`
     : '';
@@ -497,7 +561,7 @@ function renderHistory() {
 
   return `
     <div class="stats">
-      <div class="stat"><div class="v">${thisWeekSessions().length}<span class="muted" style="font-size:14px"> / ${SESSIONS_PER_WEEK}</span></div><div class="k">本週次數</div></div>
+      <div class="stat"><div class="v">${thisWeekSessions().length}<span class="muted" style="font-size:14px"> / ${perWeek()}</span></div><div class="k">本週次數</div></div>
       <div class="stat"><div class="v">${sessions.length}</div><div class="k">累計次數</div></div>
       <div class="stat"><div class="v">${totalSets}</div><div class="k">累計組數</div></div>
     </div>
@@ -508,6 +572,7 @@ function renderHistory() {
 }
 
 function heatHtml() {
+  const colored = perWeek() <= HEAT_COLOR_MAX;
   const byDate = new Map();
   for (const s of state.sessions) if (!byDate.has(ymd(s.startedAt))) byDate.set(ymd(s.startedAt), s);
   const start = startOfWeek(Date.now());
@@ -519,23 +584,25 @@ function heatHtml() {
     const key = ymd(d);
     const s = byDate.get(key);
     const future = d > new Date();
-    const cls = [s ? `on day-${s.dayId}` : '', future ? 'future' : '', key === today ? 'today' : ''].join(' ');
-    const label = `${d.getMonth() + 1}/${d.getDate()}${s ? ' ' + dayById(s.dayId).name : ''}`;
+    const cls = [s ? `on ${colored ? dayCls(sessionDay(s)) : ''}` : '', future ? 'future' : '', key === today ? 'today' : ''].join(' ');
+    const label = `${d.getMonth() + 1}/${d.getDate()}${s ? ' ' + sessionDay(s).name : ''}`;
     cells.push(`<i class="${cls}" title="${esc(label)}"></i>`);
   }
-  const legend = PROGRAM.days.map((d) => `<span class="day-${d.id}">${esc(d.name)}</span>`).join('');
+  const legend = colored
+    ? prog().days.map((d) => `<span class="${dayCls(d)}">${esc(d.name)}</span>`).join('')
+    : '<span>有訓練</span>';
   return `<div class="heat" role="img" aria-label="最近 12 週訓練日曆">${cells.join('')}</div><div class="heat-legend">${legend}</div>`;
 }
 
 function sessionDetailHtml(s) {
-  const d = dayById(s.dayId);
+  const d = sessionDay(s);
   const dt = new Date(s.startedAt);
   const exRows = s.items.map((it) => {
     const sets = it.sets.map((x) => `${fmtW(convert(x.w, s.unit))}×${x.r}`).join('、');
     return `<div class="s-ex"><b>${esc(exById(it.exId).name)}</b><span>${sets}</span></div>`;
   }).join('');
   return `
-    <details class="card session day-${d.id}">
+    <details class="card session ${dayCls(d)}">
       <summary>
         <div class="s-date">${md(s.startedAt)}<small>週${WEEKDAY[dt.getDay()]}</small></div>
         <span class="chip">${esc(d.name)}</span>
@@ -571,7 +638,11 @@ function progressPoints(exId) {
 }
 
 function renderProgress() {
-  const ids = Object.keys(PROGRAM.exercises);
+  // 目前課表裡的動作 + 有紀錄的動作
+  const inPlan = new Set(prog().days.flatMap((d) => d.items.map(([id]) => id)));
+  const ids = Object.keys(prog().exercises).filter((id) => inPlan.has(id) || progressPoints(id).length);
+  if (progressEx && !ids.includes(progressEx)) progressEx = null;
+  if (!ids.length) return `<div class="empty"><b>還沒有動作</b>先到「課表」加動作</div>`;
   if (!progressEx) progressEx = ids.find((id) => progressPoints(id).length) || ids[0];
   const pts = progressPoints(progressEx);
   const unit = state.unit;
@@ -699,40 +770,203 @@ function bindChart() {
  * 畫面：課表 + 設定
  * ========================================================= */
 function renderPlan() {
+  return planEditing ? planEditorHtml() : planViewHtml() + settingsHtml();
+}
+
+function weeklyGroups() {
   const groups = {};
-  for (const d of PROGRAM.days) for (const [id, n] of d.items) {
+  for (const d of prog().days) for (const [id, n] of d.items) {
     const g = exById(id).group;
     groups[g] = (groups[g] || 0) + n;
   }
-  const sorted = Object.entries(groups).sort((a, b) => b[1] - a[1]);
-  const max = sorted[0][1];
+  return Object.entries(groups).sort((a, b) => b[1] - a[1]);
+}
+
+function planViewHtml() {
+  const sorted = weeklyGroups();
+  const max = sorted.length ? sorted[0][1] : 1;
   const total = sorted.reduce((n, [, v]) => n + v, 0);
   const bars = sorted.map(([g, v]) => `
     <div class="bar-row"><span>${esc(g)}</span><div class="bar-track"><div class="bar" style="width:${(v / max) * 100}%"></div></div><span class="v">${v}</span></div>`).join('');
 
-  const days = PROGRAM.days.map((d) => `
-    <div class="card day-${d.id}" style="border-left:6px solid var(--day)">
+  const days = prog().days.map((d) => `
+    <div class="card ${dayCls(d)}" style="border-left:6px solid var(--day)">
       <div class="row"><span class="chip">${esc(d.name)}</span><span class="small muted">${esc(d.focus)}</span><span class="spacer"></span><span class="small muted num">${d.items.reduce((n, [, s]) => n + s, 0)} 組</span></div>
       <div style="margin-top:6px">${d.items.map(([id, n, r]) => {
         const ex = exById(id);
         return `<div class="plan-ex"><span>${esc(ex.name)}${ex.note ? ` <span class="m">${esc(ex.note)}</span>` : ''}</span><span class="m">${esc(ex.muscle)}</span><span class="sr">${n} 組 × ${r}</span></div>`;
-      }).join('')}</div>
+      }).join('') || '<p class="small muted" style="padding:8px 0">還沒有動作</p>'}</div>
     </div>`).join('');
 
-  const notes = PROGRAM.notes.map((n) => `<div class="card note"><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></div>`).join('');
-  const restOpts = [60, 75, 90, 120, 150, 180].map((s) => `<option value="${s}"${s === state.restSec ? ' selected' : ''}>${s} 秒</option>`).join('');
+  const notes = prog().notes.filter((n) => n.title || n.body)
+    .map((n) => `<div class="card note"><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></div>`).join('');
+
+  return `
+    <div class="card row">
+      <div>
+        <h2 style="font-size:22px">${esc(prog().title)}</h2>
+        <p class="muted small">${esc(prog().subtitle)}</p>
+      </div>
+      <span class="spacer"></span>
+      <button type="button" class="btn btn-primary" data-action="plan-edit">編輯</button>
+    </div>
+    ${days}
+    ${total ? `<div class="section-title">每週各肌群組數（共 ${total} 組）</div><div class="card bars">${bars}</div>` : ''}
+    ${notes}`;
+}
+
+function stepperHtml(d, i, k, v, label) {
+  return `
+    <div class="stepper">
+      <span class="small muted">${label}</span>
+      <button type="button" class="icon-btn" data-action="item-step" data-d="${d}" data-i="${i}" data-k="${k}" data-v="-1" aria-label="${label}減一">−</button>
+      <b class="num">${v}</b>
+      <button type="button" class="icon-btn" data-action="item-step" data-d="${d}" data-i="${i}" data-k="${k}" data-v="1" aria-label="${label}加一">＋</button>
+    </div>`;
+}
+
+function planEditorHtml() {
+  const p = prog();
+  const days = p.days.map((d, di) => {
+    const items = d.items.map(([id, n, r], ii) => {
+      const ex = exById(id);
+      return `
+        <div class="edit-ex">
+          <div class="row">
+            <button type="button" class="ex-name-btn" data-action="ex-edit" data-id="${esc(id)}">${esc(ex.name)} <span class="m">✎</span></button>
+            <span class="spacer"></span>
+            <button type="button" class="icon-btn" data-action="item-move" data-d="${di}" data-i="${ii}" data-v="-1" aria-label="上移"${ii === 0 ? ' disabled' : ''}>↑</button>
+            <button type="button" class="icon-btn" data-action="item-move" data-d="${di}" data-i="${ii}" data-v="1" aria-label="下移"${ii === d.items.length - 1 ? ' disabled' : ''}>↓</button>
+            <button type="button" class="icon-btn danger" data-action="item-del" data-d="${di}" data-i="${ii}" aria-label="移除">✕</button>
+          </div>
+          <div class="row" style="gap:16px;margin-top:6px">${stepperHtml(di, ii, 1, n, '組數')}${stepperHtml(di, ii, 2, r, '次數')}</div>
+        </div>`;
+    }).join('');
+    const colors = Array.from({ length: DAY_COLORS }, (_, c) =>
+      `<button type="button" class="color-dot dc-${c}${d.color === c ? ' active' : ''}" data-action="day-color" data-d="${di}" data-v="${c}" aria-label="顏色 ${c + 1}"></button>`).join('');
+    return `
+      <div class="card ${dayCls(d)}" style="border-left:6px solid var(--day)">
+        <div class="row">
+          <input class="inp" data-pe="day-name" data-d="${di}" value="${esc(d.name)}" placeholder="名稱" maxlength="20" style="flex:1.2">
+          <input class="inp" data-pe="day-focus" data-d="${di}" value="${esc(d.focus)}" placeholder="重點（選填）" maxlength="30" style="flex:1.5">
+        </div>
+        <div class="row" style="margin-top:8px">
+          <div class="color-dots">${colors}</div>
+          <span class="spacer"></span>
+          <button type="button" class="icon-btn" data-action="day-move" data-d="${di}" data-v="-1" aria-label="這天往前"${di === 0 ? ' disabled' : ''}>↑</button>
+          <button type="button" class="icon-btn" data-action="day-move" data-d="${di}" data-v="1" aria-label="這天往後"${di === p.days.length - 1 ? ' disabled' : ''}>↓</button>
+        </div>
+        ${items}
+        <div class="row" style="margin-top:6px">
+          <button type="button" class="link-btn" data-action="item-add" data-d="${di}">＋ 加動作</button>
+          <span class="spacer"></span>
+          <button type="button" class="link-btn danger-text" data-action="day-del" data-d="${di}">刪除這天</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  const notes = p.notes.map((n, ni) => `
+    <div class="card">
+      <div class="row">
+        <input class="inp" data-pe="note-title" data-n="${ni}" value="${esc(n.title)}" placeholder="標題" maxlength="30" style="flex:1">
+        <button type="button" class="icon-btn danger" data-action="note-del" data-n="${ni}" aria-label="刪除說明">✕</button>
+      </div>
+      <textarea data-pe="note-body" data-n="${ni}" placeholder="內容" style="margin-top:8px;min-height:140px">${esc(n.body)}</textarea>
+    </div>`).join('');
 
   return `
     <div class="card">
-      <div class="small muted">課表 ${esc(PROGRAM.id)}</div>
-      <h2 style="font-size:22px">${esc(PROGRAM.title)}</h2>
-      <p class="muted">${esc(PROGRAM.subtitle)}</p>
+      <div class="row">
+        <b>編輯課表</b>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-primary" data-action="plan-done">完成</button>
+      </div>
+      <p class="small muted" style="margin:6px 0 10px">修改會自動儲存，過去的紀錄不受影響。</p>
+      <input class="inp" data-pe="title" value="${esc(p.title)}" placeholder="課表名稱" maxlength="40">
+      <input class="inp" data-pe="subtitle" value="${esc(p.subtitle)}" placeholder="說明（選填）" maxlength="80" style="margin-top:8px">
     </div>
+    <div class="section-title">訓練日（依順序輪流）</div>
     ${days}
-    <div class="section-title">每週各肌群組數（共 ${total} 組）</div>
-    <div class="card bars">${bars}</div>
+    ${p.days.length < DAY_COLORS ? '<button type="button" class="btn btn-ghost btn-block" data-action="day-add">＋ 新增一天</button>' : ''}
+    <div class="section-title">課表說明</div>
     ${notes}
+    <button type="button" class="btn btn-ghost btn-block" data-action="note-add">＋ 新增說明</button>
+    <button type="button" class="btn btn-danger btn-block" data-action="plan-reset" style="margin-top:24px">還原成預設課表</button>
+    <button type="button" class="btn btn-primary btn-block" data-action="plan-done" style="margin-top:10px">完成</button>`;
+}
 
+function exFormHtml(ex = {}) {
+  const groups = GROUPS.map((g) => `<option${g === (ex.group || '其他') ? ' selected' : ''}>${g}</option>`).join('');
+  return `
+    <input class="inp" id="ef-name" value="${esc(ex.name || '')}" placeholder="動作名稱" maxlength="40">
+    <div class="row" style="margin-top:8px">
+      <input class="inp" id="ef-muscle" value="${esc(ex.muscle || '')}" placeholder="部位（選填）" maxlength="20" style="flex:1">
+      <select class="inp" id="ef-group" style="flex:1" aria-label="肌群">${groups}</select>
+    </div>
+    <input class="inp" id="ef-note" value="${esc(ex.note || '')}" placeholder="備註（選填，例如 /2）" maxlength="20" style="margin-top:8px">`;
+}
+
+function readExForm() {
+  const name = $('#ef-name').value.trim();
+  if (!name) { $('#ef-name').focus(); toast('要填動作名稱'); return null; }
+  const ex = { name, muscle: $('#ef-muscle').value.trim(), group: $('#ef-group').value };
+  const note = $('#ef-note').value.trim();
+  if (note) ex.note = note;
+  return ex;
+}
+
+function openAddExercise(di) {
+  const day = prog().days[di];
+  const lib = Object.entries(prog().exercises)
+    .sort((a, b) => GROUPS.indexOf(a[1].group) - GROUPS.indexOf(b[1].group))
+    .map(([id, ex]) => `<button type="button" class="pick" data-action="item-pick" data-d="${di}" data-id="${esc(id)}">${esc(ex.name)}</button>`).join('');
+  openModal(`
+    <h2>加動作到「${esc(day.name)}」</h2>
+    <p class="small muted">選一個做過的動作（紀錄會接續）</p>
+    <div class="lib">${lib}</div>
+    <p class="small muted" style="margin-top:16px">或新增一個動作</p>
+    ${exFormHtml()}
+    <div class="btn-row">
+      <button type="button" class="btn btn-ghost" data-action="close-modal">取消</button>
+      <button type="button" class="btn btn-primary" data-action="item-new" data-d="${di}">新增</button>
+    </div>`);
+}
+
+function openEditExercise(id) {
+  openModal(`
+    <h2>編輯動作</h2>
+    <p class="small muted">改名會套用到每一天和過去的紀錄。</p>
+    <div style="margin-top:12px">${exFormHtml(exById(id))}</div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-ghost" data-action="close-modal">取消</button>
+      <button type="button" class="btn btn-primary" data-action="ex-save" data-id="${esc(id)}">儲存</button>
+    </div>`);
+}
+
+function addItem(di, exId) {
+  prog().days[di].items.push([exId, 3, 10]);
+  saveState();
+  closeModal();
+  render();
+}
+
+function moveIn(arr, i, delta) {
+  const j = i + delta;
+  if (j < 0 || j >= arr.length) return;
+  [arr[i], arr[j]] = [arr[j], arr[i]];
+}
+
+function resetProgram() {
+  // 保留自己新增過的動作名稱，舊紀錄才不會變成「已刪除的動作」
+  const fresh = structuredClone(DEFAULT_PROGRAM);
+  fresh.exercises = { ...prog().exercises, ...fresh.exercises };
+  state.program = fresh;
+  saveState();
+}
+
+function settingsHtml() {
+  const restOpts = [60, 75, 90, 120, 150, 180].map((s) => `<option value="${s}"${s === state.restSec ? ' selected' : ''}>${s} 秒</option>`).join('');
+  return `
     <div class="section-title">設定</div>
     <div class="card">
       <div class="setting">
@@ -750,7 +984,7 @@ function renderPlan() {
 
     <div class="section-title">備份</div>
     <div class="card">
-      <p class="small muted">資料只存在這支手機的瀏覽器，換手機前記得匯出。</p>
+      <p class="small muted">紀錄和課表只存在這支手機的瀏覽器，換手機前記得匯出。</p>
       <div class="btn-row">
         <button type="button" class="btn" data-action="export">匯出備份</button>
         <button type="button" class="btn" data-action="import">匯入備份</button>
@@ -787,7 +1021,8 @@ function cleanSession(s) {
   return {
     id: s.id,
     dayId: s.dayId,
-    programId: safeId(s.programId) || PROGRAM.id,
+    dayName: typeof s.dayName === 'string' ? s.dayName.slice(0, 20) : undefined,
+    programId: safeId(s.programId) || prog().id,
     unit: s.unit === 'lb' ? 'lb' : 'kg',
     startedAt: s.startedAt,
     endedAt: num(s.endedAt) && s.endedAt >= s.startedAt ? s.endedAt : s.startedAt,
@@ -798,21 +1033,32 @@ function cleanSession(s) {
 }
 
 async function importData(file) {
+  let data;
   try {
-    const data = JSON.parse(await file.text());
+    data = JSON.parse(await file.text());
     if (!data || data.version !== 1 || !Array.isArray(data.sessions)) throw new Error('format');
-    const known = new Set(state.sessions.map((s) => s.id));
-    const added = data.sessions.map(cleanSession).filter((s) => s && !known.has(s.id));
-    if (!added.length) { toast('沒有新的紀錄可以匯入'); return; }
-    const ok = await confirmDialog('匯入備份', `會新增 ${added.length} 筆紀錄（已存在的不會重複）。`, '匯入');
-    if (!ok) return;
-    state.sessions = [...state.sessions, ...added].sort((a, b) => a.startedAt - b.startedAt);
-    saveState();
-    render();
-    toast(`已匯入 ${added.length} 筆紀錄`);
   } catch (e) {
     toast('這不是健身日誌的備份檔');
+    return;
   }
+  const known = new Set(state.sessions.map((s) => s.id));
+  const added = data.sessions.map(cleanSession).filter((s) => s && !known.has(s.id));
+  const program = cleanProgram(data.program);
+  const programDiffers = program && JSON.stringify(program) !== JSON.stringify(prog());
+  if (!added.length && !programDiffers) { toast('沒有新的資料可以匯入'); return; }
+
+  if (added.length) {
+    if (!(await confirmDialog('匯入紀錄', `會新增 ${added.length} 筆紀錄（已存在的不會重複）。`, '匯入'))) return;
+    state.sessions = [...state.sessions, ...added].sort((a, b) => a.startedAt - b.startedAt);
+    saveState();
+  }
+  if (programDiffers && (await confirmDialog('也套用備份裡的課表？', `「${program.title}」會取代目前的課表。`, '套用'))) {
+    program.exercises = { ...prog().exercises, ...program.exercises };
+    state.program = program;
+    saveState();
+  }
+  render();
+  toast(added.length ? `已匯入 ${added.length} 筆紀錄` : '已更新課表');
 }
 
 /* =========================================================
@@ -863,6 +1109,7 @@ function render() {
 
 function setTab(next) {
   if (!TABS[next]) next = 'train';
+  if (next !== 'plan') planEditing = false;
   tab = next;
   if (location.hash.slice(1) !== next) history.replaceState(null, '', `#${next}`);
   render();
@@ -944,6 +1191,109 @@ document.addEventListener('click', async (e) => {
     case 'export':
       exportData();
       break;
+
+    /* ---- 課表編輯 ---- */
+    case 'plan-edit':
+      planEditing = true;
+      render();
+      window.scrollTo(0, 0);
+      break;
+    case 'plan-done':
+      planEditing = false;
+      state.program = cleanProgram(prog()) || prog(); // 空白名稱補上預設值
+      saveState();
+      render();
+      window.scrollTo(0, 0);
+      toast('課表已儲存');
+      break;
+    case 'plan-reset':
+      if (!(await confirmDialog('還原成預設課表？', '目前的修改會消失，過去的紀錄不受影響。', '還原', true))) return;
+      resetProgram();
+      render();
+      toast('已還原預設課表');
+      break;
+    case 'day-add': {
+      const used = new Set(prog().days.map((d) => d.color));
+      const color = [...Array(DAY_COLORS).keys()].find((c) => !used.has(c)) ?? prog().days.length % DAY_COLORS;
+      prog().days.push({ id: 'd' + uid(), color, name: `第 ${prog().days.length + 1} 天`, focus: '', items: [] });
+      saveState();
+      render();
+      break;
+    }
+    case 'day-del': {
+      const di = +el.dataset.d;
+      if (prog().days.length <= 1) { toast('至少要留一天'); return; }
+      if (!(await confirmDialog(`刪除「${prog().days[di].name}」？`, '過去這天的紀錄會保留。', '刪除', true))) return;
+      prog().days.splice(di, 1);
+      saveState();
+      render();
+      break;
+    }
+    case 'day-move':
+      moveIn(prog().days, +el.dataset.d, +el.dataset.v);
+      saveState();
+      render();
+      break;
+    case 'day-color':
+      prog().days[+el.dataset.d].color = +el.dataset.v;
+      saveState();
+      render();
+      break;
+    case 'item-add':
+      openAddExercise(+el.dataset.d);
+      break;
+    case 'item-pick':
+      addItem(+el.dataset.d, el.dataset.id);
+      break;
+    case 'item-new': {
+      const ex = readExForm();
+      if (!ex) return;
+      const id = 'x' + uid();
+      prog().exercises[id] = ex;
+      addItem(+el.dataset.d, id);
+      break;
+    }
+    case 'item-del':
+      prog().days[+el.dataset.d].items.splice(+el.dataset.i, 1);
+      saveState();
+      render();
+      break;
+    case 'item-move':
+      moveIn(prog().days[+el.dataset.d].items, +el.dataset.i, +el.dataset.v);
+      saveState();
+      render();
+      break;
+    case 'item-step': {
+      const item = prog().days[+el.dataset.d].items[+el.dataset.i];
+      const k = +el.dataset.k;
+      const [lo, hi] = k === 1 ? [1, 10] : [1, 50];
+      item[k] = Math.min(hi, Math.max(lo, item[k] + +el.dataset.v));
+      saveState();
+      render();
+      break;
+    }
+    case 'ex-edit':
+      openEditExercise(el.dataset.id);
+      break;
+    case 'ex-save': {
+      const ex = readExForm();
+      if (!ex) return;
+      prog().exercises[el.dataset.id] = ex;
+      saveState();
+      closeModal();
+      render();
+      break;
+    }
+    case 'note-add':
+      prog().notes.push({ title: '', body: '' });
+      saveState();
+      render();
+      break;
+    case 'note-del':
+      prog().notes.splice(+el.dataset.n, 1);
+      saveState();
+      render();
+      break;
     case 'import':
       $('#import-file').click();
       break;
@@ -962,6 +1312,19 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('input', (e) => {
   const input = e.target;
   if (input.id === 'note' && state.active) { state.active.note = input.value; saveState(); return; }
+  const pe = input.dataset && input.dataset.pe;
+  if (pe) {
+    const p = prog();
+    const v = input.value;
+    if (pe === 'title') p.title = v;
+    else if (pe === 'subtitle') p.subtitle = v;
+    else if (pe === 'day-name') p.days[+input.dataset.d].name = v;
+    else if (pe === 'day-focus') p.days[+input.dataset.d].focus = v;
+    else if (pe === 'note-title') p.notes[+input.dataset.n].title = v;
+    else if (pe === 'note-body') p.notes[+input.dataset.n].body = v;
+    saveState();
+    return;
+  }
   if (!input.dataset.field || !state.active) return;
   const row = input.closest('.set');
   const set = state.active.items[+row.dataset.i].sets[+row.dataset.s];

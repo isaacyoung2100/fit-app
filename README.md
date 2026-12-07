@@ -33,11 +33,14 @@ This writes `dist/index.html`, a single self-contained file. You can put it on G
 
 ## 換課表
 
-Edit `program.js` only:
+Edit it in the app: 課表 → 編輯.
 
-- `exercises` lists the exercises. The ids tie them together, so if the same exercise appears on different days its progress is combined.
-- `days` lists each day's `[動作 id, 組數, 目標次數]`.
+- Add, remove or reorder days and exercises, adjust sets and reps, pick a color per day, and edit the program notes.
+- Renaming an exercise applies everywhere, including past records. Picking an existing exercise from the library keeps its progress history connected.
+- Changes save automatically. 「還原成預設課表」 restores the default program from `program.js` and keeps the names of exercises you added yourself.
+
+`program.js` is only the default program loaded the first time the app opens. After that, the program lives on the phone, so each phone can have its own program.
 
 ## 資料
 
-Data is stored in the browser's `localStorage` under the key `gymlog.v1`. It lives only in that browser on that phone, so export a backup regularly.
+Records and the program are stored in the browser's `localStorage` under the key `gymlog.v1`. They live only in that browser on that phone, so export a backup regularly. A backup includes the program, and when importing you choose whether to apply it.
