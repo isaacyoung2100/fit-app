@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf6f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c181b" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="健身日誌">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c2577a'/%3E%3Crect x='10' y='24' width='8' height='16' rx='2' fill='%23fff'/%3E%3Crect x='46' y='24' width='8' height='16' rx='2' fill='%23fff'/%3E%3Crect x='18' y='29' width='28' height='6' rx='2' fill='%23fff'/%3E%3C/svg%3E">
+  <title>健身日誌</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 id="title">健身日誌</h1>
+    <span id="topbar-sub" class="topbar-sub"></span>
+  </header>
+
+  <main id="view"></main>
+
+  <div id="rest" class="rest" hidden>
+    <div class="rest-track"><div id="rest-fill" class="rest-fill"></div></div>
+    <div class="rest-row">
+      <span class="rest-label">組間休息</span>
+      <span id="rest-time" class="rest-time">0:00</span>
+      <button type="button" data-action="rest-add" class="rest-btn">+30 秒</button>
+      <button type="button" data-action="rest-skip" class="rest-btn">略過</button>
+    </div>
+  </div>
+
+  <nav class="tabbar" aria-label="主選單">
+    <button type="button" data-tab="train"><span class="tab-ico" aria-hidden="true">●</span>訓練</button>
+    <button type="button" data-tab="history"><span class="tab-ico" aria-hidden="true">▤</span>紀錄</button>
+    <button type="button" data-tab="progress"><span class="tab-ico" aria-hidden="true">↗</span>進度</button>
+    <button type="button" data-tab="plan"><span class="tab-ico" aria-hidden="true">☰</span>課表</button>
+  </nav>
+
+  <dialog id="modal"></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <input type="file" id="import-file" accept="application/json,.json" hidden>
+
+  <script src="program.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

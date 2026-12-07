@@ -1,0 +1,41 @@
+"""把 index.html + style.css + program.js + app.js 打包成單一檔案 dist/index.html。
+
+打包後的檔案可以直接丟到 GitHub Pages / Netlify / Cloudflare Pages，
+或用手機瀏覽器打開後「加入主畫面」當 App 用。
+"""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+DIST = ROOT / "dist"
+
+
+def read(name: str) -> str:
+    return (ROOT / name).read_text(encoding="utf-8")
+
+
+def inline_script(src: str) -> str:
+    # 避免 JS 內容裡的 </script> 提早結束標籤
+    return "<script>\n" + read(src).replace("</script", "<\\/script") + "\n</script>"
+
+
+def build() -> Path:
+    html = read("index.html")
+    replacements = {
+        '<link rel="stylesheet" href="style.css">': "<style>\n" + read("style.css") + "\n</style>",
+        '<script src="program.js"></script>': inline_script("program.js"),
+        '<script src="app.js"></script>': inline_script("app.js"),
+    }
+    for old, new in replacements.items():
+        if old not in html:
+            raise ValueError(f"index.html 找不到：{old}")
+        html = html.replace(old, new)
+
+    DIST.mkdir(exist_ok=True)
+    out = DIST / "index.html"
+    out.write_text(html, encoding="utf-8")
+    return out
+
+
+if __name__ == "__main__":
+    path = build()
+    print(f"built {path} ({path.stat().st_size / 1024:.1f} KB)")
