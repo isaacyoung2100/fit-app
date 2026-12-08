@@ -72,9 +72,35 @@ function applyRemote(key, v) {
     state.diet.dayTypes = d.dayTypes;
     state.diet.weights = d.weights;
   } else if (id === 'active') {
-    const a = o.active;
-    state.active = a && typeof a === 'object' && Array.isArray(a.items) && typeof a.startedAt === 'number' ? a : null;
+    state.active = cleanActive(o.active);
   }
+}
+
+// 進行中的訓練：只留認得的欄位，數字和字串都檢查過（跟 startSession 建出來的形狀一樣）
+function cleanActive(a) {
+  const safeId = (v) => typeof v === 'string' && /^[\w-]{1,40}$/.test(v);
+  const num = (v, max) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max ? v : null);
+  if (!a || typeof a !== 'object' || !safeId(a.id) || !safeId(a.dayId) || !num(a.startedAt, 1e14) || !Array.isArray(a.items)) return null;
+  const items = a.items
+    .filter((it) => it && safeId(it.exId) && Array.isArray(it.sets))
+    .slice(0, 30)
+    .map((it) => ({
+      exId: it.exId,
+      target: Math.round(num(it.target, 100) || 10),
+      planned: Math.round(num(it.planned, 20) || it.sets.length),
+      sets: it.sets.filter((x) => x && typeof x === 'object').slice(0, 20)
+        .map((x) => ({ w: num(x.w, 1000), r: num(x.r, 100) == null ? null : Math.round(x.r), done: x.done === true })),
+    }));
+  return {
+    id: a.id,
+    dayId: a.dayId,
+    dayName: typeof a.dayName === 'string' ? a.dayName.slice(0, 20) : undefined,
+    programId: safeId(a.programId) ? a.programId : state.program.id,
+    unit: a.unit === 'lb' ? 'lb' : 'kg',
+    startedAt: a.startedAt,
+    note: typeof a.note === 'string' ? a.note.slice(0, 2000) : '',
+    items,
+  };
 }
 
 function mergeDiet(v) {
