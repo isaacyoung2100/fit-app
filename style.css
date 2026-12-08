@@ -761,3 +761,7 @@ body.viewing-other { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 70px
 .goal-addday[hidden] { display: none; }
 .goal-addday input { flex: 1 1 100%; }
 .goal-addday select { flex: 1; min-width: 0; }
+
+/* 課表編輯：每個動作的重量單位 */
+.ex-unit { flex: none; }
+.ex-unit button { min-height: 30px; padding: 4px 10px; font-size: 13px; }

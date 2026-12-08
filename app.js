@@ -67,6 +67,7 @@ function cleanProgram(p) {
       muscle: str(ex.muscle, 20),
       group: GROUPS.includes(ex.group) ? ex.group : '其他',
       ...(ex.note ? { note: str(ex.note, 20) } : {}),
+      ...(ex.unit === 'kg' || ex.unit === 'lb' ? { unit: ex.unit } : {}),
     };
   }
   const days = p.days
@@ -133,6 +134,16 @@ function sessionDay(s) {
   return { name: d ? d.name : (s.dayName || '已刪除的課表'), color: d ? d.color : null };
 }
 
+// 重量單位跟著動作走（課表編輯裡選）；沒選過的動作沿用舊版的全域單位
+const exUnit = (exId) => { const u = prog().exercises[exId]?.unit; return u === 'kg' || u === 'lb' ? u : state.unit; };
+// 紀錄裡每個動作當時用的單位（舊紀錄整次只有一個單位）
+const itUnit = (s, it) => it.unit || s.unit;
+// 一次訓練的總量用多數動作的單位
+function volUnit(s) {
+  const lb = s.items.filter((it) => exUnit(it.exId) === 'lb').length;
+  return lb * 2 > s.items.length ? 'lb' : 'kg';
+}
+
 function convert(w, from, to = state.unit) {
   if (w == null || from === to) return w;
   const v = from === 'kg' ? w / KG_PER_LB : w * KG_PER_LB;
@@ -181,9 +192,9 @@ function toast(msg) {
 /* =========================================================
  * 紀錄查詢
  * ========================================================= */
-function sessionVolume(s, unit = state.unit) {
+function sessionVolume(s, unit = volUnit(s)) {
   let v = 0;
-  for (const it of s.items) for (const set of it.sets) v += convert(set.w || 0, s.unit, unit) * set.r;
+  for (const it of s.items) for (const set of it.sets) v += convert(set.w || 0, itUnit(s, it), unit) * set.r;
   return v;
 }
 function sessionSetCount(s) { return s.items.reduce((n, it) => n + it.sets.length, 0); }
@@ -193,7 +204,7 @@ function lastFor(exId) {
   for (let i = state.sessions.length - 1; i >= 0; i--) {
     const s = state.sessions[i];
     const it = s.items.find((x) => x.exId === exId && x.sets.length);
-    if (it) return { session: s, sets: it.sets.map((x) => ({ w: convert(x.w, s.unit), r: x.r })) };
+    if (it) return { session: s, sets: it.sets.map((x) => ({ w: convert(x.w, itUnit(s, it), exUnit(exId)), r: x.r })) };
   }
   return null;
 }
@@ -204,7 +215,7 @@ function bestWeight(exId, sessions = state.sessions) {
     for (const it of s.items) {
       if (it.exId !== exId) continue;
       for (const set of it.sets) {
-        const w = convert(set.w, s.unit);
+        const w = convert(set.w, itUnit(s, it), exUnit(exId));
         if (w != null && (best == null || w > best.w)) best = { w, r: set.r, t: s.startedAt };
       }
     }
@@ -400,7 +411,7 @@ function startSession(dayId) {
         r: reps,
         done: false,
       }));
-      return { exId, target: reps, planned: n, sets };
+      return { exId, unit: exUnit(exId), target: reps, planned: n, sets };
     }),
   };
   saveState();
@@ -437,7 +448,7 @@ function finishSession() {
     note: a.note.trim(),
     mood: null,
     items: a.items
-      .map((it) => ({ exId: it.exId, target: it.target, sets: it.sets.filter((s) => s.done).map((s) => ({ w: s.w, r: s.r })) }))
+      .map((it) => ({ exId: it.exId, ...(it.unit ? { unit: it.unit } : {}), target: it.target, sets: it.sets.filter((s) => s.done).map((s) => ({ w: s.w, r: s.r })) }))
       .filter((it) => it.sets.length),
   };
 
@@ -742,7 +753,7 @@ function exListHtml() {
 
 function exCardHtml(it, i) {
   const ex = exById(it.exId);
-  const unit = state.active.unit;
+  const unit = itUnit(state.active, it);
   const last = lastFor(it.exId);
   const doneSets = it.sets.filter((s) => s.done);
   const allDone = doneSets.length >= it.planned;
@@ -751,7 +762,7 @@ function exCardHtml(it, i) {
 
   let sub;
   if (allDone && !open) sub = doneSets.map((s) => `${fmtW(s.w)}×${s.r}`).join('、') + ` ${unit}`;
-  else if (!open && last) sub = `${it.planned} 組 × ${it.target} · 上次 ${fmtW(convert(last.sets[0].w, state.unit, unit))}${unit}`;
+  else if (!open && last) sub = `${it.planned} 組 × ${it.target} · 上次 ${fmtW(convert(last.sets[0].w, exUnit(it.exId), unit))}${unit}`;
   else sub = `${it.planned} 組 × ${it.target}`;
 
   const status = allDone
@@ -762,7 +773,7 @@ function exCardHtml(it, i) {
   if (open) {
     let info = '<div class="ex-last">第一次做，先用輕重量找感覺</div>';
     if (last) {
-      const sets = last.sets.map((s) => `${fmtW(convert(s.w, state.unit, unit))}×${s.r}`).join('、');
+      const sets = last.sets.map((s) => `${fmtW(convert(s.w, exUnit(it.exId), unit))}×${s.r}`).join('、');
       const hitAll = last.sets.length >= Math.min(it.planned, 2) && last.sets.every((s) => s.r >= it.target);
       info = `
         <div class="ex-last">上次 ${md(last.session.startedAt)}：<span class="num">${sets}</span> ${unit}</div>
@@ -833,7 +844,7 @@ function confettiHtml() {
 function showSummary(session, prs) {
   const d = sessionDay(session);
   const prHtml = prs.length
-    ? `<div class="pr-banner">🏆 新紀錄！<br>${prs.map((p) => `<b>${esc(exById(p.exId).name)}</b> ${fmtW(p.prev)} → ${fmtW(p.w)} ${state.unit}`).join('<br>')}</div>`
+    ? `<div class="pr-banner">🏆 新紀錄！<br>${prs.map((p) => `<b>${esc(exById(p.exId).name)}</b> ${fmtW(p.prev)} → ${fmtW(p.w)} ${exUnit(p.exId)}`).join('<br>')}</div>`
     : '';
   openModal(`
     ${confettiHtml()}
@@ -845,7 +856,7 @@ function showSummary(session, prs) {
     <div class="summary-grid">
       <div><div class="v">${minutes(session.endedAt - session.startedAt)}</div><div class="k">分鐘</div></div>
       <div><div class="v">${sessionSetCount(session)}</div><div class="k">組</div></div>
-      <div><div class="v">${fmtVolume(sessionVolume(session))}</div><div class="k">訓練量 ${state.unit}</div></div>
+      <div><div class="v">${fmtVolume(sessionVolume(session))}</div><div class="k">訓練量 ${volUnit(session)}</div></div>
     </div>
     ${prHtml}
     <p class="small muted" style="margin-top:18px;text-align:center">今天感覺如何？</p>
@@ -978,8 +989,8 @@ function sessionDetailHtml(s) {
   const d = sessionDay(s);
   const dt = new Date(s.startedAt);
   const exRows = s.items.map((it) => {
-    const sets = it.sets.map((x) => `${fmtW(convert(x.w, s.unit))}×${x.r}`).join('、');
-    return `<div class="s-ex"><b>${esc(exById(it.exId).name)}</b><span>${sets}</span></div>`;
+    const sets = it.sets.map((x) => `${fmtW(convert(x.w, itUnit(s, it), exUnit(it.exId)))}×${x.r}`).join('、');
+    return `<div class="s-ex"><b>${esc(exById(it.exId).name)}</b><span>${sets} <small class="muted">${exUnit(it.exId)}</small></span></div>`;
   }).join('');
   return `
     <details class="card session ${dayCls(d)}">
@@ -993,7 +1004,7 @@ function sessionDetailHtml(s) {
         ${exRows}
         ${s.note ? `<div class="s-note">${esc(s.note)}</div>` : ''}
         <div class="row small muted" style="margin-top:8px">
-          <span>訓練量 ${fmtVolume(sessionVolume(s))} ${state.unit}</span>
+          <span>訓練量 ${fmtVolume(sessionVolume(s))} ${volUnit(s)}</span>
           <span class="spacer"></span>
           <button type="button" class="link-btn" style="color:#c0392b" data-action="delete-session" data-id="${s.id}">刪除</button>
         </div>
@@ -1009,7 +1020,7 @@ function progressPoints(exId) {
   for (const s of state.sessions) {
     const it = s.items.find((x) => x.exId === exId && x.sets.length);
     if (!it) continue;
-    const sets = it.sets.map((x) => ({ w: convert(x.w, s.unit) ?? 0, r: x.r }));
+    const sets = it.sets.map((x) => ({ w: convert(x.w, itUnit(s, it), exUnit(exId)) ?? 0, r: x.r }));
     const top = sets.reduce((a, b) => (b.w > a.w || (b.w === a.w && b.r > a.r) ? b : a));
     const vol = sets.reduce((n, x) => n + x.w * x.r, 0);
     pts.push({ t: s.startedAt, top, vol, sets });
@@ -1025,7 +1036,7 @@ function renderProgress() {
   if (!ids.length) return `<div class="empty"><b>還沒有動作</b>先到「我的」→ 課表加動作</div>`;
   if (!progressEx) progressEx = ids.find((id) => progressPoints(id).length) || ids[0];
   const pts = progressPoints(progressEx);
-  const unit = state.unit;
+  const unit = exUnit(progressEx);
   const best = bestWeight(progressEx);
 
   const chips = ids.map((id) => `<button type="button" class="pick${id === progressEx ? ' active' : ''}" data-action="pick-ex" data-id="${id}">${esc(exById(id).name)}</button>`).join('');
@@ -1265,6 +1276,7 @@ function planEditorHtml() {
           <div class="row">
             <button type="button" class="ex-name-btn" data-action="ex-edit" data-id="${esc(id)}">${esc(ex.name)} <span class="m">✎</span></button>
             <span class="spacer"></span>
+            <div class="seg ex-unit" role="group" aria-label="${esc(ex.name)} 的重量單位">${['kg', 'lb'].map((u) => `<button type="button" class="${exUnit(id) === u ? 'active' : ''}" aria-pressed="${exUnit(id) === u}" data-action="ex-unit" data-id="${esc(id)}" data-v="${u}">${u}</button>`).join('')}</div>
             <button type="button" class="icon-btn" data-action="item-move" data-d="${di}" data-i="${ii}" data-v="-1" aria-label="上移"${ii === 0 ? ' disabled' : ''}>↑</button>
             <button type="button" class="icon-btn" data-action="item-move" data-d="${di}" data-i="${ii}" data-v="1" aria-label="下移"${ii === d.items.length - 1 ? ' disabled' : ''}>↓</button>
             <button type="button" class="icon-btn danger" data-action="item-del" data-d="${di}" data-i="${ii}" aria-label="移除">✕</button>
@@ -1396,17 +1408,6 @@ function resetProgram() {
 
 function settingsHtml() {
   return `
-    <div class="section-title">設定</div>
-    <div class="card">
-      <div class="setting" style="border:0">
-        <label>重量單位</label>
-        <div class="seg">
-          <button type="button" class="${state.unit === 'kg' ? 'active' : ''}" data-action="unit" data-v="kg">kg</button>
-          <button type="button" class="${state.unit === 'lb' ? 'active' : ''}" data-action="unit" data-v="lb">lb</button>
-        </div>
-      </div>
-    </div>
-
     <div class="section-title">備份與資料</div>
     <div class="card">
       <p class="small muted">${window.cloud && window.cloud.signedIn() ? '資料已存在雲端；備份檔是多一份保險。' : '沒登入時，紀錄只存在這支手機的瀏覽器，換手機前記得匯出。'}</p>
@@ -1440,6 +1441,7 @@ function cleanSession(s) {
     .filter((it) => it && safeId(it.exId) && Array.isArray(it.sets))
     .map((it) => ({
       exId: it.exId,
+      ...(it.unit === 'kg' || it.unit === 'lb' ? { unit: it.unit } : {}),
       target: num(it.target) || 10,
       sets: it.sets.filter((x) => x && num(x.r)).map((x) => ({ w: num(x.w), r: Math.round(x.r) })),
     }))
@@ -1700,11 +1702,14 @@ document.addEventListener('click', async (e) => {
       progressMetric = el.dataset.v;
       render();
       break;
-    case 'unit':
-      state.unit = el.dataset.v;
+    case 'ex-unit': {
+      const ex = prog().exercises[el.dataset.id];
+      if (!ex || !['kg', 'lb'].includes(el.dataset.v)) break;
+      ex.unit = el.dataset.v;
       saveState();
       render();
       break;
+    }
     case 'export':
       exportData();
       break;

@@ -100,6 +100,7 @@ function cleanActive(a) {
     .slice(0, 30)
     .map((it) => ({
       exId: it.exId,
+      ...(it.unit === 'kg' || it.unit === 'lb' ? { unit: it.unit } : {}),
       target: Math.round(num(it.target, 100) || 10),
       planned: Math.round(num(it.planned, 20) || it.sets.length),
       sets: it.sets.filter((x) => x && typeof x === 'object').slice(0, 20)

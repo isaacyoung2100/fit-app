@@ -29,7 +29,7 @@ Four tabs: **飲食** (today's meals and weight), **運動** (next workout and t
 - **統計 · 訓練紀錄**: Sessions this week, a 12-week training calendar (columns are weeks, rows are weekdays, labeled with months and weekdays), and the details of each session (with delete).
 - **統計 · 動作進度**: A line chart per exercise of the heaviest set or total volume, plus the best record and recent sessions.
 - **統計 · 飲食體重**: Week or month overview: daily averages, calories against target, a stacked macro chart and a weight trend.
-- **我的**: Account and sync, 我的課表 (program with editor, weekly sets per muscle group, design notes and rest time), 目標與日子類型 (diet goals), kg / lb, and backup export and import (import merges and never overwrites). The 運動 and 飲食 tabs only log; all setup lives here. Old links like `#today`, `#history` or `#plan` redirect to the new tabs.
+- **我的**: Account and sync, 我的課表 (program with editor, weekly sets per muscle group, design notes and rest time), 目標與日子類型 (diet goals), and backup export and import (import merges and never overwrites). The 運動 and 飲食 tabs only log; all setup lives here. Old links like `#today`, `#history` or `#plan` redirect to the new tabs.
 
 ## 加入主畫面
 
@@ -54,6 +54,8 @@ This writes `dist/index.html`, a single self-contained file. You can put it on G
 ## 換課表
 
 Edit it in the app: 我的 → 我的課表 →「編輯」.
+
+Each exercise has its own weight unit (kg / lb), picked next to it in the editor. Past records keep the unit they were logged in and are converted for display, so switching never changes stored numbers.
 
 - Add, remove or reorder days and exercises, adjust sets and reps, pick a color per day, and edit the program notes.
 - Renaming an exercise applies everywhere, including past records. Picking an existing exercise from the library keeps its progress history connected.
