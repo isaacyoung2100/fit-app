@@ -38,6 +38,7 @@ let pushTimer = null, pushing = false, dirty = false;
 let pendingRender = false;
 const PHOTOQ_KEY = 'gymlog.photoq'; // 還沒傳上雲端的照片 pid
 let photoFlushing = false, photoAgain = false;
+let photoDenied = false; // 雲端規則還不允許 photos（規則沒更新）
 
 /* ---------- 本機資料 ↔ 雲端文件 ---------- */
 function localDocs() {
@@ -347,7 +348,17 @@ function html() {
       <button type="button" class="btn btn-ghost" data-action="cloud-out">登出</button>
     </div>
     <p class="small cloud-status" id="cloud-status" data-s="${status}">${STATUS_TEXT[status]}</p>
+    ${photoNote()}
     ${pick}`;
+}
+
+// 還有照片沒傳上去時，在帳號卡片上說明
+function photoNote() {
+  const n = space ? photoQueue().filter((pid) => state.diet.meals.some((m) => m.pid === pid)).length : 0;
+  if (!n) return '';
+  return `<p class="small photo-note">📷 還有 ${n} 張照片沒傳上雲端${photoDenied
+    ? '：Firebase 的 Firestore 規則還沒更新（要允許 photos），更新後重新打開就會補傳。'
+    : '，連上網路後會自動補傳。'}</p>`;
 }
 
 function openEmailForm() {
@@ -471,10 +482,16 @@ async function flushPhotos() {
       if (typeof data !== 'string' || !PHOTO_RE.test(data)) { setPhotoQueue(photoQueue().filter((x) => x !== pid)); continue; }
       await fb.setDoc(photoRef(pid), { v: data }); // 離線時會等到連上線
       setPhotoQueue(photoQueue().filter((x) => x !== pid));
+      if (photoDenied) { photoDenied = false; refreshCard(); }
     }
   } catch (e) {
     console.warn('photo push', e);
+    if (e.code === 'permission-denied' && !photoDenied) {
+      photoDenied = true;
+      toast('照片傳不上雲端：Firebase 規則還沒更新');
+    }
   } finally {
+    refreshCard();
     photoFlushing = false;
     if (photoAgain && space === mine) { photoAgain = false; flushPhotos(); }
   }

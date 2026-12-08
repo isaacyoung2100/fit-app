@@ -84,7 +84,12 @@ async function loadPhoto(pid) {
 function hydratePhotos(root = document) {
   for (const img of root.querySelectorAll('img[data-pid]:not([src])')) {
     loadPhoto(img.dataset.pid).then((d) => {
-      if (d) { img.src = d; img.classList.remove('missing'); } else img.classList.add('missing');
+      if (d) { img.src = d; img.classList.remove('missing'); return; }
+      img.classList.add('missing');
+      // 找不到照片：通常是在別支手機拍的、還沒傳上雲端
+      if (img.classList.contains('mf-photo') && !img.nextElementSibling?.classList.contains('photo-miss')) {
+        img.insertAdjacentHTML('afterend', '<p class="photo-miss small">📷 這張照片不在這支手機上，也還沒傳到雲端。到拍照的那支手機打開 Fit App，連上網就會自動補傳。</p>');
+      }
     });
   }
 }
