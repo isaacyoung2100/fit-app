@@ -1266,6 +1266,8 @@ function cleanSession(s) {
 
 async function importData(file) {
   let data;
+  // iPhone 的檔案選單不篩副檔名（不然 .json 會變灰色選不了），所以這裡自己檢查
+  if (file.size > 30e6) { toast('這不是 Fit App 的備份檔'); return; }
   try {
     data = JSON.parse(await file.text());
     if (!data || data.version !== 1 || !Array.isArray(data.sessions)) throw new Error('format');
