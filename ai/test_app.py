@@ -16,7 +16,8 @@ AUTH = {"Authorization": "Bearer good"}
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setattr(server, "API_KEY", "test")
-    monkeypatch.setattr(server, "ALLOWED_UIDS", set())
+    monkeypatch.setattr(server, "ALLOWED_UIDS", {"u1"})
+    monkeypatch.setattr(server, "ALLOWED_EMAILS", set())
     server.used.clear()
     server.today.update(date="", count=0)
     seen = []
@@ -50,6 +51,9 @@ def test_health(client, monkeypatch):
     assert client.get("/health").json() == {"ok": True, "ai": True}
     monkeypatch.setattr(server, "API_KEY", "")
     assert client.get("/health").json()["ai"] is False
+    monkeypatch.setattr(server, "API_KEY", "test")
+    monkeypatch.setattr(server, "ALLOWED_UIDS", set())
+    assert client.get("/health").json()["ai"] is False  # 沒設名單：不開放
 
 
 def test_login_required(client):
@@ -116,8 +120,31 @@ def test_real_verifier_rejects_forged_token(monkeypatch):
     assert e.value.status_code == 401
 
 
+def test_allowlist_fails_closed(monkeypatch):
+    # 名單是空的：任何登入的帳號都不能用
+    monkeypatch.setattr(server, "EMULATOR", False)
+    monkeypatch.setattr(server, "ALLOWED_UIDS", set())
+    monkeypatch.setattr(server, "ALLOWED_EMAILS", set())
+    import google.oauth2.id_token as idt
+
+    proj = server.FIREBASE_PROJECT
+    base = {"aud": proj, "iss": f"https://securetoken.google.com/{proj}"}
+    monkeypatch.setattr(idt, "verify_firebase_token", lambda *a, **k: {**base, "sub": "stranger", "email": "x@evil.dev"})
+    with pytest.raises(HTTPException) as e:
+        server.verify_user("Bearer x")
+    assert e.value.status_code == 403
+    # email 在名單上（不分大小寫）才放行；陌生人還是擋
+    monkeypatch.setattr(server, "ALLOWED_EMAILS", {"her@example.com"})
+    monkeypatch.setattr(idt, "verify_firebase_token", lambda *a, **k: {**base, "sub": "u9", "email": "Her@Example.com"})
+    assert server.verify_user("Bearer x") == "u9"
+    monkeypatch.setattr(idt, "verify_firebase_token", lambda *a, **k: {**base, "sub": "stranger", "email": "x@evil.dev"})
+    with pytest.raises(HTTPException):
+        server.verify_user("Bearer x")
+
+
 def test_real_verifier_checks_project(monkeypatch):
     monkeypatch.setattr(server, "EMULATOR", False)
+    monkeypatch.setattr(server, "ALLOWED_UIDS", {"u1"})
     import google.oauth2.id_token as idt
 
     claims = {"aud": "other-project", "iss": "https://securetoken.google.com/other-project", "sub": "u1"}

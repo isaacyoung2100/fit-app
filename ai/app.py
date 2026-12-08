@@ -26,7 +26,9 @@ ALLOWED_ORIGINS = os.environ.get(
     "ALLOWED_ORIGINS",
     "https://isaacyoung2100.github.io,http://localhost:8031,http://127.0.0.1:8031",
 ).split(",")
-# 只讓這些 Firebase 帳號用（逗號分隔的 uid）；空白 = 登入 Fit App 的人都可以
+# 只讓名單上的帳號用（Fit App 開放註冊，不能「登入就給用」）。沒設名單 = 誰都不能用
+# ALLOWED_EMAILS：登入 Fit App 用的 email，逗號分隔；ALLOWED_UIDS：Firebase 的 uid，逗號分隔
+ALLOWED_EMAILS = {e.strip().lower() for e in os.environ.get("ALLOWED_EMAILS", "").split(",") if e.strip()}
 ALLOWED_UIDS = {u.strip() for u in os.environ.get("ALLOWED_UIDS", "").split(",") if u.strip()}
 PER_USER = int(os.environ.get("PER_USER", "30"))         # 每個帳號每天最多幾次
 DAILY_LIMIT = int(os.environ.get("DAILY_LIMIT", "200"))  # 全站每天最多幾次
@@ -76,7 +78,9 @@ def verify_user(authorization: str) -> str:
             claims.get("iss") != f"https://securetoken.google.com/{FIREBASE_PROJECT}" or not claims.get("sub"):
         raise HTTPException(401, "login required")
     uid = claims["sub"]
-    if ALLOWED_UIDS and uid not in ALLOWED_UIDS:
+    email = str(claims.get("email") or "").lower()
+    # Firebase 一個 email 只能註冊一個帳號，名單上的人註冊過，別人就冒用不了
+    if uid not in ALLOWED_UIDS and not (email and email in ALLOWED_EMAILS):
         raise HTTPException(403, "not allowed")
     return uid
 
@@ -169,13 +173,13 @@ app.add_middleware(
 @app.get("/health")
 def health():
     # App 打開時會先問這裡：ai 是 true 才顯示「AI 估算」按鈕
-    return {"ok": True, "ai": bool(API_KEY)}
+    return {"ok": True, "ai": bool(API_KEY and (ALLOWED_EMAILS or ALLOWED_UIDS))}
 
 
 @app.post("/estimate")
 def estimate(body: EstimateIn, authorization: str = Header("")):
     uid = verify_user(authorization)
-    if not API_KEY:
+    if not API_KEY or not (ALLOWED_EMAILS or ALLOWED_UIDS):
         raise HTTPException(503, "ai not configured")
     try:
         jpeg = base64.b64decode(body.image, validate=True)

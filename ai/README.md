@@ -10,7 +10,7 @@ Fit App（GitHub Pages，手機瀏覽器）
 ```
 
 - 金鑰只放在 Vercel 的 Environment Variables，不進 GitHub、不進網頁，使用者不用設定任何東西。
-- 只有登入 Fit App（Firebase）的帳號能用；沒登入或後端沒開，App 不會顯示按鈕。
+- 只有名單上的 Fit App 帳號能用；其他帳號、沒登入或後端沒開，App 不會顯示按鈕或會說沒開通。
 - 照片不保存，也不寫進紀錄檔。
 
 ## 部署到 Vercel（免費的 Hobby 方案）
@@ -22,7 +22,10 @@ Fit App（GitHub Pages，手機瀏覽器）
 2. 到 [Vercel](https://vercel.com/new) → Import `fit-app`：
    - **Project Name** 填 `fit-app-ai`（網址就會是 fit-app-ai.vercel.app；被用走的話告訴 Claude 新網址）
    - **Root Directory** 選 `ai`
-   - **Environment Variables** 新增 `GEMINI_API_KEY`，貼上金鑰
+   - **Environment Variables** 新增兩個：
+     - `GEMINI_API_KEY`：貼上金鑰
+     - `ALLOWED_EMAILS`：可以用 AI 的人登入 Fit App 的 email，逗號分隔（例如 `a@gmail.com,b@gmail.com`）。
+       Fit App 開放註冊，所以只給名單上的人用；沒設名單就誰都不能用
 3. 按 Deploy。之後推到 GitHub 的 main，Vercel 會自動重新部署。
 
 改了 Environment Variables 之後，要到 Deployments 按 Redeploy 才會生效。可以調整的設定：
@@ -30,7 +33,8 @@ Fit App（GitHub Pages，手機瀏覽器）
 | 名稱 | 預設 | 用途 |
 |---|---|---|
 | `MODELS` | `gemini-flash-latest,gemini-flash-lite-latest` | 依序試的模型；前一個額度用完就換下一個 |
-| `ALLOWED_UIDS` | （空白＝登入的人都可以） | 只讓這些 Firebase 帳號用，逗號分隔的 uid |
+| `ALLOWED_EMAILS` | （必填） | 可以用的帳號 email，逗號分隔；不分大小寫 |
+| `ALLOWED_UIDS` | （空白） | 也可以用 Firebase 的 uid 指定，逗號分隔 |
 | `PER_USER` | 30 | 每個帳號每天最多幾次 |
 | `DAILY_LIMIT` | 200 | 全站每天最多幾次 |
 | `TIMEOUT` | 25 | 等 Gemini 最多幾秒 |
@@ -42,7 +46,7 @@ Gemini 用的是免費方案，最壞的情況是當天額度用完、App 顯示
 ```bash
 pip install -r requirements.txt pytest httpx
 pytest test_app.py
-GEMINI_API_KEY=你的金鑰 uvicorn app:app --port 8790
+GEMINI_API_KEY=你的金鑰 ALLOWED_EMAILS=你的email uvicorn app:app --port 8790
 ```
 
 再在 App 的瀏覽器主控台執行 `localStorage.setItem('fitapp.aiurl', 'http://127.0.0.1:8790')` 後重新整理
