@@ -14,7 +14,7 @@ const GROUPS = ['臀腿', '背部', '胸大肌', '肩膀', '三頭肌', '二頭�
 const DAY_COLORS = 6;      // style.css 的 --dc-0 ~ --dc-5
 const HEAT_COLOR_MAX = 3;  // 超過 3 天，日曆改用單一顏色（太多顏色在格子上分不出來）
 
-const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], active: null, program: null };
+const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], active: null, program: null, diet: null };
 
 let state = loadState();
 let planEditing = false;
@@ -34,6 +34,7 @@ function loadState() {
   } catch (e) { /* 壞掉的資料就從頭開始 */ }
   s = s || structuredClone(DEFAULT_STATE);
   s.program = cleanProgram(s.program) || structuredClone(DEFAULT_PROGRAM);
+  s.diet = cleanDiet(s.diet);
   for (const x of s.sessions) {
     if (x.dayName) continue;
     const d = s.program.days.find((y) => y.id === x.dayId);
@@ -795,7 +796,7 @@ function lineChartHtml(series) {
   const grid = [];
   for (let v = yMin; v <= yMax + step / 2; v += step) {
     grid.push(`<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>`);
-    grid.push(`<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${fmtVolume(v)}</text>`);
+    grid.push(`<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${step < 1 ? v.toFixed(1) : fmtVolume(v)}</text>`);
   }
   const pts = series.map((p) => [x(p.t), y(p.v)]);
   const path = pts.map(([px, py], i) => `${i ? 'L' : 'M'}${px.toFixed(1)},${py.toFixed(1)}`).join('');
@@ -1075,7 +1076,7 @@ function settingsHtml() {
 
     <div class="section-title">備份</div>
     <div class="card">
-      <p class="small muted">紀錄和課表只存在這支手機的瀏覽器，換手機前記得匯出。</p>
+      <p class="small muted">訓練、飲食、體重和課表只存在這支手機的瀏覽器，換手機前記得匯出。</p>
       <div class="btn-row">
         <button type="button" class="btn" data-action="export">匯出備份</button>
         <button type="button" class="btn" data-action="import">匯入備份</button>
@@ -1136,11 +1137,22 @@ async function importData(file) {
   const added = data.sessions.map(cleanSession).filter((s) => s && !known.has(s.id));
   const program = cleanProgram(data.program);
   const programDiffers = program && JSON.stringify(program) !== JSON.stringify(prog());
-  if (!added.length && !programDiffers) { toast('沒有新的資料可以匯入'); return; }
+  const inDiet = cleanDiet(data.diet);
+  const knownMeals = new Set(state.diet.meals.map((m) => m.id));
+  const newMeals = inDiet.meals.filter((m) => !knownMeals.has(m.id));
+  const newWeights = Object.entries(inDiet.weights).filter(([k]) => !(k in state.diet.weights));
+  if (!added.length && !programDiffers && !newMeals.length && !newWeights.length) { toast('沒有新的資料可以匯入'); return; }
 
   if (added.length) {
     if (!(await confirmDialog('匯入紀錄', `會新增 ${added.length} 筆紀錄（已存在的不會重複）。`, '匯入'))) return;
     state.sessions = [...state.sessions, ...added].sort((a, b) => a.startedAt - b.startedAt);
+    saveState();
+  }
+  if ((newMeals.length || newWeights.length)
+    && (await confirmDialog('匯入飲食紀錄', `會新增 ${newMeals.length} 筆餐點、${newWeights.length} 天體重（已存在的不會重複）。`, '匯入'))) {
+    state.diet.meals.push(...newMeals);
+    for (const [k, v] of newWeights) state.diet.weights[k] = v;
+    for (const [k, v] of Object.entries(inDiet.dayTypes)) if (!(k in state.diet.dayTypes)) state.diet.dayTypes[k] = v;
     saveState();
   }
   if (programDiffers && (await confirmDialog('也套用備份裡的課表？', `「${program.title}」會取代目前的課表。`, '套用'))) {
@@ -1149,7 +1161,7 @@ async function importData(file) {
     saveState();
   }
   render();
-  toast(added.length ? `已匯入 ${added.length} 筆紀錄` : '已更新課表');
+  toast('匯入完成');
 }
 
 /* =========================================================
@@ -1173,7 +1185,8 @@ function confirmDialog(title, body, okText = '確定', danger = false) {
     const m = $('#modal');
     const done = (v) => { m.removeEventListener('click', onClick); m.removeEventListener('close', onClose); if (m.open) m.close(); resolve(v); };
     const onClick = (e) => { const b = e.target.closest('[data-confirm]'); if (b) done(b.dataset.confirm === '1'); };
-    const onClose = () => done(false);
+    // 前一個對話框關閉的 close 事件可能晚到；對話框還開著就不是在關這一個
+    const onClose = () => { if (!m.open) done(false); };
     m.addEventListener('click', onClick);
     m.addEventListener('close', onClose);
   });
@@ -1184,6 +1197,7 @@ function confirmDialog(title, body, okText = '確定', danger = false) {
  * ========================================================= */
 const TABS = {
   train: { title: '訓練', render: renderTrain },
+  diet: { title: '飲食', render: renderDiet },
   history: { title: '紀錄', render: renderHistory },
   progress: { title: '進度', render: renderProgress },
   plan: { title: '課表', render: renderPlan },
@@ -1198,7 +1212,8 @@ function render() {
     b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false');
   });
   updateSessionHead();
-  if (tab === 'progress') bindChart();
+  if (tab === 'progress' || tab === 'diet') bindChart();
+  if (tab === 'diet') bindBarTips();
   tickClock();
 }
 
@@ -1405,9 +1420,10 @@ document.addEventListener('click', async (e) => {
       $('#import-file').click();
       break;
     case 'wipe':
-      if (!state.sessions.length) { toast('目前沒有紀錄'); return; }
-      if (!(await confirmDialog('清除所有紀錄？', `會刪掉全部 ${state.sessions.length} 筆紀錄，無法復原。建議先匯出備份。`, '全部清除', true))) return;
+      if (!state.sessions.length && !state.diet.meals.length && !Object.keys(state.diet.weights).length) { toast('目前沒有紀錄'); return; }
+      if (!(await confirmDialog('清除所有紀錄？', `會刪掉 ${state.sessions.length} 筆訓練、${state.diet.meals.length} 筆飲食和所有體重紀錄，無法復原。建議先匯出備份。`, '全部清除', true))) return;
       state.sessions = [];
+      state.diet = { ...cleanDiet(null), settings: state.diet.settings };
       saveState();
       render();
       toast('已清除所有紀錄');

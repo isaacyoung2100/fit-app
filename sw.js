@@ -1,5 +1,5 @@
 // 離線快取：頁面先拿網路上的最新版，沒網路（健身房收訊差）時用快取。
-const CACHE = 'gymlog-v1';
+const CACHE = 'gymlog-v2';
 const ASSETS = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

@@ -1,4 +1,4 @@
-"""把 index.html + style.css + program.js + app.js 打包成單一檔案 dist/index.html。
+"""把 index.html + style.css + program.js + diet.js + app.js 打包成單一檔案 dist/index.html。
 
 打包後的檔案可以直接丟到 GitHub Pages / Netlify / Cloudflare Pages，
 或用手機瀏覽器打開後「加入主畫面」當 App 用。
@@ -26,6 +26,7 @@ def build() -> Path:
     replacements = {
         '<link rel="stylesheet" href="style.css">': "<style>\n" + read("style.css") + "\n</style>",
         '<script src="program.js"></script>': inline_script("program.js"),
+        '<script src="diet.js"></script>': inline_script("diet.js"),
         '<script src="app.js"></script>': inline_script("app.js"),
     }
     for old, new in replacements.items():

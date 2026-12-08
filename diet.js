@@ -1,0 +1,657 @@
+'use strict';
+
+/* =========================================================
+ * 飲食紀錄（搬自「食光日記」）
+ * 這個檔案在 app.js 之前載入：頂層只放常數和函式宣告，
+ * 用到 app.js 的工具（state、$、esc、render…）都在執行時才呼叫。
+ * ========================================================= */
+const MEALS = ['早餐', '午餐', '晚餐', '點心', '宵夜'];
+const DIET_TYPES = ['rest', 'light', 'train'];
+const DIET_TYPE_LABEL = { rest: '休息日', light: '輕運動日', train: '訓練日' };
+const MACROS = [
+  { k: 'p', label: '蛋白質', cls: 'm-p' },
+  { k: 'c', label: '碳水', cls: 'm-c' },
+  { k: 'f', label: '油脂', cls: 'm-f' },
+];
+const DEFAULT_DIET = {
+  settings: {
+    defaultType: 'light', // 沒練的日子
+    types: {
+      rest: { tdee: 1700, kcal: 1350, p: 95, c: 120, f: 45 },
+      light: { tdee: 1850, kcal: 1450, p: 95, c: 140, f: 45 },
+      train: { tdee: 2000, kcal: 1550, p: 100, c: 160, f: 45 },
+    },
+  },
+  dayTypes: {}, // 'YYYY-MM-DD' → 手動指定的類型
+  meals: [],    // { id, date, meal, name, kcal, p, c, f, note, at }
+  weights: {},  // 'YYYY-MM-DD' → kg
+};
+
+let dietDate = null;      // 目前看的日期（null = 今天）
+let dietRange = 'week';   // 攝取總覽：week | month
+
+/* ---------- 資料清理（手機儲存或備份檔都會經過這裡） ---------- */
+function cleanDiet(d) {
+  const out = structuredClone(DEFAULT_DIET);
+  if (!d || typeof d !== 'object') return out;
+  const num = (v, max) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max ? v : null);
+  const isDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+
+  const st = d.settings;
+  if (st && typeof st === 'object') {
+    if (DIET_TYPES.includes(st.defaultType)) out.settings.defaultType = st.defaultType;
+    for (const t of DIET_TYPES) {
+      const src = st.types && st.types[t];
+      if (!src) continue;
+      for (const k of ['tdee', 'kcal', 'p', 'c', 'f']) {
+        const v = num(src[k], 9999);
+        if (v != null) out.settings.types[t][k] = v;
+      }
+    }
+  }
+  if (d.dayTypes && typeof d.dayTypes === 'object') {
+    for (const [k, v] of Object.entries(d.dayTypes)) if (isDate(k) && DIET_TYPES.includes(v)) out.dayTypes[k] = v;
+  }
+  if (Array.isArray(d.meals)) {
+    out.meals = d.meals
+      .filter((m) => m && typeof m.id === 'string' && /^[\w-]{1,40}$/.test(m.id) && isDate(m.date))
+      .map((m) => ({
+        id: m.id,
+        date: m.date,
+        meal: MEALS.includes(m.meal) ? m.meal : '點心',
+        name: str(m.name, 40) || '未命名',
+        kcal: num(m.kcal, 9999) ?? 0,
+        p: num(m.p, 999) ?? 0,
+        c: num(m.c, 999) ?? 0,
+        f: num(m.f, 999) ?? 0,
+        note: str(m.note, 500),
+        at: num(m.at, 1e14) ?? 0,
+      }));
+  }
+  if (d.weights && typeof d.weights === 'object') {
+    for (const [k, v] of Object.entries(d.weights)) {
+      const w = num(v, 500);
+      if (isDate(k) && w) out.weights[k] = w;
+    }
+  }
+  return out;
+}
+
+/* ---------- 查詢 ---------- */
+const diet = () => state.diet;
+const todayKey = () => ymd(Date.now());
+const curDate = () => dietDate || todayKey();
+
+function shiftDate(key, days) {
+  const [y, m, d] = key.split('-').map(Number);
+  return ymd(new Date(y, m - 1, d + days));
+}
+function dateObj(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+function trainedOn(key) {
+  return state.sessions.some((s) => ymd(s.startedAt) === key) || (state.active && ymd(state.active.startedAt) === key);
+}
+// 手動指定 > 那天有健身紀錄 → 訓練日 > 預設
+function dayTypeFor(key) {
+  const manual = diet().dayTypes[key];
+  if (manual) return { type: manual, auto: false };
+  return { type: trainedOn(key) ? 'train' : diet().settings.defaultType, auto: true };
+}
+const targetsFor = (key) => diet().settings.types[dayTypeFor(key).type];
+const mealsOn = (key) => diet().meals.filter((m) => m.date === key).sort((a, b) => MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal) || a.at - b.at);
+
+function totalsOn(key) {
+  const t = { kcal: 0, p: 0, c: 0, f: 0, n: 0 };
+  for (const m of diet().meals) {
+    if (m.date !== key) continue;
+    t.kcal += m.kcal; t.p += m.p; t.c += m.c; t.f += m.f; t.n += 1;
+  }
+  return t;
+}
+const r1 = (v) => Math.round(v * 10) / 10;
+
+function dayLabel(key) {
+  const today = todayKey();
+  if (key === today) return '今天';
+  if (key === shiftDate(today, -1)) return '昨天';
+  const d = dateObj(key);
+  return `${d.getMonth() + 1}/${d.getDate()} 週${WEEKDAY[d.getDay()]}`;
+}
+
+// 最近 n 天中「有飲食紀錄」的那幾天的平均赤字
+function avgDeficit(endKey, n) {
+  const vals = [];
+  for (let i = 0; i < n; i++) {
+    const k = shiftDate(endKey, -i);
+    const t = totalsOn(k);
+    if (t.n) vals.push(t.kcal - targetsFor(k).tdee);
+  }
+  return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
+}
+
+/* =========================================================
+ * 畫面
+ * ========================================================= */
+function renderDiet() {
+  const key = curDate();
+  const today = todayKey();
+  const dt = dayTypeFor(key);
+  const tg = targetsFor(key);
+  const tot = totalsOn(key);
+  const pct = Math.min(100, (tot.kcal / Math.max(1, tg.kcal)) * 100);
+  const over = tot.kcal > tg.kcal;
+  const deficit = Math.round(tot.kcal - tg.tdee);
+  const weekDef = avgDeficit(key, 7);
+  const w = diet().weights[key];
+
+  const rings = MACROS.map(({ k, label, cls }) => {
+    const C = 2 * Math.PI * 30;
+    const frac = Math.min(1, tot[k] / Math.max(1, tg[k]));
+    return `
+      <div class="m-ring ${cls}">
+        <div class="m-ring-svg">
+          <svg viewBox="0 0 72 72"><circle class="mr-track" cx="36" cy="36" r="30"/>
+            <circle class="mr-arc" cx="36" cy="36" r="30" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - frac)}"/></svg>
+          <span><b class="num">${fmtW(r1(tot[k]))}</b><small>/ ${tg[k]}g</small></span>
+        </div>
+        <div class="m-ring-label">${label}</div>
+      </div>`;
+  }).join('');
+
+  const meals = mealsOn(key);
+  let lastMeal = '';
+  const mealRows = meals.map((m) => {
+    const head = m.meal !== lastMeal ? `<div class="meal-group">${m.meal}</div>` : '';
+    lastMeal = m.meal;
+    return `${head}
+      <button type="button" class="meal-item" data-action="diet-edit" data-id="${esc(m.id)}">
+        <span class="meal-main"><b>${esc(m.name)}</b>
+          <span class="meal-macros num"><i class="m-p"></i>${fmtW(m.p)} <i class="m-c"></i>${fmtW(m.c)} <i class="m-f"></i>${fmtW(m.f)} g</span>
+          ${m.note ? `<span class="meal-note">${esc(m.note)}</span>` : ''}
+        </span>
+        <span class="meal-kcal num">${fmtW(m.kcal)}<small> kcal</small></span>
+      </button>`;
+  }).join('');
+
+  return `
+    <div class="diet-nav">
+      <button type="button" class="icon-btn" data-action="diet-prev" aria-label="前一天">‹</button>
+      <div class="diet-date"><b>${dayLabel(key)}</b><span class="num">${key}</span></div>
+      <label class="icon-btn cal-btn" aria-label="選擇日期">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+        <input type="date" id="diet-date-input" value="${key}" max="${today}">
+      </label>
+      <button type="button" class="icon-btn" data-action="diet-next" aria-label="後一天"${key >= today ? ' disabled' : ''}>›</button>
+    </div>
+
+    <div class="card diet-sum">
+      <div class="row">
+        <button type="button" class="type-chip type-${dt.type}" data-action="diet-type">${DIET_TYPE_LABEL[dt.type]}${dt.auto ? '<small>自動</small>' : ''}</button>
+        <span class="spacer"></span>
+        <span class="kcal-now"><b class="num${over ? ' over' : ''}">${fmtW(Math.round(tot.kcal))}</b> / ${tg.kcal} kcal</span>
+      </div>
+      <div class="kcal-bar${over ? ' over' : ''}"><div style="width:${pct}%"></div></div>
+      <div class="def-box">
+        <div class="def-row"><span>今日赤字</span><b class="num ${deficit <= 0 ? 'good' : 'warn'}">${deficit > 0 ? '+' : ''}${deficit}</b><small>kcal</small></div>
+        <div class="def-row"><span>週均赤字</span>${weekDef == null ? '<b class="muted">—</b>' : `<b class="num ${weekDef <= 0 ? 'good' : 'warn'}">${weekDef > 0 ? '+' : ''}${weekDef}</b><small>kcal</small>`}</div>
+      </div>
+      <div class="m-rings">${rings}</div>
+      <button type="button" class="link-btn small diet-goal-btn" data-action="diet-settings">目標設定 ›</button>
+    </div>
+
+    <button type="button" class="btn btn-primary btn-block btn-lg" data-action="diet-add">＋ 新增飲食紀錄</button>
+
+    <div class="card weight-card">
+      <div class="row">
+        <svg class="w-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0L5 8zM19 8l-2.5 6a3 3 0 0 0 5 0L19 8z"/></svg>
+        <b>體重</b>
+        <span class="spacer"></span>
+        ${w ? `<span class="small muted">已記錄 ${fmtW(w)} kg</span>` : ''}
+      </div>
+      <div class="row" style="margin-top:10px">
+        <input class="inp" id="w-input" type="text" inputmode="decimal" placeholder="輸入體重" value="${w ? fmtW(w) : ''}" aria-label="體重">
+        <span class="muted">kg</span>
+        <button type="button" class="btn btn-primary" data-action="diet-weight">${w ? '更新' : '記錄'}</button>
+      </div>
+    </div>
+
+    <div class="section-title">當日餐點</div>
+    ${meals.length
+      ? `<div class="card meal-list">${mealRows}</div>`
+      : '<div class="card empty diet-empty"><span class="empty-ico">🥗</span><b>這天還沒有紀錄</b>新增第一筆吧！</div>'}
+
+    ${overviewHtml()}`;
+}
+
+/* ---------- 攝取總覽 ---------- */
+function overviewHtml() {
+  const n = dietRange === 'week' ? 7 : 30;
+  const end = todayKey();
+  const days = Array.from({ length: n }, (_, i) => shiftDate(end, i - n + 1));
+  const rows = days.map((k) => ({ k, t: totalsOn(k), tg: targetsFor(k) }));
+  const logged = rows.filter((r) => r.t.n);
+  const avg = (f) => (logged.length ? logged.reduce((a, r) => a + f(r), 0) / logged.length : 0);
+  const mealCount = rows.reduce((a, r) => a + r.t.n, 0);
+  const avgTarget = Math.round(rows.reduce((a, r) => a + r.tg.kcal, 0) / rows.length);
+
+  const weights = Object.entries(diet().weights).filter(([k]) => k >= days[0] && k <= end).sort(([a], [b]) => a.localeCompare(b));
+  const weightChart = weights.length
+    ? lineChartHtml(weights.map(([k, v]) => ({ t: dateObj(k).getTime(), v, tip: `<b>${fmtW(v)} kg</b>`, label: `${fmtW(v)}` })))
+    : '<p class="chart-empty">持續記錄體重以顯示趨勢</p>';
+
+  return `
+    <div class="card overview">
+      <div class="row">
+        <b>攝取總覽</b>
+        <span class="spacer"></span>
+        <div class="seg">
+          <button type="button" class="${dietRange === 'week' ? 'active' : ''}" data-action="diet-range" data-v="week">本週</button>
+          <button type="button" class="${dietRange === 'month' ? 'active' : ''}" data-action="diet-range" data-v="month">本月</button>
+        </div>
+      </div>
+      <div class="ov-stats">
+        <div class="ov-stat ov-kcal"><span>日均大卡</span><b class="num">${Math.round(avg((r) => r.t.kcal))}</b></div>
+        <div class="ov-stat ov-p"><span>日均蛋白質</span><b class="num">${Math.round(avg((r) => r.t.p))}<small>g</small></b></div>
+        <div class="ov-stat"><span>總紀錄數</span><b class="num">${mealCount}</b></div>
+      </div>
+
+      <div class="chart-head">
+        <span>大卡趨勢</span>
+        <span class="lg"><i class="lg-target"></i>目標 ${avgTarget}</span>
+        <span class="lg"><i class="lg-intake"></i>攝取</span>
+      </div>
+      ${kcalChartHtml(rows)}
+
+      <div class="chart-head" style="margin-top:18px">
+        <span>三大營養素</span>
+        ${MACROS.map((m) => `<span class="lg"><i class="lg-sw ${m.cls}"></i>${m.label}</span>`).join('')}
+      </div>
+      ${macroChartHtml(rows)}
+
+      <div class="w-trend">
+        <div class="chart-head"><span>體重趨勢</span></div>
+        ${weightChart}
+      </div>
+    </div>`;
+}
+
+const CH = { W: 340, H: 160, L: 34, R: 8, T: 12, B: 22 };
+
+function xAxisLabels(rows, x, bw) {
+  const n = rows.length;
+  return rows.map((r, i) => {
+    const d = dateObj(r.k);
+    const show = n <= 7 || i % 7 === (n - 1) % 7;
+    if (!show) return '';
+    const text = n <= 7 ? `週${WEEKDAY[d.getDay()]}` : `${d.getMonth() + 1}/${d.getDate()}`;
+    return `<text x="${x(i) + bw / 2}" y="${CH.H - 6}" text-anchor="middle">${text}</text>`;
+  }).join('');
+}
+
+function yGrid(maxV, fmt = (v) => v) {
+  const step = niceStep(maxV / 3);
+  const top = Math.max(step, Math.ceil(maxV / step) * step);
+  const y = (v) => CH.T + (1 - v / top) * (CH.H - CH.T - CH.B);
+  let g = '';
+  for (let v = 0; v <= top + step / 2; v += step) {
+    g += `<line x1="${CH.L}" x2="${CH.W - CH.R}" y1="${y(v)}" y2="${y(v)}"/>`;
+    g += `<text x="${CH.L - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+  }
+  return { y, grid: g };
+}
+
+function barGeom(n) {
+  const slot = (CH.W - CH.L - CH.R) / n;
+  const bw = Math.max(3, slot * (n <= 7 ? 0.5 : 0.62));
+  return { slot, bw, x: (i) => CH.L + i * slot + (slot - bw) / 2 };
+}
+
+// 頂端圓角、底部貼齊基準線的長條
+function barPath(x, y0, w, h, r = 4) {
+  if (h <= 0) return '';
+  r = Math.min(r, w / 2, h);
+  return `M${x},${y0}V${y0 - h + r}Q${x},${y0 - h} ${x + r},${y0 - h}H${x + w - r}Q${x + w},${y0 - h} ${x + w},${y0 - h + r}V${y0}Z`;
+}
+
+function kcalChartHtml(rows) {
+  const maxV = Math.max(500, ...rows.map((r) => Math.max(r.t.kcal, r.tg.kcal)));
+  const { y, grid } = yGrid(maxV);
+  const { slot, bw, x } = barGeom(rows.length);
+  const base = y(0);
+  let bars = '', target = '', hits = '';
+  rows.forEach((r, i) => {
+    bars += `<path class="kc-bar${r.t.kcal > r.tg.kcal ? ' over' : ''}" d="${barPath(x(i), base, bw, base - y(r.t.kcal))}"/>`;
+    const tx0 = CH.L + i * slot + 1, tx1 = CH.L + (i + 1) * slot - 1;
+    target += `<line class="kc-target" x1="${tx0}" x2="${tx1}" y1="${y(r.tg.kcal)}" y2="${y(r.tg.kcal)}"/>`;
+    const tip = `${dayLabel(r.k)}<br><b>${Math.round(r.t.kcal)}</b> / ${r.tg.kcal} kcal`;
+    hits += `<rect class="hit" x="${CH.L + i * slot}" y="${CH.T}" width="${slot}" height="${CH.H - CH.T - CH.B}" data-tip="${esc(tip)}" data-cx="${x(i) + bw / 2}" data-cy="${Math.min(y(r.t.kcal), y(r.tg.kcal))}"/>`;
+  });
+  return `
+    <div class="chart-wrap bar-chart">
+      <svg class="chart" viewBox="0 0 ${CH.W} ${CH.H}" role="img" aria-label="每日攝取大卡與目標">
+        <g class="grid">${grid.replace(/<text[^>]*>[^<]*<\/text>/g, '')}</g>
+        <g class="axis">${grid.replace(/<line[^>]*\/>/g, '')}${xAxisLabels(rows, x, bw)}</g>
+        ${bars}${target}${hits}
+      </svg>
+      <div class="tip" hidden></div>
+    </div>`;
+}
+
+function macroChartHtml(rows) {
+  const maxV = Math.max(50, ...rows.map((r) => r.t.p + r.t.c + r.t.f));
+  const { y, grid } = yGrid(maxV);
+  const { slot, bw, x } = barGeom(rows.length);
+  const base = y(0);
+  let bars = '', hits = '';
+  rows.forEach((r, i) => {
+    let acc = 0;
+    const segs = MACROS.map((m) => ({ ...m, v: r.t[m.k] })).filter((s) => s.v > 0);
+    segs.forEach((s, j) => {
+      const y0 = y(acc), y1 = y(acc + s.v);
+      acc += s.v;
+      const top = j === segs.length - 1;
+      // 疊起來的段之間留 2px 縫；只有最上面那段是圓角
+      const h = Math.max(0, y0 - y1 - (top ? 0 : 2));
+      bars += top
+        ? `<path class="mc-seg ${s.cls}" d="${barPath(x(i), y0, bw, h)}"/>`
+        : `<rect class="mc-seg ${s.cls}" x="${x(i)}" y="${y0 - h}" width="${bw}" height="${h}"/>`;
+    });
+    const tip = `${dayLabel(r.k)}<br>${MACROS.map((m) => `${m.label} <b>${Math.round(r.t[m.k])}</b>g`).join('<br>')}`;
+    hits += `<rect class="hit" x="${CH.L + i * slot}" y="${CH.T}" width="${slot}" height="${CH.H - CH.T - CH.B}" data-tip="${esc(tip)}" data-cx="${x(i) + bw / 2}" data-cy="${y(acc)}"/>`;
+  });
+  return `
+    <div class="chart-wrap bar-chart">
+      <svg class="chart" viewBox="0 0 ${CH.W} ${CH.H}" role="img" aria-label="每日三大營養素克數">
+        <g class="grid">${grid.replace(/<text[^>]*>[^<]*<\/text>/g, '')}</g>
+        <g class="axis">${grid.replace(/<line[^>]*\/>/g, '')}${xAxisLabels(rows, x, bw)}</g>
+        ${bars}${hits}
+      </svg>
+      <div class="tip" hidden></div>
+    </div>`;
+}
+
+function bindBarTips() {
+  for (const wrap of $$('.bar-chart')) {
+    const svg = $('svg', wrap);
+    const tip = $('.tip', wrap);
+    const show = (e) => {
+      const hit = e.target.closest('.hit');
+      if (!hit) return;
+      $$('.hit.on', svg).forEach((h) => h.classList.remove('on'));
+      hit.classList.add('on');
+      const rect = svg.getBoundingClientRect();
+      const sx = rect.width / CH.W, sy = rect.height / CH.H;
+      tip.innerHTML = hit.dataset.tip;
+      tip.hidden = false;
+      tip.style.left = `${Math.min(rect.width - 60, Math.max(60, +hit.dataset.cx * sx))}px`;
+      tip.style.top = `${Math.max(36, +hit.dataset.cy * sy - 8)}px`;
+    };
+    svg.addEventListener('pointerover', show);
+    svg.addEventListener('pointerdown', show);
+    svg.addEventListener('pointerleave', () => { tip.hidden = true; $$('.hit.on', svg).forEach((h) => h.classList.remove('on')); });
+  }
+}
+
+/* =========================================================
+ * 新增 / 編輯餐點
+ * ========================================================= */
+const MF_FIELDS = [
+  { k: 'kcal', label: '大卡', unit: 'kcal', max: 2000, step: 10 },
+  { k: 'p', label: '蛋白質', unit: 'g', max: 200, step: 1 },
+  { k: 'c', label: '碳水', unit: 'g', max: 200, step: 1 },
+  { k: 'f', label: '油脂', unit: 'g', max: 200, step: 1 },
+];
+
+function guessMeal() {
+  const h = new Date().getHours();
+  return h < 10 ? '早餐' : h < 14 ? '午餐' : h < 17 ? '點心' : h < 21 ? '晚餐' : '宵夜';
+}
+
+// 常吃的：吃過的餐點依最近一次排序，同名只留最新
+function quickPicks() {
+  const seen = new Set();
+  const out = [];
+  for (const m of [...diet().meals].sort((a, b) => b.at - a.at)) {
+    if (seen.has(m.name)) continue;
+    seen.add(m.name);
+    out.push(m);
+    if (out.length >= 12) break;
+  }
+  return out;
+}
+
+function openMealForm(id) {
+  const m = id ? diet().meals.find((x) => x.id === id) : null;
+  const v = m || { meal: guessMeal(), name: '', kcal: 0, p: 0, c: 0, f: 0, note: '' };
+  const quick = !m ? quickPicks() : [];
+  const fields = MF_FIELDS.map((f) => `
+    <div class="mf-field">
+      <div class="row">
+        <label for="mf-${f.k}">${f.label}</label>
+        <span class="spacer"></span>
+        <input class="inp mf-num" id="mf-${f.k}" data-sync="${f.k}" type="text" inputmode="decimal" value="${fmtW(v[f.k])}">
+        <span class="mf-unit">${f.unit}</span>
+      </div>
+      <input type="range" class="mf-range" id="mf-${f.k}-r" data-sync="${f.k}" min="0" max="${Math.max(f.max, v[f.k])}" step="${f.step}" value="${v[f.k]}" aria-label="${f.label}">
+    </div>`).join('');
+
+  openModal(`
+    <div class="row"><h2 style="margin:0">${m ? '編輯紀錄' : '新增紀錄'}</h2><span class="spacer"></span>
+      <button type="button" class="icon-btn" data-action="close-modal" aria-label="關閉">✕</button></div>
+    ${quick.length ? `<p class="small muted" style="margin-top:12px">常吃的</p>
+      <div class="lib quick">${quick.map((q) => `<button type="button" class="pick" data-action="diet-quick" data-id="${esc(q.id)}">${esc(q.name)} <small>${fmtW(q.kcal)}</small></button>`).join('')}</div>` : ''}
+    <div class="row" style="margin-top:14px;align-items:flex-end">
+      <div style="flex:1"><label class="small muted" for="mf-meal">餐別</label>
+        <select class="inp" id="mf-meal">${MEALS.map((x) => `<option${x === v.meal ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
+      <div style="flex:1.6"><label class="small muted" for="mf-name">餐點名稱</label>
+        <input class="inp" id="mf-name" value="${esc(v.name)}" placeholder="例如：雞胸肉便當" maxlength="40"></div>
+    </div>
+    ${fields}
+    <div class="mf-calc small" id="mf-calc"></div>
+    <label class="small muted" for="mf-note" style="display:block;margin-top:10px">備註</label>
+    <textarea id="mf-note" placeholder="選填" maxlength="500" style="min-height:56px">${esc(v.note)}</textarea>
+    <div class="btn-row">
+      ${m ? `<button type="button" class="btn btn-danger" data-action="diet-del" data-id="${esc(m.id)}">刪除</button>` : ''}
+      <button type="button" class="btn btn-primary" data-action="diet-save" data-id="${m ? esc(m.id) : ''}" style="flex:2">儲存</button>
+    </div>`);
+  updateCalc();
+}
+
+function updateCalc() {
+  const el = $('#mf-calc');
+  if (!el) return;
+  const g = (k) => parseNum($(`#mf-${k}`).value) || 0;
+  const est = Math.round(g('p') * 4 + g('c') * 4 + g('f') * 9);
+  const kcal = g('kcal');
+  el.innerHTML = est && Math.abs(est - kcal) >= 20
+    ? `依營養素換算約 <b class="num">${est}</b> kcal <button type="button" class="link-btn small" data-action="diet-apply-est" data-v="${est}">套用</button>`
+    : '';
+}
+
+function setField(k, v) {
+  const num = $(`#mf-${k}`), range = $(`#mf-${k}-r`);
+  if (num) num.value = fmtW(v);
+  if (range) {
+    if (v > +range.max) range.max = v;
+    range.value = v;
+  }
+}
+
+function saveMeal(id) {
+  const name = $('#mf-name').value.trim();
+  const vals = {};
+  for (const f of MF_FIELDS) vals[f.k] = Math.min(f.k === 'kcal' ? 9999 : 999, parseNum($(`#mf-${f.k}`).value) || 0);
+  if (!name && !vals.kcal) { $('#mf-name').focus(); toast('填一下餐點名稱或大卡'); return; }
+  const data = { meal: $('#mf-meal').value, name: name || '未命名', ...vals, note: $('#mf-note').value.trim() };
+  if (id) {
+    Object.assign(diet().meals.find((x) => x.id === id), data);
+  } else {
+    diet().meals.push({ id: 'm' + uid(), date: curDate(), at: Date.now(), ...data });
+  }
+  saveState();
+  closeModal();
+  render();
+  toast(id ? '已更新' : `已加入 ${data.name}`);
+}
+
+/* ---------- 日子類型 / 目標設定 ---------- */
+function openTypePicker() {
+  const key = curDate();
+  const dt = dayTypeFor(key);
+  const auto = trainedOn(key) ? '訓練日（這天有健身紀錄）' : `${DIET_TYPE_LABEL[diet().settings.defaultType]}（預設）`;
+  openModal(`
+    <h2>${dayLabel(key)}是…</h2>
+    <div class="type-list">
+      ${DIET_TYPES.map((t) => {
+        const tg = diet().settings.types[t];
+        return `<button type="button" class="type-opt type-${t}${!dt.auto && dt.type === t ? ' active' : ''}" data-action="diet-settype" data-v="${t}">
+          <b>${DIET_TYPE_LABEL[t]}</b><span class="num">${tg.kcal} kcal · 消耗 ${tg.tdee}</span></button>`;
+      }).join('')}
+      <button type="button" class="type-opt${dt.auto ? ' active' : ''}" data-action="diet-settype" data-v="auto">
+        <b>自動判斷</b><span>${auto}</span></button>
+    </div>
+    <div class="btn-row"><button type="button" class="btn btn-ghost" data-action="close-modal">取消</button></div>`);
+}
+
+function openDietSettings() {
+  const st = diet().settings;
+  const cols = [['tdee', '每日消耗'], ['kcal', '熱量目標'], ['p', '蛋白質 g'], ['c', '碳水 g'], ['f', '油脂 g']];
+  openModal(`
+    <h2>目標設定</h2>
+    <p class="small muted">赤字 = 吃進的熱量 − 每日消耗。有健身紀錄的日子自動算「訓練日」。</p>
+    ${DIET_TYPES.map((t) => `
+      <div class="goal-block type-${t}">
+        <b class="type-chip type-${t}">${DIET_TYPE_LABEL[t]}</b>
+        <div class="goal-grid">
+          ${cols.map(([k, label]) => `<label><span>${label}</span><input class="inp num" data-goal="${t}.${k}" type="text" inputmode="numeric" value="${st.types[t][k]}"></label>`).join('')}
+        </div>
+      </div>`).join('')}
+    <label class="setting" style="border:0">
+      <span style="flex:1;font-weight:600">沒練的日子預設</span>
+      <select class="inp" id="goal-default" style="width:auto">${['rest', 'light'].map((t) => `<option value="${t}"${st.defaultType === t ? ' selected' : ''}>${DIET_TYPE_LABEL[t]}</option>`).join('')}</select>
+    </label>
+    <div class="btn-row">
+      <button type="button" class="btn btn-ghost" data-action="close-modal">取消</button>
+      <button type="button" class="btn btn-primary" data-action="diet-settings-save">儲存</button>
+    </div>`);
+}
+
+/* =========================================================
+ * 事件
+ * ========================================================= */
+document.addEventListener('click', async (e) => {
+  const el = e.target.closest('[data-action^="diet-"]');
+  if (!el) return;
+  const key = curDate();
+  switch (el.dataset.action) {
+    case 'diet-prev':
+      dietDate = shiftDate(key, -1);
+      render();
+      break;
+    case 'diet-next':
+      if (key < todayKey()) { dietDate = shiftDate(key, 1); render(); }
+      break;
+    case 'diet-range':
+      dietRange = el.dataset.v;
+      render();
+      break;
+    case 'diet-add':
+      openMealForm(null);
+      break;
+    case 'diet-edit':
+      openMealForm(el.dataset.id);
+      break;
+    case 'diet-quick': {
+      const q = diet().meals.find((x) => x.id === el.dataset.id);
+      if (!q) return;
+      $('#mf-name').value = q.name;
+      for (const f of MF_FIELDS) setField(f.k, q[f.k]);
+      $('#mf-note').value = q.note;
+      $$('.quick .pick').forEach((b) => b.classList.toggle('active', b === el));
+      updateCalc();
+      break;
+    }
+    case 'diet-apply-est':
+      setField('kcal', +el.dataset.v);
+      updateCalc();
+      break;
+    case 'diet-save':
+      saveMeal(el.dataset.id || null);
+      break;
+    case 'diet-del': {
+      const id = el.dataset.id;
+      const m = diet().meals.find((x) => x.id === id);
+      if (!(await confirmDialog(`刪除「${m ? m.name : ''}」？`, '刪除後無法復原。', '刪除', true))) return;
+      diet().meals = diet().meals.filter((x) => x.id !== id);
+      saveState();
+      render();
+      toast('已刪除');
+      break;
+    }
+    case 'diet-weight': {
+      const raw = $('#w-input').value.trim();
+      if (!raw) {
+        if (diet().weights[key]) { delete diet().weights[key]; saveState(); render(); toast('已刪除這天的體重'); }
+        return;
+      }
+      const v = parseNum(raw);
+      if (!v || v < 20 || v > 300) { toast('體重看起來不太對'); return; }
+      diet().weights[key] = r1(v);
+      saveState();
+      render();
+      toast(`已記錄 ${fmtW(r1(v))} kg`);
+      break;
+    }
+    case 'diet-type':
+      openTypePicker();
+      break;
+    case 'diet-settype':
+      if (el.dataset.v === 'auto') delete diet().dayTypes[key];
+      else diet().dayTypes[key] = el.dataset.v;
+      saveState();
+      closeModal();
+      render();
+      break;
+    case 'diet-settings':
+      openDietSettings();
+      break;
+    case 'diet-settings-save': {
+      const st = diet().settings;
+      for (const inp of $$('[data-goal]')) {
+        const [t, k] = inp.dataset.goal.split('.');
+        const v = parseNum(inp.value);
+        if (v != null && v <= 9999) st.types[t][k] = Math.round(v);
+      }
+      st.defaultType = $('#goal-default').value;
+      saveState();
+      closeModal();
+      render();
+      toast('目標已更新');
+      break;
+    }
+  }
+});
+
+// 滑桿與數字框同步
+document.addEventListener('input', (e) => {
+  const k = e.target.dataset && e.target.dataset.sync;
+  if (!k) return;
+  const v = parseNum(e.target.value) || 0;
+  if (e.target.type === 'range') { const n = $(`#mf-${k}`); if (n) n.value = fmtW(v); }
+  else { const r = $(`#mf-${k}-r`); if (r) { if (v > +r.max) r.max = v; r.value = v; } }
+  updateCalc();
+});
+
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'diet-date-input' && e.target.value) {
+    dietDate = e.target.value > todayKey() ? todayKey() : e.target.value;
+    render();
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.id === 'w-input') $('[data-action=diet-weight]')?.click();
+});
