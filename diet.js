@@ -703,6 +703,7 @@ function renderDiet() {
       <button type="button" class="icon-btn" data-action="diet-next" aria-label="後一天"${key >= today ? ' disabled' : ''}>›</button>
     </div>
 
+    <div class="peek-wrap"><img class="mascot mascot-peek mascot-ds" src="mascots/lulu.png" alt="" aria-hidden="true">
     <div class="card diet-sum">
       <div class="ds-hero" style="${typeStyle(dt.type)}">
       <div class="row ds-head">
@@ -730,12 +731,19 @@ function renderDiet() {
       </div>
       <div class="m-rings">${rings}</div>
     </div>
+    </div>
 
     <div class="diet-actions">
       <button type="button" class="btn btn-primary btn-lg" data-action="diet-add">＋ 新增飲食紀錄</button>
       <button type="button" class="btn btn-lg btn-weight" data-action="diet-weight-open">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0L5 8zM19 8l-2.5 6a3 3 0 0 0 5 0L19 8z"/></svg>記體重</button>
     </div>
+
+    <div class="mascot mascot-say" aria-hidden="true"><img src="mascots/mimi-head.png" alt=""><span>${
+      !meals.length ? '今天吃什麼呢？記下來給我看看～'
+        : over ? '吃超過一點點，明天再平衡回來就好 ♡'
+        : tg.kcal - tot.kcal < 300 ? '快達標了，吃得剛剛好！'
+        : '記得吃飽飽，才有力氣練 💪'}</span></div>
 
     <div class="section-title title-row">當日餐點${meals.length ? '<button type="button" class="link-btn small" data-action="diet-share-day">分享這天 ›</button>' : ''}</div>
     ${meals.length

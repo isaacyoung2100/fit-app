@@ -1099,7 +1099,7 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 [data-theme="cute"] .theme-opt.active { box-shadow: 0 0 0 3px var(--accent-soft); }
 /* Mimi 從今天的課表卡片後面探出頭 */
 /* Mimi 坐在今天的課表卡片上 */
-[data-theme="cute"] .hero-wrap { position: relative; padding-top: 74px; margin-top: -14px; }
+[data-theme="cute"] .peek-wrap { position: relative; padding-top: 74px; margin-top: -14px; }
 [data-theme="cute"] .mascot-peek { display: block; position: absolute; top: 0; right: 30px; width: 84px; z-index: 2; pointer-events: none;
   filter: drop-shadow(0 4px 6px rgba(120, 60, 80, .18));
   animation: peek .6s var(--ease) both; }
@@ -1129,3 +1129,18 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 [data-theme="cute"] .mascot-duo { display: flex; justify-content: center; gap: 4px; margin-bottom: 6px; }
 [data-theme="cute"] .mascot-duo img { width: 74px; animation: hop .5s ease-in-out 3; }
 [data-theme="cute"] .mascot-duo img + img { animation-delay: .15s; }
+/* 飲食頁：Lulu 坐在今天吃了多少的卡片上，Mimi 在餐點上面說一句話 */
+[data-theme="cute"] .peek-wrap .mascot-ds { right: auto; left: 46%; width: 82px; }
+[data-theme="cute"] .mascot-say { display: flex; align-items: center; gap: 10px; margin: 18px 2px 0; }
+[data-theme="cute"] .mascot-say img { width: 46px; flex: none; }
+[data-theme="cute"] .mascot-say span {
+  position: relative; background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px;
+  padding: 8px 12px; font-size: calc(13px * var(--fs)); font-weight: 600; color: var(--ink-2);
+}
+[data-theme="cute"] .mascot-say span::before {
+  content: ""; position: absolute; left: -7px; top: 50%; width: 10px; height: 10px; margin-top: -5px;
+  background: var(--surface); border-left: 1.5px solid var(--line); border-bottom: 1.5px solid var(--line); transform: rotate(45deg);
+}
+/* 這天還沒有餐點：換 Mimi */
+[data-theme="cute"] .diet-empty .empty-ico { display: none; }
+[data-theme="cute"] .diet-empty::before { background-image: url(mascots/mimi.png); }

@@ -13,7 +13,7 @@ const WEEKDAY = ['日', '一', '二', '三', '四', '五', '六'];
 const MOODS = ['😫', '😮‍💨', '🙂', '💪', '🔥'];
 const KG_PER_LB = 0.45359237;
 
-const GROUPS = ['臀腿', '背部', '胸大肌', '肩膀', '三頭肌', '二頭肌', '核心', '其他'];
+const GROUPS = ['胸大肌', '背部', '肩膀', '二頭肌', '三頭肌', '臀腿', '核心', '其他']; // 顯示順序：胸、背、肩、二頭、三頭、臀腿、核心
 const DAY_COLORS = 6;      // style.css 的 --dc-0 ~ --dc-5
 const HEAT_COLOR_MAX = 3;  // 一週超過 3 天，日曆改用單一顏色（太多顏色在格子上分不出來）
 
@@ -833,7 +833,7 @@ function pickerHtml() {
       </div>
       ${weekRingHtml(week, total)}
     </div>
-    <div class="hero-wrap"><img class="mascot mascot-peek" src="mascots/mimi.png" alt="" aria-hidden="true">${hero}</div>
+    <div class="hero-wrap peek-wrap"><img class="mascot mascot-peek" src="mascots/mimi.png" alt="" aria-hidden="true">${hero}</div>
     ${others ? `<div class="section-title">其他課表</div><div class="card list-card">${others}</div>` : ''}
     <div class="section-title">其他運動</div>
     <button type="button" class="card act-add" data-action="act-add">
