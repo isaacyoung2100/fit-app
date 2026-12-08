@@ -459,12 +459,18 @@ document.addEventListener('visibilitychange', () => {
 /* =========================================================
  * 畫面：訓練
  * ========================================================= */
-/* 今天：要練的課 + 今天吃了什麼。訓練中整頁只顯示訓練 */
+/* 今天：先飲食（每天都要記），再運動。訓練中整頁只顯示訓練 */
 function renderToday() {
   if (state.active) return sessionHtml();
-  return `${pickerHtml()}
-    <div class="section-title">飲食</div>
-    ${renderDiet()}`;
+  return `
+    <section class="today-part">
+      <h2 class="part-title">飲食</h2>
+      ${renderDiet()}
+    </section>
+    <section class="today-part">
+      <h2 class="part-title">運動</h2>
+      ${pickerHtml()}
+    </section>`;
 }
 
 /* 數據：訓練紀錄 / 動作進度 / 飲食體重 */
