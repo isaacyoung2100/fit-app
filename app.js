@@ -134,14 +134,14 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const THEME_KEY = 'fitapp.theme';
 const darkMq = matchMedia('(prefers-color-scheme: dark)');
 function themePref() {
-  try { const t = localStorage.getItem(THEME_KEY); return t === 'dark' || t === 'auto' ? t : 'light'; } catch (e) { return 'light'; }
+  try { const t = localStorage.getItem(THEME_KEY); return t === 'dark' || t === 'auto' || t === 'cute' ? t : 'light'; } catch (e) { return 'light'; }
 }
 function applyTheme() {
   const p = themePref();
   const t = p === 'auto' ? (darkMq.matches ? 'dark' : 'light') : p;
   document.documentElement.dataset.theme = t;
   const meta = $('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', t === 'dark' ? '#0a0908' : '#e6e0d9');
+  if (meta) meta.setAttribute('content', t === 'dark' ? '#0a0908' : t === 'cute' ? '#fff3ea' : '#e6e0d9');
 }
 function setTheme(v) {
   try { localStorage.setItem(THEME_KEY, v); } catch (e) { /* 無痕模式存不了就只套這次 */ }
@@ -661,6 +661,8 @@ function restAlert() {
     })).catch(() => {});
   }
   const pop = $('#rest-pop');
+  restAlert.n = (restAlert.n || 0) + 1;
+  $('.mascot-pop', pop).src = `mascots/${restAlert.n % 2 ? 'lulu' : 'mimi'}.png`;
   $('#rest-pop-next').textContent = next ? `下一組：${next}` : '';
   pop.hidden = false;
   requestAnimationFrame(() => pop.classList.add('show'));
@@ -831,7 +833,7 @@ function pickerHtml() {
       </div>
       ${weekRingHtml(week, total)}
     </div>
-    ${hero}
+    <div class="hero-wrap"><img class="mascot mascot-peek" src="mascots/mimi.png" alt="" aria-hidden="true">${hero}</div>
     ${others ? `<div class="section-title">其他課表</div><div class="card list-card">${others}</div>` : ''}
     <div class="section-title">其他運動</div>
     <button type="button" class="card act-add" data-action="act-add">
@@ -1346,7 +1348,7 @@ function renderMe() {
 
     <div class="section-title">外觀</div>
     <div class="theme-pick" role="radiogroup" aria-label="外觀">
-      ${[['light', '簡約白', 'sw-light'], ['dark', '黑金', 'sw-dark'], ['auto', '跟隨系統', 'sw-auto']].map(([v, label, sw]) => `
+      ${[['light', '簡約白', 'sw-light'], ['dark', '黑金', 'sw-dark'], ['cute', '可愛動物', 'sw-cute'], ['auto', '跟隨系統', 'sw-auto']].map(([v, label, sw]) => `
         <button type="button" class="theme-opt${themePref() === v ? ' active' : ''}" role="radio" aria-checked="${themePref() === v}" data-action="theme" data-v="${v}">
           <span class="theme-sw ${sw}" aria-hidden="true"><i></i><i></i><i></i></span><b>${label}</b>
         </button>`).join('')}
@@ -1375,7 +1377,7 @@ function setFontSize(v) {
   document.documentElement.style.setProperty('--fs', v);
 }
 const ICON_KEY = 'fitapp.icon';
-const ICON_OPTS = [['rose', '玫瑰'], ['gold', '黑金'], ['navy', '海軍藍'], ['forest', '森林綠'], ['lavender', '薰衣草'], ['red', '鮮紅'], ['graphite', '石墨'], ['cream', '奶油']];
+const ICON_OPTS = [['pets', 'Mimi&Lulu'], ['rose', '玫瑰'], ['gold', '黑金'], ['navy', '海軍藍'], ['forest', '森林綠'], ['lavender', '薰衣草'], ['red', '鮮紅'], ['graphite', '石墨'], ['cream', '奶油']];
 const iconPref = () => { const k = localStorage.getItem(ICON_KEY); return ICON_OPTS.some(([x]) => x === k) ? k : 'rose'; };
 const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;

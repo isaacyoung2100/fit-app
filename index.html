@@ -19,13 +19,13 @@
       try {
         var t = localStorage.getItem('fitapp.theme');
         if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t === 'dark' || t === 'cute' ? t : 'light';
         var fs = parseFloat(localStorage.getItem('fitapp.fs'));
         if (fs >= 0.9 && fs <= 1.4) document.documentElement.style.setProperty('--fs', fs);
       } catch (e) { /* 讀不到就用亮色 */ }
     })();
     // 主畫面圖示的顏色（我的 → 外觀）：網址的 ?icon= 優先，加入主畫面時會連網址一起記住
-    window.FIT_ICONS = ['rose', 'gold', 'navy', 'forest', 'lavender', 'red', 'graphite', 'cream'];
+    window.FIT_ICONS = ['pets', 'rose', 'gold', 'navy', 'forest', 'lavender', 'red', 'graphite', 'cream'];
     window.applyIcon = function (key) {
       if (FIT_ICONS.indexOf(key) < 0) return;
       var base = location.origin + location.pathname.replace(/[^/]*$/, '');
@@ -92,6 +92,7 @@
   <div id="rest-pop" class="rest-pop" role="alertdialog" aria-labelledby="rest-pop-title" hidden>
     <div class="rest-pop-card">
       <div class="rest-pop-ico" aria-hidden="true">⏱</div>
+      <img class="mascot mascot-pop" src="mascots/mimi.png" alt="" aria-hidden="true">
       <b id="rest-pop-title">休息結束，該上了！</b>
       <span id="rest-pop-next"></span>
       <button type="button" class="btn btn-primary btn-block">好</button>

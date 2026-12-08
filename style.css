@@ -951,7 +951,7 @@ body.viewing-other { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 70px
 .theme-anim, .theme-anim * { transition: background-color .45s, color .45s, border-color .45s, box-shadow .45s !important; }
 
 /* 我的 → 外觀 */
-.theme-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.theme-pick { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .theme-opt {
   display: grid; gap: 8px; justify-items: center; padding: 10px 8px 12px; border-radius: 18px;
   border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: calc(14px * var(--fs)); cursor: pointer;
@@ -1031,7 +1031,7 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 /* 外觀：字體大小、主畫面圖示 */
 .me-sub-card { margin-top: 10px; }
 .icon-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 6px; margin-top: 10px; }
-.icon-opt { display: grid; justify-items: center; gap: 4px; padding: 4px 0; border: 0; background: none; color: var(--ink-2); font-size: calc(12px * var(--fs)); font-weight: 700; cursor: pointer; }
+.icon-opt { display: grid; justify-items: center; gap: 4px; white-space: nowrap; letter-spacing: -.02em; padding: 4px 0; border: 0; background: none; color: var(--ink-2); font-size: calc(12px * var(--fs)); font-weight: 700; cursor: pointer; }
 .icon-opt img { width: 48px; height: 48px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0, 0, 0, .15); outline: 2.5px solid transparent; outline-offset: 2px; }
 .icon-opt.active { color: var(--ink); }
 .icon-opt.active img { outline-color: var(--accent); }
@@ -1039,3 +1039,69 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 .icon-preview img { width: 76px; height: 76px; border-radius: 18px; box-shadow: 0 6px 16px rgba(0, 0, 0, .2); }
 .icon-steps { margin: 6px 0 0; padding-left: 22px; display: grid; gap: 6px; }
 .feat-card .feat-row + .feat-row { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
+
+/* ---------- 可愛動物主題（Mimi & Lulu） ---------- */
+.mascot { display: none; }
+.sw-cute { background: radial-gradient(circle at 6px 6px, rgba(240, 150, 180, .35) 1.6px, transparent 2px) 0 0 / 14px 14px, #fff3ea; box-shadow: inset 0 0 0 1px #f2d5da; }
+.sw-cute i { background: #fffaf5; right: 40%; }
+.sw-cute i:nth-child(3) { background: #e0668a; }
+.sw-cute::after { content: ""; position: absolute; right: 4%; bottom: 0; width: 38%; height: 82%; background: url(mascots/mimi.png) center bottom / contain no-repeat; }
+
+:root[data-theme="cute"] {
+  color-scheme: light;
+  --bg: #fff3ea;
+  --surface: #fffaf6;
+  --surface-2: #fdeef0;
+  --line: #f2d5da;
+  --ink: #4b3a3f;
+  --ink-2: #7b646a;
+  --ink-3: #a38b91;
+  --accent: #d95d82;
+  --accent-2: #c04a6e;
+  --accent-ink: #ffffff;
+  --accent-soft: #fde1e8;
+  --good: #36956a;
+  --good-soft: #dcf1e5;
+  --warn: #a8670f;
+  --warn-soft: #fbe9cf;
+  --danger: #cf4237;
+  --radius: 24px;
+  --shadow: 0 2px 4px rgba(214, 120, 150, .07), 0 8px 22px rgba(214, 120, 150, .12);
+  --shadow-lift: 0 14px 34px rgba(200, 100, 130, .22);
+}
+[data-theme="cute"] body {
+  font-family: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  background-color: var(--bg);
+  /* 粉紅、淡紫小圓點 */
+  background-image:
+    radial-gradient(circle at 12px 12px, rgba(240, 150, 180, .22) 2.4px, transparent 2.9px),
+    radial-gradient(circle at 36px 36px, rgba(185, 160, 230, .2) 2.4px, transparent 2.9px);
+  background-size: 48px 48px;
+}
+[data-theme="cute"] .topbar { background: color-mix(in srgb, var(--bg) 88%, transparent); }
+[data-theme="cute"] .topbar h1 { color: var(--accent-2); }
+[data-theme="cute"] .topbar h1::after { content: " ♡"; font-size: .7em; color: #f2a0b8; }
+[data-theme="cute"] .section-title { color: var(--accent); }
+[data-theme="cute"] .section-title::before { content: "✿ "; color: #f2a0b8; }
+[data-theme="cute"] .card { border: 1.5px solid var(--line); }
+[data-theme="cute"] .btn { border-radius: 999px; }
+[data-theme="cute"] .btn-primary { background: linear-gradient(180deg, #ea7f9f, #d4557c); box-shadow: 0 4px 12px rgba(217, 93, 130, .28); }
+[data-theme="cute"] .btn-lg { border-radius: 999px; }
+[data-theme="cute"] dialog { border: 1.5px solid var(--line); border-radius: 30px; }
+[data-theme="cute"] dialog::backdrop { background: rgba(120, 60, 80, .3); }
+[data-theme="cute"] .tabbar { background: color-mix(in srgb, var(--surface) 92%, transparent); border-top-color: var(--line); }
+[data-theme="cute"] .theme-opt.active { box-shadow: 0 0 0 3px var(--accent-soft); }
+/* Mimi 從今天的課表卡片後面探出頭 */
+[data-theme="cute"] .hero-wrap { position: relative; padding-top: 44px; margin-top: -8px; }
+[data-theme="cute"] .hero-wrap .hero { z-index: 1; }
+[data-theme="cute"] .mascot-peek { display: block; position: absolute; top: 0; right: 128px; width: 96px; z-index: 0; pointer-events: none;
+  animation: peek .6s var(--ease) both; }
+@keyframes peek { from { transform: translateY(40px); } }
+/* 休息結束：Mimi、Lulu 輪流來叫你 */
+[data-theme="cute"] .rest-pop-ico { display: none; }
+[data-theme="cute"] .mascot-pop { display: block; width: 120px; margin: -70px auto 0; animation: hop .5s ease-in-out 2; }
+[data-theme="cute"] .rest-pop-card { border: 2px solid var(--line); border-radius: 30px; }
+@keyframes hop { 50% { transform: translateY(-10px); } }
+/* 沒有資料的地方換 Lulu 陪你 */
+[data-theme="cute"] .empty::before { content: ""; display: block; width: 110px; height: 120px; margin: 0 auto 10px; background: url(mascots/lulu.png) center / contain no-repeat; }
+@media (prefers-reduced-motion: reduce) { [data-theme="cute"] .mascot-peek, [data-theme="cute"] .mascot-pop { animation: none; } }

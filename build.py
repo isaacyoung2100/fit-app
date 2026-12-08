@@ -13,6 +13,7 @@ DIST = ROOT / "dist"
 STATIC = ["manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png", "apple-touch-icon.png"]
 # 主畫面圖示的其他顏色（我的 → 外觀）
 STATIC += [f"icons/{p.name}" for p in sorted((ROOT / "icons").glob("*.png"))]
+STATIC += [f"mascots/{p.name}" for p in sorted((ROOT / "mascots").glob("*.png"))]  # 可愛動物主題的 Mimi、Lulu
 
 
 def read(name: str) -> str:
