@@ -785,7 +785,7 @@ function sessionDetailHtml(s) {
     <details class="session ${dayCls(d)}">
       <summary>
         <div class="s-date">${dt.getDate()}<small>週${WEEKDAY[dt.getDay()]}</small></div>
-        <div class="s-name"><b>${esc(d.name)}</b>${s.mood != null ? `<span aria-label="心情">${MOODS[s.mood]}</span>` : ''}</div>
+        <div class="s-name"><span class="chip">${esc(d.name)}</span>${s.mood != null ? `<span aria-label="心情">${MOODS[s.mood]}</span>` : ''}</div>
         <div class="s-meta">${minutes(s.endedAt - s.startedAt)} 分 · ${sessionSetCount(s)} 組</div>
         <svg class="s-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
       </summary>

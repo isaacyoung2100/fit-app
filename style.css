@@ -329,7 +329,7 @@ details.session[open] { background: color-mix(in srgb, var(--surface-2) 55%, tra
 .s-date { font-weight: 800; font-variant-numeric: tabular-nums; width: 34px; text-align: center; font-size: 19px; line-height: 1.1; }
 .s-date small { display: block; font-weight: 600; color: var(--ink-3); font-size: 11px; }
 .s-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 15px; }
-.s-name b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-name .chip { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .s-meta { margin-left: auto; text-align: right; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .s-caret { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--ink-3); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s var(--ease); }
 details.session[open] .s-caret { transform: rotate(90deg); }
