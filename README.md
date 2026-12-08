@@ -14,7 +14,12 @@ Four tabs: **飲食** (today's meals and weight), **運動** (next workout and t
   - New personal bests get highlighted when you finish, and you can tap how the workout felt.
 - **飲食** (ported from 食光日記):
   - Daily calories against a target, today's and the weekly average deficit, and rings for protein, carbs and fat.
-  - Day type (休息日, 輕運動日 or 訓練日) sets the targets. A day with a workout logged is automatically a 訓練日, and you can change it by hand. Targets are edited in 目標設定.
+  - Day type sets the targets. In 目標設定 you can:
+    - add, rename, recolor or delete day types (up to 8), each with its own TDEE, kcal and macro targets;
+    - pick which type each weekday is;
+    - choose what a day with a workout or other exercise becomes (or keep the weekday's type);
+    - set specific future dates to a type.
+  - Priority: a type picked by hand for that day > workout rule > weekday. Tap the day type on the 飲食 page to change one day.
   - Add or edit meals with meal type, name, sliders plus number boxes, and notes. Meals you've eaten before become quick picks, and it shows the calories implied by the macros.
   - Weight log: 記體重 sits next to 新增飲食紀錄; the summary card shows that day's weight (dashed when not logged).
   - Meal photos (camera or album), with a download button on the preview. **✨ AI 估算** under the photo fills in calories and macros from the picture (signed-in accounts only; the numbers stay editable).

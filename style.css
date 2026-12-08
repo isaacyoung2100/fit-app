@@ -737,3 +737,26 @@ body.viewing-other { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 70px
 .ds-type { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 800; color: #fff; cursor: pointer; }
 .ds-type small { font-size: 11px; font-weight: 600; opacity: .8; }
 .ds-type span { font-size: 16px; opacity: .8; }
+
+/* 目標設定：自訂日子類型、星期、特定日期 */
+.goal-sec { display: flex; align-items: center; justify-content: space-between; margin: 18px 2px 4px; font-size: 15px; }
+.goal-block { padding: 12px; border-radius: 16px; background: color-mix(in srgb, var(--tc) 7%, var(--surface)); border: 1px solid color-mix(in srgb, var(--tc) 22%, var(--line)); }
+.goal-block + .goal-block { margin-top: 10px; }
+.goal-name { gap: 8px; }
+.goal-name .inp { flex: 1; min-width: 0; font-weight: 800; }
+.goal-color { width: 34px; height: 34px; flex: none; border-radius: 50%; border: 3px solid var(--surface); background: var(--tc); box-shadow: 0 0 0 1.5px var(--tc); cursor: pointer; }
+.goal-del { width: 36px; height: 36px; flex: none; }
+.goal-del svg { width: 18px; height: 18px; fill: none; stroke: var(--ink-3); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.goal-dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--tc); }
+.goal-week .setting, .goal-auto { gap: 8px; padding: 6px 0; }
+.goal-week select, .goal-auto select, .goal-day select { width: auto; min-width: 120px; }
+.goal-auto { border-top: 1px solid var(--line); border-bottom: 0; margin-top: 8px; padding-top: 12px; }
+.goal-auto small { display: block; font-size: 12px; font-weight: 500; color: var(--ink-3); }
+.goal-days { display: grid; gap: 6px; }
+.goal-day { gap: 8px; padding: 6px 10px; border-radius: 12px; background: var(--surface-2); }
+.goal-day-date { flex: 1; font-weight: 700; }
+.goal-day-date small { display: block; font-size: 12px; color: var(--ink-3); font-weight: 600; white-space: nowrap; }
+.goal-addday { gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.goal-addday[hidden] { display: none; }
+.goal-addday input { flex: 1 1 100%; }
+.goal-addday select { flex: 1; min-width: 0; }

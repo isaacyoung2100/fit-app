@@ -6,8 +6,12 @@
  * 用到 app.js 的工具（state、$、esc、render…）都在執行時才呼叫。
  * ========================================================= */
 const MEALS = ['早餐', '午餐', '晚餐', '點心', '宵夜'];
-const DIET_TYPES = ['rest', 'light', 'train'];
+// 日子類型可以自己新增、改名、改顏色（跟食光日記一樣）；這三個是一開始就有的
 const DIET_TYPE_LABEL = { rest: '休息日', light: '輕運動日', train: '訓練日' };
+const TYPE_COLORS = ['#7c8794', '#a8486a', '#d9653b', '#2e8b6e', '#3a78d4', '#8b5cc7', '#b8860b', '#c94f86'];
+const TYPE_MAX = 8;
+const WEEK_LABEL = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 畫面上從週一排到週日
 const MACROS = [
   { k: 'p', label: '蛋白質', cls: 'm-p' },
   { k: 'c', label: '碳水', cls: 'm-c' },
@@ -15,12 +19,14 @@ const MACROS = [
 ];
 const DEFAULT_DIET = {
   settings: {
-    defaultType: 'light', // 沒練的日子
     types: {
-      rest: { tdee: 1700, kcal: 1350, p: 95, c: 120, f: 45 },
-      light: { tdee: 1850, kcal: 1450, p: 95, c: 140, f: 45 },
-      train: { tdee: 2000, kcal: 1550, p: 100, c: 160, f: 45 },
+      rest: { name: '休息日', color: 0, tdee: 1700, kcal: 1350, p: 95, c: 120, f: 45 },
+      light: { name: '輕運動日', color: 1, tdee: 1850, kcal: 1450, p: 95, c: 140, f: 45 },
+      train: { name: '訓練日', color: 2, tdee: 2000, kcal: 1550, p: 100, c: 160, f: 45 },
     },
+    order: ['rest', 'light', 'train'],
+    week: ['light', 'light', 'light', 'light', 'light', 'light', 'light'], // 週日～週六各是什麼日子
+    autoType: 'train', // 有運動紀錄的日子自動變成這個類型（'' = 不自動改）
   },
   dayTypes: {}, // 'YYYY-MM-DD' → 手動指定的類型
   meals: [],    // { id, date, meal, name, kcal, p, c, f, note, at }
@@ -520,19 +526,33 @@ function cleanDiet(d) {
   const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
 
   const st = d.settings;
-  if (st && typeof st === 'object') {
-    if (DIET_TYPES.includes(st.defaultType)) out.settings.defaultType = st.defaultType;
-    for (const t of DIET_TYPES) {
-      const src = st.types && st.types[t];
-      if (!src) continue;
-      for (const k of ['tdee', 'kcal', 'p', 'c', 'f']) {
-        const v = num(src[k], 9999);
-        if (v != null) out.settings.types[t][k] = v;
-      }
+  if (st && typeof st === 'object' && st.types && typeof st.types === 'object') {
+    const safeId = (v) => typeof v === 'string' && /^[\w-]{1,24}$/.test(v);
+    const types = {};
+    // 順序：照 order，沒列到的補在後面（舊版資料沒有 order）
+    const ids = [...(Array.isArray(st.order) ? st.order : []), ...Object.keys(st.types)]
+      .filter((id, i, a) => safeId(id) && st.types[id] && typeof st.types[id] === 'object' && a.indexOf(id) === i)
+      .slice(0, TYPE_MAX);
+    ids.forEach((id, i) => {
+      const src = st.types[id];
+      const base = DEFAULT_DIET.settings.types[id] || DEFAULT_DIET.settings.types.light;
+      const t = { name: str(src.name, 12).trim() || DIET_TYPE_LABEL[id] || `日子 ${i + 1}`,
+        color: Number.isInteger(src.color) && src.color >= 0 && src.color < TYPE_COLORS.length ? src.color : (base === DEFAULT_DIET.settings.types[id] ? base.color : i % TYPE_COLORS.length) };
+      for (const k of ['tdee', 'kcal', 'p', 'c', 'f']) t[k] = num(src[k], 9999) ?? base[k];
+      types[id] = t;
+    });
+    if (ids.length) {
+      out.settings.types = types;
+      out.settings.order = ids;
+      const ok = (v) => typeof v === 'string' && v in types;
+      // 舊版只有「沒練的日子預設」：整週都用它
+      const fallback = ok(st.defaultType) ? st.defaultType : ok('light') ? 'light' : ids[0];
+      out.settings.week = [0, 1, 2, 3, 4, 5, 6].map((i) => (Array.isArray(st.week) && ok(st.week[i]) ? st.week[i] : fallback));
+      out.settings.autoType = st.autoType === '' ? '' : ok(st.autoType) ? st.autoType : ok('train') ? 'train' : '';
     }
   }
   if (d.dayTypes && typeof d.dayTypes === 'object') {
-    for (const [k, v] of Object.entries(d.dayTypes)) if (isDate(k) && DIET_TYPES.includes(v)) out.dayTypes[k] = v;
+    for (const [k, v] of Object.entries(d.dayTypes)) if (isDate(k) && typeof v === 'string' && v in out.settings.types) out.dayTypes[k] = v;
   }
   if (Array.isArray(d.meals)) {
     out.meals = d.meals
@@ -580,12 +600,21 @@ function trainedOn(key) {
   return state.sessions.some((s) => ymd(s.startedAt) === key) || (state.active && ymd(state.active.startedAt) === key)
     || (state.activities || []).some((a) => a.date === key);
 }
-// 手動指定 > 那天有健身紀錄 → 訓練日 > 預設
+// 手動指定 > 那天有運動紀錄（自動類型） > 星期幾的設定
+function autoTypeFor(key) {
+  const st = diet().settings;
+  if (st.autoType && st.types[st.autoType] && trainedOn(key)) return { type: st.autoType, why: '這天有運動紀錄' };
+  const w = st.week[dateObj(key).getDay()];
+  return { type: st.types[w] ? w : st.order[0], why: `${WEEK_LABEL[dateObj(key).getDay()]}的設定` };
+}
 function dayTypeFor(key) {
   const manual = diet().dayTypes[key];
-  if (manual) return { type: manual, auto: false };
-  return { type: trainedOn(key) ? 'train' : diet().settings.defaultType, auto: true };
+  if (manual && diet().settings.types[manual]) return { type: manual, auto: false };
+  return { type: autoTypeFor(key).type, auto: true };
 }
+const typeName = (id) => (diet().settings.types[id] || {}).name || '';
+const typeColor = (id) => TYPE_COLORS[(diet().settings.types[id] || {}).color || 0];
+const typeStyle = (id) => `--tc:${typeColor(id)}`;
 const targetsFor = (key) => diet().settings.types[dayTypeFor(key).type];
 const mealsOn = (key) => diet().meals.filter((m) => m.date === key).sort((a, b) => MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal) || a.at - b.at);
 
@@ -675,7 +704,7 @@ function renderDiet() {
     </div>
 
     <div class="card diet-sum">
-      <div class="ds-hero type-${dt.type}">
+      <div class="ds-hero" style="${typeStyle(dt.type)}">
       <div class="row ds-head">
         <div>
           <div class="small muted">${key === today ? '今天' : '這天'}吃了</div>
@@ -690,7 +719,7 @@ function renderDiet() {
       </div>
       <div class="kcal-bar${over ? ' over' : ''}"><div style="width:${pct}%"></div></div>
       <div class="row ds-foot">
-        <button type="button" class="ds-type" data-action="diet-type" aria-label="日子類型：${DIET_TYPE_LABEL[dt.type]}，點一下更改">${DIET_TYPE_LABEL[dt.type]}${dt.auto ? '<small>自動</small>' : ''}<span aria-hidden="true">›</span></button>
+        <button type="button" class="ds-type" data-action="diet-type" aria-label="日子類型：${esc(typeName(dt.type))}，點一下更改">${esc(typeName(dt.type))}${dt.auto ? '<small>自動</small>' : ''}<span aria-hidden="true">›</span></button>
         <span class="spacer"></span>
         <div class="kcal-left small">${over ? `超過 <b class="num">${fmtW(Math.round(tot.kcal - tg.kcal))}</b> kcal` : `還可以吃 <b class="num">${fmtW(Math.round(tg.kcal - tot.kcal))}</b> kcal`}</div>
       </div>
@@ -1045,42 +1074,142 @@ async function saveMeal(id) {
 function openTypePicker() {
   const key = curDate();
   const dt = dayTypeFor(key);
-  const auto = trainedOn(key) ? '訓練日（這天有健身紀錄）' : `${DIET_TYPE_LABEL[diet().settings.defaultType]}（預設）`;
+  const st = diet().settings;
+  const au = autoTypeFor(key);
   openModal(`
     <h2>${dayLabel(key)}是…</h2>
     <div class="type-list">
-      ${DIET_TYPES.map((t) => {
-        const tg = diet().settings.types[t];
-        return `<button type="button" class="type-opt type-${t}${!dt.auto && dt.type === t ? ' active' : ''}" data-action="diet-settype" data-v="${t}">
-          <b>${DIET_TYPE_LABEL[t]}</b><span class="num">${tg.kcal} kcal · 消耗 ${tg.tdee}</span></button>`;
+      ${st.order.map((t) => {
+        const tg = st.types[t];
+        return `<button type="button" class="type-opt${!dt.auto && dt.type === t ? ' active' : ''}" style="${typeStyle(t)}" data-action="diet-settype" data-v="${esc(t)}">
+          <b>${esc(tg.name)}</b><span class="num">${tg.kcal} kcal · 消耗 ${tg.tdee}</span></button>`;
       }).join('')}
       <button type="button" class="type-opt${dt.auto ? ' active' : ''}" data-action="diet-settype" data-v="auto">
-        <b>自動判斷</b><span>${auto}</span></button>
+        <b>自動判斷</b><span>${esc(typeName(au.type))}（${au.why}）</span></button>
     </div>
     <div class="btn-row"><button type="button" class="btn btn-ghost" data-action="close-modal">取消</button></div>`);
 }
 
+/* 目標設定：日子類型（可新增、改名、換顏色）、星期幾是什麼日子、有運動時自動換成哪種、特定日期 */
+let goalDraft = null;
+
 function openDietSettings() {
   const st = diet().settings;
+  const today = todayKey();
+  goalDraft = {
+    types: structuredClone(st.types),
+    order: [...st.order],
+    week: [...st.week],
+    autoType: st.autoType,
+    // 特定日期：今天以後手動指定過的（以前的日子在飲食頁點日子類型改）
+    overrides: Object.fromEntries(Object.entries(diet().dayTypes).filter(([k]) => k >= today)),
+  };
+  showGoalModal();
+}
+
+function daysAway(key) {
+  const n = Math.round((dateObj(key) - dateObj(todayKey())) / 864e5);
+  return n <= 0 ? '今天' : n === 1 ? '明天' : `${n} 天後`;
+}
+
+// 確認對話框會借用同一個 modal，回來時用草稿重開設定
+function showGoalModal() {
+  openModal('<div id="goal-body"></div>');
+  renderGoalBody();
+}
+
+function renderGoalBody() {
+  const g = goalDraft;
+  const box = $('#goal-body');
+  if (!box) return;
   const cols = [['tdee', '每日消耗'], ['kcal', '熱量目標'], ['p', '蛋白質 g'], ['c', '碳水 g'], ['f', '油脂 g']];
-  openModal(`
+  const opts = (sel, extra = '') => extra + g.order.map((t) => `<option value="${esc(t)}"${sel === t ? ' selected' : ''}>${esc(g.types[t].name || '未命名')}</option>`).join('');
+  const dot = (t) => `<span class="goal-dot" style="--tc:${TYPE_COLORS[(g.types[t] || {}).color || 0]}"></span>`;
+  const ov = Object.keys(g.overrides).sort();
+  box.innerHTML = `
     <h2>目標設定</h2>
-    <p class="small muted">赤字 = 吃進的熱量 − 每日消耗。有健身紀錄的日子自動算「訓練日」。</p>
-    ${DIET_TYPES.map((t) => `
-      <div class="goal-block type-${t}">
-        <b class="type-chip type-${t}">${DIET_TYPE_LABEL[t]}</b>
-        <div class="goal-grid">
-          ${cols.map(([k, label]) => `<label><span>${label}</span><input class="inp num" data-goal="${t}.${k}" type="text" inputmode="numeric" value="${st.types[t][k]}"></label>`).join('')}
+    <p class="small muted">赤字 = 吃進的熱量 − 每日消耗。</p>
+
+    <div class="goal-sec"><b>日子類型與目標</b>
+      ${g.order.length < TYPE_MAX ? '<button type="button" class="link-btn small" data-action="diet-goal-addtype">＋ 新增類型</button>' : ''}</div>
+    ${g.order.map((t) => {
+      const tp = g.types[t];
+      return `
+      <div class="goal-block" style="--tc:${TYPE_COLORS[tp.color]}">
+        <div class="row goal-name">
+          <button type="button" class="goal-color" data-action="diet-goal-color" data-t="${esc(t)}" aria-label="換顏色"></button>
+          <input class="inp" data-gname="${esc(t)}" value="${esc(tp.name)}" maxlength="12" placeholder="類型名稱">
+          ${g.order.length > 1 ? `<button type="button" class="icon-btn goal-del" data-action="diet-goal-deltype" data-t="${esc(t)}" aria-label="刪除這個類型"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>` : ''}
         </div>
-      </div>`).join('')}
-    <label class="setting" style="border:0">
-      <span style="flex:1;font-weight:600">沒練的日子預設</span>
-      <select class="inp" id="goal-default" style="width:auto">${['rest', 'light'].map((t) => `<option value="${t}"${st.defaultType === t ? ' selected' : ''}>${DIET_TYPE_LABEL[t]}</option>`).join('')}</select>
-    </label>
+        <div class="goal-grid">
+          ${cols.map(([k, label]) => `<label><span>${label}</span><input class="inp num" data-goal="${esc(t)}.${k}" type="text" inputmode="numeric" value="${tp[k]}"></label>`).join('')}
+        </div>
+      </div>`;
+    }).join('')}
+
+    <div class="goal-sec"><b>星期幾是什麼日子</b></div>
+    <div class="goal-week">
+      ${WEEK_ORDER.map((d) => `<label class="setting"><span style="flex:1;font-weight:600">${WEEK_LABEL[d]}</span>
+        ${dot(g.week[d])}<select class="inp" data-gweek="${d}">${opts(g.week[d])}</select></label>`).join('')}
+    </div>
+
+    <label class="setting goal-auto"><span style="flex:1;font-weight:600">有運動紀錄的日子<small>練重訓或記錄其他運動時</small></span>
+      <select class="inp" id="goal-auto">${opts(g.autoType, `<option value=""${g.autoType ? '' : ' selected'}>照星期幾</option>`)}</select></label>
+
+    <div class="goal-sec"><b>特定日期</b><button type="button" class="link-btn small" data-action="diet-goal-addday">＋ 新增日期</button></div>
+    ${ov.length ? `<div class="goal-days">${ov.map((k) => `
+      <div class="row goal-day">
+        <span class="goal-day-date">${dayLabel(k)}<small>${daysAway(k)}</small></span>
+        ${dot(g.overrides[k])}<select class="inp" data-gday="${k}">${opts(g.overrides[k])}</select>
+        <button type="button" class="icon-btn goal-del" data-action="diet-goal-delday" data-k="${k}" aria-label="刪除這天"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>
+      </div>`).join('')}</div>`
+    : '<p class="small muted" style="margin:4px 2px 0">例如聚餐、放假的日子，可以先指定成別的類型。</p>'}
+    <div class="row goal-addday" id="goal-addday" hidden>
+      <input class="inp" type="date" id="goal-newday" min="${todayKey()}">
+      <select class="inp" id="goal-newtype">${opts(g.order[0])}</select>
+      <button type="button" class="btn btn-primary" data-action="diet-goal-addday-ok">加入</button>
+    </div>
+
     <div class="btn-row">
       <button type="button" class="btn btn-ghost" data-action="close-modal">取消</button>
       <button type="button" class="btn btn-primary" data-action="diet-settings-save">儲存</button>
-    </div>`);
+    </div>`;
+}
+
+// 表單裡打的字先收進草稿（重畫時才不會不見）
+function collectGoalInputs() {
+  const g = goalDraft;
+  if (!g) return;
+  for (const inp of $$('[data-goal]')) {
+    const [t, k] = inp.dataset.goal.split('.');
+    const v = parseNum(inp.value);
+    if (g.types[t] && v != null && v >= 0 && v <= 9999) g.types[t][k] = Math.round(v);
+  }
+  for (const inp of $$('[data-gname]')) if (g.types[inp.dataset.gname]) g.types[inp.dataset.gname].name = inp.value.trim().slice(0, 12);
+  for (const sel of $$('[data-gweek]')) g.week[+sel.dataset.gweek] = sel.value;
+  for (const sel of $$('[data-gday]')) g.overrides[sel.dataset.gday] = sel.value;
+  const au = $('#goal-auto');
+  if (au) g.autoType = au.value;
+}
+
+function saveGoals() {
+  collectGoalInputs();
+  const g = goalDraft;
+  for (const t of g.order) if (!g.types[t].name) { toast('每個類型都要有名稱'); return; }
+  const names = g.order.map((t) => g.types[t].name);
+  if (new Set(names).size !== names.length) { toast('類型名稱不能重複'); return; }
+  const today = todayKey();
+  const dt = diet();
+  // 刪掉的類型：用到它的日子改回自動
+  for (const [k, v] of Object.entries(dt.dayTypes)) if (!g.types[v]) delete dt.dayTypes[k];
+  for (const k of Object.keys(dt.dayTypes)) if (k >= today && !(k in g.overrides)) delete dt.dayTypes[k];
+  Object.assign(dt.dayTypes, g.overrides);
+  dt.settings = cleanDiet({ settings: { types: g.types, order: g.order, week: g.week, autoType: g.autoType } }).settings;
+  goalDraft = null;
+  saveState();
+  closeModal();
+  render();
+  toast('目標已更新');
 }
 
 /* =========================================================
@@ -1203,20 +1332,68 @@ document.addEventListener('click', async (e) => {
     case 'diet-import-b44':
       $('#import-b44').click();
       break;
-    case 'diet-settings-save': {
-      const st = diet().settings;
-      for (const inp of $$('[data-goal]')) {
-        const [t, k] = inp.dataset.goal.split('.');
-        const v = parseNum(inp.value);
-        if (v != null && v <= 9999) st.types[t][k] = Math.round(v);
-      }
-      st.defaultType = $('#goal-default').value;
-      saveState();
-      closeModal();
-      render();
-      toast('目標已更新');
+    case 'diet-settings-save':
+      saveGoals();
+      break;
+    case 'diet-goal-addtype': {
+      collectGoalInputs();
+      const g = goalDraft;
+      if (g.order.length >= TYPE_MAX) return;
+      const id = 't' + Date.now().toString(36).slice(-6);
+      const used = new Set(g.order.map((t) => g.types[t].color));
+      const color = TYPE_COLORS.findIndex((_, i) => !used.has(i));
+      const base = g.types[g.order[g.order.length - 1]];
+      g.types[id] = { ...base, name: '', color: color < 0 ? 0 : color };
+      g.order.push(id);
+      renderGoalBody();
+      const inp = $(`[data-gname="${id}"]`);
+      if (inp) inp.focus();
       break;
     }
+    case 'diet-goal-deltype': {
+      collectGoalInputs();
+      const g = goalDraft;
+      const t = el.dataset.t;
+      if (g.order.length <= 1) return;
+      const usedDays = Object.values(diet().dayTypes).filter((v) => v === t).length;
+      const ok = await confirmDialog(`刪除「${g.types[t].name || '未命名'}」？`, usedDays ? `有 ${usedDays} 天指定成這個類型，那些日子會改回自動判斷。按儲存後才會真的刪除。` : '按儲存後才會真的刪除。', '刪除', true);
+      showGoalModal();
+      if (!ok) break;
+      g.order = g.order.filter((x) => x !== t);
+      delete g.types[t];
+      const first = g.order[0];
+      g.week = g.week.map((w) => (w === t ? first : w));
+      if (g.autoType === t) g.autoType = '';
+      for (const [k, v] of Object.entries(g.overrides)) if (v === t) delete g.overrides[k];
+      renderGoalBody();
+      break;
+    }
+    case 'diet-goal-color': {
+      collectGoalInputs();
+      const tp = goalDraft.types[el.dataset.t];
+      tp.color = (tp.color + 1) % TYPE_COLORS.length;
+      renderGoalBody();
+      break;
+    }
+    case 'diet-goal-addday': {
+      const row = $('#goal-addday');
+      row.hidden = !row.hidden;
+      if (!row.hidden) $('#goal-newday').focus();
+      break;
+    }
+    case 'diet-goal-addday-ok': {
+      const k = $('#goal-newday').value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || k < todayKey()) { toast('選今天以後的日期'); return; }
+      collectGoalInputs();
+      goalDraft.overrides[k] = $('#goal-newtype').value;
+      renderGoalBody();
+      break;
+    }
+    case 'diet-goal-delday':
+      collectGoalInputs();
+      delete goalDraft.overrides[el.dataset.k];
+      renderGoalBody();
+      break;
   }
 });
 
@@ -1312,9 +1489,13 @@ async function importBase44(files) {
     tdee = n(goalRow.tdee);
   }
   if (!Array.isArray(goalTypes)) goalTypes = [];
+  // 食光日記的第 i 個日別 → 這裡的類型：名稱一樣的優先，其次照預設對應
   const typeAt = (i) => {
     const g = goalTypes[i];
-    return (g && B44_TYPE_BY_NAME[g.name]) || B44_TYPE_BY_INDEX[i] || null;
+    const st = diet().settings;
+    const same = g && st.order.find((t) => st.types[t].name === g.name);
+    const id = same || (g && B44_TYPE_BY_NAME[g.name]) || B44_TYPE_BY_INDEX[i] || null;
+    return id && st.types[id] ? id : null;
   };
 
   const meals = tables.food.filter(mine).map((r) => ({
@@ -1344,7 +1525,7 @@ async function importBase44(files) {
     if (t) dayTypes[k] = t;
   }
 
-  const inDiet = cleanDiet({ meals, weights, dayTypes });
+  const inDiet = cleanDiet({ meals, weights, dayTypes, settings: diet().settings });
   const knownMeals = new Set(diet().meals.map((m) => m.id));
   const newMeals = inDiet.meals.filter((m) => !knownMeals.has(m.id));
   const newWeights = Object.entries(inDiet.weights).filter(([k]) => !(k in diet().weights));
@@ -1354,9 +1535,12 @@ async function importBase44(files) {
   goalTypes.forEach((g, i) => {
     const t = typeAt(i);
     if (!t || !g || goals[t]) return;
-    goals[t] = { tdee: tdee || diet().settings.types[t].tdee, kcal: n(g.calories), p: n(g.protein), c: n(g.carbs), f: n(g.fat) };
+    goals[t] = { ...(g.name ? { name: String(g.name).trim().slice(0, 12) } : {}), tdee: tdee || diet().settings.types[t].tdee, kcal: n(g.calories), p: n(g.protein), c: n(g.carbs), f: n(g.fat) };
   });
-  const goalsDiffer = DIET_TYPES.some((t) => goals[t] && ['tdee', 'kcal', 'p', 'c', 'f'].some((k) => goals[t][k] !== diet().settings.types[t][k]));
+  const weekFrom = Array.isArray(schedule) && schedule.length === 7 ? schedule.map((i) => typeAt(i)) : null;
+  const typeIds = Object.keys(goals);
+  const goalsDiffer = typeIds.some((t) => ['tdee', 'kcal', 'p', 'c', 'f'].some((k) => goals[t][k] !== diet().settings.types[t][k]))
+    || (weekFrom && weekFrom.every(Boolean) && weekFrom.join() !== diet().settings.week.join());
 
   if (!newMeals.length && !newWeights.length && !goalsDiffer) { toast('食光日記的資料都已經匯入過了'); return; }
 
@@ -1370,10 +1554,11 @@ async function importBase44(files) {
     saveState();
   }
   if (goalsDiffer) {
-    const lines = DIET_TYPES.filter((t) => goals[t]).map((t) => `${DIET_TYPE_LABEL[t]} ${goals[t].kcal} kcal`).join('、');
-    if (await confirmDialog('也套用食光日記的目標？', `${lines}，每日消耗 ${tdee || '不變'}。目前的目標會被取代。`, '套用')) {
+    const lines = typeIds.map((t) => `${goals[t].name || typeName(t)} ${goals[t].kcal} kcal`).join('、');
+    if (await confirmDialog('也套用食光日記的目標？', `${lines}，每日消耗 ${tdee || '不變'}${weekFrom && weekFrom.every(Boolean) ? '，還有每週哪天是什麼日子' : ''}。目前的設定會被取代。`, '套用')) {
       const st = diet().settings;
-      for (const t of DIET_TYPES) if (goals[t]) st.types[t] = { ...st.types[t], ...goals[t] };
+      for (const t of typeIds) st.types[t] = { ...st.types[t], ...goals[t] };
+      if (weekFrom && weekFrom.every(Boolean)) st.week = weekFrom;
       diet().settings = cleanDiet({ settings: st }).settings;
       saveState();
     }
