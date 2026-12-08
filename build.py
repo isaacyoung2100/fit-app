@@ -5,6 +5,7 @@
 """
 from pathlib import Path
 from shutil import copyfile
+import time
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
@@ -34,6 +35,9 @@ def build() -> Path:
         if old not in html:
             raise ValueError(f"index.html 找不到：{old}")
         html = html.replace(old, new)
+
+    # 版本代號：開著的舊分頁比對到不一樣就自動重新整理（見 app.js checkUpdate）
+    html = html.replace('content="__BUILD__"', f'content="{int(time.time())}"')
 
     DIST.mkdir(exist_ok=True)
     out = DIST / "index.html"

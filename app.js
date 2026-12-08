@@ -1676,6 +1676,26 @@ if (state.active) requestWakeLock();
 setTab(location.hash.slice(1) || 'diet');
 
 // 加入主畫面後可離線使用（只在正式網址啟用，本機開發不快取）
+/* ---------- 自動更新 ----------
+ * 開著很久的舊版分頁會用舊程式同步，把新版才有的欄位（例如照片）弄丟。
+ * 回到畫面時（和每 10 分鐘）看一下網站上的版本，不一樣就重新整理；正在輸入或開著視窗時先不動。 */
+const BUILD = ($('meta[name="fitapp-build"]') || {}).content || '';
+async function checkUpdate() {
+  if (!/^\d+$/.test(BUILD)) return; // 本機開發版不檢查
+  try {
+    const res = await fetch(`${location.pathname}?v=${Date.now()}`, { cache: 'no-store' });
+    const m = (await res.text()).match(/name="fitapp-build" content="(\d+)"/);
+    if (!m || m[1] === BUILD) return;
+    if (sessionStorage.getItem('fitapp.reloaded') === m[1]) return; // 重新整理過還是舊的（快取），別一直重來
+    const a = document.activeElement;
+    if ($('#modal').open || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return; // 下次再試
+    sessionStorage.setItem('fitapp.reloaded', m[1]);
+    location.reload();
+  } catch (e) { /* 沒網路就算了 */ }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+setInterval(checkUpdate, 10 * 60 * 1000);
+
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }

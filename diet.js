@@ -134,6 +134,7 @@ function mfPhotoHtml(m) {
   else if (kept) img = `<img class="mf-photo" src="${esc(m.photo)}" alt="" referrerpolicy="no-referrer">`;
   const has = !!img;
   return `${img}
+    ${!has && m ? '<div id="mf-orphans"></div>' : ''}
     <div class="mf-photo-btns">
       <label class="btn btn-ghost">📷 ${has ? '重拍' : '拍照'}<input type="file" accept="image/*" capture="environment" class="vh" data-photo-in></label>
       <label class="btn btn-ghost">🖼️ 相簿<input type="file" accept="image/*" class="vh" data-photo-in></label>
@@ -146,6 +147,26 @@ function refreshPhotoBox() {
   if (!box) return;
   const m = box.dataset.id ? diet().meals.find((x) => x.id === box.dataset.id) : null;
   box.innerHTML = mfPhotoHtml(m);
+  hydratePhotos(box);
+  fillOrphans();
+}
+
+// 找回照片：這支手機上有、但沒有任何紀錄用到的照片（例如被舊版 App 同步弄掉連結的）
+const pidTime = (pid) => parseInt(pid.slice(1, -5), 36) || 0;
+async function fillOrphans() {
+  const box = $('#mf-orphans');
+  const id = $('#mf-photo-box') && $('#mf-photo-box').dataset.id;
+  const m = id && diet().meals.find((x) => x.id === id);
+  if (!box || !m) return;
+  let keys = [];
+  try { keys = await photoIdb('readonly', (st) => st.getAllKeys()); } catch (e) { return; }
+  const used = new Set(diet().meals.map((x) => x.pid).filter(Boolean));
+  const near = (pid) => Math.abs(pidTime(pid) - (m.at || dateObj(m.date).getTime()));
+  const orphans = keys.filter((k) => typeof k === 'string' && PID_RE.test(k) && !used.has(k))
+    .sort((a, b) => near(a) - near(b)).slice(0, 6);
+  if (!orphans.length || !box.isConnected) return;
+  box.innerHTML = `<p class="small muted" style="margin:12px 0 6px">找回照片：這支手機上有 ${orphans.length} 張照片沒接在任何紀錄上，點一下放回這筆</p>
+    <div class="orphans">${orphans.map((pid) => `<button type="button" class="orphan" data-action="diet-photo-reattach" data-pid="${esc(pid)}"><img data-pid="${esc(pid)}" alt=""><small>${md(pidTime(pid))}</small></button>`).join('')}</div>`;
   hydratePhotos(box);
 }
 
@@ -848,6 +869,7 @@ function openMealForm(id) {
       <button type="button" class="btn btn-primary" data-action="diet-save" data-id="${m ? esc(m.id) : ''}" style="flex:2">儲存</button>
     </div>`);
   updateCalc();
+  fillOrphans();
 }
 
 function updateCalc() {
@@ -892,7 +914,7 @@ async function saveMeal(id) {
     tm = { id: 'm' + uid(), date: curDate(), at: Date.now(), ...data };
     diet().meals.push(tm);
   }
-  const newPhoto = !!(mfPhoto && mfPhoto !== 'remove');
+  const newPhoto = !!(mfPhoto && mfPhoto !== 'remove' && !mfPhoto.reattach);
   origFile = newPhoto && mfPhoto.file && /^image\//.test(mfPhoto.file.type) ? mfPhoto.file : null;
   if (mfPhoto) {
     const old = tm.pid;
@@ -1010,6 +1032,15 @@ document.addEventListener('click', async (e) => {
     case 'diet-share-go':
       shareGo();
       break;
+    case 'diet-photo-reattach': {
+      const pid = el.dataset.pid;
+      const data = await loadPhoto(pid);
+      if (!data) { toast('這張照片讀不到了'); break; }
+      mfPhoto = { pid, data, reattach: true };
+      refreshPhotoBox();
+      toast('按儲存就會放回這筆紀錄');
+      break;
+    }
     case 'diet-photo-del':
       mfPhoto = 'remove';
       refreshPhotoBox();

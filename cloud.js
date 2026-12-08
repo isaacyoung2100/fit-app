@@ -171,7 +171,14 @@ function listen() {
           if (key === 'd/diet') { mergeDiet(v); changed = true; }
           continue;
         }
-        if (local[key] !== v) { applyRemote(key, v); changed = true; }
+        if (local[key] !== v) {
+          applyRemote(key, v);
+          changed = true;
+          // 雲端那份有這一版不認得的欄位（新版 App 寫的）時，本機清理後會少東西：
+          // 記成「已同步」，別把少了欄位的版本傳回去蓋掉雲端
+          const now = localDocs()[key];
+          if (now != null && now !== v) synced[key] = now;
+        }
       }
       if (first) {
         first = false;
