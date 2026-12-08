@@ -1162,7 +1162,8 @@ async function importData(file) {
   const knownMeals = new Set(state.diet.meals.map((m) => m.id));
   const newMeals = inDiet.meals.filter((m) => !knownMeals.has(m.id));
   const newWeights = Object.entries(inDiet.weights).filter(([k]) => !(k in state.diet.weights));
-  if (!added.length && !programDiffers && !newMeals.length && !newWeights.length) { toast('沒有新的資料可以匯入'); return; }
+  const goalsDiffer = !!(data.diet && data.diet.settings) && JSON.stringify(inDiet.settings) !== JSON.stringify(state.diet.settings);
+  if (!added.length && !programDiffers && !newMeals.length && !newWeights.length && !goalsDiffer) { toast('沒有新的資料可以匯入'); return; }
 
   if (added.length) {
     if (!(await confirmDialog('匯入紀錄', `會新增 ${added.length} 筆紀錄（已存在的不會重複）。`, '匯入'))) return;
@@ -1175,6 +1176,13 @@ async function importData(file) {
     for (const [k, v] of newWeights) state.diet.weights[k] = v;
     for (const [k, v] of Object.entries(inDiet.dayTypes)) if (!(k in state.diet.dayTypes)) state.diet.dayTypes[k] = v;
     saveState();
+  }
+  if (goalsDiffer) {
+    const t = inDiet.settings.types;
+    if (await confirmDialog('也套用備份裡的飲食目標？', `休息日 ${t.rest.kcal}、輕運動日 ${t.light.kcal}、訓練日 ${t.train.kcal} kcal，會取代目前的目標。`, '套用')) {
+      state.diet.settings = inDiet.settings;
+      saveState();
+    }
   }
   if (programDiffers && (await confirmDialog('也套用備份裡的課表？', `「${program.title}」會取代目前的課表。`, '套用'))) {
     program.exercises = { ...prog().exercises, ...program.exercises };
