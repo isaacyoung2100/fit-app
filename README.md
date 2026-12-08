@@ -15,6 +15,8 @@ A web page for logging workouts against the 推拉二分化 program (三天 · 4
   - Day type (休息日, 輕運動日 or 訓練日) sets the targets. A day with a workout logged is automatically a 訓練日, and you can change it by hand. Targets are edited in 目標設定.
   - Add or edit meals with meal type, name, sliders plus number boxes, and notes. Meals you've eaten before become quick picks, and it shows the calories implied by the macros.
   - Weight log. An overview for the week or month: daily averages, calories against target, a stacked macro chart and a weight trend.
+  - The calorie slider moves in steps of 50 and the macro sliders in steps of 5. The number boxes accept any value.
+  - 匯入食光日記 CSV (課表 → 備份, or the link on an empty diet day): pick the Base44 exports (FoodLog, WeightLog, DietGoal, CheatDay) together. Meals with their photos, weights, goals and each old day's type come over. Only the account that logged the meals is imported, and records already there are never duplicated.
 - **紀錄**: Sessions this week, a 12-week training calendar, and the details of each session (with delete).
 - **進度**: A line chart per exercise of the heaviest set or total volume, plus the best record and recent sessions.
 - **課表**: The program, the weekly set count per muscle group (calculated from the program automatically), and the design notes.

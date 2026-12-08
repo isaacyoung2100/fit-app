@@ -1081,6 +1081,7 @@ function settingsHtml() {
         <button type="button" class="btn" data-action="export">匯出備份</button>
         <button type="button" class="btn" data-action="import">匯入備份</button>
       </div>
+      <button type="button" class="btn btn-block" data-action="diet-import-b44" style="margin-top:10px">匯入食光日記 CSV</button>
       <button type="button" class="btn btn-danger btn-block" data-action="wipe" style="margin-top:10px">清除所有紀錄</button>
     </div>`;
 }
