@@ -1,4 +1,4 @@
-# 健身日誌 gym-log
+# Fit App (gym-log)
 
 A web page for logging workouts against the 推拉二分化 program (三天 · 40 min · 每天 10 組). It's built for phones and runs entirely in the browser: no backend, no account.
 

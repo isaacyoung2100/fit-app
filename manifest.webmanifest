@@ -1,6 +1,6 @@
 {
-  "name": "健身日誌",
-  "short_name": "健身日誌",
+  "name": "Fit App",
+  "short_name": "Fit App",
   "description": "推拉二分化課表紀錄",
   "lang": "zh-Hant",
   "start_url": "./",

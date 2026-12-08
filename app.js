@@ -1090,7 +1090,7 @@ function exportData() {
   const blob = new Blob([JSON.stringify({ ...state, active: null, exportedAt: Date.now() }, null, 1)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `健身日誌備份_${ymd(Date.now()).replaceAll('-', '')}.json`;
+  a.download = `FitApp備份_${ymd(Date.now()).replaceAll('-', '')}.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -1131,7 +1131,7 @@ async function importData(file) {
     data = JSON.parse(await file.text());
     if (!data || data.version !== 1 || !Array.isArray(data.sessions)) throw new Error('format');
   } catch (e) {
-    toast('這不是健身日誌的備份檔');
+    toast('這不是 Fit App 的備份檔');
     return;
   }
   const known = new Set(state.sessions.map((s) => s.id));
@@ -1206,7 +1206,7 @@ const TABS = {
 
 function render() {
   $('#title').textContent = tab !== 'train' ? TABS[tab].title
-    : state.active ? sessionDay(state.active).name : '健身日誌';
+    : state.active ? sessionDay(state.active).name : 'Fit App';
   $('#view').innerHTML = TABS[tab].render();
   $$('.tabbar button').forEach((b) => {
     b.classList.toggle('active', b.dataset.tab === tab);
