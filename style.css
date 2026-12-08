@@ -8,13 +8,13 @@
   --surface: #f3efea;
   --surface-2: #e9e3dc;
   --line: #d8d0c7;
-  --ink: #2b2528;
-  --ink-2: #5e5559;
-  --ink-3: #827880;
-  --accent: #a8486a;
-  --accent-2: #8c3757;
+  --ink: #2b2622;
+  --ink-2: #5e554e;
+  --ink-3: #82776d;
+  --accent: #a05a24;
+  --accent-2: #82461a;
   --accent-ink: #ffffff;
-  --accent-soft: #ead4db;
+  --accent-soft: #f0dfcd;
   --good: #1b7a50;
   --good-soft: #d5e6da;
   --warn: #8f560a;
@@ -965,13 +965,12 @@ body.viewing-other { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 70px
 .theme-sw i:nth-child(3) { top: 68%; }
 .sw-light { background: #e6e0d9; box-shadow: inset 0 0 0 1px #d8d0c7; }
 .sw-light i { background: #f3efea; }
-.sw-light i:nth-child(3) { background: #a8486a; }
 .sw-dark { background: radial-gradient(120% 90% at 100% 0%, rgba(200, 180, 140, .28), transparent 60%), #000; box-shadow: inset 0 0 0 1px rgba(200, 180, 140, .4); }
 .sw-dark i { background: #161616; }
 .sw-dark i:nth-child(3) { background: linear-gradient(115deg, #9e8a68, #e4d6b8 48%, #bca883); }
 .sw-auto { background: linear-gradient(135deg, #e6e0d9 50%, #0a0908 50%); box-shadow: inset 0 0 0 1px var(--line); }
 .sw-auto i:nth-child(1) { background: #f3efea; right: 50%; }
-.sw-auto i:nth-child(2) { background: #a8486a; right: 50%; }
+.sw-auto i:nth-child(2) { background: #a05a24; right: 50%; }
 .sw-auto i:nth-child(3) { background: linear-gradient(115deg, #9e8a68, #e4d6b8 48%, #bca883); left: 50%; }
 [data-theme="dark"] .me-goal-ico { --lit: color-mix(in srgb, var(--tc) 72%, #fff); background: color-mix(in srgb, var(--lit) 16%, transparent); color: var(--lit); }
 
@@ -1168,16 +1167,16 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 }
 
 /* =========================================================
- * 簡約白：暖白底 + 頂端一抹玫瑰光、白色髮絲邊卡片、玫瑰木按鈕
+ * 簡約白：暖白底 + 頂端一抹焦糖光、白色髮絲邊卡片、焦糖按鈕
  * ========================================================= */
 :root[data-theme="light"] {
   --surface: #f8f4f0;
-  --r-rgb: 168, 72, 106;
-  --rose-metal: linear-gradient(180deg, #bb5a7e 0%, #a8486a 55%, #933c5c 100%);
+  --r-rgb: 160, 90, 36;
+  --caramel-metal: linear-gradient(180deg, #b8743a 0%, #a05a24 55%, #8a4b1c 100%);
   /* 卡片髮絲邊：左上一道白光，右下淡淡的暖灰 */
-  --light-edge: linear-gradient(160deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .4) 38%, rgba(150, 120, 112, .2) 100%);
-  --shadow: 0 1px 1px rgba(70, 50, 45, .04), 0 2px 6px rgba(70, 50, 45, .05), 0 14px 30px -10px rgba(90, 55, 60, .2);
-  --shadow-lift: 0 2px 6px rgba(70, 50, 45, .06), 0 24px 50px -12px rgba(80, 45, 55, .3);
+  --light-edge: linear-gradient(160deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .4) 38%, rgba(150, 125, 100, .2) 100%);
+  --shadow: 0 1px 1px rgba(70, 50, 45, .04), 0 2px 6px rgba(70, 50, 45, .05), 0 14px 30px -10px rgba(90, 62, 40, .2);
+  --shadow-lift: 0 2px 6px rgba(70, 50, 45, .06), 0 24px 50px -12px rgba(80, 55, 35, .3);
 }
 [data-theme="light"] body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
@@ -1187,11 +1186,11 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
     linear-gradient(180deg, #ebe5de, #e3dcd4);
 }
 [data-theme="light"] .topbar h1 {
-  background: linear-gradient(180deg, #3a2c32 35%, #8a4c64);
+  background: linear-gradient(180deg, #3a2e26 35%, #8a5a34);
   -webkit-background-clip: text; background-clip: text; color: transparent;
   letter-spacing: .04em;
 }
-[data-theme="light"] .section-title { color: #9b7d87; font-size: calc(12px * var(--fs)); letter-spacing: .22em; }
+[data-theme="light"] .section-title { color: #9a8270; font-size: calc(12px * var(--fs)); letter-spacing: .22em; }
 [data-theme="light"] .section-title::before {
   content: ""; display: inline-block; width: 14px; height: 2px; border-radius: 2px; margin-right: 8px; vertical-align: .3em;
   background: linear-gradient(90deg, var(--accent), rgba(var(--r-rgb), .3));
@@ -1202,37 +1201,37 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
   background: linear-gradient(180deg, #fbf8f5, #f4efea) padding-box, var(--light-edge) border-box;
   box-shadow: var(--shadow);
 }
-[data-theme="light"] .theme-opt.active { background: linear-gradient(180deg, #fdf8f9, #f6eef0) padding-box, var(--rose-metal) border-box; box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow); }
+[data-theme="light"] .theme-opt.active { background: linear-gradient(180deg, #fdf9f5, #f6efe7) padding-box, var(--caramel-metal) border-box; box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow); }
 [data-theme="light"] dialog,
 [data-theme="light"] .rest-pop-card {
   border: 1px solid transparent;
   background: linear-gradient(180deg, #fcfaf8, #f3eee9) padding-box, var(--light-edge) border-box;
   box-shadow: var(--shadow-lift);
 }
-[data-theme="light"] dialog::backdrop { background: rgba(50, 30, 40, .42); }
-[data-theme="light"] .btn { background: #efe9e3; box-shadow: inset 0 0 0 1px rgba(120, 90, 90, .07); }
+[data-theme="light"] dialog::backdrop { background: rgba(45, 32, 22, .42); }
+[data-theme="light"] .btn { background: #efe9e3; box-shadow: inset 0 0 0 1px rgba(120, 95, 70, .07); }
 [data-theme="light"] .btn-primary {
-  background: var(--rose-metal); color: var(--accent-ink);
+  background: var(--caramel-metal); color: var(--accent-ink);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 6px 16px rgba(var(--r-rgb), .26);
 }
 [data-theme="light"] .btn-ghost, [data-theme="light"] .btn-danger { background: transparent; box-shadow: none; }
-[data-theme="light"] .seg { background: #ebe4dd; box-shadow: inset 0 1px 2px rgba(80, 50, 50, .06); }
-[data-theme="light"] .seg button.active { background: #fff; color: var(--accent-2); box-shadow: 0 1px 3px rgba(80, 50, 50, .14); }
-[data-theme="light"] .pick.active { background: var(--rose-metal); color: var(--accent-ink); border-color: transparent; }
-[data-theme="light"] .toast { background: linear-gradient(180deg, #3d3035, #2b2327); color: #fbf6f2; box-shadow: 0 12px 30px rgba(50, 30, 40, .3); }
-[data-theme="light"] .rest { background: linear-gradient(180deg, #3d3035, #2b2327); }
-[data-theme="light"] .rest.ended { background: var(--rose-metal); }
-[data-theme="light"] .topbar-progress > div { background: var(--rose-metal); }
-[data-theme="light"] .bar { background: linear-gradient(90deg, #c26a8b, var(--accent)); }
-/* 底部選單：玻璃白，頂端一條兩頭淡出的玫瑰線 */
+[data-theme="light"] .seg { background: #ebe4dd; box-shadow: inset 0 1px 2px rgba(80, 55, 35, .06); }
+[data-theme="light"] .seg button.active { background: #fff; color: var(--accent-2); box-shadow: 0 1px 3px rgba(80, 55, 35, .14); }
+[data-theme="light"] .pick.active { background: var(--caramel-metal); color: var(--accent-ink); border-color: transparent; }
+[data-theme="light"] .toast { background: linear-gradient(180deg, #3b322b, #2a241f); color: #fbf6f2; box-shadow: 0 12px 30px rgba(45, 32, 22, .3); }
+[data-theme="light"] .rest { background: linear-gradient(180deg, #3b322b, #2a241f); }
+[data-theme="light"] .rest.ended { background: var(--caramel-metal); }
+[data-theme="light"] .topbar-progress > div { background: var(--caramel-metal); }
+[data-theme="light"] .bar { background: linear-gradient(90deg, #c88b55, var(--accent)); }
+/* 底部選單：玻璃白，頂端一條兩頭淡出的焦糖線 */
 [data-theme="light"] .tabbar { background: rgba(248, 244, 240, .86); border-top: 0; }
 [data-theme="light"] .tabbar::before {
   content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px;
   background: linear-gradient(90deg, transparent, rgba(var(--r-rgb), .3) 30%, rgba(var(--r-rgb), .3) 70%, transparent);
 }
-.sw-light { background: radial-gradient(120% 70% at 50% -10%, rgba(168, 72, 106, .22), transparent 60%), linear-gradient(180deg, #ebe5de, #e3dcd4); }
-.sw-light i { background: #fbf8f5; box-shadow: 0 2px 4px rgba(90, 55, 60, .12); }
-.sw-light i:nth-child(3) { background: linear-gradient(180deg, #bb5a7e, #933c5c); }
+.sw-light { background: radial-gradient(120% 70% at 50% -10%, rgba(160, 90, 36, .22), transparent 60%), linear-gradient(180deg, #ebe5de, #e3dcd4); }
+.sw-light i { background: #fbf8f5; box-shadow: 0 2px 4px rgba(90, 62, 40, .12); }
+.sw-light i:nth-child(3) { background: linear-gradient(180deg, #b8743a, #8a4b1c); }
 
 /* =========================================================
  * 可愛動物：更多小動物（Mimi、Lulu + 小兔、小雞、小熊），肉球與愛心
