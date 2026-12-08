@@ -773,7 +773,31 @@ function renderData() {
     <div class="seg data-seg" role="tablist">
       ${views.map(([v, label]) => `<button type="button" role="tab" aria-selected="${dataView === v}" class="${dataView === v ? 'active' : ''}" data-action="data-view" data-v="${v}">${label}</button>`).join('')}
     </div>
+    ${dataSayHtml()}
     ${body}`;
+}
+
+// 可愛動物：訓練紀錄是 Mimi、動作進度是 Lulu、飲食體重是 Mimi，依資料說一句話（其他主題不顯示）
+function dataSayHtml() {
+  let who = 'mimi', line = '';
+  if (dataView === 'train') {
+    if (!state.sessions.length && !(state.activities || []).length) return '';
+    const done = thisWeekSessions().length, total = perWeek();
+    line = done >= total ? `這週 ${done} 次全部練完了，超棒 ✨`
+      : done ? `這週練了 ${done} 次，還差 ${total - done} 次，一起加油！`
+        : '這週還沒練，今天來動一動吧～';
+  } else if (dataView === 'ex') {
+    who = 'lulu';
+    const best = progressEx && bestWeight(progressEx);
+    line = best ? `${exById(progressEx).name}最重做到 ${fmtW(best.w)} ${exUnit(progressEx)} 了，好厲害！`
+      : '練過之後，我幫你畫進步曲線～';
+  } else {
+    const days = Array.from({ length: 7 }, (_, i) => shiftDate(todayKey(), -i)).filter((k) => totalsOn(k).n).length;
+    line = days >= 6 ? `這 7 天記了 ${days} 天，好認真 ♡`
+      : days ? `這 7 天記了 ${days} 天，多記幾天比較看得出趨勢喔`
+        : '記下吃的東西，我幫你看這週的趨勢～';
+  }
+  return `<div class="mascot mascot-say data-say" aria-hidden="true"><img src="mascots/${who}-head.png" alt=""><span>${esc(line)}</span></div>`;
 }
 
 function weekRingHtml(done, total) {
