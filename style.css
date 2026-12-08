@@ -412,10 +412,22 @@ details.session[open] .s-caret { transform: rotate(90deg); }
 .seg button.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
 
 /* ---------- 課表 ---------- */
-.plan-ex { display: flex; align-items: baseline; gap: 8px; padding: 9px 0; border-bottom: 1px dashed var(--line); }
-.plan-ex:last-child { border-bottom: 0; }
-.plan-ex .m { font-size: calc(12px * var(--fs)); color: var(--ink-3); white-space: nowrap; }
-.plan-ex .sr { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 課表裡的一個動作：左邊名稱＋小字，右邊組數＋目前重量 */
+.plan-ex { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.plan-ex:last-child { border-bottom: 0; padding-bottom: 2px; }
+.pe-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.pe-main b { font-weight: 700; line-height: 1.35; }
+.pe-main span { font-size: calc(12px * var(--fs)); color: var(--ink-3); line-height: 1.35; }
+.pe-num { flex: none; display: grid; justify-items: end; gap: 3px; }
+.pe-num b { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pe-num span { font-size: calc(12px * var(--fs)); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--accent-2); background: var(--accent-soft); padding: 1px 9px; border-radius: 999px; }
+/* 課表頁最上面：名稱放得下就跟按鈕同一排，放不下按鈕換到下一行 */
+.plan-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.plan-head > div:first-child { flex: 1 1 210px; min-width: 0; }
+.plan-head .plan-head-btns { margin-left: auto; }
+.day-head { display: flex; align-items: center; gap: 8px; }
+.dh-focus { flex: 1; min-width: 0; font-size: calc(13px * var(--fs)); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dh-sets { flex: none; font-size: calc(13px * var(--fs)); color: var(--ink-3); font-weight: 700; }
 .bars { display: grid; gap: 10px; }
 .bar-row { display: grid; grid-template-columns: 4.5em 1fr 2.5em; align-items: center; gap: 8px; font-size: calc(14px * var(--fs)); }
 .bar-track { height: 14px; }
@@ -491,7 +503,7 @@ dialog > :not(.confetti) { position: relative; z-index: 1; }
   position: fixed; left: 50%; top: calc(var(--safe-t) + 14px); z-index: 20;
   transform: translate(-50%, calc(-100% - var(--safe-t) - 24px)); transition: transform .3s var(--ease);
   background: var(--ink); color: var(--bg); padding: 11px 18px; border-radius: 14px; font-size: calc(14px * var(--fs)); font-weight: 700;
-  max-width: calc(100% - 32px); box-shadow: var(--shadow-lift);
+  width: max-content; max-width: calc(100% - 32px); box-shadow: var(--shadow-lift);
 }
 .toast.show { transform: translate(-50%, 0); }
 

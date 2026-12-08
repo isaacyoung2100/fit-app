@@ -200,9 +200,9 @@ def test_generate_falls_back_on_quota(monkeypatch):
 PROG = server.ProgramOut(
     title="推拉二分化", subtitle="一週四練",
     exercises=[
-        server.ExOut(key="Lat Pulldown", name="闊背下拉", muscle="背闊肌", group="背部", note="", unit="kg"),
+        server.ExOut(key="Lat Pulldown", name="闊背下拉", muscle="背闊肌", group="背部", note="", unit="kg", weight=42.5),
         server.ExOut(key="lat-pulldown", name="闊背下拉（窄握）", muscle="背闊肌", group="背部", note="窄握", unit=""),
-        server.ExOut(key="側平舉", name="側平舉", muscle="中三角肌", group="肩", note="12-15 次 單邊慢放下", unit="lb"),
+        server.ExOut(key="側平舉", name="側平舉", muscle="中三角肌", group="肩", note="12-15 次 單邊慢放下", unit="lb", weight=5000),
     ],
     days=[
         server.DayOut(name="拉1", focus="背 ＋ 二頭", items=[
@@ -235,7 +235,7 @@ def test_program_ok(prog_client):
     p = r.json()
     assert prog_client.texts[-1].startswith("推1：") and prog_client.texts[-1].endswith("4x12")
     assert list(p["exercises"]) == ["lat-pulldown", "lat-pulldown-2", "ex-3"]
-    assert p["exercises"]["lat-pulldown"] == {"name": "闊背下拉", "muscle": "背闊肌", "group": "背部", "unit": "kg"}
+    assert p["exercises"]["lat-pulldown"] == {"name": "闊背下拉", "muscle": "背闊肌", "group": "背部", "unit": "kg", "w": 42.5}
     assert p["exercises"]["ex-3"]["group"] == "其他" and p["exercises"]["ex-3"]["unit"] == "lb"
     assert p["exercises"]["lat-pulldown-2"]["unit"] == "kg"  # 沒寫單位：公斤
     assert p["exercises"]["ex-3"]["note"] == "12-15 次 單邊慢放下"
@@ -313,3 +313,11 @@ def test_failure_does_not_use_up_quota(prog_client, monkeypatch):
 
 def test_program_prompt_handles_muscle_only_lists():
     assert "只寫肌群和組數" in server.PROGRAM_PROMPT
+
+
+def test_program_keeps_weights():
+    out = server.tidy_program(PROG)
+    ex = {e["name"]: e for e in out["exercises"].values()}
+    assert ex["闊背下拉"]["w"] == 42.5
+    assert "w" not in ex["闊背下拉（窄握）"]  # 沒寫重量
+    assert "w" not in ex["側平舉"]  # 不合理的重量不要

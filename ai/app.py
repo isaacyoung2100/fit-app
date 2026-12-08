@@ -75,6 +75,7 @@ class ExOut(BaseModel):
     group: str = Field(description="肌群分類，只能是：" + "、".join(GROUPS))
     note: str = Field(description="很短的備註，12 字內，例如 單邊、3-1-1 節奏；沒有就空字串")
     unit: str = Field(description="原文這個動作的重量明確用磅（lb、磅）才填 lb，其他一律填 kg")
+    weight: float = Field(default=0, description="原文寫的這個動作目前用的重量，只填數字（單位看 unit）；寫了好幾個就填最重的；沒寫就填 0")
 
 
 class ItemOut(BaseModel):
@@ -105,7 +106,7 @@ class ProgramOut(BaseModel):
 PROGRAM_PROMPT = """把下面使用者貼上的健身課表整理成指定的格式，全部用繁體中文（動作代號除外）。
 - 每個訓練日一個 day，照原文順序；同一個動作出現在不同天要用同一個 key
 - 次數寫範圍就填較大的數字，範圍、節奏、單邊等寫進動作的 note（很短）或 notes
-- 原文的設計理念、組數說明、動作要點、每個動作目前用的重量，整理進 notes，不要丟掉
+- 每個動作目前用的重量填進 weight；原文的設計理念、組數說明、動作要點整理進 notes，不要丟掉
 - 不要自己新增原文沒有的訓練日；原文有寫動作就照原文的動作，不要多加
 - 原文只寫肌群和組數、沒寫動作（例如「胸大肌上束5組、前三角肌3組」）：每個肌群挑一個健身房常見的動作，組數照原文，次數填 10，note 寫「AI 挑的動作」
 使用者貼上的課表：
@@ -133,6 +134,7 @@ def tidy_program(out: ProgramOut) -> dict:
             "group": ex.group if ex.group in GROUPS else "其他",
             **({"note": clip(ex.note, 20)} if clip(ex.note, 20) else {}),
             "unit": "lb" if (ex.unit or "").strip().lower() == "lb" else "kg",  # 沒寫就是公斤
+            **({"w": round(ex.weight, 2)} if 0 < (ex.weight or 0) <= 1000 else {}),
         }
     days = []
     for i, d in enumerate(out.days[:7]):

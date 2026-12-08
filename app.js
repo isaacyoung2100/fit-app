@@ -60,6 +60,12 @@ function cleanFeatures(f) { return { diet: !(f && f.diet === false) }; }
 const dietOn = () => state.features.diet;
 
 // 課表可能來自手機儲存或備份檔：只留下認得的欄位
+// 動作目前用的重量（課表裡記的，第一次練就先填這個）
+function exWeight(v) {
+  const w = typeof v === 'string' ? parseFloat(v) : v;
+  return typeof w === 'number' && w > 0 && w <= 1000 ? Math.round(w * 100) / 100 : 0;
+}
+
 function cleanProgram(p) {
   const safeId = (v) => typeof v === 'string' && /^[\w-]{1,40}$/.test(v);
   const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
@@ -74,6 +80,7 @@ function cleanProgram(p) {
       group: GROUPS.includes(ex.group) ? ex.group : '其他',
       ...(ex.note ? { note: str(ex.note, 20) } : {}),
       ...(ex.unit === 'kg' || ex.unit === 'lb' ? { unit: ex.unit } : {}),
+      ...(exWeight(ex.w) ? { w: exWeight(ex.w) } : {}),
     };
   }
   const days = p.days
@@ -470,7 +477,7 @@ function startSession(dayId) {
     items: day.items.map(([exId, n, reps]) => {
       const last = lastFor(exId);
       const sets = Array.from({ length: n }, (_, i) => ({
-        w: last ? last.sets[Math.min(i, last.sets.length - 1)].w : null,
+        w: last ? last.sets[Math.min(i, last.sets.length - 1)].w : (prog().exercises[exId]?.w || null),
         r: reps,
         done: false,
       }));
@@ -1467,6 +1474,18 @@ function weeklyGroups() {
   return Object.entries(groups).sort((a, b) => b[1] - a[1]);
 }
 
+// 課表裡的一個動作：左邊名稱（下面小字備註、部位），右邊組數 × 次數（下面目前重量）
+function planExHtml(ex, n, r) {
+  const sub = [ex.note, ex.muscle].filter(Boolean).map(esc).join(' · ');
+  return `<div class="plan-ex">
+    <div class="pe-main"><b>${esc(ex.name)}</b>${sub ? `<span>${sub}</span>` : ''}</div>
+    <div class="pe-num"><b>${n} 組 × ${r}</b>${ex.w ? `<span>${fmtW(ex.w)} ${ex.unit || state.unit}</span>` : ''}</div>
+  </div>`;
+}
+function dayHeadHtml(d) {
+  return `<div class="day-head"><span class="chip">${esc(d.name)}</span><span class="dh-focus">${esc(d.focus)}</span><span class="dh-sets num">${d.items.reduce((n, [, x]) => n + x, 0)} 組</span></div>`;
+}
+
 function planViewHtml() {
   const sorted = weeklyGroups();
   const max = sorted.length ? sorted[0][1] : 1;
@@ -1476,11 +1495,8 @@ function planViewHtml() {
 
   const days = prog().days.map((d) => `
     <div class="card ${dayCls(d)}" style="border-left:6px solid var(--day)">
-      <div class="row"><span class="chip">${esc(d.name)}</span><span class="small muted">${esc(d.focus)}</span><span class="spacer"></span><span class="small muted num">${d.items.reduce((n, [, s]) => n + s, 0)} 組</span></div>
-      <div style="margin-top:6px">${d.items.map(([id, n, r]) => {
-        const ex = exById(id);
-        return `<div class="plan-ex"><span>${esc(ex.name)}${ex.note ? ` <span class="m">${esc(ex.note)}</span>` : ''}</span><span class="m">${esc(ex.muscle)}</span><span class="sr">${n} 組 × ${r}</span></div>`;
-      }).join('') || '<p class="small muted" style="padding:8px 0">還沒有動作</p>'}</div>
+      ${dayHeadHtml(d)}
+      <div style="margin-top:6px">${d.items.map(([id, n, r]) => planExHtml(exById(id), n, r)).join('') || '<p class="small muted" style="padding:8px 0">還沒有動作</p>'}</div>
     </div>`).join('');
 
   const notes = prog().notes.filter((n) => n.title || n.body)
@@ -1488,12 +1504,11 @@ function planViewHtml() {
 
   return `
     <div class="peek-wrap plan-wrap"><img class="mascot mascot-peek mascot-plan" src="mascots/lulu.png" alt="" aria-hidden="true">
-    <div class="card row">
+    <div class="card plan-head">
       <div>
         <h2 style="font-size:calc(22px * var(--fs))">${esc(prog().title)}</h2>
         <p class="muted small">${esc(prog().subtitle)}</p>
       </div>
-      <span class="spacer"></span>
       <div class="plan-head-btns">
         <button type="button" class="btn btn-ghost" data-action="plan-import">匯入</button>
         <button type="button" class="btn btn-primary" data-action="plan-edit">編輯</button>
@@ -1593,7 +1608,11 @@ function exFormHtml(ex = {}) {
       <input class="inp" id="ef-muscle" value="${esc(ex.muscle || '')}" placeholder="部位（選填）" maxlength="20" style="flex:1">
       <select class="inp" id="ef-group" style="flex:1" aria-label="肌群">${groups}</select>
     </div>
-    <input class="inp" id="ef-note" value="${esc(ex.note || '')}" placeholder="備註（選填，例如 /2）" maxlength="20" style="margin-top:8px">`;
+    <input class="inp" id="ef-note" value="${esc(ex.note || '')}" placeholder="備註（選填，例如 /2）" maxlength="20" style="margin-top:8px">
+    <div class="row" style="margin-top:8px">
+      <input class="inp" id="ef-w" type="number" inputmode="decimal" min="0" max="1000" step="any" value="${ex.w || ''}" placeholder="目前重量（選填，還沒練過時先填這個）" style="flex:1">
+      <span class="small muted">${ex.unit || state.unit}</span>
+    </div>`;
 }
 
 function readExForm() {
@@ -1602,6 +1621,8 @@ function readExForm() {
   const ex = { name, muscle: $('#ef-muscle').value.trim(), group: $('#ef-group').value };
   const note = $('#ef-note').value.trim();
   if (note) ex.note = note;
+  const w = exWeight($('#ef-w').value);
+  if (w) ex.w = w;
   return ex;
 }
 
@@ -1715,13 +1736,13 @@ let planImportDraft = null;
 // 「用自己的 AI 轉換」複製的指令：貼給 ChatGPT / Gemini，後面接上課表
 const PLAN_PROMPT = `請把我貼在最後的健身課表轉成下面的 JSON 格式，只回 JSON，不要其他文字。
 規則：
-- exercises：每個動作一個。key 用英文小寫加連字號（例如 lat-pulldown）；name 動作名稱（照我的叫法）；muscle 主要肌肉；group 只能是 ${GROUPS.join('、')}；note 很短的備註，12 字內（例如 單邊、3-1-1 節奏），沒有就省略；unit 重量用磅填 "lb"，其他一律填 "kg"
+- exercises：每個動作一個。key 用英文小寫加連字號（例如 lat-pulldown）；name 動作名稱（照我的叫法）；muscle 主要肌肉；group 只能是 ${GROUPS.join('、')}；note 很短的備註，12 字內（例如 單邊、3-1-1 節奏），沒有就省略；unit 重量用磅填 "lb"，其他一律填 "kg"；w 這個動作目前用的重量（只填數字，寫了好幾個就填最重的），沒寫就省略
 - days：每個訓練日一個，照順序。id 用英文小寫（例如 push1）；name 這天的名稱；focus 練的部位；items 是 [動作 key, 組數, 次數]，組數 1–10、次數 1–50，次數寫範圍（8-12）就填較大的數字
 - 同一個動作出現在不同天，用同一個 key
-- notes：設計理念、動作要點、目前用的重量等說明，格式 [{"title": "標題", "body": "內容"}]，不要丟掉原文的說明
+- notes：設計理念、動作要點等說明，格式 [{"title": "標題", "body": "內容"}]，不要丟掉原文的說明
 - 不要自己新增我沒寫的動作或訓練日
 範例：
-{"title":"推拉二分化","subtitle":"一週四練 · 每次 12 組","exercises":{"lat-pulldown":{"name":"闊背下拉","muscle":"背闊肌","group":"背部","unit":"kg"},"lateral-raise":{"name":"側平舉","muscle":"中三角肌","group":"肩膀","note":"慢放","unit":"kg"}},"days":[{"id":"pull1","name":"拉1","focus":"背 ＋ 二頭","items":[["lat-pulldown",4,12]]},{"id":"push1","name":"推1","focus":"胸 ＋ 肩","items":[["lateral-raise",3,15]]}],"notes":[{"title":"設計理念","body":"……"}]}
+{"title":"推拉二分化","subtitle":"一週四練 · 每次 12 組","exercises":{"lat-pulldown":{"name":"闊背下拉","muscle":"背闊肌","group":"背部","unit":"kg"},"lateral-raise":{"name":"側平舉","muscle":"中三角肌","group":"肩膀","note":"慢放","unit":"kg","w":6}},"days":[{"id":"pull1","name":"拉1","focus":"背 ＋ 二頭","items":[["lat-pulldown",4,12]]},{"id":"push1","name":"推1","focus":"胸 ＋ 肩","items":[["lateral-raise",3,15]]}],"notes":[{"title":"設計理念","body":"……"}]}
 
 我的課表：
 `;
@@ -1808,11 +1829,8 @@ function openPlanImport(text) {
 function planPreviewHtml(p, kept) {
   const days = p.days.map((d) => `
     <div class="card ${dayCls(d)} pi-day" style="border-left:6px solid var(--day)">
-      <div class="row"><span class="chip">${esc(d.name)}</span><span class="small muted">${esc(d.focus)}</span><span class="spacer"></span><span class="small muted num">${d.items.reduce((n, [, x]) => n + x, 0)} 組</span></div>
-      ${d.items.map(([id, n, r]) => {
-        const ex = p.exercises[id];
-        return `<div class="plan-ex"><span>${esc(ex.name)}${ex.note ? ` <span class="m">${esc(ex.note)}</span>` : ''}</span><span class="m">${ex.unit}</span><span class="sr">${n} 組 × ${r}</span></div>`;
-      }).join('')}
+      ${dayHeadHtml(d)}
+      ${d.items.map(([id, n, r]) => planExHtml(p.exercises[id], n, r)).join('')}
     </div>`).join('');
   const notes = p.notes.filter((n) => n.title || n.body);
   return `
@@ -2372,7 +2390,8 @@ document.addEventListener('click', async (e) => {
     case 'ex-save': {
       const ex = readExForm();
       if (!ex) return;
-      prog().exercises[el.dataset.id] = ex;
+      const old = prog().exercises[el.dataset.id];
+      prog().exercises[el.dataset.id] = { ...ex, ...(old && old.unit ? { unit: old.unit } : {}) };
       saveState();
       closeModal();
       render();
