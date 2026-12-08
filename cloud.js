@@ -348,10 +348,10 @@ function html() {
   if (!fb) return '<p class="small muted">雲端同步載入中…</p>';
   if (!user) {
     return `
-      <p class="small muted" style="margin-top:0">登入後紀錄會存到雲端，換手機、清瀏覽器都不會不見。這支手機上現有的紀錄會一起帶上去。</p>
+      <p class="small muted" style="margin:0 0 16px">登入後紀錄會存到雲端，換手機、清瀏覽器都不會不見。這支手機上現有的紀錄會一起帶上去。</p>
       <button type="button" class="btn btn-primary btn-block" data-action="cloud-google">用 Google 登入</button>
       <button type="button" class="btn btn-block" data-action="cloud-email" style="margin-top:10px">用 Email 登入</button>
-      ${navigator.standalone ? '<p class="small muted">從主畫面開的 App 如果 Google 登入沒反應，改用 Email 登入。</p>' : ''}`;
+      ${navigator.standalone ? '<p class="small muted" style="margin:12px 0 0">從主畫面開的 App 如果 Google 登入沒反應，改用 Email 登入。</p>' : ''}`;
   }
   const pick = others && others.length > 1 ? `
     <label class="setting">
