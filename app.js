@@ -1837,11 +1837,16 @@ function showPlanPreview(raw) {
 async function aiProgram(text) {
   const token = window.cloud && (await window.cloud.idToken());
   if (!token) throw Object.assign(new Error('login'), { status: 401 });
-  const res = await fetch(`${AI_URL}/program`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-    body: JSON.stringify({ text }),
-  });
+  let res;
+  try {
+    res = await fetch(`${AI_URL}/program`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      body: JSON.stringify({ text }),
+    });
+  } catch (err) {
+    throw Object.assign(new Error('net'), { net: true }); // 連線被切斷（例如切到別的 App）
+  }
   if (!res.ok) throw Object.assign(new Error('ai'), { status: res.status });
   return res.json();
 }
@@ -1873,7 +1878,9 @@ async function runPlanImport() {
       : e.status === 422 ? '看不出這是課表，檢查一下內容再試'
       : e.status === 401 ? '登入過期了，到「我的」重新登入'
       : e.status === 403 ? '這個帳號沒有開通 AI'
-      : !navigator.onLine ? '沒有網路，等一下再試' : 'AI 這次沒整理好，再按一次試試');
+      : !navigator.onLine ? '沒有網路，等一下再試'
+      : e.net ? '連線中斷了（整理時先停在這個畫面，不要切到別的 App），再按一次試試'
+      : 'AI 這次沒整理好，再按一次試試；一直不行就用下面「用自己的 AI 轉換」');
   } finally {
     planImportBusy = false;
     const b = $('[data-action="plan-import-go"]');

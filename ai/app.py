@@ -37,7 +37,7 @@ ALLOWED_UIDS = {u.strip() for u in os.environ.get("ALLOWED_UIDS", "").split(",")
 PER_USER = int(os.environ.get("PER_USER", "30"))         # 每個帳號每天最多幾次
 DAILY_LIMIT = int(os.environ.get("DAILY_LIMIT", "200"))  # 全站每天最多幾次
 TIMEOUT = float(os.environ.get("TIMEOUT", "25"))
-PROGRAM_TIMEOUT = float(os.environ.get("PROGRAM_TIMEOUT", "60"))  # 整理課表輸出比較長，多等一點
+PROGRAM_TIMEOUT = float(os.environ.get("PROGRAM_TIMEOUT", "90"))  # 整理課表輸出比較長，多等一點
 # 本機測試用 Firebase 模擬器時，它發的登入憑證沒有簽章；Vercel 上不要設這個
 EMULATOR = bool(os.environ.get("FIREBASE_AUTH_EMULATOR_HOST"))
 
@@ -106,7 +106,8 @@ PROGRAM_PROMPT = """把下面使用者貼上的健身課表整理成指定的格
 - 每個訓練日一個 day，照原文順序；同一個動作出現在不同天要用同一個 key
 - 次數寫範圍就填較大的數字，範圍、節奏、單邊等寫進動作的 note（很短）或 notes
 - 原文的設計理念、組數說明、動作要點、每個動作目前用的重量，整理進 notes，不要丟掉
-- 不要自己新增原文沒有的動作或訓練日
+- 不要自己新增原文沒有的訓練日；原文有寫動作就照原文的動作，不要多加
+- 原文只寫肌群和組數、沒寫動作（例如「胸大肌上束5組、前三角肌3組」）：每個肌群挑一個健身房常見的動作，組數照原文，次數填 10，note 寫「AI 挑的動作」
 使用者貼上的課表：
 """
 
@@ -201,6 +202,12 @@ def allow(uid: str) -> bool:
     return True
 
 
+def refund(uid: str):
+    """AI 出錯不算次數"""
+    used[uid] = max(0, used[uid] - 1)
+    today["count"] = max(0, today["count"] - 1)
+
+
 # ---------- 呼叫 Gemini（測試時換成假的） ----------
 
 class Quota(Exception):
@@ -222,7 +229,7 @@ def ask(contents, schema, max_tokens: int, timeout: float):
             api_version="v1beta", timeout=int(TIMEOUT * 1000)))
     if callable(contents):
         contents = contents(types)
-    quota = False
+    quota, last = False, None
     for model in MODELS:
         try:
             res = _client.models.generate_content(
@@ -241,11 +248,16 @@ def ask(contents, schema, max_tokens: int, timeout: float):
             # 額度用完、這個模型不能用、Google 忙線：換下一個模型
             if e.code == 429:
                 quota = True
-            if e.code not in (429, 404, 500, 503):
+            elif e.code not in (404, 500, 503, 504):
                 raise
+            last = e
+        except Exception as e:
+            # 逾時、輸出太長被截斷、回來的不是完整的 JSON：也換下一個模型再試
+            last = e
+        print(f"[ai] {model} failed: {last!r}"[:300], flush=True)  # 只記錯誤，不記使用者的內容
     if quota:
         raise Quota()
-    raise RuntimeError("no model worked")
+    raise RuntimeError(f"no model worked: {last!r}"[:300])
 
 
 def generate(jpeg: bytes, hint: str) -> Estimate:
@@ -255,7 +267,8 @@ def generate(jpeg: bytes, hint: str) -> Estimate:
 
 
 def generate_program(text: str) -> ProgramOut:
-    return ask([PROGRAM_PROMPT + text], ProgramOut, 8192, PROGRAM_TIMEOUT)
+    # 輸出上限放寬：會思考的模型，思考也算在輸出裡，太少會被截斷成不完整的 JSON
+    return ask([PROGRAM_PROMPT + text], ProgramOut, 32768, PROGRAM_TIMEOUT)
 
 
 def tidy(out: Estimate) -> dict:
@@ -305,6 +318,7 @@ def estimate(body: EstimateIn, authorization: str = Header("")):
     except Quota:
         raise HTTPException(429, "quota")
     except Exception:
+        refund(uid)
         raise HTTPException(503, "ai failed")
     return tidy(out)
 
@@ -324,6 +338,7 @@ def program(body: ProgramIn, authorization: str = Header("")):
     except Quota:
         raise HTTPException(429, "quota")
     except Exception:
+        refund(uid)
         raise HTTPException(503, "ai failed")
     if not out["days"]:
         raise HTTPException(422, "no program")

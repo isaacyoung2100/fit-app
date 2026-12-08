@@ -274,3 +274,42 @@ def test_generate_program_uses_schema(monkeypatch):
     assert server.generate_program("推1 臥推").title == "推拉二分化"
     assert seen["schema"] is server.ProgramOut and seen["contents"][0].endswith("推1 臥推")
     assert seen["timeout"] == int(server.PROGRAM_TIMEOUT * 1000)
+
+
+def test_generate_falls_back_on_bad_output(monkeypatch):
+    # 逾時、輸出被截斷（不完整的 JSON）、沒有內容：都換下一個模型
+    calls = []
+    bad = {"m1": "timeout", "m2": '{"title": "推拉', "m3": None}
+
+    class Models:
+        def generate_content(self, model, contents, config):
+            calls.append(model)
+            if bad.get(model) == "timeout":
+                raise TimeoutError("read timed out")
+            if model in bad:
+                return type("R", (), {"text": bad[model]})()
+            return type("R", (), {"text": PROG.model_dump_json()})()
+
+    monkeypatch.setattr(server, "_client", type("C", (), {"models": Models()})())
+    monkeypatch.setattr(server, "MODELS", ["m1", "m2", "m3", "m4"])
+    assert server.generate_program("推1：臥推 4x8").title == "推拉二分化"
+    assert calls == ["m1", "m2", "m3", "m4"]
+    # 全部都不行 → 錯誤（/program 回 503）
+    monkeypatch.setattr(server, "MODELS", ["m1", "m2"])
+    with pytest.raises(RuntimeError):
+        server.generate_program("推1：臥推 4x8")
+
+
+def test_failure_does_not_use_up_quota(prog_client, monkeypatch):
+    monkeypatch.setattr(server, "PER_USER", 2)
+    def boom(text):
+        raise RuntimeError("x")
+    monkeypatch.setattr(server, "generate_program", boom)
+    for _ in range(4):
+        assert prog_client.post("/program", json={"text": "推1：臥推 4x8、肩推 3x10"}, headers=AUTH).status_code == 503
+    monkeypatch.setattr(server, "generate_program", lambda text: PROG)
+    assert prog_client.post("/program", json={"text": "推1：臥推 4x8、肩推 3x10"}, headers=AUTH).status_code == 200
+
+
+def test_program_prompt_handles_muscle_only_lists():
+    assert "只寫肌群和組數" in server.PROGRAM_PROMPT
