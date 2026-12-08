@@ -298,14 +298,16 @@ textarea:focus { outline: none; border-color: var(--accent); background: var(--s
 .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px; box-shadow: var(--shadow); }
 .stat .v { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .stat .k { font-size: 12px; color: var(--ink-2); font-weight: 600; }
-.heat { display: grid; grid-template-columns: 16px repeat(12, 1fr); grid-template-rows: 18px repeat(7, 1fr); gap: 4px; }
+.heat { display: grid; grid-template-columns: 16px repeat(12, minmax(0, 1fr)); grid-template-rows: 18px repeat(7, 1fr) 18px; gap: 4px; }
+.heat-now { grid-column: 13; grid-row: 2 / span 8; margin: -3px -2px; border-radius: 8px; background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent); }
+.heat-now-label { grid-column: 13; grid-row: 9; align-self: center; justify-self: center; font-size: 11px; font-weight: 800; color: var(--accent); line-height: 1; white-space: nowrap; }
 .heat i { width: 100%; aspect-ratio: 1; border-radius: 4px; background: var(--surface-2); display: block; }
 .heat i.on { background: var(--day, var(--accent)); }
 .heat i.future { background: transparent; }
-.heat i.today { outline: 2px solid var(--ink-2); outline-offset: -2px; }
+.heat i.today { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--surface); }
 .heat-wd { grid-column: 1; align-self: center; font-size: 11px; font-weight: 600; color: var(--ink-3); line-height: 1; }
 .heat-mo { grid-row: 1; align-self: end; font-size: 12px; font-weight: 700; color: var(--ink-2); line-height: 1; white-space: nowrap; }
-.heat-legend .heat-today::before { background: transparent; outline: 2px solid var(--ink-2); outline-offset: -2px; }
+.heat-legend .heat-today::before { background: transparent; outline: 2px solid var(--accent); outline-offset: -2px; }
 .heat-legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 12px; font-size: 12px; color: var(--ink-2); font-weight: 600; }
 .heat-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--day, var(--accent)); margin-right: 5px; vertical-align: -1px; }
 

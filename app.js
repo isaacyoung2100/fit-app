@@ -702,7 +702,8 @@ function heatHtml() {
   start.setDate(start.getDate() - 7 * 11);
   const today = ymd(Date.now());
   const now = new Date();
-  const out = [];
+  // 本週那一欄：底色帶 + 下方「本週」字樣（放最前面，才會在格子後面）
+  const out = ['<span class="heat-now" aria-hidden="true"></span><span class="heat-now-label">本週</span>'];
   // 星期標示（第 1 欄）
   ['一', '二', '三', '四', '五', '六', '日'].forEach((w, r) => out.push(`<span class="heat-wd" style="grid-row:${r + 2}">${w}</span>`));
   // 月份標示：這一週裡有某月 1 號就標那個月；第一欄標起始月份（下週馬上換月就不標，避免擠在一起）
