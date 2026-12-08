@@ -21,7 +21,7 @@ const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], activ
 
 let state = loadState();
 let planEditing = false;
-let trainView = 'pick';   // 運動頁：pick 選今天練哪天 | plan 看課表
+let meView = 'main';     // 我的：main | plan 看課表
 let openCards = new Set();   // 訓練中手動展開的動作卡
 let tab = 'diet';
 let dataView = 'diet';   // 統計頁：diet 飲食體重 | train 訓練紀錄 | ex 動作進度
@@ -620,16 +620,14 @@ document.addEventListener('visibilitychange', () => {
 /* 運動：要練的課；訓練中整頁只顯示訓練 */
 function renderTrain() {
   if (state.active) return sessionHtml();
-  if (planEditing) return planEditorHtml();
-  if (trainView === 'plan') return planPageHtml();
   return pickerHtml();
 }
 
-// 運動 → 課表：看課表、編輯、組間休息
+// 我的 → 課表：看課表、編輯、組間休息
 function planPageHtml() {
   const restOpts = [60, 75, 90, 120, 150, 180].map((s) => `<option value="${s}"${s === state.restSec ? ' selected' : ''}>${s} 秒</option>`).join('');
   return `
-    <button type="button" class="link-btn back-link" data-action="train-view" data-v="pick">‹ 回到訓練</button>
+    <button type="button" class="link-btn back-link" data-action="me-view" data-v="main">‹ 回到我的</button>
     ${planViewHtml()}
     <div class="section-title">訓練設定</div>
     <div class="card">
@@ -716,12 +714,7 @@ function pickerHtml() {
       <span class="plan-link-main"><b>記錄其他運動</b><span>游泳、跑步、騎車、瑜伽……</span></span>
       <span class="act-add-plus" aria-hidden="true">＋</span>
     </button>
-    ${weekActs.length ? `<div class="h-list act-week">${weekActs.map(activityRowHtml).join('')}</div>` : ''}
-    <button type="button" class="card plan-link" data-action="train-view" data-v="plan">
-      <span class="plan-link-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 14h7M8.5 18h4"/></svg></span>
-      <span class="plan-link-main"><b>我的課表</b><span>${esc(prog().title)} · 組間休息 ${state.restSec} 秒</span></span>
-      <span class="chev" aria-hidden="true">›</span>
-    </button>`;
+    ${weekActs.length ? `<div class="h-list act-week">${weekActs.map(activityRowHtml).join('')}</div>` : ''}`;
 }
 
 function sessionHtml() {
@@ -1186,9 +1179,27 @@ function bindChart() {
  * ========================================================= */
 /* 我的：帳號、課表、飲食目標、設定、備份 */
 function renderMe() {
+  if (planEditing) return planEditorHtml();
+  if (meView === 'plan') return planPageHtml();
+  const st = diet().settings;
+  const today = dayTypeFor(todayKey()).type;
   return `
     <div class="section-title" style="margin-top:4px">帳號與同步</div>
     <div class="card" id="cloud-card">${window.cloud ? window.cloud.html() : '<p class="small muted">雲端同步載入中…（沒網路時只存在這支手機）</p>'}</div>
+
+    <div class="section-title">運動</div>
+    <button type="button" class="card plan-link me-link" data-action="me-view" data-v="plan">
+      <span class="plan-link-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 14h7M8.5 18h4"/></svg></span>
+      <span class="plan-link-main"><b>我的課表</b><span>${esc(prog().title)} · ${prog().days.length} 天 · 組間休息 ${state.restSec} 秒</span></span>
+      <span class="chev" aria-hidden="true">›</span>
+    </button>
+
+    <div class="section-title">飲食</div>
+    <button type="button" class="card plan-link me-link" data-action="diet-settings" style="${typeStyle(today)}">
+      <span class="plan-link-ico me-goal-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8"/></svg></span>
+      <span class="plan-link-main"><b>目標與日子類型</b><span>${st.order.length} 種日子 · 今天${esc(typeName(today))} ${st.types[today].kcal} kcal</span></span>
+      <span class="chev" aria-hidden="true">›</span>
+    </button>
     ${settingsHtml()}`;
 }
 
@@ -1539,11 +1550,11 @@ const TABS = {
   me: { title: '我的', render: renderMe },
 };
 // 舊網址（#train、#diet…）導到新的分頁
-const OLD_TABS = { today: ['diet'], history: ['data', 'train'], progress: ['data', 'ex'], plan: ['train', 'plan'] };
+const OLD_TABS = { today: ['diet'], history: ['data', 'train'], progress: ['data', 'ex'], plan: ['me', 'plan'] };
 
 function render() {
   $('#title').textContent = tab === 'train' && state.active ? sessionDay(state.active).name
-    : tab === 'train' && (planEditing || trainView === 'plan') ? '課表' : TABS[tab].title;
+    : tab === 'me' && (planEditing || meView === 'plan') ? '課表' : TABS[tab].title;
   $('#view').innerHTML = TABS[tab].render();
   $$('.tabbar button').forEach((b) => {
     b.classList.toggle('active', b.dataset.tab === tab);
@@ -1560,11 +1571,11 @@ function setTab(next) {
   if (OLD_TABS[next]) {
     const [t, sub] = OLD_TABS[next];
     if (sub && t === 'data') dataView = sub;
-    if (sub && t === 'train') trainView = sub;
+    if (sub && t === 'me') meView = sub;
     next = t;
   }
   if (!TABS[next]) next = 'diet';
-  if (next !== 'train') { planEditing = false; trainView = 'pick'; }
+  if (next !== 'me') { planEditing = false; meView = 'main'; }
   const changed = tab !== next;
   tab = next;
   if (location.hash.slice(1) !== next) history.replaceState(null, '', `#${next}`);
@@ -1699,8 +1710,8 @@ document.addEventListener('click', async (e) => {
       break;
 
     /* ---- 課表編輯 ---- */
-    case 'train-view':
-      trainView = el.dataset.v === 'plan' ? 'plan' : 'pick';
+    case 'me-view':
+      meView = el.dataset.v === 'plan' ? 'plan' : 'main';
       render();
       window.scrollTo(0, 0);
       break;

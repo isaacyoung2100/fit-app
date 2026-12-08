@@ -525,7 +525,6 @@ dialog > :not(.confetti) { position: relative; z-index: 1; }
 .m-ring-svg small { font-size: 11px; color: var(--ink-3); }
 .m-ring-label { font-size: 13px; font-weight: 700; margin-top: 4px; color: var(--ink-2); }
 .m-ring-label::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--m); margin-right: 5px; vertical-align: 1px; }
-.diet-goal-btn { display: block; margin: 10px 0 -6px auto; }
 
 
 .meal-list { padding: 6px 16px; }
@@ -633,6 +632,8 @@ body.viewing-other { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 70px
 .plan-link-main b { font-size: 16px; }
 .plan-link-main span { font-size: 13px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .plan-link .chev { color: var(--ink-3); font-size: 22px; }
+.me-link { margin-top: 0; }
+.me-goal-ico { background: color-mix(in srgb, var(--tc) 14%, transparent); color: var(--tc); }
 .back-link { display: inline-block; margin: 0 0 12px 4px; font-weight: 700; }
 
 /* 分享 */

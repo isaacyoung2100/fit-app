@@ -729,7 +729,6 @@ function renderDiet() {
         <div class="def-tile"><span>週均赤字</span>${weekDef == null ? '<b class="muted">—</b>' : `<b class="num ${weekDef <= 0 ? 'good' : 'warn'}">${weekDef > 0 ? '+' : ''}${weekDef}<small>kcal</small></b>`}</div>
       </div>
       <div class="m-rings">${rings}</div>
-      <button type="button" class="link-btn small diet-goal-btn" data-action="diet-settings">目標設定 ›</button>
     </div>
 
     <div class="diet-actions">
