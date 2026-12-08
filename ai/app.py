@@ -187,6 +187,8 @@ def verify_user(authorization: str) -> str:
 # ---------- 防止被刷：每個帳號、全站每天的次數（Vercel 開好幾份程式時是大約的） ----------
 
 used: dict[str, int] = defaultdict(int)
+refunded: dict[str, int] = defaultdict(int)
+REFUND_MAX = 3  # 每個帳號每天最多退回幾次，免得故意弄壞的內容可以一直呼叫
 today = {"date": "", "count": 0}
 
 
@@ -195,6 +197,7 @@ def allow(uid: str) -> bool:
     if today["date"] != date:
         today.update(date=date, count=0)
         used.clear()
+        refunded.clear()
     if used[uid] >= PER_USER or today["count"] >= DAILY_LIMIT:
         return False
     used[uid] += 1
@@ -203,7 +206,10 @@ def allow(uid: str) -> bool:
 
 
 def refund(uid: str):
-    """AI 出錯不算次數"""
+    """AI 出錯不算次數（每天最多退 REFUND_MAX 次）"""
+    if refunded[uid] >= REFUND_MAX:
+        return
+    refunded[uid] += 1
     used[uid] = max(0, used[uid] - 1)
     today["count"] = max(0, today["count"] - 1)
 

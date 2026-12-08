@@ -39,7 +39,7 @@ Fit App（GitHub Pages，手機瀏覽器）
 | `MODELS` | `gemini-flash-latest,gemini-flash-lite-latest` | 依序試的模型；前一個額度用完就換下一個 |
 | `ALLOWED_EMAILS` | （必填） | 可以用的帳號 email，逗號分隔，不分大小寫；填 `*` 就是登入 Fit App 的人都可以（每人每天 `PER_USER` 次、全站 `DAILY_LIMIT` 次） |
 | `ALLOWED_UIDS` | （空白） | 也可以用 Firebase 的 uid 指定，逗號分隔 |
-| `PER_USER` | 30 | 每個帳號每天最多幾次（AI 出錯的那次不算） |
+| `PER_USER` | 30 | 每個帳號每天最多幾次（AI 出錯的那次不算，每個帳號每天最多退回 3 次） |
 | `DAILY_LIMIT` | 200 | 全站每天最多幾次 |
 | `TIMEOUT` | 25 | 等 Gemini 最多幾秒 |
 | `PROGRAM_TIMEOUT` | 90 | 「匯入課表」整理課表時等 Gemini 最多幾秒；逾時、回來的內容不完整，都會換 `MODELS` 的下一個模型再試 |

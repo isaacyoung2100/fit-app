@@ -305,10 +305,10 @@ def test_failure_does_not_use_up_quota(prog_client, monkeypatch):
     def boom(text):
         raise RuntimeError("x")
     monkeypatch.setattr(server, "generate_program", boom)
-    for _ in range(4):
-        assert prog_client.post("/program", json={"text": "推1：臥推 4x8、肩推 3x10"}, headers=AUTH).status_code == 503
-    monkeypatch.setattr(server, "generate_program", lambda text: PROG)
-    assert prog_client.post("/program", json={"text": "推1：臥推 4x8、肩推 3x10"}, headers=AUTH).status_code == 200
+    body = {"text": "推1：臥推 4x8、肩推 3x10"}
+    # 前 3 次出錯會退回，之後就照算：2 + 3 = 5 次之後用完
+    codes = [prog_client.post("/program", json=body, headers=AUTH).status_code for _ in range(6)]
+    assert codes == [503] * 5 + [429]
 
 
 def test_program_prompt_handles_muscle_only_lists():
