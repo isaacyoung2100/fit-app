@@ -227,7 +227,7 @@ function renderDiet() {
       : `<div class="card empty diet-empty"><span class="empty-ico">🥗</span><b>這天還沒有紀錄</b>新增第一筆吧！
           ${diet().meals.length ? '' : '<button type="button" class="link-btn small" data-action="diet-import-b44" style="display:block;margin:8px auto 0">從食光日記搬資料 ›</button>'}</div>`}
 
-    ${overviewHtml()}`;
+`;
 }
 
 /* ---------- 攝取總覽 ---------- */

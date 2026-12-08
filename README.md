@@ -1,26 +1,28 @@
-# Fit App (gym-log)
+# Fit App
 
-A web page for logging workouts against the 推拉二分化 program (三天 · 40 min · 每天 10 組). It's built for phones and runs entirely in the browser: no backend, no account.
+A web page for logging workouts against the 推拉二分化 program (三天 · 40 min · 每天 10 組) and daily diet. It's built for phones and works offline. Signing in (Google or email) syncs records to Firebase so they survive a phone change.
+
+Three tabs: **今天** (today's workout and today's meals), **數據** (訓練紀錄 / 動作進度 / 飲食體重) and **我的** (account, program, diet goals, settings, backup).
 
 ## 功能
 
-- **訓練**: Suggests which program day to do today by rotating through 跟推1 → 跟推2 → 跟拉2. Weights from last time fill in automatically, so you just tap ✓ after each set.
+- **今天 · 訓練**: Suggests which program day to do today by rotating through 跟推1 → 跟推2 → 跟拉2. Weights from last time fill in automatically, so you just tap ✓ after each set.
   - Change the weight on one set and the remaining sets update to match.
   - Shows how last time went for each exercise and whether to try more weight (every set hit the target reps) or stay at the same weight.
   - Checking off a set starts the rest timer (90 seconds by default), which beeps and vibrates when it ends.
   - Shows elapsed time against the 40-minute target, and the screen stays on during a workout.
   - New personal bests get highlighted when you finish, and you can tap how the workout felt.
-- **飲食** (ported from 食光日記):
+- **今天 · 飲食** (ported from 食光日記):
   - Daily calories against a target, today's and the weekly average deficit, and rings for protein, carbs and fat.
   - Day type (休息日, 輕運動日 or 訓練日) sets the targets. A day with a workout logged is automatically a 訓練日, and you can change it by hand. Targets are edited in 目標設定.
   - Add or edit meals with meal type, name, sliders plus number boxes, and notes. Meals you've eaten before become quick picks, and it shows the calories implied by the macros.
-  - Weight log. An overview for the week or month: daily averages, calories against target, a stacked macro chart and a weight trend.
+  - Weight log.
   - The calorie slider moves in steps of 50 and the macro sliders in steps of 5. The number boxes accept any value.
-  - 匯入食光日記 CSV (課表 → 備份, or the link on an empty diet day): pick the Base44 exports (FoodLog, WeightLog, DietGoal, CheatDay) together. Meals with their photos, weights, goals and each old day's type come over. Only the account that logged the meals is imported, and records already there are never duplicated.
-- **紀錄**: Sessions this week, a 12-week training calendar, and the details of each session (with delete).
-- **進度**: A line chart per exercise of the heaviest set or total volume, plus the best record and recent sessions.
-- **課表**: The program, the weekly set count per muscle group (calculated from the program automatically), and the design notes.
-- **設定**: kg / lb, rest time, and backup export and import (import merges and never overwrites).
+  - 匯入食光日記 CSV (我的 → 備份, or the link on an empty diet day): pick the Base44 exports (FoodLog, WeightLog, DietGoal, CheatDay) together. Meals with their photos, weights, goals and each old day's type come over. Only the account that logged the meals is imported, and records already there are never duplicated.
+- **數據 · 訓練紀錄**: Sessions this week, a 12-week training calendar, and the details of each session (with delete).
+- **數據 · 動作進度**: A line chart per exercise of the heaviest set or total volume, plus the best record and recent sessions.
+- **數據 · 飲食體重**: Week or month overview: daily averages, calories against target, a stacked macro chart and a weight trend.
+- **我的**: Account and sync, the program (with editor, weekly sets per muscle group and design notes), diet goals, kg / lb, rest time, and backup export and import (import merges and never overwrites). Old links like `#train` or `#plan` redirect to the new tabs.
 
 ## 加入主畫面
 
@@ -44,7 +46,7 @@ This writes `dist/index.html`, a single self-contained file. You can put it on G
 
 ## 換課表
 
-Edit it in the app: 課表 → 編輯.
+Edit it in the app: 我的 → 課表的「編輯」.
 
 - Add, remove or reorder days and exercises, adjust sets and reps, pick a color per day, and edit the program notes.
 - Renaming an exercise applies everywhere, including past records. Picking an existing exercise from the library keeps its progress history connected.

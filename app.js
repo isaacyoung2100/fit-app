@@ -22,7 +22,8 @@ const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], activ
 let state = loadState();
 let planEditing = false;
 let openCards = new Set();   // 訓練中手動展開的動作卡
-let tab = 'train';
+let tab = 'today';
+let dataView = 'train';  // 數據頁：train 訓練紀錄 | ex 動作進度 | diet 飲食體重
 let progressEx = null;
 let progressMetric = 'top';
 let rest = null;          // { endsAt, total, alerted }
@@ -224,7 +225,7 @@ function thisWeekSessions() {
  * ========================================================= */
 function startSession(dayId) {
   const day = dayById(dayId);
-  if (!day.items.length) { toast('這天還沒有動作，先到「課表」加動作'); return; }
+  if (!day.items.length) { toast('這天還沒有動作，先到「我的」→ 課表加動作'); return; }
   openCards = new Set();
   state.active = {
     id: uid(),
@@ -458,8 +459,23 @@ document.addEventListener('visibilitychange', () => {
 /* =========================================================
  * 畫面：訓練
  * ========================================================= */
-function renderTrain() {
-  return state.active ? sessionHtml() : pickerHtml();
+/* 今天：要練的課 + 今天吃了什麼。訓練中整頁只顯示訓練 */
+function renderToday() {
+  if (state.active) return sessionHtml();
+  return `${pickerHtml()}
+    <div class="section-title">飲食</div>
+    ${renderDiet()}`;
+}
+
+/* 數據：訓練紀錄 / 動作進度 / 飲食體重 */
+const DATA_VIEWS = [['train', '訓練紀錄'], ['ex', '動作進度'], ['diet', '飲食體重']];
+function renderData() {
+  const body = dataView === 'ex' ? renderProgress() : dataView === 'diet' ? overviewHtml() : renderHistory();
+  return `
+    <div class="seg data-seg" role="tablist">
+      ${DATA_VIEWS.map(([v, label]) => `<button type="button" role="tab" aria-selected="${dataView === v}" class="${dataView === v ? 'active' : ''}" data-action="data-view" data-v="${v}">${label}</button>`).join('')}
+    </div>
+    ${body}`;
 }
 
 function weekRingHtml(done, total) {
@@ -615,7 +631,7 @@ function tickClock() {
   if (state.active) {
     const sec = (Date.now() - state.active.startedAt) / 1000;
     const { done, planned } = activeCounts();
-    sub.textContent = tab === 'train' ? `${clock(sec)} · ${done}/${planned} 組` : `訓練中 ${clock(sec)}`;
+    sub.textContent = tab === 'today' ? `${clock(sec)} · ${done}/${planned} 組` : `訓練中 ${clock(sec)}`;
     sub.classList.toggle('over', sec > TARGET_MIN * 60);
   } else {
     sub.textContent = '';
@@ -751,7 +767,7 @@ function renderProgress() {
   const inPlan = new Set(prog().days.flatMap((d) => d.items.map(([id]) => id)));
   const ids = Object.keys(prog().exercises).filter((id) => inPlan.has(id) || progressPoints(id).length);
   if (progressEx && !ids.includes(progressEx)) progressEx = null;
-  if (!ids.length) return `<div class="empty"><b>還沒有動作</b>先到「課表」加動作</div>`;
+  if (!ids.length) return `<div class="empty"><b>還沒有動作</b>先到「我的」→ 課表加動作</div>`;
   if (!progressEx) progressEx = ids.find((id) => progressPoints(id).length) || ids[0];
   const pts = progressPoints(progressEx);
   const unit = state.unit;
@@ -878,8 +894,20 @@ function bindChart() {
 /* =========================================================
  * 畫面：課表 + 設定
  * ========================================================= */
-function renderPlan() {
-  return planEditing ? planEditorHtml() : planViewHtml() + settingsHtml();
+/* 我的：帳號、課表、飲食目標、設定、備份 */
+function renderMe() {
+  if (planEditing) return planEditorHtml();
+  const t = state.diet.settings.types;
+  return `
+    <div class="section-title" style="margin-top:4px">帳號與同步</div>
+    <div class="card" id="cloud-card">${window.cloud ? window.cloud.html() : '<p class="small muted">雲端同步載入中…（沒網路時只存在這支手機）</p>'}</div>
+    ${planViewHtml()}
+    <div class="section-title">飲食目標</div>
+    <button type="button" class="card goal-summary" data-action="diet-settings">
+      ${DIET_TYPES.map((k) => `<span class="gs-row"><b class="type-chip type-${k}">${DIET_TYPE_LABEL[k]}</b><span class="num">${t[k].kcal} kcal</span><span class="muted small">P${t[k].p} C${t[k].c} F${t[k].f}</span></span>`).join('')}
+      <span class="link-btn small">編輯目標 ›</span>
+    </button>
+    ${settingsHtml()}`;
 }
 
 function weeklyGroups() {
@@ -1076,9 +1104,6 @@ function resetProgram() {
 function settingsHtml() {
   const restOpts = [60, 75, 90, 120, 150, 180].map((s) => `<option value="${s}"${s === state.restSec ? ' selected' : ''}>${s} 秒</option>`).join('');
   return `
-    <div class="section-title">帳號與同步</div>
-    <div class="card" id="cloud-card">${window.cloud ? window.cloud.html() : '<p class="small muted">雲端同步載入中…（沒網路時只存在這支手機）</p>'}</div>
-
     <div class="section-title">設定</div>
     <div class="card">
       <div class="setting">
@@ -1225,15 +1250,15 @@ function confirmDialog(title, body, okText = '確定', danger = false) {
  * 主畫面切換與事件
  * ========================================================= */
 const TABS = {
-  train: { title: '訓練', render: renderTrain },
-  diet: { title: '飲食', render: renderDiet },
-  history: { title: '紀錄', render: renderHistory },
-  progress: { title: '進度', render: renderProgress },
-  plan: { title: '課表', render: renderPlan },
+  today: { title: '今天', render: renderToday },
+  data: { title: '數據', render: renderData },
+  me: { title: '我的', render: renderMe },
 };
+// 舊網址（#train、#diet…）導到新的分頁
+const OLD_TABS = { train: ['today'], diet: ['today'], history: ['data', 'train'], progress: ['data', 'ex'], plan: ['me'] };
 
 function render() {
-  $('#title').textContent = tab !== 'train' ? TABS[tab].title
+  $('#title').textContent = tab !== 'today' ? TABS[tab].title
     : state.active ? sessionDay(state.active).name : 'Fit App';
   $('#view').innerHTML = TABS[tab].render();
   $$('.tabbar button').forEach((b) => {
@@ -1241,14 +1266,15 @@ function render() {
     b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false');
   });
   updateSessionHead();
-  if (tab === 'progress' || tab === 'diet') bindChart();
-  if (tab === 'diet') bindBarTips();
+  if (tab === 'data' || tab === 'today') bindChart();
+  if (tab === 'data' && dataView === 'diet') bindBarTips();
   tickClock();
 }
 
 function setTab(next) {
-  if (!TABS[next]) next = 'train';
-  if (next !== 'plan') planEditing = false;
+  if (OLD_TABS[next]) { if (OLD_TABS[next][1]) dataView = OLD_TABS[next][1]; next = OLD_TABS[next][0]; }
+  if (!TABS[next]) next = 'today';
+  if (next !== 'me') planEditing = false;
   const changed = tab !== next;
   tab = next;
   if (location.hash.slice(1) !== next) history.replaceState(null, '', `#${next}`);
@@ -1269,6 +1295,10 @@ document.addEventListener('click', async (e) => {
   const act = el.dataset.action;
 
   switch (act) {
+    case 'data-view':
+      dataView = el.dataset.v;
+      render();
+      break;
     case 'start':
       startSession(el.dataset.day);
       break;
@@ -1520,12 +1550,12 @@ $('#modal').addEventListener('click', (e) => {
 });
 
 window.addEventListener('hashchange', () => setTab(location.hash.slice(1)));
-$('#topbar-sub').addEventListener('click', () => { if (state.active && tab !== 'train') setTab('train'); });
+$('#topbar-sub').addEventListener('click', () => { if (state.active && tab !== 'today') setTab('today'); });
 
 /* ---------- 啟動 ---------- */
 setInterval(tickClock, 500);
 if (state.active) requestWakeLock();
-setTab(location.hash.slice(1) || 'train');
+setTab(location.hash.slice(1) || 'today');
 
 // 加入主畫面後可離線使用（只在正式網址啟用，本機開發不快取）
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

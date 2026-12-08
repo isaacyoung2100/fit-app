@@ -289,6 +289,7 @@ textarea:focus { outline: none; border-color: var(--accent); background: var(--s
 }
 .tabbar svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s var(--ease); }
 .tabbar circle { fill: currentColor; stroke: none; }
+.tabbar circle.o { fill: none; stroke: currentColor; }
 .tabbar button.active { color: var(--accent); }
 .tabbar button.active svg { transform: translateY(-1px) scale(1.06); stroke-width: 2.2; }
 
@@ -561,7 +562,7 @@ dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
 .goal-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
 .goal-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--ink-2); font-weight: 600; }
 .goal-grid .inp { padding: 6px 4px; text-align: center; min-height: 40px; font-weight: 700; }
-.tabbar button { max-width: 120px; }
+.tabbar button { max-width: 160px; }
 
 /* 雲端同步 */
 .cloud-status { margin: 8px 0 0; color: var(--ink-2); }
@@ -576,3 +577,12 @@ dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
 }
 .viewing-bar .link-btn { color: inherit; text-decoration: underline; padding: 0; min-height: 0; }
 body.viewing-other { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 70px); }
+
+/* 數據頁的分段切換、我的頁的目標摘要 */
+.data-seg { display: flex; width: 100%; margin-bottom: 14px; }
+.data-seg button { flex: 1; }
+.goal-summary { display: flex; flex-direction: column; gap: 8px; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.gs-row { display: flex; align-items: center; gap: 10px; }
+.gs-row .num { font-weight: 800; margin-left: auto; }
+.gs-row .small { min-width: 92px; text-align: right; }
+.goal-summary .link-btn { align-self: flex-end; }
