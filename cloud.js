@@ -7,7 +7,15 @@
  * ========================================================= */
 (() => {
 'use strict';
-const PROD_CONFIG = null; // 填入 Firebase 專案的網頁設定後才會啟用
+// Firebase 網頁設定（公開的識別碼，不是密碼；權限由 firestore.rules 把關）
+const PROD_CONFIG = {
+  apiKey: 'AIzaSyBF4ii9-TjVkpaO24w-VaDDT78s2TBpAQg',
+  authDomain: 'fit-app-58275.firebaseapp.com',
+  projectId: 'fit-app-58275',
+  storageBucket: 'fit-app-58275.firebasestorage.app',
+  messagingSenderId: '701752019077',
+  appId: '1:701752019077:web:53adcd2cc1a07de2d901ec',
+};
 // 測試時（本機模擬器）由測試程式注入 window.FIREBASE_EMULATOR
 const FIREBASE_CONFIG = (window.FIREBASE_EMULATOR && window.FIREBASE_EMULATOR.config) || PROD_CONFIG;
 
@@ -364,6 +372,9 @@ const AUTH_ERR = {
   'auth/network-request-failed': '沒有網路',
   'auth/popup-blocked': '登入視窗被擋住了，改用 Email 登入',
   'auth/account-exists-with-different-credential': '這個 Email 用別的方式登入過',
+  'auth/configuration-not-found': 'Firebase 的登入功能還沒開（Authentication → 開始使用）',
+  'auth/operation-not-allowed': '這個登入方式還沒在 Firebase 開啟',
+  'auth/unauthorized-domain': '這個網址還沒加進 Firebase 的授權網域',
 };
 
 document.addEventListener('click', async (e) => {
