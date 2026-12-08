@@ -1154,3 +1154,159 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 [data-theme="cute"] #session-say { margin: 0 2px 14px; }
 [data-theme="cute"] .finish-wrap { padding-top: 70px; margin-top: 4px; }
 [data-theme="cute"] .finish-wrap .mascot-finish { right: 34px; width: 80px; }
+
+/* =========================================================
+ * 三個主題共通：底部選單目前頁面的膠囊、休息結束卡片
+ * ========================================================= */
+.tabbar svg { box-sizing: content-box; padding: 3px 14px; border-radius: 999px; transition: transform .2s var(--ease), background-color .2s; }
+.tabbar button.active svg { background: var(--accent-soft); transform: none; }
+[data-theme="dark"] .tabbar button.active svg { background: rgba(var(--g-rgb), .12); }
+[data-theme="dark"] .rest-pop-card {
+  border: 1px solid transparent;
+  background: linear-gradient(180deg, #111, #070707) padding-box, var(--gold-edge) border-box;
+  box-shadow: var(--shadow-lift);
+}
+
+/* =========================================================
+ * 簡約白：暖白底 + 頂端一抹玫瑰光、白色髮絲邊卡片、玫瑰木按鈕
+ * ========================================================= */
+:root[data-theme="light"] {
+  --surface: #f8f4f0;
+  --r-rgb: 168, 72, 106;
+  --rose-metal: linear-gradient(180deg, #bb5a7e 0%, #a8486a 55%, #933c5c 100%);
+  /* 卡片髮絲邊：左上一道白光，右下淡淡的暖灰 */
+  --light-edge: linear-gradient(160deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .4) 38%, rgba(150, 120, 112, .2) 100%);
+  --shadow: 0 1px 1px rgba(70, 50, 45, .04), 0 2px 6px rgba(70, 50, 45, .05), 0 14px 30px -10px rgba(90, 55, 60, .2);
+  --shadow-lift: 0 2px 6px rgba(70, 50, 45, .06), 0 24px 50px -12px rgba(80, 45, 55, .3);
+}
+[data-theme="light"] body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(90% 36% at 50% -6%, rgba(var(--r-rgb), .13), transparent 70%),
+    radial-gradient(70% 30% at 100% 100%, rgba(255, 255, 255, .5), transparent 70%),
+    linear-gradient(180deg, #ebe5de, #e3dcd4);
+}
+[data-theme="light"] .topbar h1 {
+  background: linear-gradient(180deg, #3a2c32 35%, #8a4c64);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  letter-spacing: .04em;
+}
+[data-theme="light"] .section-title { color: #9b7d87; font-size: calc(12px * var(--fs)); letter-spacing: .22em; }
+[data-theme="light"] .section-title::before {
+  content: ""; display: inline-block; width: 14px; height: 2px; border-radius: 2px; margin-right: 8px; vertical-align: .3em;
+  background: linear-gradient(90deg, var(--accent), rgba(var(--r-rgb), .3));
+}
+[data-theme="light"] .card,
+[data-theme="light"] .theme-opt {
+  border: 1px solid transparent;
+  background: linear-gradient(180deg, #fbf8f5, #f4efea) padding-box, var(--light-edge) border-box;
+  box-shadow: var(--shadow);
+}
+[data-theme="light"] .theme-opt.active { background: linear-gradient(180deg, #fdf8f9, #f6eef0) padding-box, var(--rose-metal) border-box; box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow); }
+[data-theme="light"] dialog,
+[data-theme="light"] .rest-pop-card {
+  border: 1px solid transparent;
+  background: linear-gradient(180deg, #fcfaf8, #f3eee9) padding-box, var(--light-edge) border-box;
+  box-shadow: var(--shadow-lift);
+}
+[data-theme="light"] dialog::backdrop { background: rgba(50, 30, 40, .42); }
+[data-theme="light"] .btn { background: #efe9e3; box-shadow: inset 0 0 0 1px rgba(120, 90, 90, .07); }
+[data-theme="light"] .btn-primary {
+  background: var(--rose-metal); color: var(--accent-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 6px 16px rgba(var(--r-rgb), .26);
+}
+[data-theme="light"] .btn-ghost, [data-theme="light"] .btn-danger { background: transparent; box-shadow: none; }
+[data-theme="light"] .seg { background: #ebe4dd; box-shadow: inset 0 1px 2px rgba(80, 50, 50, .06); }
+[data-theme="light"] .seg button.active { background: #fff; color: var(--accent-2); box-shadow: 0 1px 3px rgba(80, 50, 50, .14); }
+[data-theme="light"] .pick.active { background: var(--rose-metal); color: var(--accent-ink); border-color: transparent; }
+[data-theme="light"] .toast { background: linear-gradient(180deg, #3d3035, #2b2327); color: #fbf6f2; box-shadow: 0 12px 30px rgba(50, 30, 40, .3); }
+[data-theme="light"] .rest { background: linear-gradient(180deg, #3d3035, #2b2327); }
+[data-theme="light"] .rest.ended { background: var(--rose-metal); }
+[data-theme="light"] .topbar-progress > div { background: var(--rose-metal); }
+[data-theme="light"] .bar { background: linear-gradient(90deg, #c26a8b, var(--accent)); }
+/* 底部選單：玻璃白，頂端一條兩頭淡出的玫瑰線 */
+[data-theme="light"] .tabbar { background: rgba(248, 244, 240, .86); border-top: 0; }
+[data-theme="light"] .tabbar::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(var(--r-rgb), .3) 30%, rgba(var(--r-rgb), .3) 70%, transparent);
+}
+.sw-light { background: radial-gradient(120% 70% at 50% -10%, rgba(168, 72, 106, .22), transparent 60%), linear-gradient(180deg, #ebe5de, #e3dcd4); }
+.sw-light i { background: #fbf8f5; box-shadow: 0 2px 4px rgba(90, 55, 60, .12); }
+.sw-light i:nth-child(3) { background: linear-gradient(180deg, #bb5a7e, #933c5c); }
+
+/* =========================================================
+ * 可愛動物：更多小動物（Mimi、Lulu + 小兔、小雞、小熊），肉球與愛心
+ * ========================================================= */
+:root[data-theme="cute"] {
+  --paw: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ec8aa8'%3E%3Cellipse cx='12' cy='15.6' rx='5.3' ry='4.5'/%3E%3Ccircle cx='5.4' cy='10' r='2.4'/%3E%3Ccircle cx='9.6' cy='6.1' r='2.5'/%3E%3Ccircle cx='14.4' cy='6.1' r='2.5'/%3E%3Ccircle cx='18.6' cy='10' r='2.4'/%3E%3C/svg%3E");
+  --paw-white: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cellipse cx='12' cy='15.6' rx='5.3' ry='4.5'/%3E%3Ccircle cx='5.4' cy='10' r='2.4'/%3E%3Ccircle cx='9.6' cy='6.1' r='2.5'/%3E%3Ccircle cx='14.4' cy='6.1' r='2.5'/%3E%3Ccircle cx='18.6' cy='10' r='2.4'/%3E%3C/svg%3E");
+}
+/* 背景：粉紅肉球、淡紫愛心、小圓點 */
+[data-theme="cute"] body {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='%23f0a0b8' fill-opacity='.22' transform='translate(10 10) rotate(-18 9 9) scale(.75)'%3E%3Cellipse cx='12' cy='15.6' rx='5.3' ry='4.5'/%3E%3Ccircle cx='5.4' cy='10' r='2.4'/%3E%3Ccircle cx='9.6' cy='6.1' r='2.5'/%3E%3Ccircle cx='14.4' cy='6.1' r='2.5'/%3E%3Ccircle cx='18.6' cy='10' r='2.4'/%3E%3C/g%3E%3Cpath transform='translate(58 56) scale(.7)' fill='%23b9a0e6' fill-opacity='.24' d='M12 21s-7.5-4.6-9.6-9.2C1 8.5 3 5 6.5 5c2.1 0 3.5 1.2 5.5 3.2C14 6.2 15.4 5 17.5 5 21 5 23 8.5 21.6 11.8 19.5 16.4 12 21 12 21z'/%3E%3Ccircle cx='74' cy='20' r='2.6' fill='%23f0a0b8' fill-opacity='.22'/%3E%3Ccircle cx='22' cy='72' r='2.6' fill='%23b9a0e6' fill-opacity='.22'/%3E%3C/svg%3E");
+  background-size: 96px 96px;
+}
+/* 區塊標題前面一顆肉球 */
+[data-theme="cute"] .section-title::before {
+  content: ""; display: inline-block; width: 1.05em; height: 1.05em; margin-right: 5px; vertical-align: -.16em;
+  background: var(--paw) center / contain no-repeat;
+}
+/* 我的：橫幅跟下面的標題留點距離 */
+[data-theme="cute"] .mascot-banner { margin-bottom: 0; }
+[data-theme="cute"] .mascot-banner + .section-title { margin-top: 22px !important; }
+/* 底部選單：目前頁面是粉紅膠囊，上面一顆小愛心 */
+[data-theme="cute"] .tabbar button { position: relative; }
+[data-theme="cute"] .tabbar button.active::before {
+  content: "♥"; position: absolute; top: 3px; left: 50%; margin-left: 13px; font-size: 10px; line-height: 1; color: #f28fae;
+  animation: hop .5s ease-in-out;
+}
+/* 大卡片右下角的圓圈換成大肉球 */
+[data-theme="cute"] .hero::after {
+  border: 0; border-radius: 0; right: -6px; bottom: -18px; width: 140px; height: 140px; opacity: .17;
+  background: var(--paw-white) center / contain no-repeat; transform: rotate(-16deg);
+}
+[data-theme="cute"] .ds-hero::after { border: 0; border-radius: 0; opacity: .17; background: var(--paw-white) center / contain no-repeat; transform: rotate(-16deg); }
+/* 做完一個動作：蓋一個肉球章 */
+[data-theme="cute"] .ex-status.ok { font-size: 0; background: var(--good) var(--paw-white) center / 15px no-repeat; }
+/* 月曆格子改成圓圓的 */
+[data-theme="cute"] .heat i { border-radius: 50%; }
+/* 休息計時：Mimi 在圈圈裡陪你等 */
+[data-theme="cute"] .rest { background: linear-gradient(180deg, #5b4148, #4a353b); }
+[data-theme="cute"] .rest.ended { background: linear-gradient(180deg, #ea7f9f, #d4557c); }
+[data-theme="cute"] .rest-ring { position: relative; }
+[data-theme="cute"] .rest-ring::after {
+  content: ""; position: absolute; inset: 8px; border-radius: 50%;
+  background: url(mascots/mimi-avatar.png) center / cover no-repeat;
+}
+[data-theme="cute"] .rest.ended .rest-ring::after { background-image: url(mascots/lulu-avatar.png); animation: hop .5s ease-in-out infinite; }
+/* 對話框標題旁邊一隻小雞 */
+[data-theme="cute"] dialog h2::after {
+  content: ""; display: inline-block; width: 1.15em; height: 1.15em; margin-left: 6px; vertical-align: -.16em;
+  background: url(mascots/chick.svg) center / contain no-repeat;
+}
+/* 每一頁的最下面：小兔、小雞、小熊排排坐 */
+[data-theme="cute"] main::after {
+  content: ""; display: block; height: 58px; margin: 22px auto 0; max-width: 200px;
+  background:
+    url(mascots/bunny.svg) left bottom / 54px no-repeat,
+    url(mascots/chick.svg) center bottom / 50px no-repeat,
+    url(mascots/bear.svg) right bottom / 54px no-repeat;
+  opacity: .95;
+}
+/* 統計、飲食沒有資料時：小熊陪著 */
+[data-theme="cute"] .card.empty:not(.diet-empty)::before { background-image: url(mascots/bear.svg); width: 84px; height: 84px; }
+/* 課表頁：Lulu 坐在課表名稱的卡片上 */
+[data-theme="cute"] .plan-wrap .mascot-plan { right: auto; left: 22px; width: 78px; }
+/* 吉祥物會輕輕晃，點一下會跳起來冒愛心 */
+[data-theme="cute"] .mascot-peek { pointer-events: auto; cursor: pointer; animation: peek .6s var(--ease) both, bob 3.4s 1s ease-in-out infinite; }
+[data-theme="cute"] .mascot-banner img, [data-theme="cute"] .mascot-say img, [data-theme="cute"] .mascot-duo img { cursor: pointer; }
+@keyframes bob { 0%, 100% { transform: none; } 50% { transform: translateY(-3px) rotate(-2deg); } }
+.mascot-heart {
+  position: fixed; z-index: 70; pointer-events: none; color: #f06d95; font-size: 22px; line-height: 1;
+  animation: heartUp .9s ease-out forwards;
+}
+@keyframes heartUp { from { opacity: 1; transform: translate(-50%, 0) scale(.6); } to { opacity: 0; transform: translate(-50%, -46px) scale(1.25); } }
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="cute"] .mascot-peek { animation: none; }
+  [data-theme="cute"] .rest.ended .rest-ring::after, .mascot-heart { animation: none !important; }
+}

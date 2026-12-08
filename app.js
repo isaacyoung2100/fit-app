@@ -1487,6 +1487,7 @@ function planViewHtml() {
     .map((n) => `<div class="card note"><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></div>`).join('');
 
   return `
+    <div class="peek-wrap plan-wrap"><img class="mascot mascot-peek mascot-plan" src="mascots/lulu.png" alt="" aria-hidden="true">
     <div class="card row">
       <div>
         <h2 style="font-size:calc(22px * var(--fs))">${esc(prog().title)}</h2>
@@ -1497,7 +1498,7 @@ function planViewHtml() {
         <button type="button" class="btn btn-ghost" data-action="plan-import">匯入</button>
         <button type="button" class="btn btn-primary" data-action="plan-edit">編輯</button>
       </div>
-    </div>
+    </div></div>
     ${days}
     ${total ? `<div class="section-title">每週各肌群組數（共 ${total} 組）</div><div class="card bars">${bars}</div>` : ''}
     ${notes}`;
@@ -2087,6 +2088,25 @@ function setTab(next) {
     v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter');
   }
 }
+
+/* 可愛動物主題：點一下吉祥物，牠會跳起來、冒一顆愛心 */
+document.addEventListener('click', (e) => {
+  if (document.documentElement.dataset.theme !== 'cute' || reducedMotion()) return;
+  const m = e.target.closest('.mascot-peek, .mascot-banner img, .mascot-say img, .mascot-duo img, .mascot-pop');
+  if (!m) return;
+  m.animate([
+    { translate: '0 0', scale: '1' },
+    { translate: '0 -14px', scale: '1.06 .96', offset: .3 },
+    { translate: '0 0', scale: '.96 1.04', offset: .6 },
+    { translate: '0 0', scale: '1' },
+  ], { duration: 550, easing: 'ease-out' });
+  const r = m.getBoundingClientRect();
+  const h = document.createElement('span');
+  h.className = 'mascot-heart'; h.textContent = '♥'; h.setAttribute('aria-hidden', 'true');
+  h.style.left = `${r.left + r.width / 2}px`; h.style.top = `${r.top}px`;
+  document.body.appendChild(h);
+  setTimeout(() => h.remove(), 950);
+});
 
 document.addEventListener('click', async (e) => {
   const tabBtn = e.target.closest('[data-tab]');
