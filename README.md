@@ -55,7 +55,7 @@ This writes `dist/index.html`, a single self-contained file. You can put it on G
 
 Edit it in the app: 我的 → 我的課表 →「編輯」.
 
-Each exercise has its own weight unit (kg / lb), picked next to it in the editor. Past records keep the unit they were logged in and are converted for display, so switching never changes stored numbers.
+Each exercise has its own weight unit (kg / lb). Pick it next to the exercise in the editor, or tap the unit inside a weight field during a workout. If older records of that exercise used the other unit, the app asks once: they were really this unit (relabel, numbers unchanged) or the other one (keep them and convert for display).
 
 - Add, remove or reorder days and exercises, adjust sets and reps, pick a color per day, and edit the program notes.
 - Renaming an exercise applies everywhere, including past records. Picking an existing exercise from the library keeps its progress history connected.

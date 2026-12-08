@@ -144,6 +144,41 @@ function volUnit(s) {
   return lb * 2 > s.items.length ? 'lb' : 'kg';
 }
 
+// 換某個動作的單位。以前有用另一個單位記的紀錄時問一次：
+// 以前其實就是這個單位（只是標錯）→ 改標；真的是另一個單位 → 照換算顯示
+async function switchExUnit(exId, to) {
+  const ex = prog().exercises[exId];
+  if (!ex || (to !== 'kg' && to !== 'lb')) return;
+  const a = state.active;
+  const live = a ? a.items.filter((it) => it.exId === exId && itUnit(a, it) !== to) : [];
+  if (exUnit(exId) === to && !live.length) return;
+  const from = to === 'kg' ? 'lb' : 'kg';
+  const old = state.sessions.filter((s) => s.items.some((it) => it.exId === exId && it.sets.length && itUnit(s, it) !== to));
+  let relabel = true;
+  if (old.length) {
+    const recent = old[old.length - 1];
+    const w = recent.items.find((it) => it.exId === exId && it.sets.length).sets[0].w;
+    const sample = w == null ? '' : `例如上次記的 ${fmtW(w)} ${from}：選「是」會變成 ${fmtW(w)} ${to}，選「不是」會換算成 ${fmtW(convert(w, from, to))} ${to}。`;
+    const pick = await choiceDialog(`以前的${ex.name}也是 ${to} 嗎？`,
+      `有 ${old.length} 次紀錄是用 ${from} 記的。${sample}`,
+      [['same', `是，以前記的就是 ${to}`, 'btn-primary'], ['convert', `不是，以前真的是 ${from}`, '']]);
+    if (!pick) return;
+    relabel = pick === 'same';
+  }
+  if (relabel) {
+    for (const s of old) for (const it of s.items) if (it.exId === exId) it.unit = to;
+  }
+  // 正在練的：改標就是數字不動；換算就連同已填的重量一起換
+  for (const it of live) {
+    if (!relabel) for (const set of it.sets) set.w = convert(set.w, itUnit(a, it), to);
+    it.unit = to;
+  }
+  ex.unit = to;
+  saveState();
+  render();
+  toast(`${ex.name} 改用 ${to}`);
+}
+
 function convert(w, from, to = state.unit) {
   if (w == null || from === to) return w;
   const v = from === 'kg' ? w / KG_PER_LB : w * KG_PER_LB;
@@ -782,7 +817,7 @@ function exCardHtml(it, i) {
     const rows = it.sets.map((s, si) => `
       <div class="set${s.done ? ' is-done' : ''}${si >= it.planned ? ' extra' : ''}" data-i="${i}" data-s="${si}">
         <span class="set-no">${si + 1}</span>
-        <div class="field"><input data-field="w" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" aria-label="第 ${si + 1} 組重量" placeholder="重量" value="${s.w == null ? '' : fmtW(s.w)}"><span class="unit">${unit}</span></div>
+        <div class="field"><input data-field="w" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" aria-label="第 ${si + 1} 組重量" placeholder="重量" value="${s.w == null ? '' : fmtW(s.w)}"><button type="button" class="unit unit-btn" data-action="set-unit" data-i="${i}" aria-label="單位 ${unit}，點一下換成 ${unit === 'kg' ? 'lb' : 'kg'}">${unit}</button></div>
         <span class="times">×</span>
         <div class="field"><input data-field="r" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-label="第 ${si + 1} 組次數" value="${s.r ?? ''}"><span class="unit">下</span></div>
         <button type="button" class="tick" data-action="tick" aria-label="${s.done ? '取消完成' : '完成這組'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
@@ -1523,6 +1558,25 @@ function openModal(html) {
   hydratePhotos(m);
 }
 function closeModal() { $('#modal').close(); }
+// 幾個選項擇一；關掉或按取消回傳 null
+function choiceDialog(title, body, choices) {
+  return new Promise((resolve) => {
+    openModal(`
+      <h2>${esc(title)}</h2>
+      <p class="muted">${esc(body)}</p>
+      <div class="choice-list">
+        ${choices.map(([v, label, cls]) => `<button type="button" class="btn btn-block ${cls || ''}" data-choice="${esc(v)}">${esc(label)}</button>`).join('')}
+        <button type="button" class="btn btn-ghost btn-block" data-choice="">取消</button>
+      </div>`);
+    const m = $('#modal');
+    const done = (v) => { m.removeEventListener('click', onClick); m.removeEventListener('close', onClose); if (m.open) m.close(); resolve(v || null); };
+    const onClick = (e) => { const b = e.target.closest('[data-choice]'); if (b) done(b.dataset.choice); };
+    const onClose = () => { if (!m.open) done(null); };
+    m.addEventListener('click', onClick);
+    m.addEventListener('close', onClose);
+  });
+}
+
 function confirmDialog(title, body, okText = '確定', danger = false) {
   return new Promise((resolve) => {
     openModal(`
@@ -1702,12 +1756,12 @@ document.addEventListener('click', async (e) => {
       progressMetric = el.dataset.v;
       render();
       break;
-    case 'ex-unit': {
-      const ex = prog().exercises[el.dataset.id];
-      if (!ex || !['kg', 'lb'].includes(el.dataset.v)) break;
-      ex.unit = el.dataset.v;
-      saveState();
-      render();
+    case 'ex-unit':
+      await switchExUnit(el.dataset.id, el.dataset.v);
+      break;
+    case 'set-unit': {
+      const it = state.active && state.active.items[+el.dataset.i];
+      if (it) await switchExUnit(it.exId, itUnit(state.active, it) === 'kg' ? 'lb' : 'kg');
       break;
     }
     case 'export':

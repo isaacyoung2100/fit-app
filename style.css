@@ -220,6 +220,14 @@ main.enter { animation: viewIn .28s var(--ease); }
 }
 .field input:focus { outline: none; border-color: var(--accent); background: var(--surface); }
 .field .unit { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--ink-3); pointer-events: none; }
+/* 重量單位可以點：小膠囊 + 擴大點擊範圍 */
+.field .unit-btn {
+  right: 5px; pointer-events: auto; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; color: var(--accent-2);
+  padding: 3px 6px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: var(--surface);
+}
+.field .unit-btn::before { content: ''; position: absolute; inset: -10px -6px; }
+.field input[data-field="w"] { padding-right: 34px; }
+.choice-list { display: grid; gap: 8px; margin-top: 14px; }
 .times { color: var(--ink-3); }
 .tick {
   width: 54px; height: 50px; border-radius: 14px; border: 1.5px solid var(--line);
