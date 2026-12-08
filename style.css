@@ -298,20 +298,14 @@ textarea:focus { outline: none; border-color: var(--accent); background: var(--s
 .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px; box-shadow: var(--shadow); }
 .stat .v { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .stat .k { font-size: 12px; color: var(--ink-2); font-weight: 600; }
-/* 每週清單 */
-.wk-streak { font-size: 14px; font-weight: 700; color: var(--ink-2); margin-bottom: 8px; }
-.wk-streak b { color: var(--accent); font-size: 18px; }
-.wk-list { display: flex; flex-direction: column; }
-.wk-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--line); }
-.wk-row:last-child { border-bottom: 0; }
-.wk-row.current .wk-label { color: var(--ink); font-weight: 800; }
-.wk-label { width: 92px; flex: none; font-size: 14px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.wk-dots { flex: 1; display: flex; gap: 7px; }
-.wk-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); display: block; }
-.wk-dot.on { border: 0; background: var(--day, var(--accent)); }
-.wk-n { font-size: 15px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
-.wk-n.good { color: var(--good); }
-.wk-n.miss { color: var(--ink-3); }
+.heat { display: grid; grid-template-columns: 16px repeat(12, 1fr); grid-template-rows: 18px repeat(7, 1fr); gap: 4px; }
+.heat i { width: 100%; aspect-ratio: 1; border-radius: 4px; background: var(--surface-2); display: block; }
+.heat i.on { background: var(--day, var(--accent)); }
+.heat i.future { background: transparent; }
+.heat i.today { outline: 2px solid var(--ink-2); outline-offset: -2px; }
+.heat-wd { grid-column: 1; align-self: center; font-size: 11px; font-weight: 600; color: var(--ink-3); line-height: 1; }
+.heat-mo { grid-row: 1; align-self: end; font-size: 12px; font-weight: 700; color: var(--ink-2); line-height: 1; white-space: nowrap; }
+.heat-legend .heat-today::before { background: transparent; outline: 2px solid var(--ink-2); outline-offset: -2px; }
 .heat-legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 12px; font-size: 12px; color: var(--ink-2); font-weight: 600; }
 .heat-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--day, var(--accent)); margin-right: 5px; vertical-align: -1px; }
 

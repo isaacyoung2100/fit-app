@@ -15,7 +15,7 @@ const KG_PER_LB = 0.45359237;
 
 const GROUPS = ['臀腿', '背部', '胸大肌', '肩膀', '三頭肌', '二頭肌', '核心', '其他'];
 const DAY_COLORS = 6;      // style.css 的 --dc-0 ~ --dc-5
-const HEAT_COLOR_MAX = 3;  // 一週超過 3 天，每週清單的圓點改用單一顏色（太多顏色分不出來）
+const HEAT_COLOR_MAX = 3;  // 一週超過 3 天，日曆改用單一顏色（太多顏色在格子上分不出來）
 
 const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], active: null, program: null, diet: null };
 
@@ -687,57 +687,56 @@ function renderHistory() {
       <div class="stat"><div class="v">${sessions.length}</div><div class="k">累計次數</div></div>
       <div class="stat"><div class="v">${totalSets}</div><div class="k">累計組數</div></div>
     </div>
-    <div class="section-title">每週訓練（目標每週 ${perWeek()} 次）</div>
-    <div class="card">${weeksHtml()}</div>
+    <div class="section-title">最近 12 週</div>
+    <div class="card">${heatHtml()}</div>
     <div class="section-title">每次紀錄</div>
     ${list}`;
 }
 
-// 每週一列：那週練了哪幾天、幾次 / 目標。只列第一次訓練之後的週（最多 12 週）
-function weeksHtml() {
-  const target = perWeek();
+// 最近 12 週的訓練日曆：一直欄是一週（左舊右新），一橫列是星期幾；上面標月份，左邊標星期
+function heatHtml() {
   const colored = perWeek() <= HEAT_COLOR_MAX;
-  const thisWeek = startOfWeek(Date.now());
-  const first = startOfWeek(Math.min(...state.sessions.map((x) => x.startedAt)));
-  const weeks = [];
-  for (let k = 0; k < 12; k++) {
-    const start = new Date(thisWeek); start.setDate(start.getDate() - 7 * k);
-    if (start < first) break;
-    const end = new Date(start); end.setDate(end.getDate() + 7);
-    const list = state.sessions.filter((x) => x.startedAt >= start.getTime() && x.startedAt < end.getTime());
-    weeks.push({ start, list, current: k === 0 });
+  const byDate = new Map();
+  for (const s of state.sessions) if (!byDate.has(ymd(s.startedAt))) byDate.set(ymd(s.startedAt), s);
+  const start = startOfWeek(Date.now());
+  start.setDate(start.getDate() - 7 * 11);
+  const today = ymd(Date.now());
+  const now = new Date();
+  const out = [];
+  // 星期標示（第 1 欄）
+  ['一', '二', '三', '四', '五', '六', '日'].forEach((w, r) => out.push(`<span class="heat-wd" style="grid-row:${r + 2}">${w}</span>`));
+  // 月份標示：這一週裡有某月 1 號就標那個月；第一欄標起始月份（下週馬上換月就不標，避免擠在一起）
+  let lastMonth = -1;
+  for (let w = 0; w < 12; w++) {
+    const d0 = new Date(start); d0.setDate(start.getDate() + 7 * w);
+    let m = -1;
+    for (let k = 0; k < 7; k++) {
+      const d = new Date(d0); d.setDate(d0.getDate() + k);
+      if (d.getDate() === 1) { m = d.getMonth(); break; }
+    }
+    if (w === 0) {
+      const next = new Date(d0); next.setDate(d0.getDate() + 7);
+      const soon = [...Array(7)].some((_, k) => { const d = new Date(next); d.setDate(next.getDate() + k); return d.getDate() === 1; });
+      if (m < 0 && !soon) m = d0.getMonth();
+    }
+    if (m >= 0 && m !== lastMonth) {
+      out.push(`<span class="heat-mo" style="grid-column:${w + 2} / span 3">${m + 1}月</span>`);
+      lastMonth = m;
+    }
   }
-  // 連續達標：從上週往回數（這週還沒過完，達標了才算進去）
-  let streak = 0;
-  for (const w of weeks) {
-    if (w.list.length >= target) streak += 1;
-    else if (!w.current) break;
+  for (let i = 0; i < 84; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const key = ymd(d);
+    const s = byDate.get(key);
+    const cls = [s ? `on ${colored ? dayCls(sessionDay(s)) : ''}` : '', d > now ? 'future' : '', key === today ? 'today' : ''].join(' ');
+    const label = `${d.getMonth() + 1}/${d.getDate()} 週${WEEKDAY[d.getDay()]}${s ? ' ' + sessionDay(s).name : ''}`;
+    out.push(`<i class="${cls}" style="grid-column:${Math.floor(i / 7) + 2};grid-row:${(i % 7) + 2}" title="${esc(label)}"></i>`);
   }
-  const label = (w, k) => {
-    if (k === 0) return '本週';
-    if (k === 1) return '上週';
-    const e = new Date(w.start); e.setDate(e.getDate() + 6);
-    return `${w.start.getMonth() + 1}/${w.start.getDate()}–${e.getMonth() + 1}/${e.getDate()}`;
-  };
-  const rows = weeks.map((w, k) => {
-    const n = w.list.length;
-    const done = n >= target;
-    const dots = w.list.map((x) => {
-      const d = sessionDay(x);
-      const dt = new Date(x.startedAt);
-      return `<i class="wk-dot on ${colored ? dayCls(d) : ''}" title="${esc(`${md(x.startedAt)} 週${WEEKDAY[dt.getDay()]} ${d.name}`)}"></i>`;
-    }).join('') + '<i class="wk-dot"></i>'.repeat(Math.max(0, target - n));
-    const status = done ? `<b class="wk-n good">${n}/${target} ✓</b>`
-      : `<b class="wk-n${w.current ? '' : ' miss'}">${n}/${target}</b>`;
-    return `<div class="wk-row${w.current ? ' current' : ''}"><span class="wk-label">${label(w, k)}</span><span class="wk-dots">${dots}</span>${status}</div>`;
-  }).join('');
   const legend = colored
     ? prog().days.map((d) => `<span class="${dayCls(d)}">${esc(d.name)}</span>`).join('')
     : '<span>有訓練</span>';
-  return `
-    ${streak ? `<div class="wk-streak">連續達標 <b>${streak}</b> 週 🔥</div>` : ''}
-    <div class="wk-list" role="list">${rows}</div>
-    <div class="heat-legend">${legend}</div>`;
+  return `<div class="heat" role="img" aria-label="最近 12 週訓練日曆">${out.join('')}</div>
+    <div class="heat-legend">${legend}<span class="heat-today">今天</span></div>`;
 }
 
 function sessionDetailHtml(s) {
