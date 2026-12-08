@@ -21,6 +21,7 @@ const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], activ
 
 let state = loadState();
 let planEditing = false;
+let trainView = 'pick';   // 運動頁：pick 選今天練哪天 | plan 看課表
 let openCards = new Set();   // 訓練中手動展開的動作卡
 let tab = 'diet';
 let dataView = 'diet';   // 數據頁：diet 飲食體重 | train 訓練紀錄 | ex 動作進度
@@ -463,7 +464,25 @@ document.addEventListener('visibilitychange', () => {
  * ========================================================= */
 /* 運動：要練的課；訓練中整頁只顯示訓練 */
 function renderTrain() {
-  return state.active ? sessionHtml() : pickerHtml();
+  if (state.active) return sessionHtml();
+  if (planEditing) return planEditorHtml();
+  if (trainView === 'plan') return planPageHtml();
+  return pickerHtml();
+}
+
+// 運動 → 課表：看課表、編輯、組間休息
+function planPageHtml() {
+  const restOpts = [60, 75, 90, 120, 150, 180].map((s) => `<option value="${s}"${s === state.restSec ? ' selected' : ''}>${s} 秒</option>`).join('');
+  return `
+    <button type="button" class="link-btn back-link" data-action="train-view" data-v="pick">‹ 回到訓練</button>
+    ${planViewHtml()}
+    <div class="section-title">訓練設定</div>
+    <div class="card">
+      <div class="setting" style="border:0">
+        <label for="rest-sec">組間休息</label>
+        <select id="rest-sec" class="btn btn-ghost" style="min-height:36px;padding:6px 10px">${restOpts}</select>
+      </div>
+    </div>`;
 }
 
 /* 數據：訓練紀錄 / 動作進度 / 飲食體重 */
@@ -533,7 +552,12 @@ function pickerHtml() {
       ${weekRingHtml(week, total)}
     </div>
     ${hero}
-    ${others ? `<div class="section-title">其他課表</div><div class="card list-card">${others}</div>` : ''}`;
+    ${others ? `<div class="section-title">其他課表</div><div class="card list-card">${others}</div>` : ''}
+    <button type="button" class="card plan-link" data-action="train-view" data-v="plan">
+      <span class="plan-link-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 14h7M8.5 18h4"/></svg></span>
+      <span class="plan-link-main"><b>我的課表</b><span>${esc(prog().title)} · 組間休息 ${state.restSec} 秒</span></span>
+      <span class="chev" aria-hidden="true">›</span>
+    </button>`;
 }
 
 function sessionHtml() {
@@ -979,17 +1003,9 @@ function bindChart() {
  * ========================================================= */
 /* 我的：帳號、課表、飲食目標、設定、備份 */
 function renderMe() {
-  if (planEditing) return planEditorHtml();
-  const t = state.diet.settings.types;
   return `
     <div class="section-title" style="margin-top:4px">帳號與同步</div>
     <div class="card" id="cloud-card">${window.cloud ? window.cloud.html() : '<p class="small muted">雲端同步載入中…（沒網路時只存在這支手機）</p>'}</div>
-    ${planViewHtml()}
-    <div class="section-title">飲食目標</div>
-    <button type="button" class="card goal-summary" data-action="diet-settings">
-      ${DIET_TYPES.map((k) => `<span class="gs-row"><b class="type-chip type-${k}">${DIET_TYPE_LABEL[k]}</b><span class="num">${t[k].kcal} kcal</span><span class="muted small">P${t[k].p} C${t[k].c} F${t[k].f}</span></span>`).join('')}
-      <span class="link-btn small">編輯目標 ›</span>
-    </button>
     ${settingsHtml()}`;
 }
 
@@ -1185,24 +1201,19 @@ function resetProgram() {
 }
 
 function settingsHtml() {
-  const restOpts = [60, 75, 90, 120, 150, 180].map((s) => `<option value="${s}"${s === state.restSec ? ' selected' : ''}>${s} 秒</option>`).join('');
   return `
     <div class="section-title">設定</div>
     <div class="card">
-      <div class="setting">
+      <div class="setting" style="border:0">
         <label>重量單位</label>
         <div class="seg">
           <button type="button" class="${state.unit === 'kg' ? 'active' : ''}" data-action="unit" data-v="kg">kg</button>
           <button type="button" class="${state.unit === 'lb' ? 'active' : ''}" data-action="unit" data-v="lb">lb</button>
         </div>
       </div>
-      <div class="setting">
-        <label for="rest-sec">組間休息</label>
-        <select id="rest-sec" class="btn btn-ghost" style="min-height:36px;padding:6px 10px">${restOpts}</select>
-      </div>
     </div>
 
-    <div class="section-title">備份</div>
+    <div class="section-title">備份與資料</div>
     <div class="card">
       <p class="small muted">${window.cloud && window.cloud.signedIn() ? '資料已存在雲端；備份檔是多一份保險。' : '沒登入時，紀錄只存在這支手機的瀏覽器，換手機前記得匯出。'}</p>
       <div class="btn-row">
@@ -1340,10 +1351,11 @@ const TABS = {
   me: { title: '我的', render: renderMe },
 };
 // 舊網址（#train、#diet…）導到新的分頁
-const OLD_TABS = { today: ['diet'], history: ['data', 'train'], progress: ['data', 'ex'], plan: ['me'] };
+const OLD_TABS = { today: ['diet'], history: ['data', 'train'], progress: ['data', 'ex'], plan: ['train', 'plan'] };
 
 function render() {
-  $('#title').textContent = tab === 'train' && state.active ? sessionDay(state.active).name : TABS[tab].title;
+  $('#title').textContent = tab === 'train' && state.active ? sessionDay(state.active).name
+    : tab === 'train' && (planEditing || trainView === 'plan') ? '課表' : TABS[tab].title;
   $('#view').innerHTML = TABS[tab].render();
   $$('.tabbar button').forEach((b) => {
     b.classList.toggle('active', b.dataset.tab === tab);
@@ -1357,9 +1369,14 @@ function render() {
 }
 
 function setTab(next) {
-  if (OLD_TABS[next]) { if (OLD_TABS[next][1]) dataView = OLD_TABS[next][1]; next = OLD_TABS[next][0]; }
+  if (OLD_TABS[next]) {
+    const [t, sub] = OLD_TABS[next];
+    if (sub && t === 'data') dataView = sub;
+    if (sub && t === 'train') trainView = sub;
+    next = t;
+  }
   if (!TABS[next]) next = 'diet';
-  if (next !== 'me') planEditing = false;
+  if (next !== 'train') { planEditing = false; trainView = 'pick'; }
   const changed = tab !== next;
   tab = next;
   if (location.hash.slice(1) !== next) history.replaceState(null, '', `#${next}`);
@@ -1468,6 +1485,11 @@ document.addEventListener('click', async (e) => {
       break;
 
     /* ---- 課表編輯 ---- */
+    case 'train-view':
+      trainView = el.dataset.v === 'plan' ? 'plan' : 'pick';
+      render();
+      window.scrollTo(0, 0);
+      break;
     case 'plan-edit':
       planEditing = true;
       render();

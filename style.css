@@ -623,9 +623,14 @@ body.viewing-other { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 70px
 /* 數據頁的分段切換、我的頁的目標摘要 */
 .data-seg { display: flex; width: 100%; margin-bottom: 14px; }
 .data-seg button { flex: 1; }
-.goal-summary { display: flex; flex-direction: column; gap: 8px; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
-.gs-row { display: flex; align-items: center; gap: 10px; }
-.gs-row .num { font-weight: 800; margin-left: auto; }
-.gs-row .small { min-width: 92px; text-align: right; }
-.goal-summary .link-btn { align-self: flex-end; }
 
+
+/* 運動 → 我的課表 */
+.plan-link { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 14px; text-align: left; font: inherit; color: inherit; cursor: pointer; padding: 14px 16px; }
+.plan-link-ico { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--accent-soft); color: var(--accent-2); }
+.plan-link-ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.plan-link-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.plan-link-main b { font-size: 16px; }
+.plan-link-main span { font-size: 13px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plan-link .chev { color: var(--ink-3); font-size: 22px; }
+.back-link { display: inline-block; margin: 0 0 12px 4px; font-weight: 700; }
