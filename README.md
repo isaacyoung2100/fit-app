@@ -15,6 +15,10 @@ A web page for logging workouts against the 推拉二分化 program (三天 · 4
 - **課表**: The program, the weekly set count per muscle group (calculated from the program automatically), and the design notes.
 - **設定**: kg / lb, rest time, and backup export and import (import merges and never overwrites).
 
+## 加入主畫面
+
+Once added to the home screen, it opens full-screen like an app. A service worker (`sw.js`) caches the page, so it still works offline in a gym with bad signal. When online, it always loads the latest version first.
+
 ## 開發
 
 ```powershell

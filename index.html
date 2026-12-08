@@ -7,7 +7,10 @@
   <meta name="theme-color" content="#1c181b" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="健身日誌">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c2577a'/%3E%3Crect x='10' y='24' width='8' height='16' rx='2' fill='%23fff'/%3E%3Crect x='46' y='24' width='8' height='16' rx='2' fill='%23fff'/%3E%3Crect x='18' y='29' width='28' height='6' rx='2' fill='%23fff'/%3E%3C/svg%3E">
   <title>健身日誌</title>
   <link rel="stylesheet" href="style.css">
@@ -16,25 +19,37 @@
   <header class="topbar">
     <h1 id="title">健身日誌</h1>
     <span id="topbar-sub" class="topbar-sub"></span>
+    <div id="topbar-progress" class="topbar-progress" aria-hidden="true"><div></div></div>
   </header>
 
   <main id="view"></main>
 
-  <div id="rest" class="rest" hidden>
-    <div class="rest-track"><div id="rest-fill" class="rest-fill"></div></div>
-    <div class="rest-row">
+  <div id="rest" class="rest" role="timer" hidden>
+    <div class="rest-ring" aria-hidden="true">
+      <svg viewBox="0 0 44 44"><circle class="rr-track" cx="22" cy="22" r="19"/><circle id="rest-arc" class="rr-arc" cx="22" cy="22" r="19"/></svg>
+    </div>
+    <div class="rest-text">
       <span class="rest-label">組間休息</span>
       <span id="rest-time" class="rest-time">0:00</span>
-      <button type="button" data-action="rest-add" class="rest-btn">+30 秒</button>
-      <button type="button" data-action="rest-skip" class="rest-btn">略過</button>
+      <span id="rest-next" class="rest-next"></span>
     </div>
+    <button type="button" data-action="rest-add" class="rest-btn">+30</button>
+    <button type="button" data-action="rest-skip" class="rest-btn">略過</button>
   </div>
 
   <nav class="tabbar" aria-label="主選單">
-    <button type="button" data-tab="train"><span class="tab-ico" aria-hidden="true">●</span>訓練</button>
-    <button type="button" data-tab="history"><span class="tab-ico" aria-hidden="true">▤</span>紀錄</button>
-    <button type="button" data-tab="progress"><span class="tab-ico" aria-hidden="true">↗</span>進度</button>
-    <button type="button" data-tab="plan"><span class="tab-ico" aria-hidden="true">☰</span>課表</button>
+    <button type="button" data-tab="train">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg>訓練
+    </button>
+    <button type="button" data-tab="history">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>紀錄
+    </button>
+    <button type="button" data-tab="progress">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-8"/><path d="M15 7h5v5"/></svg>進度
+    </button>
+    <button type="button" data-tab="plan">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.75" cy="6.5" r="1.25"/><circle cx="4.75" cy="12" r="1.25"/><circle cx="4.75" cy="17.5" r="1.25"/></svg>課表
+    </button>
   </nav>
 
   <dialog id="modal"></dialog>

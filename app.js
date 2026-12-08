@@ -18,6 +18,7 @@ const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], activ
 
 let state = loadState();
 let planEditing = false;
+let openCards = new Set();   // 訓練中手動展開的動作卡
 let tab = 'train';
 let progressEx = null;
 let progressMetric = 'top';
@@ -206,6 +207,7 @@ function thisWeekSessions() {
 function startSession(dayId) {
   const day = dayById(dayId);
   if (!day.items.length) { toast('這天還沒有動作，先到「課表」加動作'); return; }
+  openCards = new Set();
   state.active = {
     id: uid(),
     dayId,
@@ -271,6 +273,7 @@ function finishSession() {
 
   state.sessions.push(session);
   state.active = null;
+  openCards = new Set();
   stopRest();
   $('#toast').classList.remove('show');
   saveState();
@@ -288,9 +291,22 @@ function discardSession() {
   toast('已放棄這次訓練');
 }
 
+// 第一個還沒做完的動作（-1 = 全部完成）
+function currentIndex() {
+  return state.active.items.findIndex((it) => it.sets.filter((x) => x.done).length < it.planned);
+}
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function scrollToCard(i) {
+  const el = $(`.ex-card[data-i="${i}"]`);
+  if (el) setTimeout(() => el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }), 150);
+}
+
 function toggleSet(i, s, rowEl) {
   const a = state.active;
-  const set = a.items[i].sets[s];
+  const it = a.items[i];
+  const set = it.sets[s];
+  const before = currentIndex();
   if (set.done) {
     set.done = false;
     delete set.doneAt;
@@ -306,26 +322,50 @@ function toggleSet(i, s, rowEl) {
     set.done = true;
     set.doneAt = Date.now();
     ensureAudio();
-    const { done, planned } = activeCounts();
-    if (done >= planned && a.items.every((it) => it.sets.every((x) => x.done))) {
-      stopRest();
-      toast('全部完成！記得按「完成訓練」🎉');
-    } else {
-      startRest(state.restSec);
-    }
+    if (currentIndex() === -1) stopRest();
+    else startRest(state.restSec);
     if (navigator.vibrate) navigator.vibrate(30);
   }
   saveState();
-  const card = $(`.ex-card[data-i="${i}"]`);
-  card.outerHTML = exCardHtml(a.items[i], i);
+
+  if (it.sets.filter((x) => x.done).length >= it.planned) openCards.delete(i);
+  const after = currentIndex();
+  if (after !== before) {
+    // 換到下一個動作：整個清單重畫，捲到新的動作
+    $('#ex-list').innerHTML = exListHtml();
+    if (after >= 0) scrollToCard(after);
+    else {
+      toast('全部完成！🎉');
+      setTimeout(() => $('[data-action=finish]')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' }), 150);
+    }
+  } else {
+    $(`.ex-card[data-i="${i}"]`).outerHTML = exCardHtml(it, i);
+  }
+  if (set.done) $(`.set[data-i="${i}"][data-s="${s}"]`)?.classList.add('pop');
   updateSessionHead();
 }
 
 /* ---------- 休息計時 ---------- */
+const RING_C = 2 * Math.PI * 19;
+
+function nextSetText() {
+  const a = state.active;
+  if (!a) return '';
+  const i = currentIndex();
+  if (i < 0) return '';
+  const it = a.items[i];
+  const k = it.sets.findIndex((x) => !x.done);
+  if (k < 0) return '';
+  const set = it.sets[k];
+  return `接著：${exById(it.exId).name}${set.w != null ? ` · ${fmtW(set.w)}${a.unit} × ${set.r}` : ''}`;
+}
+
 function startRest(sec) {
   rest = { endsAt: Date.now() + sec * 1000, total: sec, alerted: false };
-  $('#rest').hidden = false;
-  $('#rest').classList.remove('ended');
+  const el = $('#rest');
+  el.hidden = false;
+  el.classList.remove('ended');
+  $('#rest-next').textContent = nextSetText();
   document.body.classList.add('has-rest');
   tickRest();
 }
@@ -338,22 +378,24 @@ function tickRest() {
   if (!rest) return;
   const left = (rest.endsAt - Date.now()) / 1000;
   const el = $('#rest');
+  const arc = $('#rest-arc');
   if (left <= 0) {
     if (!rest.alerted) {
       rest.alerted = true;
       el.classList.add('ended');
-      $('.rest-label', el).textContent = '休息結束，下一組！';
-      $('#rest-time').textContent = '0:00';
-      $('#rest-fill').style.width = '0%';
+      $('.rest-label', el).textContent = '休息結束';
+      $('#rest-time').textContent = '上！';
+      arc.style.strokeDashoffset = RING_C;
       beep();
       if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
     }
-    if (left < -5) stopRest();
+    if (left < -6) stopRest();
     return;
   }
   $('.rest-label', el).textContent = '組間休息';
   $('#rest-time').textContent = clock(Math.ceil(left));
-  $('#rest-fill').style.width = `${Math.min(100, (left / rest.total) * 100)}%`;
+  arc.style.strokeDasharray = RING_C;
+  arc.style.strokeDashoffset = RING_C * (1 - Math.min(1, left / rest.total));
 }
 
 function ensureAudio() {
@@ -402,131 +444,176 @@ function renderTrain() {
   return state.active ? sessionHtml() : pickerHtml();
 }
 
-function pickerHtml() {
-  const week = thisWeekSessions();
-  const suggested = nextDayId();
-  const dots = Array.from({ length: perWeek() }, (_, i) => `<span class="week-dot${i < week.length ? ' on' : ''}"></span>`).join('');
+function weekRingHtml(done, total) {
+  const C = 2 * Math.PI * 22;
+  const pct = Math.min(1, done / Math.max(1, total));
+  return `
+    <div class="week-ring" role="img" aria-label="本週 ${done} / ${total} 次">
+      <svg viewBox="0 0 52 52"><circle class="wr-track" cx="26" cy="26" r="22"/>
+        <circle class="wr-arc" cx="26" cy="26" r="22" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - pct)}"/></svg>
+      <span><b class="num">${done}</b><small>/${total}</small></span>
+    </div>`;
+}
 
-  const cards = prog().days.map((d) => {
-    const lastS = [...state.sessions].reverse().find((s) => s.dayId === d.id);
-    const total = d.items.reduce((n, [, sets]) => n + sets, 0);
+function pickerHtml() {
+  const week = thisWeekSessions().length;
+  const total = perWeek();
+  const suggested = dayById(nextDayId());
+  const now = new Date();
+  const lastOf = (d) => [...state.sessions].reverse().find((s) => s.dayId === d.id);
+  const sets = (d) => d.items.reduce((n, [, x]) => n + x, 0);
+  const headline = week >= total ? '這週練完了，很棒 🎉' : state.sessions.length ? '今天繼續加油 💪' : '第一次訓練，開始吧！';
+
+  const last = lastOf(suggested);
+  const hero = `
+    <button type="button" class="hero ${dayCls(suggested)}" data-action="start" data-day="${suggested.id}">
+      <div class="hero-top">
+        <span class="hero-tag">下一個</span>
+        <span class="hero-meta">${sets(suggested)} 組 · ${suggested.items.length} 個動作</span>
+      </div>
+      <div class="hero-name">${esc(suggested.name)}</div>
+      <div class="hero-focus">${esc(suggested.focus) || '&nbsp;'}</div>
+      <div class="hero-list">${suggested.items.map(([id, n, r]) => `<span>${esc(exById(id).name)}<b>${n}×${r}</b></span>`).join('')}</div>
+      <div class="hero-foot">
+        <span>${last ? `上次 ${md(last.startedAt)} · ${daysAgo(last.startedAt)}` : '還沒練過'}</span>
+        <span class="hero-cta">開始訓練 →</span>
+      </div>
+    </button>`;
+
+  const others = prog().days.filter((d) => d.id !== suggested.id).map((d) => {
+    const l = lastOf(d);
     return `
-      <button type="button" class="card day-card ${dayCls(d)}${d.id === suggested ? ' suggested' : ''}" data-action="start" data-day="${d.id}">
-        ${d.id === suggested ? '<span class="badge">今天練這個</span>' : ''}
-        <span class="day-name">${esc(d.name)}</span><span class="day-focus">${esc(d.focus)} · ${total} 組</span>
-        <ul>${d.items.map(([id, n, r]) => `<li><span>${esc(exById(id).name)}</span><span class="num">${n} × ${r}</span></li>`).join('')}</ul>
-        <div class="last">${lastS ? `上次：${md(lastS.startedAt)}（${daysAgo(lastS.startedAt)}）` : '還沒練過'}</div>
+      <button type="button" class="day-row ${dayCls(d)}" data-action="start" data-day="${d.id}">
+        <span class="day-dot"></span>
+        <span class="day-row-main"><b>${esc(d.name)}</b><span>${esc(d.focus)}${d.focus ? ' · ' : ''}${sets(d)} 組</span></span>
+        <span class="day-row-last">${l ? daysAgo(l.startedAt) : '未練'}</span>
+        <span class="chev" aria-hidden="true">›</span>
       </button>`;
   }).join('');
 
   return `
-    <div class="card row">
+    <div class="hello">
       <div>
-        <div class="small muted">本週進度</div>
-        <div><b class="num" style="font-size:20px">${week.length}</b> <span class="muted">/ ${perWeek()} 次</span></div>
+        <div class="hello-date">${now.getMonth() + 1} 月 ${now.getDate()} 日 · 週${WEEKDAY[now.getDay()]}</div>
+        <div class="hello-title">${headline}</div>
       </div>
-      <div class="spacer"></div>
-      <div class="week-strip" aria-hidden="true">${dots}</div>
+      ${weekRingHtml(week, total)}
     </div>
-    <div class="section-title">選擇今天的課表</div>
-    ${cards}
-    <p class="small muted" style="text-align:center;margin-top:8px">點卡片開始 · 重量自動帶入上次</p>`;
+    ${hero}
+    ${others ? `<div class="section-title">其他課表</div><div class="card list-card">${others}</div>` : ''}`;
 }
 
 function sessionHtml() {
   const a = state.active;
   const d = { ...dayById(a.dayId), ...sessionDay(a) };
   return `
-    <div class="card ${dayCls(d)}">
-      <div class="session-head">
-        <div>
-          <span class="chip">${esc(d.name)}</span>
-          <div class="small muted" style="margin-top:6px">${esc(d.focus)}</div>
-        </div>
-        <div class="spacer"></div>
-        <div style="text-align:right">
-          <div class="big" id="elapsed">0:00</div>
-          <div class="small muted">目標 ${TARGET_MIN} 分鐘內</div>
-        </div>
-      </div>
-      <div class="row small" style="margin-top:12px"><span class="muted">完成組數</span><span class="spacer"></span><b class="num" id="sets-count"></b></div>
-      <div class="progress" id="sets-bar"><div></div></div>
+    <div class="session-intro ${dayCls(d)}">
+      <span class="chip">${esc(d.name)}</span>
+      <span class="muted small">${esc(d.focus)}</span>
+      <span class="spacer"></span>
+      <span class="muted small">目標 ${TARGET_MIN} 分內</span>
     </div>
-
-    ${a.items.map((it, i) => exCardHtml(it, i)).join('')}
-
+    <div id="ex-list">${exListHtml()}</div>
     <div class="card">
       <label for="note" class="small muted">筆記</label>
       <textarea id="note" placeholder="座椅格數、身體狀況…">${esc(a.note)}</textarea>
     </div>
-    <button type="button" class="btn btn-primary btn-block" data-action="finish" style="margin-top:4px">完成訓練</button>
-    <button type="button" class="btn btn-danger btn-block" data-action="discard" style="margin-top:10px">放棄這次</button>`;
+    <button type="button" class="btn btn-primary btn-block btn-lg" data-action="finish">完成訓練</button>
+    <button type="button" class="link-btn muted-link" data-action="discard">放棄這次</button>`;
+}
+
+function exListHtml() {
+  return state.active.items.map((it, i) => exCardHtml(it, i)).join('');
 }
 
 function exCardHtml(it, i) {
   const ex = exById(it.exId);
   const unit = state.active.unit;
   const last = lastFor(it.exId);
-  const doneCount = it.sets.filter((s) => s.done).length;
-  const allDone = doneCount >= it.planned;
+  const doneSets = it.sets.filter((s) => s.done);
+  const allDone = doneSets.length >= it.planned;
+  const cur = currentIndex();
+  const open = i === cur || openCards.has(i);
 
-  let lastLine = '<div class="ex-last">第一次做，先用輕重量找感覺</div>';
-  let hint = '';
-  if (last) {
-    const sets = last.sets.map((s) => `${fmtW(convert(s.w, state.unit, unit))}×${s.r}`).join('、');
-    lastLine = `<div class="ex-last">上次（${md(last.session.startedAt)}）：<span class="num">${sets}</span> ${unit}</div>`;
-    const hitAll = last.sets.length >= Math.min(it.planned, 2) && last.sets.every((s) => s.r >= it.target);
-    hint = hitAll
-      ? '<div class="hint hint-up">上次全組達標 → 這次試著加重 💪</div>'
-      : '<div class="hint hint-keep">上次有組沒做滿 → 先維持重量</div>';
+  let sub;
+  if (allDone && !open) sub = doneSets.map((s) => `${fmtW(s.w)}×${s.r}`).join('、') + ` ${unit}`;
+  else if (!open && last) sub = `${it.planned} 組 × ${it.target} · 上次 ${fmtW(convert(last.sets[0].w, state.unit, unit))}${unit}`;
+  else sub = `${it.planned} 組 × ${it.target}`;
+
+  const status = allDone
+    ? '<span class="ex-status ok" aria-label="完成">✓</span>'
+    : `<span class="ex-status${doneSets.length ? ' part' : ''}">${doneSets.length}/${it.planned}</span>`;
+
+  let body = '';
+  if (open) {
+    let info = '<div class="ex-last">第一次做，先用輕重量找感覺</div>';
+    if (last) {
+      const sets = last.sets.map((s) => `${fmtW(convert(s.w, state.unit, unit))}×${s.r}`).join('、');
+      const hitAll = last.sets.length >= Math.min(it.planned, 2) && last.sets.every((s) => s.r >= it.target);
+      info = `
+        <div class="ex-last">上次 ${md(last.session.startedAt)}：<span class="num">${sets}</span> ${unit}</div>
+        ${hitAll ? '<div class="hint hint-up">上次全組達標 → 這次試著加重 💪</div>' : '<div class="hint hint-keep">上次有組沒做滿 → 先維持重量</div>'}`;
+    }
+    const rows = it.sets.map((s, si) => `
+      <div class="set${s.done ? ' is-done' : ''}${si >= it.planned ? ' extra' : ''}" data-i="${i}" data-s="${si}">
+        <span class="set-no">${si + 1}</span>
+        <div class="field"><input data-field="w" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" aria-label="第 ${si + 1} 組重量" placeholder="重量" value="${s.w == null ? '' : fmtW(s.w)}"><span class="unit">${unit}</span></div>
+        <span class="times">×</span>
+        <div class="field"><input data-field="r" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-label="第 ${si + 1} 組次數" value="${s.r ?? ''}"><span class="unit">下</span></div>
+        <button type="button" class="tick" data-action="tick" aria-label="${s.done ? '取消完成' : '完成這組'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+      </div>`).join('');
+    body = `
+      <div class="ex-body">
+        ${info}
+        <div class="sets">${rows}</div>
+        <button type="button" class="link-btn small" data-action="add-set" data-i="${i}">＋ 加一組</button>
+      </div>`;
   }
 
-  const rows = it.sets.map((s, si) => `
-    <div class="set${s.done ? ' is-done' : ''}${si >= it.planned ? ' extra' : ''}" data-i="${i}" data-s="${si}">
-      <span class="set-no">${si + 1}</span>
-      <div class="field"><input data-field="w" type="text" inputmode="decimal" autocomplete="off" aria-label="第 ${si + 1} 組重量" placeholder="重量" value="${s.w == null ? '' : fmtW(s.w)}"><span class="unit">${unit}</span></div>
-      <span class="times">×</span>
-      <div class="field"><input data-field="r" type="text" inputmode="numeric" autocomplete="off" aria-label="第 ${si + 1} 組次數" value="${s.r ?? ''}"><span class="unit">下</span></div>
-      <button type="button" class="tick" data-action="tick" aria-label="${s.done ? '取消完成' : '完成這組'}">✓</button>
-    </div>`).join('');
-
   return `
-    <div class="card ex-card${allDone ? ' done' : ''}" data-i="${i}">
-      <div class="ex-title">
-        <h3>${esc(ex.name)}</h3>
-        ${ex.note ? `<span class="small muted">${esc(ex.note)}</span>` : ''}
-        <span class="ex-target">${it.planned} 組 × ${it.target}</span>
-        ${allDone ? '<span class="ex-check">✓ 完成</span>' : `<span class="ex-check" style="color:var(--ink-3)">${doneCount}/${it.planned}</span>`}
-      </div>
-      ${lastLine}
-      ${hint}
-      <div class="sets">${rows}</div>
-      <button type="button" class="link-btn small" data-action="add-set" data-i="${i}" style="margin-top:6px">＋ 加一組</button>
+    <div class="card ex-card${allDone ? ' done' : ''}${i === cur ? ' is-current' : ''}${open ? ' open' : ''}" data-i="${i}">
+      <button type="button" class="ex-head" data-action="toggle-ex" data-i="${i}" aria-expanded="${open}">
+        <span class="ex-num">${i + 1}</span>
+        <span class="ex-main">
+          <b>${esc(ex.name)}${ex.note ? ` <small>${esc(ex.note)}</small>` : ''}</b>
+          <span class="ex-sub num">${sub}</span>
+        </span>
+        ${status}
+      </button>
+      ${body}
     </div>`;
 }
 
 function updateSessionHead() {
-  if (!state.active) return;
+  const bar = $('#topbar-progress > div');
+  if (!state.active) { document.body.classList.remove('in-session'); return; }
+  document.body.classList.add('in-session');
   const { done, planned } = activeCounts();
-  const count = $('#sets-count');
-  if (count) count.textContent = `${done} / ${planned} 組`;
-  const bar = $('#sets-bar > div');
   if (bar) bar.style.width = `${Math.min(100, (done / planned) * 100)}%`;
 }
 
 function tickClock() {
+  const sub = $('#topbar-sub');
   if (state.active) {
     const sec = (Date.now() - state.active.startedAt) / 1000;
-    const el = $('#elapsed');
-    if (el) {
-      el.textContent = clock(sec);
-      el.style.color = sec > TARGET_MIN * 60 ? 'var(--warn)' : '';
-    }
-    $('#topbar-sub').textContent = `訓練中 ${clock(sec)}`;
+    const { done, planned } = activeCounts();
+    sub.textContent = tab === 'train' ? `${clock(sec)} · ${done}/${planned} 組` : `訓練中 ${clock(sec)}`;
+    sub.classList.toggle('over', sec > TARGET_MIN * 60);
   } else {
-    $('#topbar-sub').textContent = '';
+    sub.textContent = '';
   }
   tickRest();
+}
+
+function confettiHtml() {
+  if (reducedMotion()) return '';
+  const bits = Array.from({ length: 28 }, (_, i) => {
+    const x = Math.round(Math.random() * 100);
+    const delay = (Math.random() * 0.4).toFixed(2);
+    const rot = Math.round(Math.random() * 360);
+    return `<i class="dc-${i % DAY_COLORS}" style="left:${x}%;animation-delay:${delay}s;transform:rotate(${rot}deg)"></i>`;
+  }).join('');
+  return `<div class="confetti" aria-hidden="true">${bits}</div>`;
 }
 
 function showSummary(session, prs) {
@@ -535,15 +622,19 @@ function showSummary(session, prs) {
     ? `<div class="pr-banner">🏆 新紀錄！<br>${prs.map((p) => `<b>${esc(exById(p.exId).name)}</b> ${fmtW(p.prev)} → ${fmtW(p.w)} ${state.unit}`).join('<br>')}</div>`
     : '';
   openModal(`
-    <h2>練完了！🎉</h2>
-    <p class="muted">${esc(d.name)} · ${md(session.startedAt)} 週${WEEKDAY[new Date(session.startedAt).getDay()]}</p>
+    ${confettiHtml()}
+    <div class="sum-head">
+      <div class="sum-emoji">🎉</div>
+      <h2>練完了！</h2>
+      <p class="muted">${esc(d.name)} · ${md(session.startedAt)} 週${WEEKDAY[new Date(session.startedAt).getDay()]}</p>
+    </div>
     <div class="summary-grid">
       <div><div class="v">${minutes(session.endedAt - session.startedAt)}</div><div class="k">分鐘</div></div>
       <div><div class="v">${sessionSetCount(session)}</div><div class="k">組</div></div>
       <div><div class="v">${fmtVolume(sessionVolume(session))}</div><div class="k">訓練量 ${state.unit}</div></div>
     </div>
     ${prHtml}
-    <p class="small muted" style="margin-top:16px">今天感覺如何？</p>
+    <p class="small muted" style="margin-top:18px;text-align:center">今天感覺如何？</p>
     <div class="mood">${MOODS.map((m, i) => `<button type="button" data-action="mood" data-id="${session.id}" data-v="${i}">${m}</button>`).join('')}</div>
     <div class="btn-row"><button type="button" class="btn btn-primary" data-action="close-modal">好</button></div>`);
 }
@@ -1099,10 +1190,14 @@ const TABS = {
 };
 
 function render() {
-  $('#title').textContent = tab === 'train' ? '健身日誌' : TABS[tab].title;
+  $('#title').textContent = tab !== 'train' ? TABS[tab].title
+    : state.active ? sessionDay(state.active).name : '健身日誌';
   $('#view').innerHTML = TABS[tab].render();
-  $$('.tabbar button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
-  if (tab === 'train' && state.active) updateSessionHead();
+  $$('.tabbar button').forEach((b) => {
+    b.classList.toggle('active', b.dataset.tab === tab);
+    b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false');
+  });
+  updateSessionHead();
   if (tab === 'progress') bindChart();
   tickClock();
 }
@@ -1110,10 +1205,15 @@ function render() {
 function setTab(next) {
   if (!TABS[next]) next = 'train';
   if (next !== 'plan') planEditing = false;
+  const changed = tab !== next;
   tab = next;
   if (location.hash.slice(1) !== next) history.replaceState(null, '', `#${next}`);
   render();
   window.scrollTo(0, 0);
+  if (changed && !reducedMotion()) {
+    const v = $('#view');
+    v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter');
+  }
 }
 
 document.addEventListener('click', async (e) => {
@@ -1131,6 +1231,13 @@ document.addEventListener('click', async (e) => {
     case 'tick': {
       const row = el.closest('.set');
       toggleSet(+row.dataset.i, +row.dataset.s, row);
+      break;
+    }
+    case 'toggle-ex': {
+      const i = +el.dataset.i;
+      if (i === currentIndex()) return; // 目前這個動作一直展開
+      if (openCards.has(i)) openCards.delete(i); else openCards.add(i);
+      $(`.ex-card[data-i="${i}"]`).outerHTML = exCardHtml(state.active.items[i], i);
       break;
     }
     case 'add-set': {
@@ -1368,8 +1475,14 @@ $('#modal').addEventListener('click', (e) => {
 });
 
 window.addEventListener('hashchange', () => setTab(location.hash.slice(1)));
+$('#topbar-sub').addEventListener('click', () => { if (state.active && tab !== 'train') setTab('train'); });
 
 /* ---------- 啟動 ---------- */
 setInterval(tickClock, 500);
 if (state.active) requestWakeLock();
 setTab(location.hash.slice(1) || 'train');
+
+// 加入主畫面後可離線使用（只在正式網址啟用，本機開發不快取）
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
