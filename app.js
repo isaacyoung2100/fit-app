@@ -1375,7 +1375,7 @@ function setFontSize(v) {
   document.documentElement.style.setProperty('--fs', v);
 }
 const ICON_KEY = 'fitapp.icon';
-const ICON_OPTS = [['rose', '玫瑰'], ['gold', '黑金'], ['navy', '海軍藍'], ['forest', '森林綠'], ['lavender', '薰衣草'], ['coral', '珊瑚'], ['graphite', '石墨'], ['cream', '奶油']];
+const ICON_OPTS = [['rose', '玫瑰'], ['gold', '黑金'], ['navy', '海軍藍'], ['forest', '森林綠'], ['lavender', '薰衣草'], ['red', '鮮紅'], ['graphite', '石墨'], ['cream', '奶油']];
 const iconPref = () => { const k = localStorage.getItem(ICON_KEY); return ICON_OPTS.some(([x]) => x === k) ? k : 'rose'; };
 const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
