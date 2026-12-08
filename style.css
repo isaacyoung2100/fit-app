@@ -973,3 +973,24 @@ body.viewing-other { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 70px
 .sw-auto i:nth-child(2) { background: #a8486a; right: 50%; }
 .sw-auto i:nth-child(3) { background: linear-gradient(115deg, #9e8a68, #e4d6b8 48%, #bca883); left: 50%; }
 [data-theme="dark"] .me-goal-ico { --lit: color-mix(in srgb, var(--tc) 72%, #fff); background: color-mix(in srgb, var(--lit) 16%, transparent); color: var(--lit); }
+
+/* 我的 → 使用的功能：開關 */
+.tabbar button[hidden] { display: none; }
+.feat-card { padding: 14px 18px; }
+.feat-row { display: flex; align-items: center; gap: 14px; cursor: pointer; }
+.feat-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.feat-main b { font-size: 16px; }
+.feat-main small { font-size: 13px; color: var(--ink-3); line-height: 1.45; }
+.switch {
+  appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 52px; height: 32px; margin: 0;
+  border-radius: 999px; background: var(--line); cursor: pointer; transition: background .2s;
+}
+.switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .22s var(--ease);
+}
+.switch:checked { background: var(--accent); }
+.switch:checked::after { transform: translateX(20px); }
+[data-theme="dark"] .switch { background: #2a2a2a; }
+[data-theme="dark"] .switch:checked { background: var(--gold-metal); }
+[data-theme="dark"] .switch::after { background: #f4efe4; }

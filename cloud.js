@@ -45,7 +45,7 @@ function localDocs() {
   const out = {};
   for (const s of state.sessions) out[`s/${s.id}`] = JSON.stringify(s);
   for (const m of state.diet.meals) out[`m/${m.id}`] = JSON.stringify(m);
-  out['d/main'] = JSON.stringify({ unit: state.unit, restSec: state.restSec, program: state.program });
+  out['d/main'] = JSON.stringify({ unit: state.unit, restSec: state.restSec, program: state.program, features: state.features });
   out['d/diet'] = JSON.stringify({ settings: state.diet.settings, dayTypes: state.diet.dayTypes, weights: state.diet.weights });
   out['d/active'] = JSON.stringify({ active: state.active });
   out['d/acts'] = JSON.stringify({ list: state.activities || [] });
@@ -76,6 +76,7 @@ function applyRemote(key, v) {
   } else if (id === 'main') {
     if (o.unit === 'kg' || o.unit === 'lb') state.unit = o.unit;
     if (Number.isInteger(o.restSec) && o.restSec > 0 && o.restSec <= 600) state.restSec = o.restSec;
+    if (o.features && typeof o.features === 'object') state.features = cleanFeatures(o.features);
     const p = cleanProgram(o.program);
     if (p) state.program = p;
   } else if (id === 'diet') {

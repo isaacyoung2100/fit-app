@@ -17,7 +17,7 @@ const GROUPS = ['臀腿', '背部', '胸大肌', '肩膀', '三頭肌', '二頭�
 const DAY_COLORS = 6;      // style.css 的 --dc-0 ~ --dc-5
 const HEAT_COLOR_MAX = 3;  // 一週超過 3 天，日曆改用單一顏色（太多顏色在格子上分不出來）
 
-const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], activities: [], active: null, program: null, diet: null };
+const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], activities: [], active: null, program: null, diet: null, features: null };
 
 let state = loadState();
 let planEditing = false;
@@ -44,6 +44,7 @@ function loadState(key = storeKey) {
   s.program = cleanProgram(s.program) || structuredClone(DEFAULT_PROGRAM);
   s.diet = cleanDiet(s.diet);
   s.activities = cleanActivities(s.activities);
+  s.features = cleanFeatures(s.features);
   for (const x of s.sessions) {
     if (x.dayName) continue;
     const d = s.program.days.find((y) => y.id === x.dayId);
@@ -53,6 +54,10 @@ function loadState(key = storeKey) {
 }
 
 const prog = () => state.program;
+
+// 要用哪些功能（跟著帳號同步）。飲食紀錄關掉時：沒有飲食分頁、飲食體重統計、飲食目標；資料都留著
+function cleanFeatures(f) { return { diet: !(f && f.diet === false) }; }
+const dietOn = () => state.features.diet;
 
 // 課表可能來自手機儲存或備份檔：只留下認得的欄位
 function cleanProgram(p) {
@@ -710,10 +715,12 @@ function planPageHtml() {
 /* 統計：訓練紀錄 / 動作進度 / 飲食體重 */
 const DATA_VIEWS = [['diet', '飲食體重'], ['train', '訓練紀錄'], ['ex', '動作進度']];
 function renderData() {
+  const views = DATA_VIEWS.filter(([v]) => v !== 'diet' || dietOn());
+  if (!views.some(([v]) => v === dataView)) dataView = 'train';
   const body = dataView === 'ex' ? renderProgress() : dataView === 'diet' ? overviewHtml() : renderHistory();
   return `
     <div class="seg data-seg" role="tablist">
-      ${DATA_VIEWS.map(([v, label]) => `<button type="button" role="tab" aria-selected="${dataView === v}" class="${dataView === v ? 'active' : ''}" data-action="data-view" data-v="${v}">${label}</button>`).join('')}
+      ${views.map(([v, label]) => `<button type="button" role="tab" aria-selected="${dataView === v}" class="${dataView === v ? 'active' : ''}" data-action="data-view" data-v="${v}">${label}</button>`).join('')}
     </div>
     ${body}`;
 }
@@ -1272,12 +1279,20 @@ function renderMe() {
       <span class="chev" aria-hidden="true">›</span>
     </button>
 
-    <div class="section-title">飲食</div>
+    ${dietOn() ? `<div class="section-title">飲食</div>
     <button type="button" class="card plan-link me-link" data-action="diet-settings" style="${typeStyle(today)}">
       <span class="plan-link-ico me-goal-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8"/></svg></span>
       <span class="plan-link-main"><b>目標與日子類型</b><span>${st.order.length} 種日子 · 今天${esc(typeName(today))} ${st.types[today].kcal} kcal</span></span>
       <span class="chev" aria-hidden="true">›</span>
-    </button>
+    </button>` : ''}
+
+    <div class="section-title">使用的功能</div>
+    <div class="card feat-card">
+      <label class="feat-row">
+        <span class="feat-main"><b>飲食紀錄</b><small>餐點、熱量、體重、飲食目標。關掉後只剩運動，資料都會留著</small></span>
+        <input type="checkbox" class="switch" id="feat-diet" role="switch"${dietOn() ? ' checked' : ''}>
+      </label>
+    </div>
 
     <div class="section-title">外觀</div>
     <div class="theme-pick" role="radiogroup" aria-label="外觀">
@@ -1649,6 +1664,9 @@ const TABS = {
 const OLD_TABS = { today: ['diet'], history: ['data', 'train'], progress: ['data', 'ex'], plan: ['me', 'plan'] };
 
 function render() {
+  // 飲食紀錄關掉了（或從雲端同步過來關掉）：離開飲食分頁
+  if (!dietOn() && tab === 'diet') { tab = 'train'; history.replaceState(null, '', '#train'); }
+  $('.tabbar [data-tab=diet]').hidden = !dietOn();
   $('#title').textContent = tab === 'train' && state.active ? sessionDay(state.active).name
     : tab === 'me' && (planEditing || meView === 'plan') ? '課表' : TABS[tab].title;
   $('#view').innerHTML = TABS[tab].render();
@@ -1972,6 +1990,13 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => {
   const input = e.target;
   if (input.id === 'rest-sec') { state.restSec = +input.value; saveState(); toast(`組間休息改為 ${input.value} 秒`); return; }
+  if (input.id === 'feat-diet') {
+    state.features.diet = input.checked;
+    saveState();
+    render();
+    toast(input.checked ? '已開啟飲食紀錄' : '已關閉飲食紀錄，資料都還留著');
+    return;
+  }
   if (input.dataset.field !== 'w' || !state.active) return;
   const row = input.closest('.set');
   const i = +row.dataset.i, s = +row.dataset.s;
