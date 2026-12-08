@@ -317,15 +317,19 @@ function renderDiet() {
     </div>
 
     <div class="card diet-sum">
-      <div class="row">
-        <button type="button" class="type-chip type-${dt.type}" data-action="diet-type">${DIET_TYPE_LABEL[dt.type]}${dt.auto ? '<small>自動</small>' : ''}</button>
+      <div class="row ds-head">
+        <div>
+          <div class="small muted">${key === today ? '今天' : '這天'}吃了</div>
+          <div class="pg-now"><b class="num${over ? ' over' : ''}">${fmtW(Math.round(tot.kcal))}</b><small>/ ${tg.kcal} kcal</small></div>
+        </div>
         <span class="spacer"></span>
-        <span class="kcal-now"><b class="num${over ? ' over' : ''}">${fmtW(Math.round(tot.kcal))}</b> / ${tg.kcal} kcal</span>
+        <button type="button" class="type-chip type-${dt.type}" data-action="diet-type">${DIET_TYPE_LABEL[dt.type]}${dt.auto ? '<small>自動</small>' : ''}</button>
       </div>
       <div class="kcal-bar${over ? ' over' : ''}"><div style="width:${pct}%"></div></div>
+      <div class="kcal-left small">${over ? `超過 <b class="num">${fmtW(Math.round(tot.kcal - tg.kcal))}</b> kcal` : `還可以吃 <b class="num">${fmtW(Math.round(tg.kcal - tot.kcal))}</b> kcal`}</div>
       <div class="def-box">
-        <div class="def-row"><span>今日赤字</span><b class="num ${deficit <= 0 ? 'good' : 'warn'}">${deficit > 0 ? '+' : ''}${deficit}</b><small>kcal</small></div>
-        <div class="def-row"><span>週均赤字</span>${weekDef == null ? '<b class="muted">—</b>' : `<b class="num ${weekDef <= 0 ? 'good' : 'warn'}">${weekDef > 0 ? '+' : ''}${weekDef}</b><small>kcal</small>`}</div>
+        <div class="def-tile"><span>今日赤字</span><b class="num ${deficit <= 0 ? 'good' : 'warn'}">${deficit > 0 ? '+' : ''}${deficit}<small>kcal</small></b></div>
+        <div class="def-tile"><span>週均赤字</span>${weekDef == null ? '<b class="muted">—</b>' : `<b class="num ${weekDef <= 0 ? 'good' : 'warn'}">${weekDef > 0 ? '+' : ''}${weekDef}<small>kcal</small></b>`}</div>
       </div>
       <div class="m-rings">${rings}</div>
       <button type="button" class="link-btn small diet-goal-btn" data-action="diet-settings">目標設定 ›</button>
