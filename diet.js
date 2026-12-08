@@ -739,7 +739,7 @@ function renderDiet() {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0L5 8zM19 8l-2.5 6a3 3 0 0 0 5 0L19 8z"/></svg>記體重</button>
     </div>
 
-    <div class="mascot mascot-say" aria-hidden="true"><img src="mascots/mimi-head.png" alt=""><span>${
+    <div class="mascot mascot-say" aria-hidden="true"><img src="mascots/mimi-avatar.png" alt=""><span>${
       !meals.length ? '今天吃什麼呢？記下來給我看看～'
         : over ? '吃超過一點點，明天再平衡回來就好 ♡'
         : tg.kcal - tot.kcal < 300 ? '快達標了，吃得剛剛好！'

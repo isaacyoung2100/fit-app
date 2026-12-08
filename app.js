@@ -797,7 +797,7 @@ function dataSayHtml() {
       : days ? `這 7 天記了 ${days} 天，多記幾天比較看得出趨勢喔`
         : '記下吃的東西，我幫你看這週的趨勢～';
   }
-  return `<div class="mascot mascot-say data-say" aria-hidden="true"><img src="mascots/${who}-head.png" alt=""><span>${esc(line)}</span></div>`;
+  return `<div class="mascot mascot-say data-say" aria-hidden="true"><img src="mascots/${who}-avatar.png" alt=""><span>${esc(line)}</span></div>`;
 }
 
 function weekRingHtml(done, total) {
@@ -878,13 +878,28 @@ function sessionHtml() {
       <span class="spacer"></span>
       <span class="muted small">目標 ${TARGET_MIN} 分內</span>
     </div>
+    ${sessionSayHtml()}
     <div id="ex-list">${exListHtml()}</div>
     <div class="card">
       <label for="note" class="small muted">筆記</label>
       <textarea id="note" placeholder="座椅格數、身體狀況…">${esc(a.note)}</textarea>
     </div>
-    <button type="button" class="btn btn-primary btn-block btn-lg" data-action="finish">完成訓練</button>
+    <div class="peek-wrap finish-wrap"><img class="mascot mascot-peek mascot-finish" src="mascots/lulu.png" alt="" aria-hidden="true">
+    <button type="button" class="btn btn-primary btn-block btn-lg" data-action="finish">完成訓練</button></div>
     <button type="button" class="link-btn muted-link" data-action="discard">放棄這次</button>`;
+}
+
+// 可愛動物：訓練中 Mimi / Lulu 依進度說一句話（每打勾一組就更新）
+function sessionSay() {
+  const { done, planned } = activeCounts();
+  if (done >= planned) return ['lulu', '全部完成！按最下面的「完成訓練」🎉'];
+  if (!done) return ['mimi', '準備好了嗎？先熱身，再慢慢加重量喔'];
+  if (done < planned / 2) return ['mimi', `第 ${done} 組完成，穩穩來，每一組都算數 💪`];
+  return ['lulu', `過一半了！還剩 ${planned - done} 組，再撐一下～`];
+}
+function sessionSayHtml() {
+  const [who, line] = sessionSay();
+  return `<div id="session-say" class="mascot mascot-say" aria-hidden="true"><img src="mascots/${who}-avatar.png" alt=""><span>${esc(line)}</span></div>`;
 }
 
 function exListHtml() {
@@ -955,6 +970,12 @@ function updateSessionHead() {
   document.body.classList.add('in-session');
   const { done, planned } = activeCounts();
   if (bar) bar.style.width = `${Math.min(100, (done / planned) * 100)}%`;
+  const say = $('#session-say');
+  if (say) {
+    const [who, line] = sessionSay();
+    $('img', say).src = `mascots/${who}-avatar.png`;
+    $('span', say).textContent = line;
+  }
 }
 
 function tickClock() {
@@ -1892,19 +1913,36 @@ function applyPlanImport() {
 }
 
 async function importData(file) {
-  let data;
   // iPhone 的檔案選單不篩副檔名（不然 .json 會變灰色選不了），所以這裡自己檢查
   if (file.size > 30e6) { toast('這不是 Fit App 的備份檔'); return; }
   let text = '';
+  try { text = await file.text(); } catch (e) { /* 讀不到就當成不是備份檔 */ }
+  return importText(text);
+}
+
+// 匯入：選檔案或直接貼上文字都走這裡
+function openDataImport(msg = '') {
+  openModal(`
+    <h2>匯入</h2>
+    <p class="muted small" style="margin:0 0 10px">把內容貼在下面，或選擇檔案。可以是 Fit App 的備份、別的 AI 轉好的課表，或課表文字（會交給「匯入課表」整理）。已存在的紀錄不會重複。</p>
+    <textarea id="di-text" rows="8" placeholder="在這裡貼上…"></textarea>
+    <p id="di-msg" class="small pi-msg${msg ? ' show' : ''}" role="status">${esc(msg)}</p>
+    <div class="btn-row">
+      <button type="button" class="btn btn-ghost" data-action="data-import-file">選擇檔案</button>
+      <button type="button" class="btn btn-primary" data-action="data-import-go" style="flex:2">匯入</button>
+    </div>`);
+}
+
+async function importText(text) {
+  let data;
   try {
-    text = await file.text();
-    data = JSON.parse(text);
+    data = JSON.parse(text.trim());
     if (!data || data.version !== 1 || !Array.isArray(data.sessions)) throw new Error('format');
   } catch (e) {
     // 不是備份檔：是課表檔就直接預覽，是文字就交給「匯入課表」整理
     const p = text && programFromJson(text);
     if (p) { showPlanPreview(p); return; }
-    if (text && file.size < 40000 && !/[\u0000-\u0008]/.test(text.slice(0, 2000))) { openPlanImport(text); return; }
+    if (text && text.length < 40000 && !/[\u0000-\u0008]/.test(text.slice(0, 2000))) { openPlanImport(text); return; }
     toast('這不是 Fit App 的備份檔');
     return;
   }
@@ -2324,8 +2362,18 @@ document.addEventListener('click', async (e) => {
       render();
       break;
     case 'import':
+      openDataImport();
+      break;
+    case 'data-import-file':
       $('#import-file').click();
       break;
+    case 'data-import-go': {
+      const text = $('#di-text').value.trim();
+      if (!text) { const m = $('#di-msg'); m.textContent = '先把內容貼上來，或按「選擇檔案」'; m.classList.add('show'); $('#di-text').focus(); return; }
+      closeModal();
+      importText(text);
+      break;
+    }
     case 'wipe':
       if (!state.sessions.length && !state.diet.meals.length && !Object.keys(state.diet.weights).length) { toast('目前沒有紀錄'); return; }
       if (!(await confirmDialog('清除所有紀錄？', `會刪掉 ${state.sessions.length} 筆訓練、${state.diet.meals.length} 筆飲食和所有體重紀錄，無法復原。建議先匯出備份。`, '全部清除', true))) return;
