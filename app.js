@@ -806,14 +806,18 @@ function renderProgress() {
       tip: progressMetric === 'top' ? `<b>${fmtW(p.top.w)} ${unit}</b> × ${p.top.r}` : `<b>${fmtVolume(p.vol)}</b> ${unit}`,
       label: progressMetric === 'top' ? `${fmtW(p.top.w)}` : fmtVolume(p.vol),
     }));
+    const d0 = series[0].v, d1 = series[series.length - 1].v;
+    const diff = d1 - d0;
+    const deltaHtml = series.length < 2 ? '' : `<span class="pg-delta ${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${diff > 0 ? '▲ +' : diff < 0 ? '▼ ' : '持平 '}${diff ? (progressMetric === 'top' ? fmtW(Math.round(diff * 10) / 10) : fmtVolume(diff)) + ' ' + unit : ''} <small>從 ${md(series[0].t)} 起</small></span>`;
     const recent = [...pts].reverse().slice(0, 8).map((p) => `
       <div class="pr-row"><span>${md(p.t)}</span><span class="muted">${p.sets.map((x) => `${fmtW(x.w)}×${x.r}`).join('、')}</span></div>`).join('');
 
     body = `
       <div class="card">
-        <div class="row" style="margin-bottom:10px">
+        <div class="row pg-head">
           <div>
-            <div class="small muted">${progressMetric === 'top' ? `每次最重的一組（${unit}）` : `每次總訓練量（重量 × 次數，${unit}）`}</div>
+            <div class="small muted">${progressMetric === 'top' ? '每次最重的一組' : '每次總訓練量（重量 × 次數）'}</div>
+            <div class="pg-now"><b class="num">${series[series.length - 1].label}</b><small>${unit}</small>${deltaHtml}</div>
           </div>
           <span class="spacer"></span>
           <div class="seg">
@@ -821,7 +825,8 @@ function renderProgress() {
             <button type="button" class="${progressMetric === 'vol' ? 'active' : ''}" data-action="metric" data-v="vol">訓練量</button>
           </div>
         </div>
-        ${lineChartHtml(series)}
+        ${lineChartHtml(series, { pr: true })}
+        ${pts.length > 1 ? '<div class="pg-key"><i></i>突破紀錄</div>' : ''}
       </div>
       <div class="stats" style="grid-template-columns:1fr 1fr">
         <div class="stat"><div class="v">${best ? fmtW(best.w) : '—'}<span class="muted" style="font-size:14px"> ${unit}</span></div><div class="k">最重紀錄${best ? `（${md(best.t)}，${best.r} 下）` : ''}</div></div>
@@ -834,12 +839,14 @@ function renderProgress() {
   return `<div class="chips">${chips}</div>${body}`;
 }
 
-// 單一序列折線圖：一條 2px 線、圓點、十字準線 + 提示框，最新一點直接標數字
-function lineChartHtml(series) {
-  const W = 340, H = 190, L = 34, R = 18, T = 18, B = 24;
+// 單一序列折線圖：2px 線、漸層底色、十字準線 + 提示框。opts.pr：突破之前最高的點加大標示
+function lineChartHtml(series, opts = {}) {
+  const W = 340, H = 196, L = 34, R = 20, T = 22, B = 26;
   const vals = series.map((p) => p.v);
   let lo = Math.min(...vals), hi = Math.max(...vals);
   if (lo === hi) { lo -= Math.max(1, lo * 0.1); hi += Math.max(1, hi * 0.1); }
+  const pad = (hi - lo) * 0.18; // 上下留白，線不會貼著邊
+  lo = Math.max(0, lo - pad); hi += pad;
   const step = niceStep((hi - lo) / 3);
   const yMin = Math.max(0, Math.floor(lo / step) * step);
   const yMax = Math.ceil(hi / step) * step;
@@ -847,31 +854,52 @@ function lineChartHtml(series) {
   const x = (t) => (t1 === t0 ? (L + W - R) / 2 : L + ((t - t0) / (t1 - t0)) * (W - L - R));
   const y = (v) => T + (1 - (v - yMin) / (yMax - yMin)) * (H - T - B);
 
-  const grid = [];
+  const grid = [], yText = [];
   for (let v = yMin; v <= yMax + step / 2; v += step) {
     grid.push(`<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>`);
-    grid.push(`<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${step < 1 ? v.toFixed(1) : fmtVolume(v)}</text>`);
+    yText.push(`<text x="${L - 7}" y="${y(v) + 4}" text-anchor="end">${step < 1 ? v.toFixed(1) : fmtVolume(v)}</text>`);
+  }
+  // 時間軸：最多 4 個日期，平均分布
+  let xText = '';
+  if (t1 === t0) xText = `<text x="${x(t0)}" y="${H - 6}" text-anchor="middle">${md(t0)}</text>`;
+  else {
+    const n = Math.min(4, series.length);
+    for (let k = 0; k < n; k++) {
+      const t = t0 + ((t1 - t0) * k) / (n - 1);
+      const anchor = k === 0 ? 'start' : k === n - 1 ? 'end' : 'middle';
+      xText += `<text x="${x(t)}" y="${H - 6}" text-anchor="${anchor}">${md(t)}</text>`;
+    }
   }
   const pts = series.map((p) => [x(p.t), y(p.v)]);
   const path = pts.map(([px, py], i) => `${i ? 'L' : 'M'}${px.toFixed(1)},${py.toFixed(1)}`).join('');
-  const area = series.length > 1 ? `<path class="area" d="${path}L${pts[pts.length - 1][0]},${H - B}L${pts[0][0]},${H - B}Z"/>` : '';
+  const area = series.length > 1 ? `<path class="area" d="${path}L${pts[pts.length - 1][0]},${H - B}L${pts[0][0]},${H - B}Z" fill="url(#lc-grad)"/>` : '';
+  // 突破紀錄的點（第一次之後，比之前都高）
+  let best = -Infinity;
+  const isPr = series.map((p, i) => { const r = opts.pr && i > 0 && p.v > best; best = Math.max(best, p.v); return r; });
+  const dots = pts.map(([px, py], i) => isPr[i]
+    ? `<circle class="dot pr" cx="${px}" cy="${py}" r="5.5"/>`
+    : `<circle class="dot" cx="${px}" cy="${py}" r="4"/>`).join('');
   const last = pts[pts.length - 1];
-  const xLabels = t1 === t0
-    ? `<text x="${x(t0)}" y="${H - 6}" text-anchor="middle">${md(t0)}</text>`
-    : `<text x="${L}" y="${H - 6}" text-anchor="start">${md(t0)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${md(t1)}</text>`;
+  const lastLabel = esc(series[series.length - 1].label);
+  const lw = lastLabel.length * 7.5 + 14;
+  const lx = Math.min(W - lw / 2, Math.max(L + lw / 2, last[0]));
+  const ly = last[1] - 22 < 2 ? last[1] + 12 : last[1] - 22;
 
   lineChartHtml.data = { series, pts, W, H };
   return `
     <div class="chart-wrap" id="chart-wrap">
       <svg class="chart" id="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="進步曲線">
-        <g class="grid">${grid.filter((g) => g.startsWith('<line')).join('')}</g>
-        <g class="axis">${grid.filter((g) => g.startsWith('<text')).join('')}${xLabels}</g>
+        <defs><linearGradient id="lc-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" class="g0"/><stop offset="1" class="g1"/></linearGradient></defs>
+        <g class="grid">${grid.join('')}</g>
+        <g class="axis">${yText.join('')}${xText}</g>
         ${area}
         <path class="series" d="${path}"/>
-        ${pts.map(([px, py]) => `<circle class="dot" cx="${px}" cy="${py}" r="4"/>`).join('')}
-        <text class="label" x="${last[0]}" y="${last[1] - 10}" text-anchor="end">${esc(series[series.length - 1].label)}</text>
+        ${dots}
+        <g class="label-pill"><rect x="${lx - lw / 2}" y="${ly - 2}" width="${lw}" height="19" rx="9.5"/>
+          <text x="${lx}" y="${ly + 12}" text-anchor="middle">${lastLabel}</text></g>
         <line class="cross" id="cross" y1="${T}" y2="${H - B}" visibility="hidden"/>
-        <circle class="dot" id="hover-dot" r="6" visibility="hidden"/>
+        <circle class="dot hover" id="hover-dot" r="6" visibility="hidden"/>
       </svg>
       <div class="tip" id="tip" hidden></div>
     </div>`;
