@@ -1213,6 +1213,8 @@ function settingsHtml() {
       </div>
     </div>
 
+    ${typeof aiSettingHtml === 'function' ? aiSettingHtml() : ''}
+
     <div class="section-title">備份與資料</div>
     <div class="card">
       <p class="small muted">${window.cloud && window.cloud.signedIn() ? '資料已存在雲端；備份檔是多一份保險。' : '沒登入時，紀錄只存在這支手機的瀏覽器，換手機前記得匯出。'}</p>
