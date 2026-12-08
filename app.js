@@ -699,7 +699,7 @@ function renderHistory() {
     return `
       <div class="h-month">
         <div class="h-mhead"><b>${g.y !== thisYear ? `${g.y} 年 ` : ''}${g.m} 月</b><span>${g.list.length} 次 · ${sets} 組 · 平均 ${minutes(mins)} 分</span></div>
-        <div class="card h-list">${g.list.map(sessionDetailHtml).join('')}</div>
+        <div class="h-list">${g.list.map(sessionDetailHtml).join('')}</div>
       </div>`;
   }).join('');
   const restMonths = months.slice(histMonths);
@@ -782,7 +782,7 @@ function sessionDetailHtml(s) {
     return `<div class="s-ex"><b>${esc(exById(it.exId).name)}</b><span>${sets}</span></div>`;
   }).join('');
   return `
-    <details class="session ${dayCls(d)}">
+    <details class="card session ${dayCls(d)}">
       <summary>
         <div class="s-date">${dt.getDate()}<small>週${WEEKDAY[dt.getDay()]}</small></div>
         <div class="s-name"><span class="chip">${esc(d.name)}</span>${s.mood != null ? `<span aria-label="心情">${MOODS[s.mood]}</span>` : ''}</div>

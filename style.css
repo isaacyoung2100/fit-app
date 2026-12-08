@@ -318,14 +318,14 @@ textarea:focus { outline: none; border-color: var(--accent); background: var(--s
 .h-mhead { display: flex; align-items: baseline; gap: 10px; margin: 0 6px 8px; }
 .h-mhead b { font-size: 17px; font-weight: 800; }
 .h-mhead span { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.h-list { padding: 0; overflow: hidden; }
+.h-list { display: grid; gap: 8px; }
+.h-list > .card { margin: 0; }
 .h-more { margin-top: 16px; }
-details.session { position: relative; }
-details.session + details.session { border-top: 1px solid var(--line); }
+details.session { position: relative; padding: 0; overflow: hidden; }
 details.session::before { content: ""; position: absolute; left: 0; top: 12px; height: 32px; width: 4px; border-radius: 0 4px 4px 0; background: var(--day); }
 details.session summary { list-style: none; padding: 10px 14px 10px 18px; display: flex; align-items: center; gap: 12px; cursor: pointer; min-height: 56px; }
 details.session summary::-webkit-details-marker { display: none; }
-details.session[open] { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+details.session[open] summary { border-bottom: 1px dashed var(--line); }
 .s-date { font-weight: 800; font-variant-numeric: tabular-nums; width: 34px; text-align: center; font-size: 19px; line-height: 1.1; }
 .s-date small { display: block; font-weight: 600; color: var(--ink-3); font-size: 11px; }
 .s-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 15px; }
