@@ -587,7 +587,3 @@ body.viewing-other { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 70px
 .gs-row .small { min-width: 92px; text-align: right; }
 .goal-summary .link-btn { align-self: flex-end; }
 
-/* 今天頁分成「飲食」「運動」兩大塊 */
-.today-part + .today-part { margin-top: 34px; padding-top: 22px; border-top: 1px solid var(--line); }
-.part-title { font-size: 20px; font-weight: 800; margin: 0 0 12px; letter-spacing: .02em; }
-.today-part .hello { margin-top: 0; }

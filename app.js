@@ -22,7 +22,7 @@ const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], activ
 let state = loadState();
 let planEditing = false;
 let openCards = new Set();   // 訓練中手動展開的動作卡
-let tab = 'today';
+let tab = 'diet';
 let dataView = 'train';  // 數據頁：train 訓練紀錄 | ex 動作進度 | diet 飲食體重
 let progressEx = null;
 let progressMetric = 'top';
@@ -459,18 +459,9 @@ document.addEventListener('visibilitychange', () => {
 /* =========================================================
  * 畫面：訓練
  * ========================================================= */
-/* 今天：先飲食（每天都要記），再運動。訓練中整頁只顯示訓練 */
-function renderToday() {
-  if (state.active) return sessionHtml();
-  return `
-    <section class="today-part">
-      <h2 class="part-title">飲食</h2>
-      ${renderDiet()}
-    </section>
-    <section class="today-part">
-      <h2 class="part-title">運動</h2>
-      ${pickerHtml()}
-    </section>`;
+/* 運動：要練的課；訓練中整頁只顯示訓練 */
+function renderTrain() {
+  return state.active ? sessionHtml() : pickerHtml();
 }
 
 /* 數據：訓練紀錄 / 動作進度 / 飲食體重 */
@@ -637,7 +628,7 @@ function tickClock() {
   if (state.active) {
     const sec = (Date.now() - state.active.startedAt) / 1000;
     const { done, planned } = activeCounts();
-    sub.textContent = tab === 'today' ? `${clock(sec)} · ${done}/${planned} 組` : `訓練中 ${clock(sec)}`;
+    sub.textContent = tab === 'train' ? `${clock(sec)} · ${done}/${planned} 組` : `訓練中 ${clock(sec)}`;
     sub.classList.toggle('over', sec > TARGET_MIN * 60);
   } else {
     sub.textContent = '';
@@ -1256,30 +1247,30 @@ function confirmDialog(title, body, okText = '確定', danger = false) {
  * 主畫面切換與事件
  * ========================================================= */
 const TABS = {
-  today: { title: '今天', render: renderToday },
+  diet: { title: '飲食', render: renderDiet },
+  train: { title: '運動', render: renderTrain },
   data: { title: '數據', render: renderData },
   me: { title: '我的', render: renderMe },
 };
 // 舊網址（#train、#diet…）導到新的分頁
-const OLD_TABS = { train: ['today'], diet: ['today'], history: ['data', 'train'], progress: ['data', 'ex'], plan: ['me'] };
+const OLD_TABS = { today: ['diet'], history: ['data', 'train'], progress: ['data', 'ex'], plan: ['me'] };
 
 function render() {
-  $('#title').textContent = tab !== 'today' ? TABS[tab].title
-    : state.active ? sessionDay(state.active).name : 'Fit App';
+  $('#title').textContent = tab === 'train' && state.active ? sessionDay(state.active).name : TABS[tab].title;
   $('#view').innerHTML = TABS[tab].render();
   $$('.tabbar button').forEach((b) => {
     b.classList.toggle('active', b.dataset.tab === tab);
     b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false');
   });
   updateSessionHead();
-  if (tab === 'data' || tab === 'today') bindChart();
+  if (tab === 'data') bindChart();
   if (tab === 'data' && dataView === 'diet') bindBarTips();
   tickClock();
 }
 
 function setTab(next) {
   if (OLD_TABS[next]) { if (OLD_TABS[next][1]) dataView = OLD_TABS[next][1]; next = OLD_TABS[next][0]; }
-  if (!TABS[next]) next = 'today';
+  if (!TABS[next]) next = 'diet';
   if (next !== 'me') planEditing = false;
   const changed = tab !== next;
   tab = next;
@@ -1556,12 +1547,12 @@ $('#modal').addEventListener('click', (e) => {
 });
 
 window.addEventListener('hashchange', () => setTab(location.hash.slice(1)));
-$('#topbar-sub').addEventListener('click', () => { if (state.active && tab !== 'today') setTab('today'); });
+$('#topbar-sub').addEventListener('click', () => { if (state.active && tab !== 'train') setTab('train'); });
 
 /* ---------- 啟動 ---------- */
 setInterval(tickClock, 500);
 if (state.active) requestWakeLock();
-setTab(location.hash.slice(1) || 'today');
+setTab(location.hash.slice(1) || 'diet');
 
 // 加入主畫面後可離線使用（只在正式網址啟用，本機開發不快取）
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
