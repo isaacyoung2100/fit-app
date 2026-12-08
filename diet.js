@@ -740,8 +740,7 @@ function renderDiet() {
     <div class="section-title title-row">當日餐點${meals.length ? '<button type="button" class="link-btn small" data-action="diet-share-day">分享這天 ›</button>' : ''}</div>
     ${meals.length
       ? `<div class="card meal-list">${mealRows}</div>`
-      : `<div class="card empty diet-empty"><span class="empty-ico">🥗</span><b>這天還沒有紀錄</b>新增第一筆吧！
-          ${diet().meals.length ? '' : '<button type="button" class="link-btn small" data-action="diet-import-b44" style="display:block;margin:8px auto 0">從食光日記搬資料 ›</button>'}</div>`}
+      : `<div class="card empty diet-empty"><span class="empty-ico">🥗</span><b>這天還沒有紀錄</b>新增第一筆吧！</div>`}
 
 `;
 }
@@ -1328,9 +1327,6 @@ document.addEventListener('click', async (e) => {
     case 'diet-settings':
       openDietSettings();
       break;
-    case 'diet-import-b44':
-      $('#import-b44').click();
-      break;
     case 'diet-settings-save':
       saveGoals();
       break;
@@ -1415,160 +1411,4 @@ document.addEventListener('change', (e) => {
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.id === 'w-input') $('[data-action=diet-weight]')?.click();
-});
-
-/* =========================================================
- * 匯入「食光日記」（Base44 匯出的 CSV）
- * FoodLog / WeightLog / DietGoal / CheatDay 可以一次選多個檔；其他表會略過。
- * ========================================================= */
-function parseCsv(text) {
-  const rows = [];
-  let row = [], field = '', q = false;
-  text = text.replace(/^﻿/, '');
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (q) {
-      if (ch === '"') {
-        if (text[i + 1] === '"') { field += '"'; i++; } else q = false;
-      } else field += ch;
-    } else if (ch === '"') q = true;
-    else if (ch === ',') { row.push(field); field = ''; }
-    else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && text[i + 1] === '\n') i++;
-      row.push(field); rows.push(row); row = []; field = '';
-    } else field += ch;
-  }
-  if (field || row.length) { row.push(field); rows.push(row); }
-  const [head, ...body] = rows.filter((r) => r.length > 1 || r[0]);
-  if (!head) return [];
-  return body.map((r) => Object.fromEntries(head.map((h, i) => [h.trim(), r[i] ?? ''])));
-}
-
-// Base44 的時間是 UTC、沒有時區記號、小數到微秒（Safari 不吃），自己拆
-function b44Time(s) {
-  const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(?:\.(\d{1,3}))?/.exec(s || '');
-  return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6], +(m[7] || '0').padEnd(3, '0')) : 0;
-}
-
-const B44_TYPE_BY_NAME = { 一般日: 'rest', 休息日: 'rest', 輕運動日: 'light', 重訓日: 'train', 訓練日: 'train' };
-const B44_TYPE_BY_INDEX = ['rest', 'train', 'light']; // 食光日記預設順序：一般日、重訓日、輕運動日
-
-async function importBase44(files) {
-  const tables = { food: [], weight: [], goal: [], cheat: [] };
-  for (const f of files) {
-    let rows;
-    try { rows = parseCsv(await f.text()); } catch (e) { continue; }
-    if (!rows.length) continue;
-    const cols = Object.keys(rows[0]);
-    if (cols.includes('log_date') && cols.includes('calories')) tables.food.push(...rows);
-    else if (cols.includes('weight_date')) tables.weight.push(...rows);
-    else if (cols.includes('day_types')) tables.goal.push(...rows);
-    else if (cols.includes('cheat_date')) tables.cheat.push(...rows);
-  }
-  if (!tables.food.length && !tables.weight.length && !tables.goal.length) {
-    toast('沒找到食光日記的資料（要選 FoodLog、WeightLog 等 CSV）');
-    return;
-  }
-  const real = (r) => r.is_sample !== 'true';
-  for (const k of Object.keys(tables)) tables[k] = tables[k].filter(real);
-
-  // 只收主要使用者（記最多餐的那個帳號）的資料，略過別人測試用的
-  const count = {};
-  for (const r of tables.food.length ? tables.food : [...tables.weight, ...tables.goal]) count[r.created_by_id] = (count[r.created_by_id] || 0) + 1;
-  const owner = Object.entries(count).sort((a, b) => b[1] - a[1])[0]?.[0];
-  const mine = (r) => !owner || !r.created_by_id || r.created_by_id === owner;
-  const n = (v) => { const x = parseFloat(v); return Number.isFinite(x) ? Math.round(x * 10) / 10 : 0; };
-
-  // 目標：同一帳號有多筆就用最新那筆
-  const goalRow = tables.goal.filter(mine).sort((a, b) => b.updated_date.localeCompare(a.updated_date))[0];
-  let goalTypes = [], schedule = null, tdee = 0;
-  if (goalRow) {
-    try { goalTypes = JSON.parse(goalRow.day_types); } catch (e) { goalTypes = []; }
-    try { schedule = JSON.parse(goalRow.weekday_types); } catch (e) { schedule = null; }
-    tdee = n(goalRow.tdee);
-  }
-  if (!Array.isArray(goalTypes)) goalTypes = [];
-  // 食光日記的第 i 個日別 → 這裡的類型：名稱一樣的優先，其次照預設對應
-  const typeAt = (i) => {
-    const g = goalTypes[i];
-    const st = diet().settings;
-    const same = g && st.order.find((t) => st.types[t].name === g.name);
-    const id = same || (g && B44_TYPE_BY_NAME[g.name]) || B44_TYPE_BY_INDEX[i] || null;
-    return id && st.types[id] ? id : null;
-  };
-
-  const meals = tables.food.filter(mine).map((r) => ({
-    id: 'b44-' + String(r.id).replace(/[^\w-]/g, '').slice(0, 30),
-    date: r.log_date,
-    meal: r.meal_type,
-    name: (r.meal_name || '').trim(),
-    kcal: n(r.calories), p: n(r.protein), c: n(r.carbs), f: n(r.fat),
-    note: (r.notes || '').trim(),
-    at: b44Time(r.created_date),
-    photo: r.photo,
-  }));
-  const weights = {};
-  const wStamp = {};
-  for (const r of tables.weight.filter(mine)) {
-    const t = r.updated_date || '';
-    if (!(r.weight_date in wStamp) || t > wStamp[r.weight_date]) { wStamp[r.weight_date] = t; weights[r.weight_date] = n(r.weight); }
-  }
-  // 那些舊日子當時是什麼日：有特別指定就照指定，否則照每週排程
-  const dayTypes = {};
-  const cheat = {};
-  for (const r of tables.cheat.filter(mine)) { const t = typeAt(parseInt(r.day_type_index, 10)); if (t) cheat[r.cheat_date] = t; }
-  const dates = new Set([...meals.map((m) => m.date), ...Object.keys(weights)]);
-  for (const k of dates) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
-    const t = cheat[k] || (Array.isArray(schedule) ? typeAt(schedule[dateObj(k).getDay()]) : null);
-    if (t) dayTypes[k] = t;
-  }
-
-  const inDiet = cleanDiet({ meals, weights, dayTypes, settings: diet().settings });
-  const knownMeals = new Set(diet().meals.map((m) => m.id));
-  const newMeals = inDiet.meals.filter((m) => !knownMeals.has(m.id));
-  const newWeights = Object.entries(inDiet.weights).filter(([k]) => !(k in diet().weights));
-  const days = new Set(newMeals.map((m) => m.date)).size;
-
-  const goals = {};
-  goalTypes.forEach((g, i) => {
-    const t = typeAt(i);
-    if (!t || !g || goals[t]) return;
-    goals[t] = { ...(g.name ? { name: String(g.name).trim().slice(0, 12) } : {}), tdee: tdee || diet().settings.types[t].tdee, kcal: n(g.calories), p: n(g.protein), c: n(g.carbs), f: n(g.fat) };
-  });
-  const weekFrom = Array.isArray(schedule) && schedule.length === 7 ? schedule.map((i) => typeAt(i)) : null;
-  const typeIds = Object.keys(goals);
-  const goalsDiffer = typeIds.some((t) => ['tdee', 'kcal', 'p', 'c', 'f'].some((k) => goals[t][k] !== diet().settings.types[t][k]))
-    || (weekFrom && weekFrom.every(Boolean) && weekFrom.join() !== diet().settings.week.join());
-
-  if (!newMeals.length && !newWeights.length && !goalsDiffer) { toast('食光日記的資料都已經匯入過了'); return; }
-
-  if ((newMeals.length || newWeights.length)
-    && (await confirmDialog('匯入食光日記', `會新增 ${days} 天共 ${newMeals.length} 筆餐點、${newWeights.length} 天體重（已存在的不會重複）。`, '匯入'))) {
-    diet().meals.push(...newMeals);
-    for (const [k, v] of newWeights) diet().weights[k] = v;
-    for (const [k, v] of Object.entries(inDiet.dayTypes)) {
-      if (!(k in diet().dayTypes) && !trainedOn(k)) diet().dayTypes[k] = v;
-    }
-    saveState();
-  }
-  if (goalsDiffer) {
-    const lines = typeIds.map((t) => `${goals[t].name || typeName(t)} ${goals[t].kcal} kcal`).join('、');
-    if (await confirmDialog('也套用食光日記的目標？', `${lines}，每日消耗 ${tdee || '不變'}${weekFrom && weekFrom.every(Boolean) ? '，還有每週哪天是什麼日子' : ''}。目前的設定會被取代。`, '套用')) {
-      const st = diet().settings;
-      for (const t of typeIds) st.types[t] = { ...st.types[t], ...goals[t] };
-      if (weekFrom && weekFrom.every(Boolean)) st.week = weekFrom;
-      diet().settings = cleanDiet({ settings: st }).settings;
-      saveState();
-    }
-  }
-  render();
-  toast('匯入完成');
-}
-
-document.addEventListener('change', (e) => {
-  if (e.target.id !== 'import-b44') return;
-  const files = [...e.target.files];
-  e.target.value = '';
-  if (files.length) importBase44(files);
 });

@@ -1490,7 +1490,6 @@ function settingsHtml() {
         <button type="button" class="btn" data-action="export">匯出備份</button>
         <button type="button" class="btn" data-action="import">匯入備份</button>
       </div>
-      <button type="button" class="btn btn-block" data-action="diet-import-b44" style="margin-top:10px">匯入食光日記 CSV</button>
       <button type="button" class="btn btn-danger btn-block" data-action="wipe" style="margin-top:10px">清除所有紀錄</button>
     </div>`;
 }
@@ -1573,8 +1572,9 @@ async function importData(file) {
     saveState();
   }
   if (goalsDiffer) {
-    const t = inDiet.settings.types;
-    if (await confirmDialog('也套用備份裡的飲食目標？', `休息日 ${t.rest.kcal}、輕運動日 ${t.light.kcal}、訓練日 ${t.train.kcal} kcal，會取代目前的目標。`, '套用')) {
+    const st = inDiet.settings;
+    const lines = st.order.map((id) => `${st.types[id].name} ${st.types[id].kcal}`).join('、');
+    if (await confirmDialog('也套用備份裡的飲食目標？', `${lines} kcal，還有每週哪天是什麼日子，會取代目前的設定。`, '套用')) {
       state.diet.settings = inDiet.settings;
       saveState();
     }
