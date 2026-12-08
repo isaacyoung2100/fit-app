@@ -166,7 +166,7 @@ async function fillOrphans() {
     .sort((a, b) => near(a) - near(b)).slice(0, 6);
   if (!orphans.length || !box.isConnected) return;
   box.innerHTML = `<p class="small muted" style="margin:12px 0 6px">找回照片：這支手機上有 ${orphans.length} 張照片沒接在任何紀錄上，點一下放回這筆</p>
-    <div class="orphans">${orphans.map((pid) => `<button type="button" class="orphan" data-action="diet-photo-reattach" data-pid="${esc(pid)}"><img data-pid="${esc(pid)}" alt=""><small>${md(pidTime(pid))}</small></button>`).join('')}</div>`;
+    <div class="orphans">${orphans.map((pid) => `<button type="button" class="orphan" data-action="diet-photo-reattach" data-pid="${esc(pid)}"><img data-pid="${esc(pid)}" alt=""><small>${md(pidTime(pid))} ${new Date(pidTime(pid)).toTimeString().slice(0, 5)}</small></button>`).join('')}</div>`;
   hydratePhotos(box);
 }
 

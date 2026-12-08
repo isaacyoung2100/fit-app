@@ -645,3 +645,11 @@ body.viewing-other { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 70px
 .share-go { margin-top: 4px; }
 #mf-photo-box.busy { position: relative; pointer-events: none; }
 #mf-photo-box.busy::after { content: "照片處理中…"; position: absolute; inset: 0; display: grid; place-items: center; border-radius: 14px; background: color-mix(in srgb, var(--surface) 80%, transparent); font-weight: 700; color: var(--ink-2); }
+
+/* 找回照片：沒接上紀錄的照片縮圖 */
+.orphans { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.orphan { flex: 0 0 auto; width: 84px; padding: 0; border: 2px solid var(--line); border-radius: 12px; background: var(--surface-2); overflow: hidden; cursor: pointer; text-align: center; }
+.orphan img { display: block; width: 100%; height: 84px; object-fit: cover; background: var(--line); }
+.orphan small { display: block; padding: 3px 0; font-size: 11px; color: var(--ink-3); }
+.orphan:active { border-color: var(--accent); }
+.orphan img.missing { visibility: hidden; }
