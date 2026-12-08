@@ -133,6 +133,7 @@ function mfPhotoHtml(m) {
   else if (kept && m.pid) img = `<img class="mf-photo" data-pid="${esc(m.pid)}" alt="">`;
   else if (kept) img = `<img class="mf-photo" src="${esc(m.photo)}" alt="" referrerpolicy="no-referrer">`;
   const has = !!img;
+  if (has) img = `<div class="mf-photo-wrap">${img}<button type="button" class="photo-dl" data-action="diet-photo-dl" aria-label="存到手機"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div>`;
   return `${img}
     ${!has && m ? '<div id="mf-orphans"></div>' : ''}
     <div class="mf-photo-btns">
@@ -398,9 +399,29 @@ async function openShare(canvas, text, name, afterSave = false) {
 }
 
 // 網頁不能直接寫進相簿：iPhone / Android 用分享選單的「儲存影像」，電腦直接下載
-async function saveOriginal() {
-  if (!origFile) return;
-  const f = new File([origFile], origFile.name || 'FitApp照片.jpg', { type: origFile.type || 'image/jpeg' });
+function dataUrlBlob(d) {
+  const [head, b64] = d.split(',');
+  const bin = atob(b64);
+  const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return new Blob([u8], { type: (head.match(/data:([^;]+)/) || [])[1] || 'image/jpeg' });
+}
+
+// 編輯畫面照片右上角的下載鈕：剛拍的用原始檔（全畫質），已存的用 App 裡那張
+function savePhotoInForm() {
+  const box = $('#mf-photo-box');
+  const img = box && box.querySelector('img.mf-photo');
+  const src = img && img.getAttribute('src');
+  const name = ($('#mf-name') && $('#mf-name').value.trim()) || '照片';
+  const fname = `FitApp_${name}.jpg`;
+  if (mfPhoto && mfPhoto !== 'remove' && mfPhoto.file && /^image\//.test(mfPhoto.file.type)) return saveOriginal(mfPhoto.file, fname);
+  if (src && src.startsWith('data:')) return saveOriginal(dataUrlBlob(src), fname);
+  toast('照片還在載入，稍等一下再按');
+}
+
+async function saveOriginal(blob = origFile, fname) {
+  if (!blob) return;
+  const f = new File([blob], (fname || blob.name || 'FitApp照片.jpg').replace(/[\\/:*?"<>|\s]+/g, '_'), { type: blob.type || 'image/jpeg' });
   if (navigator.canShare && navigator.canShare({ files: [f] })) {
     try { await navigator.share({ files: [f] }); toast('選「儲存影像」就會存進相簿'); } catch (e) { /* 取消 */ }
     return;
@@ -1028,6 +1049,9 @@ document.addEventListener('click', async (e) => {
       break;
     case 'diet-save-orig':
       saveOriginal();
+      break;
+    case 'diet-photo-dl':
+      savePhotoInForm();
       break;
     case 'diet-share-go':
       shareGo();
