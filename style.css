@@ -640,3 +640,5 @@ body.viewing-other { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 70px
 .title-row .link-btn { margin-left: auto; letter-spacing: 0; }
 .share-preview { display: block; width: 100%; max-height: 60vh; object-fit: contain; border-radius: 16px; margin: 14px 0; background: var(--surface-2); }
 .share-go { margin-top: 4px; }
+#mf-photo-box.busy { position: relative; pointer-events: none; }
+#mf-photo-box.busy::after { content: "照片處理中…"; position: absolute; inset: 0; display: grid; place-items: center; border-radius: 14px; background: color-mix(in srgb, var(--surface) 80%, transparent); font-weight: 700; color: var(--ink-2); }

@@ -27,7 +27,8 @@ const DEFAULT_DIET = {
   weights: {},  // 'YYYY-MM-DD' → kg
 };
 
-let mfPhoto = null;       // 表單裡新拍的照片 { pid, data }，或 'remove'（移除）
+let mfPhoto = null;
+let mfPhotoPending = null; // 照片還在壓縮中（按儲存時要等它）       // 表單裡新拍的照片 { pid, data }，或 'remove'（移除）
 let dietDate = null;      // 目前看的日期（null = 今天）
 let dietRange = 'week';   // 攝取總覽：week | month
 
@@ -147,11 +148,19 @@ document.addEventListener('change', async (e) => {
   const inp = e.target.closest('[data-photo-in]');
   if (!inp || !inp.files || !inp.files[0]) return;
   const file = inp.files[0];
-  inp.value = '';
-  let data = null;
-  try { data = await compressPhoto(file); } catch (x) { data = null; }
-  if (!data || !PHOTO_RE.test(data)) { toast('這張照片讀不了，換一張試試'); return; }
-  mfPhoto = { pid: 'p' + uid(), data };
+  const box = $('#mf-photo-box');
+  if (box) box.classList.add('busy');
+  const job = (async () => {
+    let data = null;
+    try { data = await compressPhoto(file); } catch (x) { data = null; }
+    inp.value = '';
+    if (!data || !PHOTO_RE.test(data)) { toast('這張照片讀不了，換一張試試'); return; }
+    mfPhoto = { pid: 'p' + uid(), data };
+  })();
+  mfPhotoPending = job;
+  await job;
+  if (mfPhotoPending === job) mfPhotoPending = null;
+  if (box) box.classList.remove('busy');
   refreshPhotoBox();
 });
 
@@ -341,7 +350,7 @@ function dayShareText(key) {
   return `${mdw(key)} 吃了 ${fmtW(Math.round(tot.kcal))} / ${tg.kcal} kcal\n${rows}\n（Fit App）`;
 }
 
-async function openShare(canvas, text, name) {
+async function openShare(canvas, text, name, afterSave = false) {
   const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.9));
   if (!blob) { toast('圖片產生失敗'); return; }
   if (shareUrl) URL.revokeObjectURL(shareUrl);
@@ -350,17 +359,21 @@ async function openShare(canvas, text, name) {
   shareText = text;
   const canFiles = !!(navigator.canShare && navigator.canShare({ files: [shareFile] }));
   openModal(`
-    <div class="row"><h2 style="margin:0">分享</h2><span class="spacer"></span>
+    <div class="row"><h2 style="margin:0">${afterSave ? '已儲存 ✓ 要分享嗎？' : '分享'}</h2><span class="spacer"></span>
       <button type="button" class="icon-btn" data-action="close-modal" aria-label="關閉">✕</button></div>
     <img class="share-preview" src="${shareUrl}" alt="分享圖片預覽">
-    <button type="button" class="btn btn-primary btn-block share-go" data-action="diet-share-go">${canFiles ? '傳到 LINE／其他 App' : '下載圖片＋用 LINE 傳文字'}</button>
-    <p class="small muted" style="text-align:center;margin:8px 0 0">${canFiles ? '會打開手機的分享選單，選 LINE 再選要傳給誰。' : '這個瀏覽器不能直接分享圖片：先存圖，再開 LINE 傳文字。'}</p>`);
+    <div class="btn-row" style="margin-top:0">
+      <button type="button" class="btn btn-ghost" data-action="close-modal">${afterSave ? '不用' : '取消'}</button>
+      <button type="button" class="btn btn-primary share-go" data-action="diet-share-go" style="flex:2">${canFiles ? '分享圖片' : '下載圖片＋LINE 傳文字'}</button>
+    </div>
+    <p class="small muted" style="text-align:center;margin:8px 0 0">${canFiles ? '選 LINE 傳給對方；選「儲存影像」存到手機相簿。' : '這個瀏覽器不能直接分享圖片：先存圖，再開 LINE 傳文字。'}</p>`);
 }
 
 async function shareGo() {
   if (!shareFile) return;
   if (navigator.canShare && navigator.canShare({ files: [shareFile] })) {
-    try { await navigator.share({ files: [shareFile], text: shareText }); closeModal(); } catch (e) {
+    // 只傳圖片：LINE 收到「圖片＋文字」時常常只留文字
+    try { await navigator.share({ files: [shareFile] }); closeModal(); } catch (e) {
       if (e.name !== 'AbortError') toast('分享沒有成功，再試一次');
     }
     return;
@@ -779,6 +792,7 @@ function openMealForm(id) {
   const v = m || { meal: guessMeal(), name: '', kcal: 0, p: 0, c: 0, f: 0, note: '' };
   const quick = !m ? quickPicks() : [];
   mfPhoto = null;
+  mfPhotoPending = null;
   const fields = MF_FIELDS.map((f) => `
     <div class="mf-field">
       <div class="row">
@@ -834,7 +848,14 @@ function setField(k, v) {
   }
 }
 
-function saveMeal(id) {
+async function saveMeal(id) {
+  // 照片還在處理就先等它，不然剛拍的照片會漏存
+  if (mfPhotoPending) {
+    const btn = $('[data-action="diet-save"]');
+    if (btn) { btn.disabled = true; btn.textContent = '照片處理中…'; }
+    await mfPhotoPending;
+    if (btn) { btn.disabled = false; btn.textContent = '儲存'; }
+  }
   const name = $('#mf-name').value.trim();
   const vals = {};
   for (const f of MF_FIELDS) vals[f.k] = Math.min(f.k === 'kcal' ? 9999 : 999, parseNum($(`#mf-${f.k}`).value) || 0);
@@ -849,6 +870,7 @@ function saveMeal(id) {
     tm = { id: 'm' + uid(), date: curDate(), at: Date.now(), ...data };
     diet().meals.push(tm);
   }
+  const newPhoto = !!(mfPhoto && mfPhoto !== 'remove');
   if (mfPhoto) {
     const old = tm.pid;
     delete tm.pid;
@@ -863,9 +885,11 @@ function saveMeal(id) {
     mfPhoto = null;
   }
   saveState();
-  closeModal();
   render();
   toast(id ? '已更新' : `已加入 ${data.name}`);
+  // 剛存了照片 → 直接跳出分享（可以傳 LINE，也可以存到手機相簿）
+  if (newPhoto) openShare(await mealCard(tm), mealShareText(tm), `FitApp_${tm.date}_${tm.name}.jpg`, true);
+  else closeModal();
 }
 
 /* ---------- 日子類型 / 目標設定 ---------- */
