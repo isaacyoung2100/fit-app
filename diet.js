@@ -27,10 +27,134 @@ const DEFAULT_DIET = {
   weights: {},  // 'YYYY-MM-DD' → kg
 };
 
+let mfPhoto = null;       // 表單裡新拍的照片 { pid, data }，或 'remove'（移除）
 let dietDate = null;      // 目前看的日期（null = 今天）
 let dietRange = 'week';   // 攝取總覽：week | month
 
 /* ---------- 資料清理（手機儲存或備份檔都會經過這裡） ---------- */
+/* ---------- 餐點照片 ----------
+ * 手機上先壓縮成 JPEG（長邊 1024px，約 50–150KB），存在這支手機的 IndexedDB；
+ * 登入時另存一份到雲端 users/{uid}/photos/{pid}，換手機或管理者查看時從雲端拿。
+ * 餐點紀錄只存照片代號 pid。 */
+const PID_RE = /^p[\w-]{6,40}$/;
+const PHOTO_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
+const PHOTO_MAX = 280000;   // data URL 長度上限（雲端規則限 500000）
+const photoMem = new Map(); // pid → data URL
+const photoMiss = new Map(); // pid → 上次雲端也找不到的時間（避免一直重讀）
+let photoDbP = null;
+
+function photoDb() {
+  if (!photoDbP) {
+    photoDbP = new Promise((res, rej) => {
+      const r = indexedDB.open('fitapp-photos', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('p');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  return photoDbP;
+}
+async function photoIdb(mode, fn) {
+  const db = await photoDb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('p', mode);
+    const req = fn(tx.objectStore('p'));
+    tx.oncomplete = () => res(req.result);
+    tx.onerror = () => rej(tx.error);
+  });
+}
+const photoGetLocal = (pid) => photoIdb('readonly', (st) => st.get(pid)).catch(() => null);
+const photoPutLocal = (pid, data) => photoIdb('readwrite', (st) => st.put(data, pid)).catch(() => {});
+const photoDelLocal = (pid) => photoIdb('readwrite', (st) => st.delete(pid)).catch(() => {});
+
+async function loadPhoto(pid) {
+  if (photoMem.has(pid)) return photoMem.get(pid);
+  let data = await photoGetLocal(pid);
+  if (!data && window.cloud && cloud.getPhoto && !(Date.now() - (photoMiss.get(pid) || 0) < 60000)) {
+    data = await cloud.getPhoto(pid); // undefined = 雲端還沒連上；null = 雲端沒有
+    if (data === null) photoMiss.set(pid, Date.now());
+    if (typeof data === 'string' && PHOTO_RE.test(data)) photoPutLocal(pid, data);
+  }
+  if (typeof data === 'string' && PHOTO_RE.test(data)) { photoMem.set(pid, data); return data; }
+  return null;
+}
+
+// 把畫面上還沒載入的照片（<img data-pid>）補上
+function hydratePhotos(root = document) {
+  for (const img of root.querySelectorAll('img[data-pid]:not([src])')) {
+    loadPhoto(img.dataset.pid).then((d) => {
+      if (d) { img.src = d; img.classList.remove('missing'); } else img.classList.add('missing');
+    });
+  }
+}
+
+function dropPhoto(pid) {
+  photoMem.delete(pid);
+  photoDelLocal(pid);
+  if (window.cloud && cloud.delPhoto) cloud.delPhoto(pid);
+}
+
+// 照片檔 → 縮小的 JPEG data URL（太大就降畫質）
+async function compressPhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = rej;
+      i.src = url;
+    });
+    const k = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * k));
+    c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    for (const q of [0.75, 0.6, 0.45, 0.3]) {
+      const d = c.toDataURL('image/jpeg', q);
+      if (d.length < PHOTO_MAX) return d;
+    }
+    return null;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function mfPhotoHtml(m) {
+  const fresh = mfPhoto && mfPhoto !== 'remove' ? mfPhoto.data : null;
+  const kept = !mfPhoto && m && (m.pid || m.photo);
+  let img = '';
+  if (fresh) img = `<img class="mf-photo" src="${fresh}" alt="">`;
+  else if (kept && m.pid) img = `<img class="mf-photo" data-pid="${esc(m.pid)}" alt="">`;
+  else if (kept) img = `<img class="mf-photo" src="${esc(m.photo)}" alt="" referrerpolicy="no-referrer">`;
+  const has = !!img;
+  return `${img}
+    <div class="mf-photo-btns">
+      <label class="btn btn-ghost">📷 ${has ? '重拍' : '拍照'}<input type="file" accept="image/*" capture="environment" class="vh" data-photo-in></label>
+      <label class="btn btn-ghost">🖼️ 相簿<input type="file" accept="image/*" class="vh" data-photo-in></label>
+      ${has ? '<button type="button" class="link-btn small" data-action="diet-photo-del">移除</button>' : ''}
+    </div>`;
+}
+
+function refreshPhotoBox() {
+  const box = $('#mf-photo-box');
+  if (!box) return;
+  const m = box.dataset.id ? diet().meals.find((x) => x.id === box.dataset.id) : null;
+  box.innerHTML = mfPhotoHtml(m);
+  hydratePhotos(box);
+}
+
+document.addEventListener('change', async (e) => {
+  const inp = e.target.closest('[data-photo-in]');
+  if (!inp || !inp.files || !inp.files[0]) return;
+  const file = inp.files[0];
+  inp.value = '';
+  let data = null;
+  try { data = await compressPhoto(file); } catch (x) { data = null; }
+  if (!data || !PHOTO_RE.test(data)) { toast('這張照片讀不了，換一張試試'); return; }
+  mfPhoto = { pid: 'p' + uid(), data };
+  refreshPhotoBox();
+});
+
 function cleanDiet(d) {
   const out = structuredClone(DEFAULT_DIET);
   if (!d || typeof d !== 'object') return out;
@@ -68,6 +192,8 @@ function cleanDiet(d) {
         note: str(m.note, 500),
         at: num(m.at, 1e14) ?? 0,
         // 只收 https 圖片網址（從食光日記匯入的照片）
+        // 自己拍的照片：只存代號，照片本身在 IndexedDB / 雲端 photos
+        ...(typeof m.pid === 'string' && PID_RE.test(m.pid) ? { pid: m.pid } : {}),
         ...(typeof m.photo === 'string' && /^https:\/\/[\w.-]+\/[^\s"'<>\\]{1,500}$/.test(m.photo) ? { photo: m.photo } : {}),
       }));
   }
@@ -170,7 +296,7 @@ function renderDiet() {
     lastMeal = m.meal;
     return `${head}
       <button type="button" class="meal-item" data-action="diet-edit" data-id="${esc(m.id)}">
-        ${m.photo ? `<img class="meal-thumb" src="${esc(m.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}
+        ${m.pid ? `<img class="meal-thumb" data-pid="${esc(m.pid)}" alt="">` : m.photo ? `<img class="meal-thumb" src="${esc(m.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}
         <span class="meal-main"><b>${esc(m.name)}</b>
           <span class="meal-macros num"><i class="m-p"></i>${fmtW(m.p)} <i class="m-c"></i>${fmtW(m.c)} <i class="m-f"></i>${fmtW(m.f)} g</span>
           ${m.note ? `<span class="meal-note">${esc(m.note)}</span>` : ''}
@@ -432,6 +558,7 @@ function openMealForm(id) {
   const m = id ? diet().meals.find((x) => x.id === id) : null;
   const v = m || { meal: guessMeal(), name: '', kcal: 0, p: 0, c: 0, f: 0, note: '' };
   const quick = !m ? quickPicks() : [];
+  mfPhoto = null;
   const fields = MF_FIELDS.map((f) => `
     <div class="mf-field">
       <div class="row">
@@ -446,7 +573,7 @@ function openMealForm(id) {
   openModal(`
     <div class="row"><h2 style="margin:0">${m ? '編輯紀錄' : '新增紀錄'}</h2><span class="spacer"></span>
       <button type="button" class="icon-btn" data-action="close-modal" aria-label="關閉">✕</button></div>
-    ${m && m.photo ? `<img class="mf-photo" src="${esc(m.photo)}" alt="${esc(m.name)}" referrerpolicy="no-referrer">` : ''}
+    <div id="mf-photo-box" data-id="${m ? esc(m.id) : ''}">${mfPhotoHtml(m)}</div>
     ${quick.length ? `<p class="small muted" style="margin-top:12px">常吃的</p>
       <div class="lib quick">${quick.map((q) => `<button type="button" class="pick" data-action="diet-quick" data-id="${esc(q.id)}">${esc(q.name)} <small>${fmtW(q.kcal)}</small></button>`).join('')}</div>` : ''}
     <div class="row" style="margin-top:14px;align-items:flex-end">
@@ -492,10 +619,27 @@ function saveMeal(id) {
   for (const f of MF_FIELDS) vals[f.k] = Math.min(f.k === 'kcal' ? 9999 : 999, parseNum($(`#mf-${f.k}`).value) || 0);
   if (!name && !vals.kcal) { $('#mf-name').focus(); toast('填一下餐點名稱或大卡'); return; }
   const data = { meal: $('#mf-meal').value, name: name || '未命名', ...vals, note: $('#mf-note').value.trim() };
+  let tm;
   if (id) {
-    Object.assign(diet().meals.find((x) => x.id === id), data);
+    tm = diet().meals.find((x) => x.id === id);
+    if (!tm) return;
+    Object.assign(tm, data);
   } else {
-    diet().meals.push({ id: 'm' + uid(), date: curDate(), at: Date.now(), ...data });
+    tm = { id: 'm' + uid(), date: curDate(), at: Date.now(), ...data };
+    diet().meals.push(tm);
+  }
+  if (mfPhoto) {
+    const old = tm.pid;
+    delete tm.pid;
+    delete tm.photo;
+    if (mfPhoto !== 'remove') {
+      const { pid, data: img } = mfPhoto;
+      tm.pid = pid;
+      photoMem.set(pid, img);
+      photoPutLocal(pid, img).then(() => { if (window.cloud && cloud.putPhoto) cloud.putPhoto(pid); });
+    }
+    if (old && old !== tm.pid) dropPhoto(old);
+    mfPhoto = null;
   }
   saveState();
   closeModal();
@@ -584,6 +728,10 @@ document.addEventListener('click', async (e) => {
       setField('kcal', +el.dataset.v);
       updateCalc();
       break;
+    case 'diet-photo-del':
+      mfPhoto = 'remove';
+      refreshPhotoBox();
+      break;
     case 'diet-save':
       saveMeal(el.dataset.id || null);
       break;
@@ -592,6 +740,7 @@ document.addEventListener('click', async (e) => {
       const m = diet().meals.find((x) => x.id === id);
       if (!(await confirmDialog(`刪除「${m ? m.name : ''}」？`, '刪除後無法復原。', '刪除', true))) return;
       diet().meals = diet().meals.filter((x) => x.id !== id);
+      if (m && m.pid) dropPhoto(m.pid);
       saveState();
       render();
       toast('已刪除');

@@ -36,6 +36,8 @@ let status = 'off';   // off | loading | synced | syncing | offline | error
 let others = null;    // 管理者才有：[{ uid, name }]
 let pushTimer = null, pushing = false, dirty = false;
 let pendingRender = false;
+const PHOTOQ_KEY = 'gymlog.photoq'; // 還沒傳上雲端的照片 pid
+let photoFlushing = false, photoAgain = false;
 
 /* ---------- 本機資料 ↔ 雲端文件 ---------- */
 function localDocs() {
@@ -170,10 +172,14 @@ function listen() {
         }
         if (local[key] !== v) { applyRemote(key, v); changed = true; }
       }
-      if (first) { first = false; firstSnaps += 1; }
+      if (first) {
+        first = false;
+        firstSnaps += 1;
+        if (firstSnaps === 3) hydratePhotos(); // 雲端連上了：補載入剛才找不到的照片
+      }
       saveSynced();
       if (changed) { saveState(true); softRender(); }
-      if (firstSnaps === 3) push();
+      if (firstSnaps === 3) { push(); flushPhotos(); }
     }, (err) => {
       console.warn('sync listen', err);
       setStatus(err.code === 'permission-denied' ? 'error' : 'offline');
@@ -434,9 +440,62 @@ function setView(uid) {
 document.addEventListener('change', (e) => {
   if (e.target.id === 'cloud-view') setView(e.target.value);
 });
-window.addEventListener('online', () => { if (space) push(); });
+window.addEventListener('online', () => { if (space) { push(); flushPhotos(); } });
 
-window.cloud = { html, changed, signedIn: () => !!user };
+/* ---------- 照片：users/{uid}/photos/{pid} = { v: data URL } ---------- */
+function photoQueue() {
+  try { const q = JSON.parse(localStorage.getItem(PHOTOQ_KEY)); return Array.isArray(q) ? q : []; } catch (e) { return []; }
+}
+function setPhotoQueue(q) {
+  try { localStorage.setItem(PHOTOQ_KEY, JSON.stringify([...new Set(q)].slice(-500))); } catch (e) { /* 空間不足 */ }
+}
+const photoRef = (pid) => fb.doc(db, 'users', space.uid, 'photos', pid);
+
+// 照片先排隊，有登入、有網路就上傳（沒登入時拍的，登入後會補傳）
+function putPhoto(pid) {
+  setPhotoQueue([...photoQueue(), pid]);
+  flushPhotos();
+}
+
+async function flushPhotos() {
+  if (!space || !fb || firstSnaps < 3) return;
+  if (photoFlushing) { photoAgain = true; return; }
+  photoFlushing = true;
+  const mine = space;
+  try {
+    for (const pid of photoQueue()) {
+      if (space !== mine) break;
+      // 只傳目前這份資料裡用到的照片（切換查看別人時，別份的先留著）
+      if (!state.diet.meals.some((m) => m.pid === pid)) continue;
+      const data = await photoGetLocal(pid);
+      if (typeof data !== 'string' || !PHOTO_RE.test(data)) { setPhotoQueue(photoQueue().filter((x) => x !== pid)); continue; }
+      await fb.setDoc(photoRef(pid), { v: data }); // 離線時會等到連上線
+      setPhotoQueue(photoQueue().filter((x) => x !== pid));
+    }
+  } catch (e) {
+    console.warn('photo push', e);
+  } finally {
+    photoFlushing = false;
+    if (photoAgain && space === mine) { photoAgain = false; flushPhotos(); }
+  }
+}
+
+// 回傳 data URL；null = 雲端沒有；undefined = 雲端還沒連上
+async function getPhoto(pid) {
+  if (!space || !fb || !PID_RE.test(pid)) return undefined;
+  try {
+    const d = await fb.getDoc(photoRef(pid));
+    const v = d.exists() ? d.data().v : null;
+    return typeof v === 'string' && PHOTO_RE.test(v) ? v : null;
+  } catch (e) { return undefined; }
+}
+
+function delPhoto(pid) {
+  setPhotoQueue(photoQueue().filter((x) => x !== pid));
+  if (space && fb) fb.deleteDoc(photoRef(pid)).catch(() => {});
+}
+
+window.cloud = { html, changed, signedIn: () => !!user, putPhoto, getPhoto, delPhoto };
 
 /* ---------- 啟動 ---------- */
 (async () => {

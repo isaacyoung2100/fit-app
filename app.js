@@ -23,7 +23,7 @@ let state = loadState();
 let planEditing = false;
 let openCards = new Set();   // 訓練中手動展開的動作卡
 let tab = 'diet';
-let dataView = 'train';  // 數據頁：train 訓練紀錄 | ex 動作進度 | diet 飲食體重
+let dataView = 'diet';   // 數據頁：diet 飲食體重 | train 訓練紀錄 | ex 動作進度
 let progressEx = null;
 let progressMetric = 'top';
 let histDay = 'all';     // 訓練紀錄篩選：all 或某個課表日 id
@@ -467,7 +467,7 @@ function renderTrain() {
 }
 
 /* 數據：訓練紀錄 / 動作進度 / 飲食體重 */
-const DATA_VIEWS = [['train', '訓練紀錄'], ['ex', '動作進度'], ['diet', '飲食體重']];
+const DATA_VIEWS = [['diet', '飲食體重'], ['train', '訓練紀錄'], ['ex', '動作進度']];
 function renderData() {
   const body = dataView === 'ex' ? renderProgress() : dataView === 'diet' ? overviewHtml() : renderHistory();
   return `
@@ -1308,6 +1308,7 @@ function openModal(html) {
   const m = $('#modal');
   m.innerHTML = html;
   if (!m.open) m.showModal();
+  hydratePhotos(m);
 }
 function closeModal() { $('#modal').close(); }
 function confirmDialog(title, body, okText = '確定', danger = false) {
@@ -1351,6 +1352,7 @@ function render() {
   updateSessionHead();
   if (tab === 'data') bindChart();
   if (tab === 'data' && dataView === 'diet') bindBarTips();
+  hydratePhotos($('#view'));
   tickClock();
 }
 
