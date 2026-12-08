@@ -27,7 +27,8 @@ ALLOWED_ORIGINS = os.environ.get(
     "https://isaacyoung2100.github.io,http://localhost:8031,http://127.0.0.1:8031",
 ).split(",")
 # 只讓名單上的帳號用（Fit App 開放註冊，不能「登入就給用」）。沒設名單 = 誰都不能用
-# ALLOWED_EMAILS：登入 Fit App 用的 email，逗號分隔；ALLOWED_UIDS：Firebase 的 uid，逗號分隔
+# ALLOWED_EMAILS：登入 Fit App 用的 email，逗號分隔；填 * 就是登入 Fit App 的人都可以
+# ALLOWED_UIDS：Firebase 的 uid，逗號分隔
 ALLOWED_EMAILS = {e.strip().lower() for e in os.environ.get("ALLOWED_EMAILS", "").split(",") if e.strip()}
 ALLOWED_UIDS = {u.strip() for u in os.environ.get("ALLOWED_UIDS", "").split(",") if u.strip()}
 PER_USER = int(os.environ.get("PER_USER", "30"))         # 每個帳號每天最多幾次
@@ -80,6 +81,8 @@ def verify_user(authorization: str) -> str:
     uid = claims["sub"]
     email = str(claims.get("email") or "").lower()
     # Firebase 一個 email 只能註冊一個帳號，名單上的人註冊過，別人就冒用不了
+    if "*" in ALLOWED_EMAILS:
+        return uid
     if uid not in ALLOWED_UIDS and not (email and email in ALLOWED_EMAILS):
         raise HTTPException(403, "not allowed")
     return uid

@@ -142,6 +142,22 @@ def test_allowlist_fails_closed(monkeypatch):
         server.verify_user("Bearer x")
 
 
+def test_star_allows_any_signed_in(monkeypatch):
+    monkeypatch.setattr(server, "EMULATOR", False)
+    monkeypatch.setattr(server, "ALLOWED_UIDS", set())
+    monkeypatch.setattr(server, "ALLOWED_EMAILS", {"*"})
+    import google.oauth2.id_token as idt
+
+    proj = server.FIREBASE_PROJECT
+    claims = {"aud": proj, "iss": f"https://securetoken.google.com/{proj}", "sub": "anyone"}
+    monkeypatch.setattr(idt, "verify_firebase_token", lambda *a, **k: claims)
+    assert server.verify_user("Bearer x") == "anyone"
+    # 還是要真的登入
+    monkeypatch.setattr(idt, "verify_firebase_token", lambda *a, **k: {**claims, "aud": "other"})
+    with pytest.raises(HTTPException):
+        server.verify_user("Bearer x")
+
+
 def test_real_verifier_checks_project(monkeypatch):
     monkeypatch.setattr(server, "EMULATOR", False)
     monkeypatch.setattr(server, "ALLOWED_UIDS", {"u1"})
