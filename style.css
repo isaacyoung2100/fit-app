@@ -701,9 +701,34 @@ body.viewing-other { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 70px
 .act-date-row .inp { width: 100%; }
 
 /* 新增飲食紀錄 + 記體重 並排 */
-.diet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.diet-actions { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
 .diet-actions .btn-lg { width: 100%; padding: 0 10px; }
 .btn-weight { display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); box-shadow: 0 6px 16px rgba(0, 0, 0, .06); font-weight: 800; }
 .btn-weight svg { width: 20px; height: 20px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .w-chip { cursor: default; }
 .w-chip:not(.has) { color: var(--ink-3); }
+
+/* 摘要卡上半部：依日子類型整塊上色（跟運動頁的「下一個」卡片同一種效果） */
+.diet-sum { overflow: hidden; }
+.ds-hero {
+  position: relative; overflow: hidden; margin: -18px -18px 16px; padding: 18px 18px 16px; color: #fff;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, .22), transparent 55%),
+    linear-gradient(150deg, color-mix(in srgb, var(--tc) 88%, #fff) 0%, var(--tc) 40%, color-mix(in srgb, var(--tc) 70%, #120a10) 100%);
+}
+.ds-hero::after {
+  content: ""; position: absolute; right: -40px; bottom: -70px; width: 170px; height: 170px; border-radius: 50%;
+  border: 24px solid rgba(255, 255, 255, .08); pointer-events: none;
+}
+.ds-hero > * { position: relative; z-index: 1; }
+.ds-hero .small.muted, .ds-hero .pg-now > small { color: rgba(255, 255, 255, .85); }
+.ds-hero .pg-now > b { text-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.ds-hero .pg-now b.over { color: #fff; }
+.diet-sum .ds-hero .type-chip { background: rgba(255, 255, 255, .22); color: #fff; }
+.diet-sum .ds-hero .type-chip::before { background: #fff; }
+.ds-hero .w-chip { border-color: rgba(255, 255, 255, .55); color: rgba(255, 255, 255, .85); }
+.ds-hero .w-chip.has { background: rgba(255, 255, 255, .22); border-color: transparent; color: #fff; }
+.ds-hero .kcal-bar { background: rgba(255, 255, 255, .25); }
+.ds-hero .kcal-bar > div { background: #fff; }
+.ds-hero .kcal-bar.over > div { background: #ffd8a8; }
+.ds-hero .kcal-left, .ds-hero .kcal-left b { color: #fff; }

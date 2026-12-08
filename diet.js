@@ -675,6 +675,7 @@ function renderDiet() {
     </div>
 
     <div class="card diet-sum">
+      <div class="ds-hero type-${dt.type}">
       <div class="row ds-head">
         <div>
           <div class="small muted">${key === today ? '今天' : '這天'}吃了</div>
@@ -690,6 +691,7 @@ function renderDiet() {
       </div>
       <div class="kcal-bar${over ? ' over' : ''}"><div style="width:${pct}%"></div></div>
       <div class="kcal-left small">${over ? `超過 <b class="num">${fmtW(Math.round(tot.kcal - tg.kcal))}</b> kcal` : `還可以吃 <b class="num">${fmtW(Math.round(tg.kcal - tot.kcal))}</b> kcal`}</div>
+      </div>
       <div class="def-box">
         <div class="def-tile"><span>今日赤字</span><b class="num ${deficit <= 0 ? 'good' : 'warn'}">${deficit > 0 ? '+' : ''}${deficit}<small>kcal</small></b></div>
         <div class="def-tile"><span>週均赤字</span>${weekDef == null ? '<b class="muted">—</b>' : `<b class="num ${weekDef <= 0 ? 'good' : 'warn'}">${weekDef > 0 ? '+' : ''}${weekDef}<small>kcal</small></b>`}</div>
