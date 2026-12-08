@@ -48,6 +48,7 @@ function localDocs() {
   out['d/main'] = JSON.stringify({ unit: state.unit, restSec: state.restSec, program: state.program });
   out['d/diet'] = JSON.stringify({ settings: state.diet.settings, dayTypes: state.diet.dayTypes, weights: state.diet.weights });
   out['d/active'] = JSON.stringify({ active: state.active });
+  out['d/acts'] = JSON.stringify({ list: state.activities || [] });
   return out;
 }
 
@@ -84,6 +85,8 @@ function applyRemote(key, v) {
     state.diet.weights = d.weights;
   } else if (id === 'active') {
     state.active = cleanActive(o.active);
+  } else if (id === 'acts') {
+    state.activities = cleanActivities(o.list);
   }
 }
 
@@ -119,6 +122,14 @@ function mergeDiet(v) {
   try { o = cleanDiet({ ...JSON.parse(v), meals: [] }); } catch (e) { return; }
   state.diet.weights = { ...o.weights, ...state.diet.weights };
   state.diet.dayTypes = { ...o.dayTypes, ...state.diet.dayTypes };
+}
+
+// 兩邊都新增過其他運動：用 id 合併（同一筆以本機為準）
+function mergeActs(v) {
+  let o;
+  try { o = cleanActivities(JSON.parse(v).list); } catch (e) { return; }
+  const mine = new Set((state.activities || []).map((a) => a.id));
+  state.activities = cleanActivities([...(state.activities || []), ...o.filter((a) => !mine.has(a.id))]);
 }
 
 function removeLocal(key) {
@@ -169,6 +180,7 @@ function listen() {
         if (localEdited && !freshLocal) {
           // 兩邊都改過：本機為準，飲食的體重 / 日子類型兩邊合併，等一下上傳
           if (key === 'd/diet') { mergeDiet(v); changed = true; }
+          if (key === 'd/acts') { mergeActs(v); changed = true; }
           continue;
         }
         if (local[key] !== v) {

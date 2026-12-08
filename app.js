@@ -17,14 +17,14 @@ const GROUPS = ['臀腿', '背部', '胸大肌', '肩膀', '三頭肌', '二頭�
 const DAY_COLORS = 6;      // style.css 的 --dc-0 ~ --dc-5
 const HEAT_COLOR_MAX = 3;  // 一週超過 3 天，日曆改用單一顏色（太多顏色在格子上分不出來）
 
-const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], active: null, program: null, diet: null };
+const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], activities: [], active: null, program: null, diet: null };
 
 let state = loadState();
 let planEditing = false;
 let trainView = 'pick';   // 運動頁：pick 選今天練哪天 | plan 看課表
 let openCards = new Set();   // 訓練中手動展開的動作卡
 let tab = 'diet';
-let dataView = 'diet';   // 數據頁：diet 飲食體重 | train 訓練紀錄 | ex 動作進度
+let dataView = 'diet';   // 統計頁：diet 飲食體重 | train 訓練紀錄 | ex 動作進度
 let progressEx = null;
 let progressMetric = 'top';
 let histDay = 'all';     // 訓練紀錄篩選：all 或某個課表日 id
@@ -42,6 +42,7 @@ function loadState(key = storeKey) {
   s = s || structuredClone(DEFAULT_STATE);
   s.program = cleanProgram(s.program) || structuredClone(DEFAULT_PROGRAM);
   s.diet = cleanDiet(s.diet);
+  s.activities = cleanActivities(s.activities);
   for (const x of s.sessions) {
     if (x.dayName) continue;
     const d = s.program.days.find((y) => y.id === x.dayId);
@@ -221,6 +222,160 @@ function nextDayId() {
 function thisWeekSessions() {
   const start = startOfWeek(Date.now()).getTime();
   return state.sessions.filter((s) => s.startedAt >= start);
+}
+
+/* =========================================================
+ * 其他運動（游泳、跑步……）：跟課表的重訓分開存，記時間、距離、強度，估消耗熱量
+ * ========================================================= */
+// met：輕鬆 / 中等 / 激烈 的代謝當量（Compendium of Physical Activities 常見值）；dist：距離單位
+const ACT_TYPES = {
+  swim: { name: '游泳', ico: '🏊', met: [6, 8.3, 10], dist: 'm' },
+  run: { name: '跑步', ico: '🏃', met: [7, 9.8, 11.5], dist: 'km' },
+  bike: { name: '騎車', ico: '🚴', met: [4, 6.8, 10], dist: 'km' },
+  walk: { name: '走路', ico: '🚶', met: [2.8, 3.5, 5], dist: 'km' },
+  hike: { name: '爬山', ico: '⛰️', met: [5.3, 6, 7.8], dist: 'km' },
+  yoga: { name: '瑜伽伸展', ico: '🧘', met: [2.5, 3, 4] },
+  dance: { name: '有氧舞蹈', ico: '💃', met: [5, 7.3, 9] },
+  ball: { name: '球類', ico: '🏸', met: [4.5, 6, 8] },
+  other: { name: '其他', ico: '✨', met: [3.5, 5, 8] },
+};
+const ACT_LEVELS = ['輕鬆', '中等', '激烈'];
+const actType = (a) => ACT_TYPES[a.type] || ACT_TYPES.other;
+const actName = (a) => (a.type === 'other' && a.name) || actType(a).name;
+
+function cleanActivities(list) {
+  if (!Array.isArray(list)) return [];
+  const num = (v, max) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max ? v : 0);
+  return list
+    .filter((a) => a && typeof a.id === 'string' && /^[\w-]{1,40}$/.test(a.id) && /^\d{4}-\d\d-\d\d$/.test(a.date || ''))
+    .slice(-5000)
+    .map((a) => ({
+      id: a.id,
+      type: ACT_TYPES[a.type] ? a.type : 'other',
+      ...(a.type === 'other' && typeof a.name === 'string' && a.name.trim() ? { name: a.name.trim().slice(0, 20) } : {}),
+      date: a.date,
+      at: num(a.at, 1e14) || dateFromKey(a.date).getTime(),
+      min: Math.round(num(a.min, 1440)),
+      dist: Math.round(num(a.dist, 100000) * 100) / 100,
+      level: [0, 1, 2].includes(a.level) ? a.level : 1,
+      kcal: Math.round(num(a.kcal, 20000)),
+      note: typeof a.note === 'string' ? a.note.slice(0, 500) : '',
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
+}
+function dateFromKey(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d, 12);
+}
+
+// 估算消耗：MET × 體重（kg）× 小時；用那天以前最近一次的體重，沒記過就用 55 kg
+function actWeight(date) {
+  const ws = Object.entries((state.diet && state.diet.weights) || {}).filter(([k]) => k <= date).sort((a, b) => a[0].localeCompare(b[0]));
+  return ws.length ? { kg: ws[ws.length - 1][1], guess: false } : { kg: 55, guess: true };
+}
+function actKcal(type, level, min, date) {
+  const met = (ACT_TYPES[type] || ACT_TYPES.other).met[level] || 5;
+  return Math.round(met * actWeight(date).kg * (min / 60));
+}
+const activitiesOn = (key) => (state.activities || []).filter((a) => a.date === key);
+
+function actDistText(a) {
+  const u = actType(a).dist;
+  return u && a.dist ? `${fmtW(a.dist)} ${u === 'm' ? '公尺' : '公里'}` : '';
+}
+function actMeta(a) {
+  return [a.min ? `${a.min} 分` : '', actDistText(a), ACT_LEVELS[a.level], a.kcal ? `約 ${a.kcal} kcal` : ''].filter(Boolean).join(' · ');
+}
+
+let actDraft = null; // 表單裡選的種類和強度
+
+function openActivityForm(id) {
+  const a = id ? (state.activities || []).find((x) => x.id === id) : null;
+  const today = ymd(Date.now());
+  actDraft = { type: a ? a.type : 'swim', level: a ? a.level : 1 };
+  openModal(`
+    <div class="row"><h2 style="margin:0">${a ? '編輯運動' : '其他運動'}</h2><span class="spacer"></span>
+      <button type="button" class="icon-btn" data-action="close-modal" aria-label="關閉">✕</button></div>
+    <div class="act-types" id="act-types">${Object.entries(ACT_TYPES).map(([k, t]) => `
+      <button type="button" class="act-type${k === actDraft.type ? ' active' : ''}" data-action="act-type" data-v="${k}"><span>${t.ico}</span>${t.name}</button>`).join('')}</div>
+    <div id="act-name-row" style="margin-top:12px${actDraft.type === 'other' ? '' : ';display:none'}">
+      <label class="small muted" for="act-name">運動名稱</label>
+      <input class="inp" id="act-name" maxlength="20" placeholder="例如：攀岩、拳擊" value="${a && a.name ? esc(a.name) : ''}">
+    </div>
+    <div class="act-date-row"><label class="small muted" for="act-date">日期</label>
+      <input class="inp" id="act-date" type="date" value="${a ? a.date : today}" max="${today}"></div>
+    <div class="row act-fields">
+      <div><label class="small muted" for="act-min">時間（分鐘）</label>
+        <input class="inp" id="act-min" type="text" inputmode="numeric" value="${a ? a.min : ''}" placeholder="例如 45"></div>
+      <div id="act-dist-box"><label class="small muted" for="act-dist" id="act-dist-label">距離</label>
+        <input class="inp" id="act-dist" type="text" inputmode="decimal" value="${a && a.dist ? fmtW(a.dist) : ''}" placeholder="選填"></div>
+    </div>
+    <label class="small muted" style="display:block;margin-top:12px">強度</label>
+    <div class="seg act-level" id="act-level">${ACT_LEVELS.map((l, i) => `<button type="button" class="${i === actDraft.level ? 'active' : ''}" data-action="act-level" data-v="${i}">${l}</button>`).join('')}</div>
+    <div class="act-kcal" id="act-kcal"></div>
+    <label class="small muted" for="act-note" style="display:block;margin-top:10px">備註</label>
+    <textarea id="act-note" placeholder="選填" maxlength="500" style="min-height:56px">${a ? esc(a.note) : ''}</textarea>
+    <div class="btn-row">
+      ${a ? `<button type="button" class="btn btn-danger" data-action="act-del" data-id="${esc(a.id)}">刪除</button>` : ''}
+      <button type="button" class="btn btn-primary" data-action="act-save" data-id="${a ? esc(a.id) : ''}" style="flex:2">儲存</button>
+    </div>`);
+  updateActForm();
+}
+
+function updateActForm() {
+  const t = ACT_TYPES[actDraft.type];
+  document.querySelectorAll('#act-types .act-type').forEach((b) => b.classList.toggle('active', b.dataset.v === actDraft.type));
+  document.querySelectorAll('#act-level button').forEach((b) => b.classList.toggle('active', +b.dataset.v === actDraft.level));
+  const nameRow = $('#act-name-row');
+  if (nameRow) nameRow.style.display = actDraft.type === 'other' ? '' : 'none';
+  const distBox = $('#act-dist-box');
+  if (distBox) {
+    distBox.style.display = t.dist ? '' : 'none';
+    $('#act-dist-label').textContent = t.dist === 'm' ? '距離（公尺）' : '距離（公里）';
+  }
+  const min = parseNum($('#act-min').value) || 0;
+  const date = $('#act-date').value || ymd(Date.now());
+  const w = actWeight(date);
+  $('#act-kcal').innerHTML = min
+    ? `大約消耗 <b class="num">${actKcal(actDraft.type, actDraft.level, min, date)}</b> kcal<small>依體重 ${fmtW(w.kg)} kg${w.guess ? '（還沒記過體重，先用 55 kg）' : ''}估算</small>`
+    : '<small>填時間就會估算消耗的熱量</small>';
+}
+
+function saveActivity(id) {
+  const min = Math.round(parseNum($('#act-min').value) || 0);
+  if (!min || min > 1440) { $('#act-min').focus(); toast('填一下運動了幾分鐘'); return; }
+  const date = $('#act-date').value;
+  if (!/^\d{4}-\d\d-\d\d$/.test(date) || date > ymd(Date.now())) { toast('日期不對'); return; }
+  const t = ACT_TYPES[actDraft.type];
+  const dist = t.dist ? Math.min(100000, parseNum($('#act-dist').value) || 0) : 0;
+  const name = actDraft.type === 'other' ? $('#act-name').value.trim().slice(0, 20) : '';
+  const data = {
+    type: actDraft.type, ...(name ? { name } : {}), date, min, dist, level: actDraft.level,
+    kcal: actKcal(actDraft.type, actDraft.level, min, date), note: $('#act-note').value.trim().slice(0, 500),
+  };
+  state.activities = state.activities || [];
+  const old = id && state.activities.find((x) => x.id === id);
+  if (old) {
+    delete old.name;
+    Object.assign(old, data);
+  } else {
+    state.activities.push({ id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), ...data });
+  }
+  state.activities = cleanActivities(state.activities);
+  saveState();
+  closeModal();
+  render();
+  toast(`已記錄${actName(data)} ${min} 分鐘`);
+}
+
+function activityRowHtml(a) {
+  const d = dateFromKey(a.date);
+  return `
+    <button type="button" class="card session act-row" data-action="act-edit" data-id="${esc(a.id)}">
+      <div class="s-date">${d.getDate()}<small>週${WEEKDAY[d.getDay()]}</small></div>
+      <div class="act-main"><span class="chip act-chip">${actType(a).ico} ${esc(actName(a))}</span><span class="act-meta num">${actMeta(a)}</span></div>
+      <svg class="s-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+    </button>`;
 }
 
 /* =========================================================
@@ -485,7 +640,7 @@ function planPageHtml() {
     </div>`;
 }
 
-/* 數據：訓練紀錄 / 動作進度 / 飲食體重 */
+/* 統計：訓練紀錄 / 動作進度 / 飲食體重 */
 const DATA_VIEWS = [['diet', '飲食體重'], ['train', '訓練紀錄'], ['ex', '動作進度']];
 function renderData() {
   const body = dataView === 'ex' ? renderProgress() : dataView === 'diet' ? overviewHtml() : renderHistory();
@@ -515,6 +670,8 @@ function pickerHtml() {
   const lastOf = (d) => [...state.sessions].reverse().find((s) => s.dayId === d.id);
   const sets = (d) => d.items.reduce((n, [, x]) => n + x, 0);
   const headline = week >= total ? '這週練完了，很棒 🎉' : state.sessions.length ? '今天繼續加油 💪' : '第一次訓練，開始吧！';
+  const weekStart = ymd(startOfWeek(Date.now()));
+  const weekActs = (state.activities || []).filter((a) => a.date >= weekStart).reverse();
 
   const last = lastOf(suggested);
   const hero = `
@@ -553,6 +710,13 @@ function pickerHtml() {
     </div>
     ${hero}
     ${others ? `<div class="section-title">其他課表</div><div class="card list-card">${others}</div>` : ''}
+    <div class="section-title">其他運動</div>
+    <button type="button" class="card act-add" data-action="act-add">
+      <span class="act-add-ico" aria-hidden="true">🏊</span>
+      <span class="plan-link-main"><b>記錄其他運動</b><span>游泳、跑步、騎車、瑜伽……</span></span>
+      <span class="act-add-plus" aria-hidden="true">＋</span>
+    </button>
+    ${weekActs.length ? `<div class="h-list act-week">${weekActs.map(activityRowHtml).join('')}</div>` : ''}
     <button type="button" class="card plan-link" data-action="train-view" data-v="plan">
       <span class="plan-link-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 14h7M8.5 18h4"/></svg></span>
       <span class="plan-link-main"><b>我的課表</b><span>${esc(prog().title)} · 組間休息 ${state.restSec} 秒</span></span>
@@ -701,47 +865,62 @@ function showSummary(session, prs) {
  * ========================================================= */
 function renderHistory() {
   const sessions = state.sessions;
-  if (!sessions.length) {
+  const acts = state.activities || [];
+  if (!sessions.length && !acts.length) {
     return `<div class="empty"><b>還沒有紀錄</b>練完第一次之後，紀錄會出現在這裡</div>`;
   }
   const totalSets = sessions.reduce((n, s) => n + sessionSetCount(s), 0);
   const days = prog().days;
-  if (histDay !== 'all' && !days.some((d) => d.id === histDay)) histDay = 'all';
-  const shown = [...sessions].reverse().filter((s) => histDay === 'all' || s.dayId === histDay);
+  if (histDay !== 'all' && histDay !== 'act' && !days.some((d) => d.id === histDay)) histDay = 'all';
+  // 重訓和其他運動混在一起，依時間排（新到舊）；其他運動用那天中午當時間
+  const entries = [
+    ...sessions.filter((s) => histDay === 'all' || s.dayId === histDay).map((s) => ({ t: s.startedAt, s })),
+    ...(histDay === 'all' || histDay === 'act' ? acts.map((a) => ({ t: dateFromKey(a.date).getTime(), a })) : []),
+  ].sort((x, y) => y.t - x.t);
+  const shown = entries;
   // 依月份分組（新到舊）
   const months = [];
-  for (const s of shown) {
-    const dt = new Date(s.startedAt);
+  for (const e of shown) {
+    const dt = new Date(e.t);
     const key = dt.getFullYear() * 12 + dt.getMonth();
     if (!months.length || months[months.length - 1].key !== key) months.push({ key, y: dt.getFullYear(), m: dt.getMonth() + 1, list: [] });
-    months[months.length - 1].list.push(s);
+    months[months.length - 1].list.push(e);
   }
   const thisYear = new Date().getFullYear();
   const monthHtml = months.slice(0, histMonths).map((g) => {
-    const mins = g.list.reduce((n, s) => n + (s.endedAt - s.startedAt), 0) / g.list.length;
-    const sets = g.list.reduce((n, s) => n + sessionSetCount(s), 0);
+    const ss = g.list.filter((e) => e.s).map((e) => e.s);
+    const as = g.list.filter((e) => e.a).map((e) => e.a);
+    const mins = ss.length ? ss.reduce((n, s) => n + (s.endedAt - s.startedAt), 0) / ss.length : 0;
+    const sets = ss.reduce((n, s) => n + sessionSetCount(s), 0);
+    const parts = [
+      ss.length ? `重訓 ${ss.length} 次 · ${sets} 組 · 平均 ${minutes(mins)} 分` : '',
+      as.length ? `其他運動 ${as.length} 次 · ${as.reduce((n, a) => n + a.min, 0)} 分` : '',
+    ].filter(Boolean).join('<br>');
     return `
       <div class="h-month">
-        <div class="h-mhead"><b>${g.y !== thisYear ? `${g.y} 年 ` : ''}${g.m} 月</b><span>${g.list.length} 次 · ${sets} 組 · 平均 ${minutes(mins)} 分</span></div>
-        <div class="h-list">${g.list.map(sessionDetailHtml).join('')}</div>
+        <div class="h-mhead"><b>${g.y !== thisYear ? `${g.y} 年 ` : ''}${g.m} 月</b><span>${parts}</span></div>
+        <div class="h-list">${g.list.map((e) => (e.s ? sessionDetailHtml(e.s) : activityRowHtml(e.a))).join('')}</div>
       </div>`;
   }).join('');
   const restMonths = months.slice(histMonths);
   const restCount = restMonths.reduce((n, g) => n + g.list.length, 0);
   const more = restCount
-    ? `<button type="button" class="btn btn-ghost btn-block h-more" data-action="hist-more">顯示更早的紀錄（還有 ${restCount} 次）</button>`
+    ? `<button type="button" class="btn btn-ghost btn-block h-more" data-action="hist-more">顯示更早的紀錄（還有 ${restCount} 筆）</button>`
     : '';
-  const filter = days.length > 1 ? `
+  const filter = days.length > 1 || acts.length ? `
     <div class="chips h-filter">
       <button type="button" class="pick ${histDay === 'all' ? 'active' : ''}" data-action="hist-day" data-v="all">全部</button>
       ${days.map((d) => `<button type="button" class="pick ${dayCls(d)} ${histDay === d.id ? 'active' : ''}" data-action="hist-day" data-v="${esc(d.id)}">${esc(d.name)}</button>`).join('')}
+      ${acts.length ? `<button type="button" class="pick pick-act ${histDay === 'act' ? 'active' : ''}" data-action="hist-day" data-v="act">其他運動</button>` : ''}
     </div>` : '';
-  const list = (shown.length ? monthHtml + more : '<div class="empty small">這個課表還沒有紀錄</div>');
+  const list = (shown.length ? monthHtml + more : `<div class="empty small">${histDay === 'act' ? '還沒有其他運動的紀錄' : '這個課表還沒有紀錄'}</div>`);
+  const weekStart = ymd(startOfWeek(Date.now()));
+  const weekActs = acts.filter((a) => a.date >= weekStart).length;
 
   return `
     <div class="stats">
-      <div class="stat"><div class="v">${thisWeekSessions().length}<span class="muted" style="font-size:14px"> / ${perWeek()}</span></div><div class="k">本週次數</div></div>
-      <div class="stat"><div class="v">${sessions.length}</div><div class="k">累計次數</div></div>
+      <div class="stat"><div class="v">${thisWeekSessions().length}<span class="muted" style="font-size:14px"> / ${perWeek()}</span></div><div class="k">本週重訓</div></div>
+      <div class="stat"><div class="v">${weekActs}</div><div class="k">本週其他運動</div></div>
       <div class="stat"><div class="v">${totalSets}</div><div class="k">累計組數</div></div>
     </div>
     <div class="section-title">最近 12 週</div>
@@ -756,6 +935,8 @@ function heatHtml() {
   const colored = perWeek() <= HEAT_COLOR_MAX;
   const byDate = new Map();
   for (const s of state.sessions) if (!byDate.has(ymd(s.startedAt))) byDate.set(ymd(s.startedAt), s);
+  const actDays = new Map();
+  for (const a of state.activities || []) if (!actDays.has(a.date)) actDays.set(a.date, a);
   const start = startOfWeek(Date.now());
   start.setDate(start.getDate() - 7 * 11);
   const today = ymd(Date.now());
@@ -787,15 +968,17 @@ function heatHtml() {
     const d = new Date(start); d.setDate(start.getDate() + i);
     const key = ymd(d);
     const s = byDate.get(key);
-    const cls = [s ? `on ${colored ? dayCls(sessionDay(s)) : ''}` : '', d > now ? 'future' : '', key === today ? 'today' : ''].join(' ');
-    const label = `${d.getMonth() + 1}/${d.getDate()} 週${WEEKDAY[d.getDay()]}${s ? ' ' + sessionDay(s).name : ''}`;
+    const a = actDays.get(key);
+    const cls = [s ? `on ${colored ? dayCls(sessionDay(s)) : ''}` : a ? 'on act' : '', s && a ? 'plus' : '', d > now ? 'future' : '', key === today ? 'today' : ''].join(' ');
+    const label = `${d.getMonth() + 1}/${d.getDate()} 週${WEEKDAY[d.getDay()]}${s ? ' ' + sessionDay(s).name : ''}${a ? ' ' + actName(a) : ''}`;
     out.push(`<i class="${cls}" style="grid-column:${Math.floor(i / 7) + 2};grid-row:${(i % 7) + 2}" title="${esc(label)}"></i>`);
   }
   const legend = colored
     ? prog().days.map((d) => `<span class="${dayCls(d)}">${esc(d.name)}</span>`).join('')
     : '<span>有訓練</span>';
+  const actLegend = (state.activities || []).length ? '<span class="act">其他運動</span>' : '';
   return `<div class="heat" role="img" aria-label="最近 12 週訓練日曆">${out.join('')}</div>
-    <div class="heat-legend">${legend}<span class="heat-today">今天</span></div>`;
+    <div class="heat-legend">${legend}${actLegend}<span class="heat-today">今天</span></div>`;
 }
 
 function sessionDetailHtml(s) {
@@ -1277,6 +1460,8 @@ async function importData(file) {
   }
   const known = new Set(state.sessions.map((s) => s.id));
   const added = data.sessions.map(cleanSession).filter((s) => s && !known.has(s.id));
+  const knownActs = new Set((state.activities || []).map((a) => a.id));
+  const addedActs = cleanActivities(data.activities).filter((a) => !knownActs.has(a.id));
   const program = cleanProgram(data.program);
   const programDiffers = program && JSON.stringify(program) !== JSON.stringify(prog());
   const inDiet = cleanDiet(data.diet);
@@ -1284,11 +1469,12 @@ async function importData(file) {
   const newMeals = inDiet.meals.filter((m) => !knownMeals.has(m.id));
   const newWeights = Object.entries(inDiet.weights).filter(([k]) => !(k in state.diet.weights));
   const goalsDiffer = !!(data.diet && data.diet.settings) && JSON.stringify(inDiet.settings) !== JSON.stringify(state.diet.settings);
-  if (!added.length && !programDiffers && !newMeals.length && !newWeights.length && !goalsDiffer) { toast('沒有新的資料可以匯入'); return; }
+  if (!added.length && !addedActs.length && !programDiffers && !newMeals.length && !newWeights.length && !goalsDiffer) { toast('沒有新的資料可以匯入'); return; }
 
-  if (added.length) {
-    if (!(await confirmDialog('匯入紀錄', `會新增 ${added.length} 筆紀錄（已存在的不會重複）。`, '匯入'))) return;
+  if (added.length || addedActs.length) {
+    if (!(await confirmDialog('匯入紀錄', `會新增 ${added.length + addedActs.length} 筆運動紀錄（已存在的不會重複）。`, '匯入'))) return;
     state.sessions = [...state.sessions, ...added].sort((a, b) => a.startedAt - b.startedAt);
+    state.activities = cleanActivities([...(state.activities || []), ...addedActs]);
     saveState();
   }
   if ((newMeals.length || newWeights.length)
@@ -1349,7 +1535,7 @@ function confirmDialog(title, body, okText = '確定', danger = false) {
 const TABS = {
   diet: { title: '飲食', render: renderDiet },
   train: { title: '運動', render: renderTrain },
-  data: { title: '數據', render: renderData },
+  data: { title: '統計', render: renderData },
   me: { title: '我的', render: renderMe },
 };
 // 舊網址（#train、#diet…）導到新的分頁
@@ -1452,6 +1638,32 @@ document.addEventListener('click', async (e) => {
     case 'close-modal':
       closeModal();
       break;
+    case 'act-add':
+      openActivityForm();
+      break;
+    case 'act-edit':
+      openActivityForm(el.dataset.id);
+      break;
+    case 'act-type':
+      actDraft.type = el.dataset.v;
+      updateActForm();
+      break;
+    case 'act-level':
+      actDraft.level = +el.dataset.v;
+      updateActForm();
+      break;
+    case 'act-save':
+      saveActivity(el.dataset.id);
+      break;
+    case 'act-del': {
+      if (!(await confirmDialog('刪除這筆運動？', '刪除後無法復原。', '刪除', true))) return;
+      state.activities = (state.activities || []).filter((a) => a.id !== el.dataset.id);
+      saveState();
+      closeModal();
+      render();
+      toast('已刪除');
+      break;
+    }
     case 'delete-session': {
       if (!(await confirmDialog('刪除這筆紀錄？', '刪除後無法復原。', '刪除', true))) return;
       state.sessions = state.sessions.filter((s) => s.id !== el.dataset.id);
@@ -1600,6 +1812,7 @@ document.addEventListener('click', async (e) => {
       if (!state.sessions.length && !state.diet.meals.length && !Object.keys(state.diet.weights).length) { toast('目前沒有紀錄'); return; }
       if (!(await confirmDialog('清除所有紀錄？', `會刪掉 ${state.sessions.length} 筆訓練、${state.diet.meals.length} 筆飲食和所有體重紀錄，無法復原。建議先匯出備份。`, '全部清除', true))) return;
       state.sessions = [];
+      state.activities = [];
       state.diet = { ...cleanDiet(null), settings: state.diet.settings };
       saveState();
       render();
@@ -1612,6 +1825,7 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('input', (e) => {
   const input = e.target;
   if (input.id === 'note' && state.active) { state.active.note = input.value; saveState(); return; }
+  if ((input.id === 'act-min' || input.id === 'act-date') && actDraft) { updateActForm(); return; }
   const pe = input.dataset && input.dataset.pe;
   if (pe) {
     const p = prog();

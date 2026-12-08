@@ -577,7 +577,8 @@ function dateObj(key) {
   return new Date(y, m - 1, d);
 }
 function trainedOn(key) {
-  return state.sessions.some((s) => ymd(s.startedAt) === key) || (state.active && ymd(state.active.startedAt) === key);
+  return state.sessions.some((s) => ymd(s.startedAt) === key) || (state.active && ymd(state.active.startedAt) === key)
+    || (state.activities || []).some((a) => a.date === key);
 }
 // 手動指定 > 那天有健身紀錄 → 訓練日 > 預設
 function dayTypeFor(key) {
@@ -680,7 +681,12 @@ function renderDiet() {
           <div class="pg-now"><b class="num${over ? ' over' : ''}">${fmtW(Math.round(tot.kcal))}</b><small>/ ${tg.kcal} kcal</small></div>
         </div>
         <span class="spacer"></span>
-        <button type="button" class="type-chip type-${dt.type}" data-action="diet-type">${DIET_TYPE_LABEL[dt.type]}${dt.auto ? '<small>自動</small>' : ''}</button>
+        <div class="ds-chips">
+          <button type="button" class="type-chip type-${dt.type}" data-action="diet-type">${DIET_TYPE_LABEL[dt.type]}${dt.auto ? '<small>自動</small>' : ''}</button>
+          <button type="button" class="w-chip${w ? ' has' : ''}" data-action="diet-weight-open">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0L5 8zM19 8l-2.5 6a3 3 0 0 0 5 0L19 8z"/></svg>
+            ${w ? `<b class="num">${fmtW(w)}</b> kg` : '記體重'}</button>
+        </div>
       </div>
       <div class="kcal-bar${over ? ' over' : ''}"><div style="width:${pct}%"></div></div>
       <div class="kcal-left small">${over ? `超過 <b class="num">${fmtW(Math.round(tot.kcal - tg.kcal))}</b> kcal` : `還可以吃 <b class="num">${fmtW(Math.round(tg.kcal - tot.kcal))}</b> kcal`}</div>
@@ -694,20 +700,6 @@ function renderDiet() {
 
     <button type="button" class="btn btn-primary btn-block btn-lg" data-action="diet-add">＋ 新增飲食紀錄</button>
 
-    <div class="card weight-card">
-      <div class="row">
-        <svg class="w-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0L5 8zM19 8l-2.5 6a3 3 0 0 0 5 0L19 8z"/></svg>
-        <b>體重</b>
-        <span class="spacer"></span>
-        ${w ? `<span class="small muted">已記錄 ${fmtW(w)} kg</span>` : ''}
-      </div>
-      <div class="row" style="margin-top:10px">
-        <input class="inp" id="w-input" type="text" inputmode="decimal" placeholder="輸入體重" value="${w ? fmtW(w) : ''}" aria-label="體重">
-        <span class="muted">kg</span>
-        <button type="button" class="btn btn-primary" data-action="diet-weight">${w ? '更新' : '記錄'}</button>
-      </div>
-    </div>
-
     <div class="section-title title-row">當日餐點${meals.length ? '<button type="button" class="link-btn small" data-action="diet-share-day">分享這天 ›</button>' : ''}</div>
     ${meals.length
       ? `<div class="card meal-list">${mealRows}</div>`
@@ -715,6 +707,25 @@ function renderDiet() {
           ${diet().meals.length ? '' : '<button type="button" class="link-btn small" data-action="diet-import-b44" style="display:block;margin:8px auto 0">從食光日記搬資料 ›</button>'}</div>`}
 
 `;
+}
+
+// 記體重：摘要卡右上角的小按鈕打開
+function openWeightForm(key) {
+  const w = diet().weights[key];
+  const prev = Object.keys(diet().weights).filter((k) => k < key).sort().pop();
+  openModal(`
+    <div class="row"><h2 style="margin:0">${dayLabel(key)}的體重</h2><span class="spacer"></span>
+      <button type="button" class="icon-btn" data-action="close-modal" aria-label="關閉">✕</button></div>
+    <div class="row w-form">
+      <input class="inp" id="w-input" type="text" inputmode="decimal" placeholder="${prev ? fmtW(diet().weights[prev]) : '輸入體重'}" value="${w ? fmtW(w) : ''}" aria-label="體重">
+      <span class="muted">kg</span>
+    </div>
+    ${prev ? `<p class="small muted" style="margin:8px 2px 0">上次 ${prev.slice(5).replace('-', '/')}：${fmtW(diet().weights[prev])} kg</p>` : ''}
+    <div class="btn-row">
+      ${w ? '<button type="button" class="btn btn-danger" data-action="diet-weight-del">刪除</button>' : ''}
+      <button type="button" class="btn btn-primary" data-action="diet-weight" style="flex:2">${w ? '更新' : '記錄'}</button>
+    </div>`);
+  setTimeout(() => { const i = $('#w-input'); if (i) i.focus(); }, 50);
 }
 
 /* ---------- 攝取總覽 ---------- */
@@ -1146,20 +1157,27 @@ document.addEventListener('click', async (e) => {
       toast('已刪除');
       break;
     }
+    case 'diet-weight-open':
+      openWeightForm(key);
+      break;
     case 'diet-weight': {
       const raw = $('#w-input').value.trim();
       if (!raw) {
-        if (diet().weights[key]) { delete diet().weights[key]; saveState(); render(); toast('已刪除這天的體重'); }
+        if (diet().weights[key]) { delete diet().weights[key]; saveState(); closeModal(); render(); toast('已刪除這天的體重'); }
         return;
       }
       const v = parseNum(raw);
       if (!v || v < 20 || v > 300) { toast('體重看起來不太對'); return; }
       diet().weights[key] = r1(v);
       saveState();
+      closeModal();
       render();
       toast(`已記錄 ${fmtW(r1(v))} kg`);
       break;
     }
+    case 'diet-weight-del':
+      delete diet().weights[key]; saveState(); closeModal(); render(); toast('已刪除這天的體重');
+      break;
     case 'diet-type':
       openTypePicker();
       break;
