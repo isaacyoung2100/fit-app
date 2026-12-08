@@ -155,7 +155,7 @@ document.addEventListener('change', async (e) => {
     try { data = await compressPhoto(file); } catch (x) { data = null; }
     inp.value = '';
     if (!data || !PHOTO_RE.test(data)) { toast('這張照片讀不了，換一張試試'); return; }
-    mfPhoto = { pid: 'p' + uid(), data };
+    mfPhoto = { pid: 'p' + uid(), data, file };
   })();
   mfPhotoPending = job;
   await job;
@@ -166,6 +166,7 @@ document.addEventListener('change', async (e) => {
 
 /* ---------- 分享（LINE 等）：把餐點 / 一天的紀錄畫成一張圖 ---------- */
 let shareFile = null, shareText = '', shareUrl = null;
+let origFile = null; // 剛拍的原始照片（全畫質），給「存到相簿」用
 
 function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
 const SHARE_FONT = '-apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
@@ -366,7 +367,23 @@ async function openShare(canvas, text, name, afterSave = false) {
       <button type="button" class="btn btn-ghost" data-action="close-modal">${afterSave ? '不用' : '取消'}</button>
       <button type="button" class="btn btn-primary share-go" data-action="diet-share-go" style="flex:2">${canFiles ? '分享圖片' : '下載圖片＋LINE 傳文字'}</button>
     </div>
+    ${afterSave && origFile ? '<button type="button" class="btn btn-ghost btn-block" data-action="diet-save-orig" style="margin-top:10px">📥 原始照片存到手機相簿</button>' : ''}
     <p class="small muted" style="text-align:center;margin:8px 0 0">${canFiles ? '選 LINE 傳給對方；選「儲存影像」存到手機相簿。' : '這個瀏覽器不能直接分享圖片：先存圖，再開 LINE 傳文字。'}</p>`);
+}
+
+// 網頁不能直接寫進相簿：iPhone / Android 用分享選單的「儲存影像」，電腦直接下載
+async function saveOriginal() {
+  if (!origFile) return;
+  const f = new File([origFile], origFile.name || 'FitApp照片.jpg', { type: origFile.type || 'image/jpeg' });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) {
+    try { await navigator.share({ files: [f] }); toast('選「儲存影像」就會存進相簿'); } catch (e) { /* 取消 */ }
+    return;
+  }
+  const url = URL.createObjectURL(f);
+  const a = document.createElement('a');
+  a.href = url; a.download = f.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
 async function shareGo() {
@@ -871,6 +888,7 @@ async function saveMeal(id) {
     diet().meals.push(tm);
   }
   const newPhoto = !!(mfPhoto && mfPhoto !== 'remove');
+  origFile = newPhoto && mfPhoto.file && /^image\//.test(mfPhoto.file.type) ? mfPhoto.file : null;
   if (mfPhoto) {
     const old = tm.pid;
     delete tm.pid;
@@ -980,6 +998,9 @@ document.addEventListener('click', async (e) => {
     }
     case 'diet-share-day':
       openShare(await dayCard(key), dayShareText(key), `FitApp_${key}.jpg`);
+      break;
+    case 'diet-save-orig':
+      saveOriginal();
       break;
     case 'diet-share-go':
       shareGo();
