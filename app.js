@@ -26,6 +26,7 @@ let openCards = new Set();   // 訓練中手動展開的動作卡
 let tab = 'diet';
 let dataView = 'diet';   // 統計頁：diet 飲食體重 | train 訓練紀錄 | ex 動作進度
 let progressEx = null;
+let progressGroup = null; // 動作進度：先選肌群再選動作
 let progressMetric = 'top';
 let histDay = 'all';     // 訓練紀錄篩選：all 或某個課表日 id
 let histMonths = 3;      // 訓練紀錄先顯示幾個月，按「更早」再加
@@ -1091,12 +1092,21 @@ function renderProgress() {
   const ids = Object.keys(prog().exercises).filter((id) => inPlan.has(id) || progressPoints(id).length);
   if (progressEx && !ids.includes(progressEx)) progressEx = null;
   if (!ids.length) return `<div class="empty"><b>還沒有動作</b>先到「我的」→ 課表加動作</div>`;
-  if (!progressEx) progressEx = ids.find((id) => progressPoints(id).length) || ids[0];
+  // 肌群：照 GROUPS 的順序，只列有動作的
+  const groupOf = (id) => exById(id).group;
+  const groups = GROUPS.filter((g) => ids.some((id) => groupOf(id) === g));
+  if (progressEx && progressGroup && groupOf(progressEx) !== progressGroup) progressEx = null;
+  if (!progressGroup || !groups.includes(progressGroup)) {
+    progressGroup = progressEx ? groupOf(progressEx) : groupOf(ids.find((id) => progressPoints(id).length) || ids[0]);
+  }
+  const inGroup = ids.filter((id) => groupOf(id) === progressGroup);
+  if (!progressEx) progressEx = inGroup.find((id) => progressPoints(id).length) || inGroup[0];
   const pts = progressPoints(progressEx);
   const unit = exUnit(progressEx);
   const best = bestWeight(progressEx);
 
-  const chips = ids.map((id) => `<button type="button" class="pick${id === progressEx ? ' active' : ''}" data-action="pick-ex" data-id="${id}">${esc(exById(id).name)}</button>`).join('');
+  const tabs = groups.map((g) => `<button type="button" role="tab" aria-selected="${g === progressGroup}" class="grp${g === progressGroup ? ' active' : ''}" data-action="pick-grp" data-v="${esc(g)}">${esc(g)}<small class="num">${ids.filter((id) => groupOf(id) === g).length}</small></button>`).join('');
+  const chips = inGroup.map((id) => `<button type="button" class="pick${id === progressEx ? ' active' : ''}${progressPoints(id).length ? '' : ' no-data'}" data-action="pick-ex" data-id="${id}">${esc(exById(id).name)}</button>`).join('');
 
   let body;
   if (!pts.length) {
@@ -1138,7 +1148,7 @@ function renderProgress() {
       <div class="card pr-list">${recent}</div>`;
   }
 
-  return `<div class="chips">${chips}</div>${body}`;
+  return `<div class="grp-tabs" role="tablist" aria-label="肌群">${tabs}</div><div class="chips chips-wrap">${chips}</div>${body}`;
 }
 
 // 單一序列折線圖：2px 線、漸層底色、十字準線 + 提示框。opts.pr：突破之前最高的點加大標示
@@ -1769,8 +1779,14 @@ document.addEventListener('click', async (e) => {
       toast('已刪除');
       break;
     }
+    case 'pick-grp':
+      progressGroup = el.dataset.v;
+      progressEx = null;
+      render();
+      break;
     case 'pick-ex':
       progressEx = el.dataset.id;
+      progressGroup = exById(progressEx).group;
       render();
       break;
     case 'hist-day':

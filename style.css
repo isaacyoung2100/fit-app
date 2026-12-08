@@ -358,6 +358,20 @@ details.session[open] .s-caret { transform: rotate(90deg); }
   transition: background .2s, color .2s;
 }
 .pick.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.pick.no-data:not(.active) { opacity: .55; }
+/* 動作進度：肌群分頁（底線）在上，該肌群的動作（膠囊，可換行）在下 */
+.grp-tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 -4px 10px; padding: 0 4px; border-bottom: 1px solid var(--line); }
+.grp-tabs::-webkit-scrollbar { display: none; }
+.grp {
+  flex: none; position: relative; border: 0; background: none; padding: 10px 10px 12px;
+  font-size: 15px; font-weight: 800; color: var(--ink-3); display: inline-flex; align-items: baseline; gap: 4px;
+}
+.grp small { font-size: 11px; font-weight: 700; color: var(--ink-3); }
+.grp.active { color: var(--ink); }
+.grp.active::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); }
+.chips-wrap { flex-wrap: wrap; overflow: visible; }
+[data-theme="dark"] .grp.active { color: var(--accent-2); }
+[data-theme="dark"] .grp.active::after { background: var(--gold-metal); box-shadow: 0 0 8px rgba(230, 196, 110, .5); }
 .chart-wrap { position: relative; }
 .chart { width: 100%; height: auto; display: block; overflow: visible; touch-action: pan-y; }
 .chart .grid line { stroke: var(--line); stroke-width: 1; }
