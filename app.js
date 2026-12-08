@@ -966,6 +966,7 @@ function showSummary(session, prs) {
     ${confettiHtml()}
     <div class="sum-head">
       <div class="sum-emoji">🎉</div>
+      <div class="mascot mascot-duo" aria-hidden="true"><img src="mascots/mimi.png" alt=""><img src="mascots/lulu.png" alt=""></div>
       <h2>練完了！</h2>
       <p class="muted">${esc(d.name)} · ${md(session.startedAt)} 週${WEEKDAY[new Date(session.startedAt).getDay()]}</p>
     </div>
@@ -1320,6 +1321,11 @@ function renderMe() {
   const st = diet().settings;
   const today = dayTypeFor(todayKey()).type;
   return `
+    <div class="mascot mascot-banner" aria-hidden="true">
+      <img src="mascots/mimi.png" alt="">
+      <div><b>Mimi &amp; Lulu</b><span>陪你一起變強 ♡</span></div>
+      <img src="mascots/lulu.png" alt="">
+    </div>
     <div class="section-title" style="margin-top:4px">帳號與同步</div>
     <div class="card" id="cloud-card">${window.cloud ? window.cloud.html() : '<p class="small muted">雲端同步載入中…（沒網路時只存在這支手機）</p>'}</div>
 
@@ -1988,6 +1994,7 @@ function render() {
   $('#title').textContent = tab === 'train' && state.active ? sessionDay(state.active).name
     : tab === 'me' && (planEditing || meView === 'plan') ? '課表' : TABS[tab].title;
   $('#view').innerHTML = TABS[tab].render();
+  document.body.dataset.page = tab; // 可愛動物：標題旁邊換 Mimi / Lulu
   $$('.tabbar button').forEach((b) => {
     b.classList.toggle('active', b.dataset.tab === tab);
     b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false');

@@ -1080,7 +1080,13 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 }
 [data-theme="cute"] .topbar { background: color-mix(in srgb, var(--bg) 88%, transparent); }
 [data-theme="cute"] .topbar h1 { color: var(--accent-2); }
-[data-theme="cute"] .topbar h1::after { content: " ♡"; font-size: .7em; color: #f2a0b8; }
+/* 標題旁邊：運動、我的是 Mimi，飲食、統計是 Lulu */
+[data-theme="cute"] .topbar h1::after {
+  content: ""; display: inline-block; width: 1.25em; height: 1.05em; margin-left: 8px; vertical-align: -.08em;
+  background: url(mascots/mimi-head.png) center / contain no-repeat;
+}
+[data-theme="cute"] body[data-page="diet"] .topbar h1::after,
+[data-theme="cute"] body[data-page="data"] .topbar h1::after { background-image: url(mascots/lulu-head.png); }
 [data-theme="cute"] .section-title { color: var(--accent); }
 [data-theme="cute"] .section-title::before { content: "✿ "; color: #f2a0b8; }
 [data-theme="cute"] .card { border: 1.5px solid var(--line); }
@@ -1092,9 +1098,10 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 [data-theme="cute"] .tabbar { background: color-mix(in srgb, var(--surface) 92%, transparent); border-top-color: var(--line); }
 [data-theme="cute"] .theme-opt.active { box-shadow: 0 0 0 3px var(--accent-soft); }
 /* Mimi 從今天的課表卡片後面探出頭 */
-[data-theme="cute"] .hero-wrap { position: relative; padding-top: 44px; margin-top: -8px; }
-[data-theme="cute"] .hero-wrap .hero { z-index: 1; }
-[data-theme="cute"] .mascot-peek { display: block; position: absolute; top: 0; right: 128px; width: 96px; z-index: 0; pointer-events: none;
+/* Mimi 坐在今天的課表卡片上 */
+[data-theme="cute"] .hero-wrap { position: relative; padding-top: 74px; margin-top: -14px; }
+[data-theme="cute"] .mascot-peek { display: block; position: absolute; top: 0; right: 30px; width: 84px; z-index: 2; pointer-events: none;
+  filter: drop-shadow(0 4px 6px rgba(120, 60, 80, .18));
   animation: peek .6s var(--ease) both; }
 @keyframes peek { from { transform: translateY(40px); } }
 /* 休息結束：Mimi、Lulu 輪流來叫你 */
@@ -1105,3 +1112,20 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 /* 沒有資料的地方換 Lulu 陪你 */
 [data-theme="cute"] .empty::before { content: ""; display: block; width: 110px; height: 120px; margin: 0 auto 10px; background: url(mascots/lulu.png) center / contain no-repeat; }
 @media (prefers-reduced-motion: reduce) { [data-theme="cute"] .mascot-peek, [data-theme="cute"] .mascot-pop { animation: none; } }
+/* 提示訊息前面有 Mimi */
+[data-theme="cute"] .toast { background: #fffaf6; color: var(--ink); border: 1.5px solid var(--line); display: flex; align-items: center; gap: 8px; width: max-content; }
+[data-theme="cute"] .toast::before { content: ""; flex: none; width: 28px; height: 24px; background: url(mascots/mimi-head.png) center / contain no-repeat; }
+/* 我的最上面 */
+[data-theme="cute"] .mascot-banner {
+  display: flex; align-items: flex-end; gap: 10px; margin: 0 0 6px; padding: 12px 14px 0; border-radius: 24px;
+  background: linear-gradient(180deg, #fde4ea, #fff1ea); border: 1.5px solid var(--line); overflow: hidden;
+}
+[data-theme="cute"] .mascot-banner img { width: 78px; flex: none; margin-bottom: -6px; }
+[data-theme="cute"] .mascot-banner div { flex: 1; text-align: center; align-self: center; padding-bottom: 8px; }
+[data-theme="cute"] .mascot-banner b { display: block; font-size: calc(19px * var(--fs)); color: var(--accent-2); }
+[data-theme="cute"] .mascot-banner span { font-size: calc(13px * var(--fs)); color: var(--ink-2); }
+/* 練完了：兩隻一起慶祝 */
+[data-theme="cute"] .sum-emoji { display: none; }
+[data-theme="cute"] .mascot-duo { display: flex; justify-content: center; gap: 4px; margin-bottom: 6px; }
+[data-theme="cute"] .mascot-duo img { width: 74px; animation: hop .5s ease-in-out 3; }
+[data-theme="cute"] .mascot-duo img + img { animation-delay: .15s; }
