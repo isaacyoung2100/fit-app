@@ -155,6 +155,222 @@ document.addEventListener('change', async (e) => {
   refreshPhotoBox();
 });
 
+/* ---------- 分享（LINE 等）：把餐點 / 一天的紀錄畫成一張圖 ---------- */
+let shareFile = null, shareText = '', shareUrl = null;
+
+function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+const SHARE_FONT = '-apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+
+function rrect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function fitText(ctx, text, max) {
+  if (ctx.measureText(text).width <= max) return text;
+  let t = text;
+  while (t.length > 1 && ctx.measureText(t + '…').width > max) t = t.slice(0, -1);
+  return t + '…';
+}
+function drawCover(ctx, img, x, y, w, h, r) {
+  const k = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+  const sw = w / k, sh = h / k;
+  ctx.save();
+  rrect(ctx, x, y, w, h, r);
+  ctx.clip();
+  ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, x, y, w, h);
+  ctx.restore();
+}
+// 餐點照片 → Image（自己拍的從 IndexedDB / 雲端拿；食光日記的網址要能跨網域讀才畫得上去）
+async function mealImage(m) {
+  let src = null;
+  if (m.pid) src = await loadPhoto(m.pid);
+  else if (m.photo) src = m.photo;
+  if (!src) return null;
+  return new Promise((res) => {
+    const i = new Image();
+    if (!src.startsWith('data:')) i.crossOrigin = 'anonymous';
+    const t = setTimeout(() => res(null), 6000);
+    i.onload = () => { clearTimeout(t); res(i); };
+    i.onerror = () => { clearTimeout(t); res(null); };
+    i.src = src;
+  });
+}
+function mdw(key) { const d = dateObj(key); return `${d.getMonth() + 1}/${d.getDate()} 週${'日一二三四五六'[d.getDay()]}`; }
+const SHARE_MACROS = [['p', '蛋白質', '--dc-0'], ['c', '碳水', '--dc-2'], ['f', '油脂', '--dc-4']];
+
+function macroTiles(ctx, vals, x, y, w) {
+  const gap = 20, tw = (w - gap * 2) / 3;
+  SHARE_MACROS.forEach(([k, label, color], i) => {
+    const tx = x + i * (tw + gap);
+    ctx.fillStyle = cssVar('--surface-2');
+    rrect(ctx, tx, y, tw, 150, 28); ctx.fill();
+    ctx.fillStyle = cssVar(color);
+    ctx.beginPath(); ctx.arc(tx + 40, y + 48, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = cssVar('--ink-2');
+    ctx.font = `700 30px ${SHARE_FONT}`;
+    ctx.fillText(label, tx + 62, y + 59);
+    ctx.fillStyle = cssVar('--ink');
+    ctx.font = `800 52px ${SHARE_FONT}`;
+    const v = fmtW(r1(vals[k] || 0));
+    ctx.fillText(v, tx + 30, y + 122);
+    ctx.fillStyle = cssVar('--ink-3');
+    ctx.font = `600 30px ${SHARE_FONT}`;
+    ctx.fillText('g', tx + 36 + measureW(ctx, v, 52), y + 122);
+  });
+}
+function footer(ctx, W, y) {
+  ctx.fillStyle = cssVar('--accent');
+  ctx.font = `800 30px ${SHARE_FONT}`;
+  ctx.textAlign = 'right';
+  ctx.fillText('Fit App', W - 96, y);
+  ctx.textAlign = 'left';
+}
+
+async function mealCard(m) {
+  const img = await mealImage(m);
+  const W = 1080, P = 48, IN = 96;
+  const photoH = img ? Math.round((W - P * 2 - 48) * 0.75) + 24 : 0;
+  const H = P + photoH + 610 + (m.note ? 70 : 0) + P;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = cssVar('--bg'); ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = cssVar('--surface'); rrect(ctx, P, P, W - P * 2, H - P * 2, 48); ctx.fill();
+  if (img) drawCover(ctx, img, P + 24, P + 24, W - P * 2 - 48, photoH - 24, 32);
+  let y = P + photoH + 90;
+  ctx.fillStyle = cssVar('--ink-3');
+  ctx.font = `700 32px ${SHARE_FONT}`;
+  ctx.fillText(`${m.meal} · ${mdw(m.date)}`, IN, y);
+  y += 78;
+  ctx.fillStyle = cssVar('--ink');
+  ctx.font = `800 60px ${SHARE_FONT}`;
+  ctx.fillText(fitText(ctx, m.name, W - IN * 2), IN, y);
+  y += 110;
+  ctx.font = `800 96px ${SHARE_FONT}`;
+  const k = fmtW(m.kcal);
+  ctx.fillText(k, IN, y);
+  ctx.fillStyle = cssVar('--ink-2');
+  ctx.font = `700 40px ${SHARE_FONT}`;
+  ctx.fillText('kcal', IN + measureW(ctx, k, 96) + 14, y);
+  y += 50;
+  macroTiles(ctx, m, IN, y, W - IN * 2);
+  y += 150;
+  if (m.note) {
+    y += 62;
+    ctx.fillStyle = cssVar('--ink-2');
+    ctx.font = `500 32px ${SHARE_FONT}`;
+    ctx.fillText(fitText(ctx, m.note.replace(/\s+/g, ' '), W - IN * 2), IN, y);
+  }
+  footer(ctx, W, H - P - 40);
+  return c;
+}
+function measureW(ctx, text, size) {
+  const f = ctx.font;
+  ctx.font = `800 ${size}px ${SHARE_FONT}`;
+  const w = ctx.measureText(text).width;
+  ctx.font = f;
+  return w;
+}
+
+async function dayCard(key) {
+  const meals = mealsOn(key).slice(0, 12);
+  const imgs = await Promise.all(meals.map(mealImage));
+  const tot = totalsOn(key), tg = targetsFor(key);
+  const W = 1080, P = 48, IN = 96, ROW = 150;
+  const H = P + 520 + meals.length * ROW + 90 + P;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = cssVar('--bg'); ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = cssVar('--surface'); rrect(ctx, P, P, W - P * 2, H - P * 2, 48); ctx.fill();
+  let y = P + 96;
+  ctx.fillStyle = cssVar('--ink-3');
+  ctx.font = `700 32px ${SHARE_FONT}`;
+  ctx.fillText(`${mdw(key)} · 飲食紀錄`, IN, y);
+  y += 112;
+  ctx.fillStyle = cssVar('--ink');
+  ctx.font = `800 96px ${SHARE_FONT}`;
+  const k = fmtW(Math.round(tot.kcal));
+  ctx.fillText(k, IN, y);
+  ctx.fillStyle = cssVar('--ink-2');
+  ctx.font = `700 40px ${SHARE_FONT}`;
+  ctx.fillText(`/ ${tg.kcal} kcal`, IN + measureW(ctx, k, 96) + 14, y);
+  y += 36;
+  ctx.fillStyle = cssVar('--surface-2'); rrect(ctx, IN, y, W - IN * 2, 20, 10); ctx.fill();
+  const pct = Math.min(1, tot.kcal / Math.max(1, tg.kcal));
+  if (pct > 0) { ctx.fillStyle = cssVar(tot.kcal > tg.kcal ? '--warn' : '--accent'); rrect(ctx, IN, y, Math.max(20, (W - IN * 2) * pct), 20, 10); ctx.fill(); }
+  y += 56;
+  macroTiles(ctx, tot, IN, y, W - IN * 2);
+  y += 150 + 40;
+  meals.forEach((m, i) => {
+    const ry = y + i * ROW;
+    ctx.strokeStyle = cssVar('--line'); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(IN, ry); ctx.lineTo(W - IN, ry); ctx.stroke();
+    const ty = ry + 21;
+    if (imgs[i]) drawCover(ctx, imgs[i], IN, ty, 108, 108, 22);
+    else { ctx.fillStyle = cssVar('--surface-2'); rrect(ctx, IN, ty, 108, 108, 22); ctx.fill(); ctx.font = `48px ${SHARE_FONT}`; ctx.fillText('🍽️', IN + 26, ty + 72); }
+    ctx.fillStyle = cssVar('--ink-3');
+    ctx.font = `700 28px ${SHARE_FONT}`;
+    ctx.fillText(m.meal, IN + 136, ty + 40);
+    ctx.fillStyle = cssVar('--ink');
+    ctx.font = `700 40px ${SHARE_FONT}`;
+    ctx.fillText(fitText(ctx, m.name, W - IN * 2 - 136 - 230), IN + 136, ty + 92);
+    ctx.textAlign = 'right';
+    ctx.font = `800 44px ${SHARE_FONT}`;
+    ctx.fillText(fmtW(m.kcal), W - IN - 70, ty + 78);
+    ctx.fillStyle = cssVar('--ink-3');
+    ctx.font = `600 26px ${SHARE_FONT}`;
+    ctx.fillText('kcal', W - IN, ty + 78);
+    ctx.textAlign = 'left';
+  });
+  footer(ctx, W, H - P - 40);
+  return c;
+}
+
+function mealShareText(m) {
+  return `${m.meal}｜${m.name}\n${fmtW(m.kcal)} kcal · 蛋白質 ${fmtW(m.p)}g · 碳水 ${fmtW(m.c)}g · 油脂 ${fmtW(m.f)}g\n${mdw(m.date)}（Fit App）`;
+}
+function dayShareText(key) {
+  const tot = totalsOn(key), tg = targetsFor(key);
+  const rows = mealsOn(key).map((m) => `${m.meal} ${m.name} ${fmtW(m.kcal)} kcal`).join('\n');
+  return `${mdw(key)} 吃了 ${fmtW(Math.round(tot.kcal))} / ${tg.kcal} kcal\n${rows}\n（Fit App）`;
+}
+
+async function openShare(canvas, text, name) {
+  const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.9));
+  if (!blob) { toast('圖片產生失敗'); return; }
+  if (shareUrl) URL.revokeObjectURL(shareUrl);
+  shareUrl = URL.createObjectURL(blob);
+  shareFile = new File([blob], name.replace(/[\\/:*?"<>|\s]+/g, '_'), { type: 'image/jpeg' });
+  shareText = text;
+  const canFiles = !!(navigator.canShare && navigator.canShare({ files: [shareFile] }));
+  openModal(`
+    <div class="row"><h2 style="margin:0">分享</h2><span class="spacer"></span>
+      <button type="button" class="icon-btn" data-action="close-modal" aria-label="關閉">✕</button></div>
+    <img class="share-preview" src="${shareUrl}" alt="分享圖片預覽">
+    <button type="button" class="btn btn-primary btn-block share-go" data-action="diet-share-go">${canFiles ? '傳到 LINE／其他 App' : '下載圖片＋用 LINE 傳文字'}</button>
+    <p class="small muted" style="text-align:center;margin:8px 0 0">${canFiles ? '會打開手機的分享選單，選 LINE 再選要傳給誰。' : '這個瀏覽器不能直接分享圖片：先存圖，再開 LINE 傳文字。'}</p>`);
+}
+
+async function shareGo() {
+  if (!shareFile) return;
+  if (navigator.canShare && navigator.canShare({ files: [shareFile] })) {
+    try { await navigator.share({ files: [shareFile], text: shareText }); closeModal(); } catch (e) {
+      if (e.name !== 'AbortError') toast('分享沒有成功，再試一次');
+    }
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = shareUrl; a.download = shareFile.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  window.open(`https://line.me/R/share?text=${encodeURIComponent(shareText)}`, '_blank', 'noopener');
+}
+
 function cleanDiet(d) {
   const out = structuredClone(DEFAULT_DIET);
   if (!d || typeof d !== 'object') return out;
@@ -351,7 +567,7 @@ function renderDiet() {
       </div>
     </div>
 
-    <div class="section-title">當日餐點</div>
+    <div class="section-title title-row">當日餐點${meals.length ? '<button type="button" class="link-btn small" data-action="diet-share-day">分享這天 ›</button>' : ''}</div>
     ${meals.length
       ? `<div class="card meal-list">${mealRows}</div>`
       : `<div class="card empty diet-empty"><span class="empty-ico">🥗</span><b>這天還沒有紀錄</b>新增第一筆吧！
@@ -591,7 +807,8 @@ function openMealForm(id) {
     <label class="small muted" for="mf-note" style="display:block;margin-top:10px">備註</label>
     <textarea id="mf-note" placeholder="選填" maxlength="500" style="min-height:56px">${esc(v.note)}</textarea>
     <div class="btn-row">
-      ${m ? `<button type="button" class="btn btn-danger" data-action="diet-del" data-id="${esc(m.id)}">刪除</button>` : ''}
+      ${m ? `<button type="button" class="btn btn-danger" data-action="diet-del" data-id="${esc(m.id)}">刪除</button>
+      <button type="button" class="btn btn-ghost" data-action="diet-share-meal" data-id="${esc(m.id)}">分享</button>` : ''}
       <button type="button" class="btn btn-primary" data-action="diet-save" data-id="${m ? esc(m.id) : ''}" style="flex:2">儲存</button>
     </div>`);
   updateCalc();
@@ -731,6 +948,17 @@ document.addEventListener('click', async (e) => {
     case 'diet-apply-est':
       setField('kcal', +el.dataset.v);
       updateCalc();
+      break;
+    case 'diet-share-meal': {
+      const m = diet().meals.find((x) => x.id === el.dataset.id);
+      if (m) openShare(await mealCard(m), mealShareText(m), `FitApp_${m.date}_${m.name}.jpg`);
+      break;
+    }
+    case 'diet-share-day':
+      openShare(await dayCard(key), dayShareText(key), `FitApp_${key}.jpg`);
+      break;
+    case 'diet-share-go':
+      shareGo();
       break;
     case 'diet-photo-del':
       mfPhoto = 'remove';

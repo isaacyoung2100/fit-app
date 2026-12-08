@@ -634,3 +634,9 @@ body.viewing-other { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 70px
 .plan-link-main span { font-size: 13px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .plan-link .chev { color: var(--ink-3); font-size: 22px; }
 .back-link { display: inline-block; margin: 0 0 12px 4px; font-weight: 700; }
+
+/* 分享 */
+.title-row { display: flex; align-items: baseline; }
+.title-row .link-btn { margin-left: auto; letter-spacing: 0; }
+.share-preview { display: block; width: 100%; max-height: 60vh; object-fit: contain; border-radius: 16px; margin: 14px 0; background: var(--surface-2); }
+.share-go { margin-top: 4px; }
