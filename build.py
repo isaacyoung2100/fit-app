@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
 # 跟 index.html 一起放上去的檔案（PWA：主畫面圖示、離線快取）
 STATIC = ["manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png", "apple-touch-icon.png"]
+# 主畫面圖示的其他顏色（我的 → 外觀）
+STATIC += [f"icons/{p.name}" for p in sorted((ROOT / "icons").glob("*.png"))]
 
 
 def read(name: str) -> str:
@@ -43,6 +45,7 @@ def build() -> Path:
     out = DIST / "index.html"
     out.write_text(html, encoding="utf-8")
     for name in STATIC:
+        (DIST / name).parent.mkdir(exist_ok=True)
         copyfile(ROOT / name, DIST / name)
     return out
 

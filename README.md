@@ -9,7 +9,7 @@ Four tabs: **飲食** (today's meals and weight), **運動** (next workout and t
 - **運動**: Suggests which program day to do today by rotating through 跟推1 → 跟推2 → 跟拉2. Weights from last time fill in automatically, so you just tap ✓ after each set.
   - Change the weight on one set and the remaining sets update to match.
   - Shows how last time went for each exercise and whether to try more weight (every set hit the target reps) or stay at the same weight.
-  - Checking off a set starts the rest timer (90 seconds by default), which beeps and vibrates when it ends.
+  - Checking off a set starts the rest timer. Set its length in 我的 → 運動 → 組間休息 (30 seconds to 5 minutes, 90 seconds by default). When it ends, a 休息結束 reminder pops up in the middle of the screen with the next set, beeps three times and vibrates; it stays until you tap it. 在背景也通知 (per phone) also sends a system notification if the app is in the background. iPhone only allows that for a home-screen app, and usually not while the screen is locked.
   - Shows elapsed time against the 40-minute target, and the screen stays on during a workout.
   - New personal bests get highlighted when you finish, and you can tap how the workout felt.
 - **飲食** (ported from 食光日記):
@@ -28,11 +28,13 @@ Four tabs: **飲食** (today's meals and weight), **運動** (next workout and t
 - **統計 · 訓練紀錄**: Sessions this week, a 12-week training calendar (columns are weeks, rows are weekdays, labeled with months and weekdays), and the details of each session (with delete).
 - **統計 · 動作進度**: A line chart per exercise of the heaviest set or total volume, plus the best record and recent sessions.
 - **統計 · 飲食體重**: Week or month overview: daily averages, calories against target, a stacked macro chart and a weight trend.
-- **我的**: Account and sync, 我的課表 (program with editor, weekly sets per muscle group, design notes and rest time), 目標與日子類型 (diet goals), and backup export and import (import merges and never overwrites). The 運動 and 飲食 tabs only log; all setup lives here. 使用的功能 can turn 飲食紀錄 off for an account (synced): the 飲食 tab, the 飲食體重 stats and the diet goals disappear and the app opens on 運動; nothing is deleted, and turning it back on brings everything back. 外觀 switches between 簡約白 (the light, minimal look), 黑金 (black and metallic gold with sheen and glow) or 跟隨系統; the choice is saved on that phone only. Old links like `#today`, `#history` or `#plan` redirect to the new tabs.
+- **我的**: Account and sync, 我的課表 (program with editor, import, weekly sets per muscle group and design notes), 組間休息, 目標與日子類型 (diet goals), and backup export and import (import merges and never overwrites). The 運動 and 飲食 tabs only log; all setup lives here. 使用的功能 can turn 飲食紀錄 off for an account (synced): the 飲食 tab, the 飲食體重 stats and the diet goals disappear and the app opens on 運動; nothing is deleted, and turning it back on brings everything back. 外觀 switches between 簡約白 (the light, minimal look), 黑金 (black and metallic gold with sheen and glow) or 跟隨系統. 字體大小 is 標準, 大 (default) or 特大. 主畫面圖示 picks one of 8 home-screen icon colors (`icons/`). These three are saved on that phone only. Old links like `#today`, `#history` or `#plan` redirect to the new tabs.
 
 ## 加入主畫面
 
-Once added to the home screen, it opens full-screen like an app. A service worker (`sw.js`) caches the page, so it still works offline in a gym with bad signal. When online, it always loads the latest version first.
+Once added to the home screen, it opens full-screen like an app.
+
+To change the home-screen icon color, pick it in 我的 → 外觀 → 主畫面圖示, then add the app to the home screen again. Phones don't let a web page change an icon that is already there. The color is also carried in the address (`?icon=gold`), so the new icon keeps it. On iPhone, each home-screen icon keeps its own data: sign in to cloud sync in the new one before deleting the old one. A service worker (`sw.js`) caches the page, so it still works offline in a gym with bad signal. When online, it always loads the latest version first.
 
 ## 開發
 
@@ -53,6 +55,12 @@ This writes `dist/index.html`, a single self-contained file. You can put it on G
 ## 換課表
 
 Edit it in the app: 我的 → 我的課表 →「編輯」.
+
+Or replace it with 我的 → 我的課表 →「匯入」:
+
+- Paste a program in any format (notes, LINE, a web page) and tap 整理課表. The AI backend turns it into days, sets, reps, muscle groups and notes, and shows a preview before 套用課表 replaces the current program. This needs a signed-in account.
+- Without signing in: 複製轉換指令 copies instructions and an example. Paste them into ChatGPT or Gemini with your program, then paste the JSON it returns back into the box. A program file, a backup file or a text file also works, here or with 匯入備份.
+- Exercises with no unit get kg. Exercises with the same name as one in the current program keep its id, so progress carries on. Past records stay.
 
 Each exercise has its own weight unit (kg / lb). Pick it next to the exercise in the editor, or tap the unit inside a weight field during a workout. If older records of that exercise used the other unit, the app asks once: they were really this unit (relabel, numbers unchanged) or the other one (keep them and convert for display).
 

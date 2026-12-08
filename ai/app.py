@@ -4,11 +4,14 @@
 這裡確認是登入 Fit App 的人，再用藏起來的金鑰請 Gemini 估熱量和三大營養素，
 整理成數字送回去。照片不保存，也不寫進紀錄檔。
 
+「匯入課表」也走這裡：使用者貼上任何格式的課表文字，請 Gemini 整理成 App 的課表格式。
+
 金鑰只放在 Vercel 的 Environment Variables（GEMINI_API_KEY），不進 GitHub、不進網頁。
 """
 
 import base64
 import os
+import re
 import time
 from collections import defaultdict
 
@@ -34,6 +37,7 @@ ALLOWED_UIDS = {u.strip() for u in os.environ.get("ALLOWED_UIDS", "").split(",")
 PER_USER = int(os.environ.get("PER_USER", "30"))         # 每個帳號每天最多幾次
 DAILY_LIMIT = int(os.environ.get("DAILY_LIMIT", "200"))  # 全站每天最多幾次
 TIMEOUT = float(os.environ.get("TIMEOUT", "25"))
+PROGRAM_TIMEOUT = float(os.environ.get("PROGRAM_TIMEOUT", "60"))  # 整理課表輸出比較長，多等一點
 # 本機測試用 Firebase 模擬器時，它發的登入憑證沒有簽章；Vercel 上不要設這個
 EMULATOR = bool(os.environ.get("FIREBASE_AUTH_EMULATOR_HOST"))
 
@@ -52,6 +56,97 @@ class Estimate(BaseModel):
     c: float = Field(description="碳水化合物 g")
     f: float = Field(description="脂肪 g")
     note: str = Field(description="一句話說明看到什麼、估了多少份量，繁體中文")
+
+
+# ---------- 匯入課表 ----------
+
+GROUPS = ["臀腿", "背部", "胸大肌", "肩膀", "三頭肌", "二頭肌", "核心", "其他"]
+TEXT_MAX = 8000
+
+
+class ProgramIn(BaseModel):
+    text: str = Field(max_length=TEXT_MAX)
+
+
+class ExOut(BaseModel):
+    key: str = Field(description="動作代號：英文小寫加連字號，例如 lat-pulldown、db-incline-press")
+    name: str = Field(description="動作名稱，繁體中文，照原文的叫法")
+    muscle: str = Field(description="主要肌肉，繁體中文，10 字內，例如 背闊肌、中三角肌")
+    group: str = Field(description="肌群分類，只能是：" + "、".join(GROUPS))
+    note: str = Field(description="很短的備註，12 字內，例如 單邊、3-1-1 節奏；沒有就空字串")
+    unit: str = Field(description="原文這個動作的重量明確用磅（lb、磅）才填 lb，其他一律填 kg")
+
+
+class ItemOut(BaseModel):
+    key: str = Field(description="對應 exercises 裡的 key")
+    sets: int = Field(description="組數")
+    reps: int = Field(description="目標次數；寫範圍（8-12）就填較大的數字")
+
+
+class DayOut(BaseModel):
+    name: str = Field(description="這天的名稱，10 字內，照原文，例如 推1、上肢、Day A")
+    focus: str = Field(description="這天練的部位，15 字內，例如 胸 ＋ 肩 ＋ 三頭")
+    items: list[ItemOut]
+
+
+class NoteOut(BaseModel):
+    title: str
+    body: str
+
+
+class ProgramOut(BaseModel):
+    title: str = Field(description="課表名稱，20 字內")
+    subtitle: str = Field(description="一句話摘要，例如 一週四練 · 每次 12 組")
+    exercises: list[ExOut]
+    days: list[DayOut]
+    notes: list[NoteOut] = Field(description="原文裡的設計理念、動作要點、目前用的重量等說明，照原文整理成幾段")
+
+
+PROGRAM_PROMPT = """把下面使用者貼上的健身課表整理成指定的格式，全部用繁體中文（動作代號除外）。
+- 每個訓練日一個 day，照原文順序；同一個動作出現在不同天要用同一個 key
+- 次數寫範圍就填較大的數字，範圍、節奏、單邊等寫進動作的 note（很短）或 notes
+- 原文的設計理念、組數說明、動作要點、每個動作目前用的重量，整理進 notes，不要丟掉
+- 不要自己新增原文沒有的動作或訓練日
+使用者貼上的課表：
+"""
+
+
+def slug(v: str) -> str:
+    return re.sub(r"-+", "-", re.sub(r"[^a-z0-9-]", "-", (v or "").lower())).strip("-")[:40]
+
+
+def tidy_program(out: ProgramOut) -> dict:
+    """整理成 App 的課表格式（App 會再檢查一次）"""
+    clip = lambda v, n: str(v or "").strip()[:n]
+    clamp = lambda v, lo, hi, d: max(lo, min(hi, int(v))) if isinstance(v, (int, float)) and v else d
+    exercises, keymap = {}, {}
+    for i, ex in enumerate(out.exercises):
+        key = slug(ex.key) or f"ex-{i + 1}"
+        base, n = key, 2
+        while key in exercises:
+            key, n = f"{base[:36]}-{n}", n + 1
+        keymap.setdefault(ex.key, key)
+        exercises[key] = {
+            "name": clip(ex.name, 40) or "未命名動作",
+            "muscle": clip(ex.muscle, 20),
+            "group": ex.group if ex.group in GROUPS else "其他",
+            **({"note": clip(ex.note, 20)} if clip(ex.note, 20) else {}),
+            "unit": "lb" if (ex.unit or "").strip().lower() == "lb" else "kg",  # 沒寫就是公斤
+        }
+    days = []
+    for i, d in enumerate(out.days[:7]):
+        items = [[keymap[it.key], clamp(it.sets, 1, 10, 3), clamp(it.reps, 1, 50, 10)]
+                 for it in d.items if it.key in keymap][:15]
+        if items:
+            days.append({"id": f"d{i + 1}", "color": len(days) % 6, "name": clip(d.name, 20) or f"第 {i + 1} 天",
+                         "focus": clip(d.focus, 30), "items": items})
+    return {
+        "title": clip(out.title, 40) or "我的課表",
+        "subtitle": clip(out.subtitle, 80),
+        "exercises": exercises,
+        "days": days,
+        "notes": [{"title": clip(n.title, 30), "body": clip(n.body, 2000)} for n in out.notes[:10] if n.title or n.body],
+    }
 
 
 PROMPT = """你是台灣的營養師。估算照片中「這一份」食物（整張照片看到的全部，飲料也算）的熱量和三大營養素。
@@ -115,7 +210,8 @@ class Quota(Exception):
 _client = None
 
 
-def generate(jpeg: bytes, hint: str) -> Estimate:
+def ask(contents, schema, max_tokens: int, timeout: float):
+    """依序試 MODELS，回傳照 schema 整理好的結果"""
     global _client
     from google import genai
     from google.genai import errors, types
@@ -124,21 +220,23 @@ def generate(jpeg: bytes, hint: str) -> Estimate:
         # 指定 v1beta：新版套件預設用 v1，那裡沒有 -latest 的模型別名
         _client = genai.Client(api_key=API_KEY, http_options=types.HttpOptions(
             api_version="v1beta", timeout=int(TIMEOUT * 1000)))
-    text = PROMPT + (f"\n使用者說這是：{hint}" if hint else "")
+    if callable(contents):
+        contents = contents(types)
     quota = False
     for model in MODELS:
         try:
             res = _client.models.generate_content(
                 model=model,
-                contents=[types.Part.from_bytes(data=jpeg, mime_type="image/jpeg"), text],
+                contents=contents,
                 config=types.GenerateContentConfig(
                     response_mime_type="application/json",
-                    response_schema=Estimate,
+                    response_schema=schema,
                     temperature=0.2,
-                    max_output_tokens=1024,
+                    max_output_tokens=max_tokens,
+                    http_options=types.HttpOptions(timeout=int(timeout * 1000)),
                 ),
             )
-            return Estimate.model_validate_json(res.text)
+            return schema.model_validate_json(res.text)
         except errors.APIError as e:
             # 額度用完、這個模型不能用、Google 忙線：換下一個模型
             if e.code == 429:
@@ -148,6 +246,16 @@ def generate(jpeg: bytes, hint: str) -> Estimate:
     if quota:
         raise Quota()
     raise RuntimeError("no model worked")
+
+
+def generate(jpeg: bytes, hint: str) -> Estimate:
+    text = PROMPT + (f"\n使用者說這是：{hint}" if hint else "")
+    return ask(lambda types: [types.Part.from_bytes(data=jpeg, mime_type="image/jpeg"), text],
+               Estimate, 1024, TIMEOUT)
+
+
+def generate_program(text: str) -> ProgramOut:
+    return ask([PROGRAM_PROMPT + text], ProgramOut, 8192, PROGRAM_TIMEOUT)
 
 
 def tidy(out: Estimate) -> dict:
@@ -199,3 +307,24 @@ def estimate(body: EstimateIn, authorization: str = Header("")):
     except Exception:
         raise HTTPException(503, "ai failed")
     return tidy(out)
+
+
+@app.post("/program")
+def program(body: ProgramIn, authorization: str = Header("")):
+    uid = verify_user(authorization)
+    if not API_KEY or not (ALLOWED_EMAILS or ALLOWED_UIDS):
+        raise HTTPException(503, "ai not configured")
+    text = body.text.strip()
+    if len(text) < 10:
+        raise HTTPException(422, "too short")
+    if not allow(uid):
+        raise HTTPException(429, "daily limit")
+    try:
+        out = tidy_program(generate_program(text))
+    except Quota:
+        raise HTTPException(429, "quota")
+    except Exception:
+        raise HTTPException(503, "ai failed")
+    if not out["days"]:
+        raise HTTPException(422, "no program")
+    return out

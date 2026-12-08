@@ -193,3 +193,84 @@ def test_generate_falls_back_on_quota(monkeypatch):
     fail_all = True
     with pytest.raises(server.Quota):
         server.generate(b"\xff\xd8", "")
+
+
+# ---------- 匯入課表 ----------
+
+PROG = server.ProgramOut(
+    title="推拉二分化", subtitle="一週四練",
+    exercises=[
+        server.ExOut(key="Lat Pulldown", name="闊背下拉", muscle="背闊肌", group="背部", note="", unit="kg"),
+        server.ExOut(key="lat-pulldown", name="闊背下拉（窄握）", muscle="背闊肌", group="背部", note="窄握", unit=""),
+        server.ExOut(key="側平舉", name="側平舉", muscle="中三角肌", group="肩", note="12-15 次 單邊慢放下", unit="lb"),
+    ],
+    days=[
+        server.DayOut(name="拉1", focus="背 ＋ 二頭", items=[
+            server.ItemOut(key="Lat Pulldown", sets=4, reps=12),
+            server.ItemOut(key="lat-pulldown", sets=99, reps=0),
+            server.ItemOut(key="不存在", sets=3, reps=10)]),
+        server.DayOut(name="空的", focus="", items=[]),
+        server.DayOut(name="推1", focus="肩", items=[server.ItemOut(key="側平舉", sets=3, reps=15)]),
+    ],
+    notes=[server.NoteOut(title="設計理念", body="先練大肌群"), server.NoteOut(title="", body="")],
+)
+
+
+@pytest.fixture
+def prog_client(client, monkeypatch):
+    texts = []
+
+    def fake_prog(text):
+        texts.append(text)
+        return PROG
+
+    monkeypatch.setattr(server, "generate_program", fake_prog)
+    client.texts = texts
+    return client
+
+
+def test_program_ok(prog_client):
+    r = prog_client.post("/program", json={"text": "  推1：側平舉 3x15\n拉1：闊背下拉 4x12  "}, headers=AUTH)
+    assert r.status_code == 200
+    p = r.json()
+    assert prog_client.texts[-1].startswith("推1：") and prog_client.texts[-1].endswith("4x12")
+    assert list(p["exercises"]) == ["lat-pulldown", "lat-pulldown-2", "ex-3"]
+    assert p["exercises"]["lat-pulldown"] == {"name": "闊背下拉", "muscle": "背闊肌", "group": "背部", "unit": "kg"}
+    assert p["exercises"]["ex-3"]["group"] == "其他" and p["exercises"]["ex-3"]["unit"] == "lb"
+    assert p["exercises"]["lat-pulldown-2"]["unit"] == "kg"  # 沒寫單位：公斤
+    assert p["exercises"]["ex-3"]["note"] == "12-15 次 單邊慢放下"
+    # 不存在的動作丟掉、組數次數夾在範圍內、沒有動作的天丟掉
+    assert [d["name"] for d in p["days"]] == ["拉1", "推1"]
+    assert p["days"][0]["items"] == [["lat-pulldown", 4, 12], ["lat-pulldown-2", 10, 10]]
+    assert p["days"][1] == {"id": "d3", "color": 1, "name": "推1", "focus": "肩", "items": [["ex-3", 3, 15]]}
+    assert p["notes"] == [{"title": "設計理念", "body": "先練大肌群"}]
+
+
+def test_program_checks(prog_client, monkeypatch):
+    assert prog_client.post("/program", json={"text": "x" * 20}).status_code == 401
+    assert prog_client.post("/program", json={"text": "短"}, headers=AUTH).status_code == 422
+    assert prog_client.post("/program", json={"text": "字" * (server.TEXT_MAX + 1)}, headers=AUTH).status_code == 422
+    monkeypatch.setattr(server, "generate_program", lambda t: server.ProgramOut(title="", subtitle="", exercises=[], days=[], notes=[]))
+    assert prog_client.post("/program", json={"text": "這不是課表，是一段很長的閒聊"}, headers=AUTH).status_code == 422
+
+    def quota(t):
+        raise server.Quota()
+
+    monkeypatch.setattr(server, "generate_program", quota)
+    assert prog_client.post("/program", json={"text": "推1 臥推 3x10 ok"}, headers=AUTH).status_code == 429
+    monkeypatch.setattr(server, "PER_USER", 0)
+    assert prog_client.post("/program", json={"text": "推1 臥推 3x10 ok"}, headers=AUTH).status_code == 429
+
+
+def test_generate_program_uses_schema(monkeypatch):
+    seen = {}
+
+    class Models:
+        def generate_content(self, model, contents, config):
+            seen.update(contents=contents, schema=config.response_schema, timeout=config.http_options.timeout)
+            return type("R", (), {"text": PROG.model_dump_json()})()
+
+    monkeypatch.setattr(server, "_client", type("C", (), {"models": Models()})())
+    assert server.generate_program("推1 臥推").title == "推拉二分化"
+    assert seen["schema"] is server.ProgramOut and seen["contents"][0].endswith("推1 臥推")
+    assert seen["timeout"] == int(server.PROGRAM_TIMEOUT * 1000)

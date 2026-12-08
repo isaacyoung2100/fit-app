@@ -612,6 +612,7 @@ function nextSetText() {
 }
 
 function startRest(sec) {
+  closeRestPop();
   rest = { endsAt: Date.now() + sec * 1000, total: sec, alerted: false };
   const el = $('#rest');
   el.hidden = false;
@@ -620,8 +621,9 @@ function startRest(sec) {
   document.body.classList.add('has-rest');
   tickRest();
 }
-function stopRest() {
+function stopRest(keepPop = false) {
   rest = null;
+  if (!keepPop) closeRestPop();
   $('#rest').hidden = true;
   document.body.classList.remove('has-rest');
 }
@@ -638,15 +640,48 @@ function tickRest() {
       $('#rest-time').textContent = '上！';
       arc.style.strokeDashoffset = RING_C;
       beep();
-      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      if (navigator.vibrate) navigator.vibrate([300, 120, 300, 120, 300]);
+      restAlert();
     }
-    if (left < -6) stopRest();
+    if (left < -6) stopRest(true); // 提醒留著，等使用者點掉
     return;
   }
   $('.rest-label', el).textContent = '組間休息';
   $('#rest-time').textContent = clock(Math.ceil(left));
   arc.style.strokeDasharray = RING_C;
   arc.style.strokeDashoffset = RING_C * (1 - Math.min(1, left / rest.total));
+}
+
+// 休息結束：畫面中間跳提醒，點一下關掉；App 在背景就改發系統通知
+function restAlert() {
+  const next = nextSetText().replace(/^接著：/, '');
+  if (document.hidden && restNotifyOn()) {
+    navigator.serviceWorker.ready.then((reg) => reg.showNotification('休息結束，該上了！', {
+      body: next ? `下一組：${next}` : '', tag: 'rest', renotify: true, icon: 'icon-192.png', vibrate: [300, 120, 300],
+    })).catch(() => {});
+  }
+  const pop = $('#rest-pop');
+  $('#rest-pop-next').textContent = next ? `下一組：${next}` : '';
+  pop.hidden = false;
+  requestAnimationFrame(() => pop.classList.add('show'));
+}
+function closeRestPop() {
+  const pop = $('#rest-pop');
+  if (pop.hidden) return;
+  pop.classList.remove('show');
+  pop.hidden = true;
+}
+async function setRestNotify(input) {
+  if (!input.checked) { localStorage.removeItem(NOTIFY_KEY); return; }
+  let perm = Notification.permission;
+  if (perm === 'default') { try { perm = await Notification.requestPermission(); } catch (e) { perm = 'denied'; } }
+  if (perm !== 'granted') {
+    input.checked = false;
+    toast(perm === 'denied' ? '通知被關掉了，要到手機設定裡允許 Fit App 通知' : '沒有允許通知');
+    return;
+  }
+  localStorage.setItem(NOTIFY_KEY, '1');
+  toast('休息結束時會跳通知');
 }
 
 function ensureAudio() {
@@ -658,12 +693,12 @@ function ensureAudio() {
 function beep() {
   if (!audioCtx) return;
   const t0 = audioCtx.currentTime;
-  [0, 0.22].forEach((offset) => {
+  [0, 0.22, 0.44].forEach((offset) => {
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.frequency.value = 880;
     gain.gain.setValueAtTime(0.0001, t0 + offset);
-    gain.gain.exponentialRampToValueAtTime(0.3, t0 + offset + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.5, t0 + offset + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + offset + 0.16);
     osc.connect(gain).connect(audioCtx.destination);
     osc.start(t0 + offset);
@@ -697,18 +732,32 @@ function renderTrain() {
   return pickerHtml();
 }
 
-// 我的 → 課表：看課表、編輯、組間休息
+// 我的 → 課表：看課表、編輯、匯入
 function planPageHtml() {
-  const restOpts = [60, 75, 90, 120, 150, 180].map((s) => `<option value="${s}"${s === state.restSec ? ' selected' : ''}>${s} 秒</option>`).join('');
   return `
     <button type="button" class="link-btn back-link" data-action="me-view" data-v="main">‹ 回到我的</button>
-    ${planViewHtml()}
-    <div class="section-title">訓練設定</div>
-    <div class="card">
-      <div class="setting" style="border:0">
-        <label for="rest-sec">組間休息</label>
-        <select id="rest-sec" class="btn btn-ghost" style="min-height:36px;padding:6px 10px">${restOpts}</select>
+    ${planViewHtml()}`;
+}
+
+// 組間休息：我的 → 運動 直接改
+const REST_OPTS = [30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300];
+const restLabel = (sec) => (sec < 60 ? `${sec} 秒` : sec % 60 ? `${Math.floor(sec / 60)} 分 ${sec % 60} 秒` : `${sec / 60} 分鐘`);
+const NOTIFY_KEY = 'fitapp.restNotify'; // 這支手機：休息結束時 App 在背景也跳通知
+const canNotify = () => 'Notification' in window && 'serviceWorker' in navigator;
+const restNotifyOn = () => canNotify() && localStorage.getItem(NOTIFY_KEY) === '1' && Notification.permission === 'granted';
+function restCardHtml() {
+  const opts = [...new Set([...REST_OPTS, state.restSec])].sort((a, b) => a - b)
+    .map((s) => `<option value="${s}"${s === state.restSec ? ' selected' : ''}>${restLabel(s)}</option>`).join('');
+  return `
+    <div class="card feat-card">
+      <div class="feat-row">
+        <label class="feat-main" for="rest-sec"><b>組間休息</b><small>打勾完成一組後開始倒數，時間到會跳提醒</small></label>
+        <select id="rest-sec" class="btn btn-ghost rest-sel">${opts}</select>
       </div>
+      ${canNotify() ? `<label class="feat-row">
+        <span class="feat-main"><b>在背景也通知</b><small>切到別的 App 時跳系統通知。iPhone 要先「加入主畫面」，螢幕鎖住時可能收不到</small></span>
+        <input type="checkbox" class="switch" id="rest-notify" role="switch"${restNotifyOn() ? ' checked' : ''}>
+      </label>` : ''}
     </div>`;
 }
 
@@ -988,7 +1037,7 @@ function renderHistory() {
 
   return `
     <div class="stats">
-      <div class="stat"><div class="v">${thisWeekSessions().length}<span class="muted" style="font-size:14px"> / ${perWeek()}</span></div><div class="k">本週重訓</div></div>
+      <div class="stat"><div class="v">${thisWeekSessions().length}<span class="muted" style="font-size:calc(14px * var(--fs))"> / ${perWeek()}</span></div><div class="k">本週重訓</div></div>
       <div class="stat"><div class="v">${weekActs}</div><div class="k">本週其他運動</div></div>
       <div class="stat"><div class="v">${totalSets}</div><div class="k">累計組數</div></div>
     </div>
@@ -1148,7 +1197,7 @@ function renderProgress() {
         ${pts.length > 1 ? '<div class="pg-key"><i></i>突破紀錄</div>' : ''}
       </div>
       <div class="stats" style="grid-template-columns:1fr 1fr">
-        <div class="stat"><div class="v">${best ? fmtW(best.w) : '—'}<span class="muted" style="font-size:14px"> ${unit}</span></div><div class="k">最重紀錄${best ? `（${md(best.t)}，${best.r} 下）` : ''}</div></div>
+        <div class="stat"><div class="v">${best ? fmtW(best.w) : '—'}<span class="muted" style="font-size:calc(14px * var(--fs))"> ${unit}</span></div><div class="k">最重紀錄${best ? `（${md(best.t)}，${best.r} 下）` : ''}</div></div>
         <div class="stat"><div class="v">${pts.length}</div><div class="k">練過次數</div></div>
       </div>
       <div class="section-title">最近紀錄</div>
@@ -1275,9 +1324,10 @@ function renderMe() {
     <div class="section-title">運動</div>
     <button type="button" class="card plan-link me-link" data-action="me-view" data-v="plan">
       <span class="plan-link-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 14h7M8.5 18h4"/></svg></span>
-      <span class="plan-link-main"><b>我的課表</b><span>${esc(prog().title)} · ${prog().days.length} 天 · 組間休息 ${state.restSec} 秒</span></span>
+      <span class="plan-link-main"><b>我的課表</b><span>${esc(prog().title)} · ${prog().days.length} 天 · 編輯、匯入</span></span>
       <span class="chev" aria-hidden="true">›</span>
     </button>
+    ${restCardHtml()}
 
     ${dietOn() ? `<div class="section-title">飲食</div>
     <button type="button" class="card plan-link me-link" data-action="diet-settings" style="${typeStyle(today)}">
@@ -1301,7 +1351,58 @@ function renderMe() {
           <span class="theme-sw ${sw}" aria-hidden="true"><i></i><i></i><i></i></span><b>${label}</b>
         </button>`).join('')}
     </div>
+    <div class="card me-sub-card">
+      <b>字體大小</b>
+      <div class="fs-pick" role="radiogroup" aria-label="字體大小">
+        ${FS_OPTS.map(([v, label]) => `<button type="button" class="fs-opt${fsPref() === v ? ' active' : ''}" role="radio" aria-checked="${fsPref() === v}" data-action="font-size" data-v="${v}" style="font-size:calc(15px * ${v})">${label}</button>`).join('')}
+      </div>
+    </div>
+    <div class="card me-sub-card">
+      <b>主畫面圖示</b>
+      <div class="icon-pick" role="radiogroup" aria-label="主畫面圖示顏色">
+        ${ICON_OPTS.map(([k, label]) => `<button type="button" class="icon-opt${iconPref() === k ? ' active' : ''}" role="radio" aria-checked="${iconPref() === k}" aria-label="${label}" data-action="app-icon" data-v="${k}"><img src="icons/${k}-180.png" alt=""><span>${label}</span></button>`).join('')}
+      </div>
+    </div>
     ${settingsHtml()}`;
+}
+
+// 字體大小、主畫面圖示：跟著這支手機（像外觀一樣不同步）
+const FS_KEY = 'fitapp.fs';
+const FS_OPTS = [[1, '標準'], [1.12, '大'], [1.25, '特大']];
+const fsPref = () => { const v = parseFloat(localStorage.getItem(FS_KEY)); return FS_OPTS.some(([x]) => x === v) ? v : 1.12; };
+function setFontSize(v) {
+  try { localStorage.setItem(FS_KEY, String(v)); } catch (e) { /* 存不了就只套這次 */ }
+  document.documentElement.style.setProperty('--fs', v);
+}
+const ICON_KEY = 'fitapp.icon';
+const ICON_OPTS = [['rose', '玫瑰'], ['gold', '黑金'], ['navy', '海軍藍'], ['forest', '森林綠'], ['lavender', '薰衣草'], ['coral', '珊瑚'], ['graphite', '石墨'], ['cream', '奶油']];
+const iconPref = () => { const k = localStorage.getItem(ICON_KEY); return ICON_OPTS.some(([x]) => x === k) ? k : 'rose'; };
+const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const iconUrl = (k) => `${location.origin}${location.pathname}?icon=${k}`;
+
+function setAppIcon(k) {
+  try { localStorage.setItem(ICON_KEY, k); } catch (e) { /* 存不了就只套這次 */ }
+  window.applyIcon && window.applyIcon(k);
+  // 還在瀏覽器裡：網址帶上顏色，等一下「加入主畫面」就是這個圖示
+  if (!isStandalone()) history.replaceState(null, '', `${location.pathname}?icon=${k}${location.hash}`);
+  render();
+  const name = ICON_OPTS.find(([x]) => x === k)[1];
+  const steps = isIos()
+    ? (isStandalone()
+      ? ['按下面「複製網址」，打開 Safari 貼上前往', '按分享 → 加入主畫面', '打開新的圖示，到「我的」登入雲端同步，紀錄會同步回來', '確定紀錄都在了，再刪掉舊的圖示']
+      : ['按 Safari 的分享 → 加入主畫面', '打開新的圖示，到「我的」登入雲端同步，紀錄會同步回來', '確定紀錄都在了，再刪掉舊的圖示'])
+    : ['長按主畫面上舊的圖示，移除', '按下面「複製網址」，用 Chrome 打開', 'Chrome 選單 → 加到主畫面（或安裝應用程式）'];
+  openModal(`
+    <h2>圖示換成「${esc(name)}」</h2>
+    <div class="icon-preview"><img src="icons/${k}-180.png" alt=""></div>
+    <p class="muted small">手機不讓網頁直接改主畫面上的圖示，要重新加入一次：</p>
+    <ol class="icon-steps">${steps.map((t) => `<li>${t}</li>`).join('')}</ol>
+    ${isIos() ? '<p class="small" style="margin:8px 0 0">iPhone 每個主畫面圖示的資料是分開的：還沒登入雲端同步的話，先到「我的」匯出備份，不然刪掉舊圖示會連紀錄一起刪掉。</p>' : ''}
+    <div class="btn-row">
+      <button type="button" class="btn btn-ghost" data-action="close-modal">好</button>
+      ${!isIos() || isStandalone() ? `<button type="button" class="btn btn-primary" data-action="copy-icon-url" data-v="${k}" style="flex:2">複製網址</button>` : ''}
+    </div>`);
 }
 
 function weeklyGroups() {
@@ -1335,11 +1436,14 @@ function planViewHtml() {
   return `
     <div class="card row">
       <div>
-        <h2 style="font-size:22px">${esc(prog().title)}</h2>
+        <h2 style="font-size:calc(22px * var(--fs))">${esc(prog().title)}</h2>
         <p class="muted small">${esc(prog().subtitle)}</p>
       </div>
       <span class="spacer"></span>
-      <button type="button" class="btn btn-primary" data-action="plan-edit">編輯</button>
+      <div class="plan-head-btns">
+        <button type="button" class="btn btn-ghost" data-action="plan-import">匯入</button>
+        <button type="button" class="btn btn-primary" data-action="plan-edit">編輯</button>
+      </div>
     </div>
     ${days}
     ${total ? `<div class="section-title">每週各肌群組數（共 ${total} 組）</div><div class="card bars">${bars}</div>` : ''}
@@ -1549,14 +1653,226 @@ function cleanSession(s) {
   };
 }
 
+/* ---------- 匯入課表：貼上任何格式的文字，AI 整理成課表；或貼上別的 AI 轉好的 JSON ---------- */
+const PLAN_TEXT_MAX = 8000;
+let planImportText = '';
+let planImportDraft = null;
+
+// 「用自己的 AI 轉換」複製的指令：貼給 ChatGPT / Gemini，後面接上課表
+const PLAN_PROMPT = `請把我貼在最後的健身課表轉成下面的 JSON 格式，只回 JSON，不要其他文字。
+規則：
+- exercises：每個動作一個。key 用英文小寫加連字號（例如 lat-pulldown）；name 動作名稱（照我的叫法）；muscle 主要肌肉；group 只能是 ${GROUPS.join('、')}；note 很短的備註，12 字內（例如 單邊、3-1-1 節奏），沒有就省略；unit 重量用磅填 "lb"，其他一律填 "kg"
+- days：每個訓練日一個，照順序。id 用英文小寫（例如 push1）；name 這天的名稱；focus 練的部位；items 是 [動作 key, 組數, 次數]，組數 1–10、次數 1–50，次數寫範圍（8-12）就填較大的數字
+- 同一個動作出現在不同天，用同一個 key
+- notes：設計理念、動作要點、目前用的重量等說明，格式 [{"title": "標題", "body": "內容"}]，不要丟掉原文的說明
+- 不要自己新增我沒寫的動作或訓練日
+範例：
+{"title":"推拉二分化","subtitle":"一週四練 · 每次 12 組","exercises":{"lat-pulldown":{"name":"闊背下拉","muscle":"背闊肌","group":"背部","unit":"kg"},"lateral-raise":{"name":"側平舉","muscle":"中三角肌","group":"肩膀","note":"慢放","unit":"kg"}},"days":[{"id":"pull1","name":"拉1","focus":"背 ＋ 二頭","items":[["lat-pulldown",4,12]]},{"id":"push1","name":"推1","focus":"胸 ＋ 肩","items":[["lateral-raise",3,15]]}],"notes":[{"title":"設計理念","body":"……"}]}
+
+我的課表：
+`;
+
+// 貼上的是 JSON（別的 AI 轉好的、課表檔、備份檔）就直接讀，不用 AI
+function programFromJson(text) {
+  const t = text.trim().replace(/^```[a-z]*\s*/i, '').replace(/```\s*$/, '');
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b <= a) return null;
+  let o;
+  try { o = JSON.parse(t.slice(a, b + 1)); } catch (e) { return null; }
+  if (o && o.program && typeof o.program === 'object') o = o.program; // 備份檔
+  if (!o || typeof o !== 'object') return null;
+  // 有些 AI 會把 exercises 寫成陣列
+  if (Array.isArray(o.exercises)) {
+    o.exercises = Object.fromEntries(o.exercises.filter((x) => x && (x.key || x.id)).map((x) => [x.key || x.id, x]));
+  }
+  if (Array.isArray(o.days)) {
+    o.days = o.days.map((d, i) => d && {
+      ...d,
+      id: typeof d.id === 'string' && /^[\w-]{1,40}$/.test(d.id) ? d.id : `d${i + 1}`,
+      items: Array.isArray(d.items) ? d.items.map((it) => (Array.isArray(it) ? it : it && [it.key || it.id, it.sets, it.reps])) : [],
+    });
+  }
+  return cleanProgram(o);
+}
+
+// 套用前整理：跟目前課表同名的動作沿用原本的代號（進度接著算），撞名的代號換掉；沒寫單位的動作用公斤
+function adoptProgram(p) {
+  const cur = prog();
+  const byName = new Map(Object.entries(cur.exercises).map(([id, ex]) => [ex.name.trim(), id]));
+  const taken = new Set(Object.keys(cur.exercises));
+  const fresh = (id, used) => { let k = id, n = 2; while (used.has(k)) k = `${id.slice(0, 36)}-${n++}`; return k; };
+  const exMap = {};
+  const exercises = {};
+  let kept = 0;
+  for (const [id, ex] of Object.entries(p.exercises)) {
+    const same = byName.get(ex.name.trim());
+    const nid = same && !exercises[same] ? same : fresh(id, new Set([...taken, ...Object.keys(exercises)]));
+    if (nid === same) kept++;
+    exMap[id] = nid;
+    exercises[nid] = { ...ex, unit: ex.unit || (same && cur.exercises[same].unit) || 'kg' };
+  }
+  const dayByName = new Map(cur.days.map((d) => [d.name.trim(), d.id]));
+  const usedDays = new Set(cur.days.map((d) => d.id));
+  const newDays = new Set();
+  const days = p.days.map((d) => {
+    const same = dayByName.get(d.name.trim());
+    const id = same && !newDays.has(same) ? same : fresh(d.id, new Set([...usedDays, ...newDays]));
+    newDays.add(id);
+    return { ...d, id, items: d.items.map(([x, n, r]) => [exMap[x], n, r]) };
+  });
+  return { program: { ...p, exercises, days }, kept };
+}
+
+function planImportHtml(msg = '') {
+  const aiHint = !(window.cloud && window.cloud.signedIn()) ? '要先在「我的」登入雲端同步才能用 AI 整理。'
+    : !aiReady ? 'AI 整理現在連不上，等一下再試。' : '';
+  return `
+    <h2>匯入課表</h2>
+    <p class="muted small" style="margin:0 0 10px">把課表貼在下面，格式不拘（從記事本、LINE、網頁複製都可以），AI 會整理成 App 的課表，先給你看過再套用。</p>
+    <textarea id="pi-text" rows="9" maxlength="${PLAN_TEXT_MAX}" placeholder="例如：&#10;推1（胸＋肩＋三頭）&#10;啞鈴上胸推 4×10&#10;側平舉 3×12-15&#10;&#10;拉1（背＋二頭）&#10;闊背下拉 4×10">${esc(planImportText)}</textarea>
+    <p id="pi-msg" class="small pi-msg${msg ? ' show' : ''}" role="status">${esc(msg)}</p>
+    ${aiHint ? `<p class="small muted" style="margin:6px 0 0">${aiHint}也可以用下面「用自己的 AI 轉換」。</p>` : ''}
+    <div class="btn-row">
+      <button type="button" class="btn btn-ghost" data-action="close-modal">取消</button>
+      <button type="button" class="btn btn-primary" data-action="plan-import-go" style="flex:2">整理課表</button>
+    </div>
+    <div class="pi-alt">
+      <b>用自己的 AI 轉換</b>
+      <p class="small muted">複製轉換指令，貼到 ChatGPT 或 Gemini，後面接上你的課表；再把它回的內容整段貼到上面，按「整理課表」。</p>
+      <div class="row" style="gap:8px">
+        <button type="button" class="btn btn-ghost" data-action="plan-import-copy">複製轉換指令</button>
+        <button type="button" class="btn btn-ghost" data-action="plan-import-file">選擇檔案</button>
+      </div>
+    </div>`;
+}
+
+function openPlanImport(text) {
+  if (typeof text === 'string') planImportText = text.slice(0, PLAN_TEXT_MAX);
+  openModal(planImportHtml());
+}
+
+function planPreviewHtml(p, kept) {
+  const days = p.days.map((d) => `
+    <div class="card ${dayCls(d)} pi-day" style="border-left:6px solid var(--day)">
+      <div class="row"><span class="chip">${esc(d.name)}</span><span class="small muted">${esc(d.focus)}</span><span class="spacer"></span><span class="small muted num">${d.items.reduce((n, [, x]) => n + x, 0)} 組</span></div>
+      ${d.items.map(([id, n, r]) => {
+        const ex = p.exercises[id];
+        return `<div class="plan-ex"><span>${esc(ex.name)}${ex.note ? ` <span class="m">${esc(ex.note)}</span>` : ''}</span><span class="m">${ex.unit}</span><span class="sr">${n} 組 × ${r}</span></div>`;
+      }).join('')}
+    </div>`).join('');
+  const notes = p.notes.filter((n) => n.title || n.body);
+  return `
+    <h2>${esc(p.title)}</h2>
+    <p class="muted small" style="margin:0 0 10px">${esc(p.subtitle) || `${p.days.length} 天 · ${Object.keys(p.exercises).length} 個動作`}</p>
+    ${days}
+    ${notes.length ? `<p class="small muted" style="margin:8px 2px">另有說明：${notes.map((n) => esc(n.title || '說明')).join('、')}</p>` : ''}
+    <p class="small" style="margin:10px 2px 0">套用後會取代目前的「${esc(prog().title)}」，過去的訓練紀錄都會留著。${kept ? `有 ${kept} 個動作跟現在的同名，進度會接著算。` : ''}套用後也可以再按「編輯」調整。</p>
+    <div class="btn-row">
+      <button type="button" class="btn btn-ghost" data-action="plan-import-back">回去修改</button>
+      <button type="button" class="btn btn-primary" data-action="plan-import-apply" style="flex:2">套用課表</button>
+    </div>`;
+}
+
+function showPlanPreview(raw) {
+  const { program, kept } = adoptProgram(raw);
+  planImportDraft = program;
+  openModal(planPreviewHtml(program, kept));
+  $('#modal').scrollTop = 0;
+}
+
+async function aiProgram(text) {
+  const token = window.cloud && (await window.cloud.idToken());
+  if (!token) throw Object.assign(new Error('login'), { status: 401 });
+  const res = await fetch(`${AI_URL}/program`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ text }),
+  });
+  if (!res.ok) throw Object.assign(new Error('ai'), { status: res.status });
+  return res.json();
+}
+
+let planImportBusy = false;
+async function runPlanImport() {
+  if (planImportBusy) return;
+  const box = $('#pi-text');
+  const text = box.value.trim();
+  planImportText = box.value;
+  const say = (m) => { const el = $('#pi-msg'); if (el) { el.textContent = m; el.classList.toggle('show', !!m); } };
+  if (!text) { say('先把課表貼上來'); box.focus(); return; }
+  const fromJson = programFromJson(text);
+  if (fromJson) { showPlanPreview(fromJson); return; }
+  if (text.length < 10) { say('內容太短了，看不出是課表'); return; }
+  if (!(window.cloud && window.cloud.signedIn())) { say('AI 整理要先在「我的」登入雲端同步；也可以用下面「用自己的 AI 轉換」'); return; }
+  if (!aiReady) { say('AI 整理現在連不上，等一下再試，或用下面「用自己的 AI 轉換」'); return; }
+  const btn = $('[data-action="plan-import-go"]');
+  planImportBusy = true;
+  btn.disabled = true; btn.textContent = '✨ AI 整理中…';
+  say('大約要 10～30 秒，先不要關掉');
+  try {
+    const raw = cleanProgram(await aiProgram(text));
+    if (!$('#pi-text')) return; // 已經關掉了
+    if (!raw) throw Object.assign(new Error('empty'), { status: 422 });
+    showPlanPreview(raw);
+  } catch (e) {
+    say(e.status === 429 ? '今天的 AI 次數用完了，明天再試，或用下面「用自己的 AI 轉換」'
+      : e.status === 422 ? '看不出這是課表，檢查一下內容再試'
+      : e.status === 401 ? '登入過期了，到「我的」重新登入'
+      : e.status === 403 ? '這個帳號沒有開通 AI'
+      : !navigator.onLine ? '沒有網路，等一下再試' : 'AI 這次沒整理好，再按一次試試');
+  } finally {
+    planImportBusy = false;
+    const b = $('[data-action="plan-import-go"]');
+    if (b) { b.disabled = false; b.textContent = '整理課表'; }
+  }
+}
+
+async function copyPlanPrompt() {
+  const say = (m) => { const el = $('#pi-msg'); if (el) { el.textContent = m; el.classList.add('show'); } };
+  try {
+    await navigator.clipboard.writeText(PLAN_PROMPT);
+  } catch (e) {
+    // 舊瀏覽器：用隱藏的文字框複製
+    const ta = document.createElement('textarea');
+    ta.value = PLAN_PROMPT; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0';
+    $('#modal').appendChild(ta); ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    if (!ok) { say('這個瀏覽器不能自動複製'); return; }
+  }
+  say('已複製轉換指令。貼到 ChatGPT 或 Gemini，後面接上你的課表送出，再把它回的內容整段貼到上面');
+}
+
+function applyPlanImport() {
+  const p = planImportDraft;
+  if (!p) return;
+  // 舊動作留著：過去的紀錄才找得到名字
+  state.program = { ...p, id: 'p' + Date.now().toString(36), exercises: { ...prog().exercises, ...p.exercises } };
+  planImportDraft = null;
+  planImportText = '';
+  saveState();
+  closeModal();
+  planEditing = false;
+  meView = 'plan';
+  if (tab !== 'me') setTab('me'); else render();
+  window.scrollTo(0, 0);
+  toast(`已換成「${p.title}」`);
+}
+
 async function importData(file) {
   let data;
   // iPhone 的檔案選單不篩副檔名（不然 .json 會變灰色選不了），所以這裡自己檢查
   if (file.size > 30e6) { toast('這不是 Fit App 的備份檔'); return; }
+  let text = '';
   try {
-    data = JSON.parse(await file.text());
+    text = await file.text();
+    data = JSON.parse(text);
     if (!data || data.version !== 1 || !Array.isArray(data.sessions)) throw new Error('format');
   } catch (e) {
+    // 不是備份檔：是課表檔就直接預覽，是文字就交給「匯入課表」整理
+    const p = text && programFromJson(text);
+    if (p) { showPlanPreview(p); return; }
+    if (text && file.size < 40000 && !/[\u0000-\u0008]/.test(text.slice(0, 2000))) { openPlanImport(text); return; }
     toast('這不是 Fit App 的備份檔');
     return;
   }
@@ -1824,6 +2140,18 @@ document.addEventListener('click', async (e) => {
       setTheme(el.dataset.v);
       render();
       break;
+    case 'font-size':
+      setFontSize(+el.dataset.v);
+      render();
+      break;
+    case 'app-icon':
+      setAppIcon(el.dataset.v);
+      break;
+    case 'copy-icon-url': {
+      const url = iconUrl(el.dataset.v);
+      try { await navigator.clipboard.writeText(url); el.textContent = '已複製 ✓'; } catch (e) { el.outerHTML = `<input class="inp" readonly value="${esc(url)}" style="flex:2" onfocus="this.select()">`; }
+      break;
+    }
     case 'ex-unit':
       await switchExUnit(el.dataset.id, el.dataset.v);
       break;
@@ -1841,6 +2169,25 @@ document.addEventListener('click', async (e) => {
       meView = el.dataset.v === 'plan' ? 'plan' : 'main';
       render();
       window.scrollTo(0, 0);
+      break;
+    case 'plan-import':
+      openPlanImport();
+      break;
+    case 'plan-import-go':
+      runPlanImport();
+      break;
+    case 'plan-import-copy':
+      copyPlanPrompt();
+      break;
+    case 'plan-import-file':
+      planImportText = $('#pi-text') ? $('#pi-text').value : planImportText;
+      $('#import-file').click();
+      break;
+    case 'plan-import-back':
+      openPlanImport();
+      break;
+    case 'plan-import-apply':
+      applyPlanImport();
       break;
     case 'plan-edit':
       planEditing = true;
@@ -1989,7 +2336,8 @@ document.addEventListener('input', (e) => {
 // 改了某一組的重量，後面還沒做的組數一起跟著改
 document.addEventListener('change', (e) => {
   const input = e.target;
-  if (input.id === 'rest-sec') { state.restSec = +input.value; saveState(); toast(`組間休息改為 ${input.value} 秒`); return; }
+  if (input.id === 'rest-sec') { state.restSec = +input.value; saveState(); toast(`組間休息改為 ${restLabel(state.restSec)}`); return; }
+  if (input.id === 'rest-notify') { setRestNotify(input); return; }
   if (input.id === 'feat-diet') {
     state.features.diet = input.checked;
     saveState();
@@ -2025,6 +2373,7 @@ $('#import-file').addEventListener('change', (e) => {
 $('#modal').addEventListener('click', (e) => {
   if (e.target === e.currentTarget) closeModal(); // 點背景關閉
 });
+$('#rest-pop').addEventListener('click', closeRestPop);
 
 window.addEventListener('hashchange', () => setTab(location.hash.slice(1)));
 $('#topbar-sub').addEventListener('click', () => { if (state.active && tab !== 'train') setTab('train'); });
