@@ -26,6 +26,8 @@ let tab = 'diet';
 let dataView = 'train';  // 數據頁：train 訓練紀錄 | ex 動作進度 | diet 飲食體重
 let progressEx = null;
 let progressMetric = 'top';
+let histDay = 'all';     // 訓練紀錄篩選：all 或某個課表日 id
+let histMonths = 3;      // 訓練紀錄先顯示幾個月，按「更早」再加
 let rest = null;          // { endsAt, total, alerted }
 let wakeLock = null;
 let audioCtx = null;
@@ -679,7 +681,38 @@ function renderHistory() {
     return `<div class="empty"><b>還沒有紀錄</b>練完第一次之後，紀錄會出現在這裡</div>`;
   }
   const totalSets = sessions.reduce((n, s) => n + sessionSetCount(s), 0);
-  const list = [...sessions].reverse().map(sessionDetailHtml).join('');
+  const days = prog().days;
+  if (histDay !== 'all' && !days.some((d) => d.id === histDay)) histDay = 'all';
+  const shown = [...sessions].reverse().filter((s) => histDay === 'all' || s.dayId === histDay);
+  // 依月份分組（新到舊）
+  const months = [];
+  for (const s of shown) {
+    const dt = new Date(s.startedAt);
+    const key = dt.getFullYear() * 12 + dt.getMonth();
+    if (!months.length || months[months.length - 1].key !== key) months.push({ key, y: dt.getFullYear(), m: dt.getMonth() + 1, list: [] });
+    months[months.length - 1].list.push(s);
+  }
+  const thisYear = new Date().getFullYear();
+  const monthHtml = months.slice(0, histMonths).map((g) => {
+    const mins = g.list.reduce((n, s) => n + (s.endedAt - s.startedAt), 0) / g.list.length;
+    const sets = g.list.reduce((n, s) => n + sessionSetCount(s), 0);
+    return `
+      <div class="h-month">
+        <div class="h-mhead"><b>${g.y !== thisYear ? `${g.y} 年 ` : ''}${g.m} 月</b><span>${g.list.length} 次 · ${sets} 組 · 平均 ${minutes(mins)} 分</span></div>
+        <div class="card h-list">${g.list.map(sessionDetailHtml).join('')}</div>
+      </div>`;
+  }).join('');
+  const restMonths = months.slice(histMonths);
+  const restCount = restMonths.reduce((n, g) => n + g.list.length, 0);
+  const more = restCount
+    ? `<button type="button" class="btn btn-ghost btn-block h-more" data-action="hist-more">顯示更早的紀錄（還有 ${restCount} 次）</button>`
+    : '';
+  const filter = days.length > 1 ? `
+    <div class="chips h-filter">
+      <button type="button" class="pick ${histDay === 'all' ? 'active' : ''}" data-action="hist-day" data-v="all">全部</button>
+      ${days.map((d) => `<button type="button" class="pick ${dayCls(d)} ${histDay === d.id ? 'active' : ''}" data-action="hist-day" data-v="${esc(d.id)}">${esc(d.name)}</button>`).join('')}
+    </div>` : '';
+  const list = (shown.length ? monthHtml + more : '<div class="empty small">這個課表還沒有紀錄</div>');
 
   return `
     <div class="stats">
@@ -690,6 +723,7 @@ function renderHistory() {
     <div class="section-title">最近 12 週</div>
     <div class="card">${heatHtml()}</div>
     <div class="section-title">每次紀錄</div>
+    ${filter}
     ${list}`;
 }
 
@@ -748,12 +782,12 @@ function sessionDetailHtml(s) {
     return `<div class="s-ex"><b>${esc(exById(it.exId).name)}</b><span>${sets}</span></div>`;
   }).join('');
   return `
-    <details class="card session ${dayCls(d)}">
+    <details class="session ${dayCls(d)}">
       <summary>
-        <div class="s-date">${md(s.startedAt)}<small>週${WEEKDAY[dt.getDay()]}</small></div>
-        <span class="chip">${esc(d.name)}</span>
-        ${s.mood != null ? `<span aria-label="心情">${MOODS[s.mood]}</span>` : ''}
-        <div class="s-meta">${minutes(s.endedAt - s.startedAt)} 分<br>${sessionSetCount(s)} 組</div>
+        <div class="s-date">${dt.getDate()}<small>週${WEEKDAY[dt.getDay()]}</small></div>
+        <div class="s-name"><b>${esc(d.name)}</b>${s.mood != null ? `<span aria-label="心情">${MOODS[s.mood]}</span>` : ''}</div>
+        <div class="s-meta">${minutes(s.endedAt - s.startedAt)} 分 · ${sessionSetCount(s)} 組</div>
+        <svg class="s-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
       </summary>
       <div class="s-body">
         ${exRows}
@@ -1407,6 +1441,15 @@ document.addEventListener('click', async (e) => {
     }
     case 'pick-ex':
       progressEx = el.dataset.id;
+      render();
+      break;
+    case 'hist-day':
+      histDay = el.dataset.v;
+      histMonths = 3;
+      render();
+      break;
+    case 'hist-more':
+      histMonths += 6;
       render();
       break;
     case 'metric':
