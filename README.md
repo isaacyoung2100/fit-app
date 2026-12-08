@@ -29,7 +29,7 @@ Four tabs: **飲食** (today's meals and weight), **運動** (next workout and t
 - **統計 · 訓練紀錄**: Sessions this week, a 12-week training calendar (columns are weeks, rows are weekdays, labeled with months and weekdays), and the details of each session (with delete).
 - **統計 · 動作進度**: A line chart per exercise of the heaviest set or total volume, plus the best record and recent sessions.
 - **統計 · 飲食體重**: Week or month overview: daily averages, calories against target, a stacked macro chart and a weight trend.
-- **我的**: Account and sync, 我的課表 (program with editor, weekly sets per muscle group, design notes and rest time), 目標與日子類型 (diet goals), and backup export and import (import merges and never overwrites). The 運動 and 飲食 tabs only log; all setup lives here. Old links like `#today`, `#history` or `#plan` redirect to the new tabs.
+- **我的**: Account and sync, 我的課表 (program with editor, weekly sets per muscle group, design notes and rest time), 目標與日子類型 (diet goals), and backup export and import (import merges and never overwrites). The 運動 and 飲食 tabs only log; all setup lives here. 外觀 switches between 簡約白 (the light, minimal look), 黑金 (black and metallic gold with sheen and glow) or 跟隨系統; the choice is saved on that phone only. Old links like `#today`, `#history` or `#plan` redirect to the new tabs.
 
 ## 加入主畫面
 

@@ -124,6 +124,28 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/* ---------- 外觀：簡約白 / 黑金 / 跟隨系統（存在這支手機，不同步） ---------- */
+const THEME_KEY = 'fitapp.theme';
+const darkMq = matchMedia('(prefers-color-scheme: dark)');
+function themePref() {
+  try { const t = localStorage.getItem(THEME_KEY); return t === 'dark' || t === 'auto' ? t : 'light'; } catch (e) { return 'light'; }
+}
+function applyTheme() {
+  const p = themePref();
+  const t = p === 'auto' ? (darkMq.matches ? 'dark' : 'light') : p;
+  document.documentElement.dataset.theme = t;
+  const meta = $('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', t === 'dark' ? '#0a0908' : '#e6e0d9');
+}
+function setTheme(v) {
+  try { localStorage.setItem(THEME_KEY, v); } catch (e) { /* 無痕模式存不了就只套這次 */ }
+  const root = document.documentElement;
+  if (!reducedMotion()) { root.classList.add('theme-anim'); setTimeout(() => root.classList.remove('theme-anim'), 500); }
+  applyTheme();
+}
+darkMq.addEventListener('change', () => { if (themePref() === 'auto') applyTheme(); });
+applyTheme();
+
 const dayById = (id) => prog().days.find((d) => d.id === id) || { id, name: '已刪除的課表', focus: '', items: [], color: null };
 const exById = (id) => prog().exercises[id] || { name: '已刪除的動作', muscle: '', group: '其他' };
 const perWeek = () => prog().days.length;
@@ -1041,7 +1063,7 @@ function sessionDetailHtml(s) {
         <div class="row small muted" style="margin-top:8px">
           <span>訓練量 ${fmtVolume(sessionVolume(s))} ${volUnit(s)}</span>
           <span class="spacer"></span>
-          <button type="button" class="link-btn" style="color:#c0392b" data-action="delete-session" data-id="${s.id}">刪除</button>
+          <button type="button" class="link-btn" style="color:var(--danger)" data-action="delete-session" data-id="${s.id}">刪除</button>
         </div>
       </div>
     </details>`;
@@ -1246,6 +1268,14 @@ function renderMe() {
       <span class="plan-link-main"><b>目標與日子類型</b><span>${st.order.length} 種日子 · 今天${esc(typeName(today))} ${st.types[today].kcal} kcal</span></span>
       <span class="chev" aria-hidden="true">›</span>
     </button>
+
+    <div class="section-title">外觀</div>
+    <div class="theme-pick" role="radiogroup" aria-label="外觀">
+      ${[['light', '簡約白', 'sw-light'], ['dark', '黑金', 'sw-dark'], ['auto', '跟隨系統', 'sw-auto']].map(([v, label, sw]) => `
+        <button type="button" class="theme-opt${themePref() === v ? ' active' : ''}" role="radio" aria-checked="${themePref() === v}" data-action="theme" data-v="${v}">
+          <span class="theme-sw ${sw}" aria-hidden="true"><i></i><i></i><i></i></span><b>${label}</b>
+        </button>`).join('')}
+    </div>
     ${settingsHtml()}`;
 }
 
@@ -1754,6 +1784,10 @@ document.addEventListener('click', async (e) => {
       break;
     case 'metric':
       progressMetric = el.dataset.v;
+      render();
+      break;
+    case 'theme':
+      setTheme(el.dataset.v);
       render();
       break;
     case 'ex-unit':
