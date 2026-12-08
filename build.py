@@ -28,6 +28,7 @@ def build() -> Path:
         '<script src="program.js"></script>': inline_script("program.js"),
         '<script src="diet.js"></script>': inline_script("diet.js"),
         '<script src="app.js"></script>': inline_script("app.js"),
+        '<script src="cloud.js"></script>': inline_script("cloud.js"),
     }
     for old, new in replacements.items():
         if old not in html:

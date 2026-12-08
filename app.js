@@ -2,9 +2,12 @@
 
 /* =========================================================
  * 狀態與儲存
- * 所有資料存在 localStorage（只存在這台裝置的這個瀏覽器）
+ * 資料存在 localStorage；登入後 cloud.js 會跟 Firebase 同步。
+ * 沒登入用 STORE_KEY，登入後每個帳號一份：STORE_KEY + '.u.' + uid
  * ========================================================= */
 const STORE_KEY = 'gymlog.v1';
+const LAST_STORE = 'gymlog.store'; // 上次用的是哪一份（開 App 時先顯示它，不用等登入）
+let storeKey = localStorage.getItem(LAST_STORE) || STORE_KEY;
 const TARGET_MIN = 40;
 const WEEKDAY = ['日', '一', '二', '三', '四', '五', '六'];
 const MOODS = ['😫', '😮‍💨', '🙂', '💪', '🔥'];
@@ -26,10 +29,10 @@ let rest = null;          // { endsAt, total, alerted }
 let wakeLock = null;
 let audioCtx = null;
 
-function loadState() {
+function loadState(key = storeKey) {
   let s = null;
   try {
-    const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+    const saved = JSON.parse(localStorage.getItem(key));
     if (saved && saved.version === 1) s = { ...DEFAULT_STATE, ...saved };
   } catch (e) { /* 壞掉的資料就從頭開始 */ }
   s = s || structuredClone(DEFAULT_STATE);
@@ -85,12 +88,26 @@ function cleanProgram(p) {
   };
 }
 
-function saveState() {
+function saveState(fromCloud = false) {
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    localStorage.setItem(storeKey, JSON.stringify(state));
   } catch (e) {
     toast('儲存失敗，瀏覽器空間可能不足');
   }
+  if (!fromCloud && window.cloud) window.cloud.changed();
+}
+
+// 換到另一份資料（登入 / 登出 / 切換查看的人）。adopt：這份還沒有資料時，先把未登入時的資料搬進來
+function switchStore(key, adopt = false) {
+  if (adopt && localStorage.getItem(key) == null && localStorage.getItem(STORE_KEY) != null) {
+    localStorage.setItem(key, localStorage.getItem(STORE_KEY));
+    localStorage.removeItem(STORE_KEY);
+  }
+  storeKey = key;
+  if (key === STORE_KEY) localStorage.removeItem(LAST_STORE); else localStorage.setItem(LAST_STORE, key);
+  state = loadState(key);
+  stopRest();
+  render();
 }
 
 /* =========================================================
@@ -1059,6 +1076,9 @@ function resetProgram() {
 function settingsHtml() {
   const restOpts = [60, 75, 90, 120, 150, 180].map((s) => `<option value="${s}"${s === state.restSec ? ' selected' : ''}>${s} 秒</option>`).join('');
   return `
+    <div class="section-title">帳號與同步</div>
+    <div class="card" id="cloud-card">${window.cloud ? window.cloud.html() : '<p class="small muted">雲端同步載入中…（沒網路時只存在這支手機）</p>'}</div>
+
     <div class="section-title">設定</div>
     <div class="card">
       <div class="setting">
@@ -1076,7 +1096,7 @@ function settingsHtml() {
 
     <div class="section-title">備份</div>
     <div class="card">
-      <p class="small muted">訓練、飲食、體重和課表只存在這支手機的瀏覽器，換手機前記得匯出。</p>
+      <p class="small muted">${window.cloud && window.cloud.signedIn() ? '資料已存在雲端；備份檔是多一份保險。' : '沒登入時，紀錄只存在這支手機的瀏覽器，換手機前記得匯出。'}</p>
       <div class="btn-row">
         <button type="button" class="btn" data-action="export">匯出備份</button>
         <button type="button" class="btn" data-action="import">匯入備份</button>
