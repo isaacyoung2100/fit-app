@@ -25,7 +25,9 @@ Fit App（GitHub Pages，手機瀏覽器）
    - **Environment Variables** 新增兩個：
      - `GEMINI_API_KEY`：貼上金鑰
      - `ALLOWED_EMAILS`：可以用 AI 的人登入 Fit App 的 email，逗號分隔（例如 `a@gmail.com,b@gmail.com`）。
-       Fit App 開放註冊，所以只給名單上的人用；沒設名單就誰都不能用
+       Fit App 開放註冊，所以只給名單上的人用；沒設名單就誰都不能用。
+       **名單上的 email 都要已經在 Fit App 註冊過**：用 email 註冊時 Fit App 不會寄驗證信，
+       還沒註冊的 email 可能被別人搶先註冊來冒用（Google 登入的帳號沒有這個問題）
 3. 按 Deploy。之後推到 GitHub 的 main，Vercel 會自動重新部署。
 
 改了 Environment Variables 之後，要到 Deployments 按 Redeploy 才會生效。可以調整的設定：
