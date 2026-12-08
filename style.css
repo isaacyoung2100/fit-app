@@ -1,35 +1,35 @@
 /* =========================================================
- * 健身日誌 — 樣式
+ * Fit App — 樣式（固定灰米色亮色系）
  * ========================================================= */
 :root {
   color-scheme: light;
-  --bg: #f8f3ef;
-  --surface: #ffffff;
-  --surface-2: #f3ebe5;
-  --line: #ece2da;
-  --ink: #2a2230;
-  --ink-2: #6e6270;
-  --ink-3: #a3969e;
-  --accent: #c2577a;
-  --accent-2: #a8426a;
+  --bg: #e6e0d9;
+  --surface: #f3efea;
+  --surface-2: #e9e3dc;
+  --line: #d8d0c7;
+  --ink: #2b2528;
+  --ink-2: #5e5559;
+  --ink-3: #827880;
+  --accent: #a8486a;
+  --accent-2: #8c3757;
   --accent-ink: #ffffff;
-  --accent-soft: #f9e4eb;
-  --good: #1f8a5b;
-  --good-soft: #e2f3ea;
-  --warn: #a8660b;
-  --warn-soft: #fbeed6;
-  --danger: #c0392b;
+  --accent-soft: #ead4db;
+  --good: #1b7a50;
+  --good-soft: #d5e6da;
+  --warn: #8f560a;
+  --warn-soft: #ecdcc2;
+  --danger: #a93226;
   /* 訓練日顏色（已用 dataviz 驗證：相鄰色盲可分辨、對比 ≥ 3:1） */
   --dc-0: #d9653b;
   --dc-1: #8b5cc7;
   --dc-2: #16917f;
-  --dc-3: #b58400;
+  --dc-3: #a67900;
   --dc-4: #3a78d4;
   --dc-5: #c94f86;
-  --dc-none: #a1959d;
+  --dc-none: #8f848b;
   --radius: 20px;
   --radius-s: 14px;
-  --shadow: 0 1px 2px rgba(42, 34, 48, .04), 0 6px 20px rgba(42, 34, 48, .06);
+  --shadow: 0 1px 2px rgba(60, 48, 40, .06), 0 6px 18px rgba(60, 48, 40, .08);
   --shadow-lift: 0 10px 30px rgba(42, 34, 48, .14);
   --tabbar-h: 62px;
   --topbar-h: 58px;
@@ -37,37 +37,6 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
   --ease: cubic-bezier(.2, .8, .2, 1);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --bg: #19151a;
-    --surface: #241f27;
-    --surface-2: #2f2933;
-    --line: #3a333e;
-    --ink: #f3edf0;
-    --ink-2: #b7acb4;
-    --ink-3: #82767e;
-    --accent: #e27c9d;
-    --accent-2: #c95f83;
-    --accent-ink: #2a1720;
-    --accent-soft: #48293a;
-    --good: #4cc48c;
-    --good-soft: #1e3a2d;
-    --warn: #e0a54a;
-    --warn-soft: #3d311c;
-    --danger: #f07a6d;
-    --dc-0: #e8784f;
-    --dc-1: #a585e0;
-    --dc-2: #2bb3a0;
-    --dc-3: #c99420;
-    --dc-4: #5b9bf0;
-    --dc-5: #e2699f;
-    --dc-none: #7f747c;
-    --shadow: 0 1px 0 rgba(255, 255, 255, .03);
-    --shadow-lift: 0 10px 30px rgba(0, 0, 0, .45);
-  }
-}
-
 /* ---------- 基礎 ---------- */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--topbar-h) + var(--safe-t) + 12px); }
@@ -175,15 +144,6 @@ main.enter { animation: viewIn .28s var(--ease); }
   transition: transform .15s var(--ease);
 }
 .hero:active { transform: scale(.985); }
-@media (prefers-color-scheme: dark) {
-  .hero {
-    background:
-      radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, .14), transparent 55%),
-      linear-gradient(150deg, color-mix(in srgb, var(--day) 80%, #000) 0%, color-mix(in srgb, var(--day) 58%, #000) 100%);
-    box-shadow: 0 14px 30px rgba(0, 0, 0, .4);
-  }
-  .hero-cta { color: color-mix(in srgb, var(--day) 55%, #000); }
-}
 .hero::after {
   content: ""; position: absolute; right: -40px; bottom: -60px; width: 180px; height: 180px; border-radius: 50%;
   border: 26px solid rgba(255, 255, 255, .08); pointer-events: none;
