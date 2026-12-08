@@ -683,9 +683,9 @@ function renderDiet() {
         <span class="spacer"></span>
         <div class="ds-chips">
           <button type="button" class="type-chip type-${dt.type}" data-action="diet-type">${DIET_TYPE_LABEL[dt.type]}${dt.auto ? '<small>自動</small>' : ''}</button>
-          <button type="button" class="w-chip${w ? ' has' : ''}" data-action="diet-weight-open">
+          <div class="w-chip${w ? ' has' : ''}" aria-label="${w ? `體重 ${fmtW(w)} kg` : '這天還沒記體重'}">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0L5 8zM19 8l-2.5 6a3 3 0 0 0 5 0L19 8z"/></svg>
-            ${w ? `<b class="num">${fmtW(w)}</b> kg` : '記體重'}</button>
+            <span><b class="num">${w ? fmtW(w) : '--'}</b> kg</span></div>
         </div>
       </div>
       <div class="kcal-bar${over ? ' over' : ''}"><div style="width:${pct}%"></div></div>
@@ -698,7 +698,11 @@ function renderDiet() {
       <button type="button" class="link-btn small diet-goal-btn" data-action="diet-settings">目標設定 ›</button>
     </div>
 
-    <button type="button" class="btn btn-primary btn-block btn-lg" data-action="diet-add">＋ 新增飲食紀錄</button>
+    <div class="diet-actions">
+      <button type="button" class="btn btn-primary btn-lg" data-action="diet-add">＋ 新增飲食紀錄</button>
+      <button type="button" class="btn btn-lg btn-weight" data-action="diet-weight-open">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0L5 8zM19 8l-2.5 6a3 3 0 0 0 5 0L19 8z"/></svg>記體重</button>
+    </div>
 
     <div class="section-title title-row">當日餐點${meals.length ? '<button type="button" class="link-btn small" data-action="diet-share-day">分享這天 ›</button>' : ''}</div>
     ${meals.length

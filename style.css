@@ -699,3 +699,11 @@ body.viewing-other { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 70px
 .w-form .inp { flex: 1; font-size: 22px; font-weight: 700; text-align: center; }
 .act-date-row { margin-top: 12px; }
 .act-date-row .inp { width: 100%; }
+
+/* 新增飲食紀錄 + 記體重 並排 */
+.diet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.diet-actions .btn-lg { width: 100%; padding: 0 10px; }
+.btn-weight { display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); box-shadow: 0 6px 16px rgba(0, 0, 0, .06); font-weight: 800; }
+.btn-weight svg { width: 20px; height: 20px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.w-chip { cursor: default; }
+.w-chip:not(.has) { color: var(--ink-3); }

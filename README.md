@@ -16,7 +16,7 @@ Four tabs: **飲食** (today's meals and weight), **運動** (next workout and t
   - Daily calories against a target, today's and the weekly average deficit, and rings for protein, carbs and fat.
   - Day type (休息日, 輕運動日 or 訓練日) sets the targets. A day with a workout logged is automatically a 訓練日, and you can change it by hand. Targets are edited in 目標設定.
   - Add or edit meals with meal type, name, sliders plus number boxes, and notes. Meals you've eaten before become quick picks, and it shows the calories implied by the macros.
-  - Weight log: the small scale button under the day type in the summary card.
+  - Weight log: 記體重 sits next to 新增飲食紀錄; the summary card shows that day's weight (dashed when not logged).
   - Meal photos (camera or album), with a download button on the preview. **✨ AI 估算** under the photo fills in calories and macros from the picture (signed-in accounts only; the numbers stay editable).
   - The calorie slider moves in steps of 50 and the macro sliders in steps of 5. The number boxes accept any value.
   - 匯入食光日記 CSV (我的 → 備份, or the link on an empty diet day): pick the Base44 exports (FoodLog, WeightLog, DietGoal, CheatDay) together. Meals with their photos, weights, goals and each old day's type come over. Only the account that logged the meals is imported, and records already there are never duplicated.
