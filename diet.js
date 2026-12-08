@@ -141,7 +141,7 @@ function mfPhotoHtml(m) {
       <label class="btn btn-ghost">🖼️ 相簿<input type="file" accept="image/*" class="vh" data-photo-in></label>
       ${has ? '<button type="button" class="link-btn small" data-action="diet-photo-del">移除</button>' : ''}
     </div>
-    ${has ? `<button type="button" class="btn btn-block ai-btn" data-action="diet-ai"${aiBusy ? ' disabled' : ''}>${aiBusy ? '✨ AI 看照片中…' : '✨ AI 估算'}</button>` : ''}`;
+    ${has && aiOn() ? `<button type="button" class="btn btn-block ai-btn" data-action="diet-ai"${aiBusy ? ' disabled' : ''}>${aiBusy ? '✨ AI 看照片中…' : '✨ AI 估算'}</button>` : ''}`;
 }
 
 function refreshPhotoBox() {
@@ -400,78 +400,41 @@ async function openShare(canvas, text, name, afterSave = false) {
 }
 
 // 網頁不能直接寫進相簿：iPhone / Android 用分享選單的「儲存影像」，電腦直接下載
-// ---------- AI 看照片估營養（Google Gemini 免費額度；金鑰只存在這支手機） ----------
-const AI_KEY = 'fitapp.aikey';
-const AI_MODELS = 'fitapp.aimodels';
-const aiKey = () => localStorage.getItem(AI_KEY) || '';
-const GEMINI = 'https://generativelanguage.googleapis.com/v1beta';
+// ---------- AI 看照片估營養：照片送到我們的後端（ai/，Vercel），金鑰藏在那裡 ----------
+// 後端網址；測試時可以用 localStorage 的 fitapp.aiurl 換掉
+const AI_URL = (localStorage.getItem('fitapp.aiurl') || 'https://fit-app-ai.vercel.app').replace(/\/$/, '');
+let aiReady = false; // 後端有開、而且有金鑰才顯示按鈕
 
-// 模型名稱一直在換：向 Google 問這把金鑰能用哪些，挑最新的 Flash，額度用完再換 Flash-Lite
-async function aiModels(key) {
+async function aiCheck() {
+  // 本機開發（模擬器登入）連不上正式後端：要測就用 fitapp.aiurl 指到本機後端
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !localStorage.getItem('fitapp.aiurl')) return;
   try {
-    const c = JSON.parse(localStorage.getItem(AI_MODELS) || 'null');
-    if (c && c.k === key.slice(-6) && Date.now() - c.t < 86400000 && c.m.length) return c.m;
-  } catch (e) { /* 重抓 */ }
-  const res = await fetch(`${GEMINI}/models?pageSize=200`, { headers: { 'x-goog-api-key': key } });
-  if (!res.ok) throw Object.assign(new Error('models'), { status: res.status });
-  const list = (await res.json()).models || [];
-  const rank = [];
-  for (const x of list) {
-    const mm = /^models\/(gemini-(\d+(?:\.\d+)?)-flash(-lite)?)$/.exec(x.name || '');
-    if (!mm || !(x.supportedGenerationMethods || []).includes('generateContent')) continue;
-    rank.push({ id: mm[1], v: parseFloat(mm[2]), lite: !!mm[3] });
-  }
-  rank.sort((a, b) => (a.lite - b.lite) || (b.v - a.v));
-  const m = [...rank.filter((r) => !r.lite).slice(0, 2), ...rank.filter((r) => r.lite).slice(0, 2)].map((r) => r.id);
-  if (!m.length) m.push('gemini-flash-latest', 'gemini-flash-lite-latest');
-  localStorage.setItem(AI_MODELS, JSON.stringify({ k: key.slice(-6), t: Date.now(), m }));
-  return m;
+    const r = await fetch(`${AI_URL}/health`, { cache: 'no-store' });
+    const ok = r.ok && (await r.json()).ai === true;
+    if (ok !== aiReady) { aiReady = ok; if ($('#mf-photo-box')) refreshPhotoBox(); }
+  } catch (e) { /* 沒網路或後端還沒開：不顯示按鈕 */ }
 }
+aiCheck();
+window.addEventListener('online', aiCheck);
 
-const AI_SCHEMA = {
-  type: 'OBJECT',
-  properties: {
-    name: { type: 'STRING', description: '餐點名稱，繁體中文，15 字內' },
-    kcal: { type: 'NUMBER', description: '總熱量 kcal' },
-    p: { type: 'NUMBER', description: '蛋白質 g' },
-    c: { type: 'NUMBER', description: '碳水化合物 g' },
-    f: { type: 'NUMBER', description: '脂肪 g' },
-    note: { type: 'STRING', description: '一句話說明看到什麼、估了多少份量，繁體中文' },
-  },
-  required: ['name', 'kcal', 'p', 'c', 'f', 'note'],
-};
+const aiOn = () => aiReady && !!(window.cloud && window.cloud.signedIn());
 
 async function aiEstimate(dataUrl, hint) {
-  const key = aiKey();
-  const b64 = dataUrl.split(',')[1];
-  const prompt = `你是台灣的營養師。估算照片中「這一份」食物（整張照片看到的全部，飲料也算）的熱量和三大營養素。
-依台灣常見份量與做法估計，看不清楚就用最常見的情況，不要拒答。${hint ? `\n使用者說這是：${hint}` : ''}`;
-  const body = JSON.stringify({
-    contents: [{ parts: [{ inline_data: { mime_type: 'image/jpeg', data: b64 } }, { text: prompt }] }],
-    generationConfig: { responseMimeType: 'application/json', responseSchema: AI_SCHEMA, temperature: 0.2 },
+  const token = window.cloud && (await window.cloud.idToken());
+  if (!token) throw Object.assign(new Error('login'), { status: 401 });
+  const res = await fetch(`${AI_URL}/estimate`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ image: dataUrl.split(',')[1], hint: hint.slice(0, 40) }),
   });
-  let last = null;
-  for (const model of await aiModels(key)) {
-    const res = await fetch(`${GEMINI}/models/${model}:generateContent`, {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body,
-    });
-    if (res.ok) {
-      const j = await res.json();
-      const txt = (((j.candidates || [])[0] || {}).content || {}).parts;
-      const out = JSON.parse((txt || []).map((x) => x.text || '').join(''));
-      return out;
-    }
-    last = Object.assign(new Error('ai'), { status: res.status });
-    if (res.status === 404) localStorage.removeItem(AI_MODELS);
-    if (![429, 404, 500, 503].includes(res.status)) break; // 金鑰錯就不用換模型試
-  }
-  throw last || new Error('ai');
+  if (!res.ok) throw Object.assign(new Error('ai'), { status: res.status });
+  return res.json();
 }
 
 let aiBusy = false;
 async function runAi() {
   if (aiBusy) return;
-  if (!aiKey()) { toast('先到「我的」貼上 AI 金鑰'); return; }
+  if (!aiOn()) { toast('登入雲端同步後才能用 AI 估算'); return; }
   if (mfPhotoPending) await mfPhotoPending;
   const img = $('#mf-photo-box img.mf-photo');
   const src = img && img.getAttribute('src');
@@ -491,45 +454,14 @@ async function runAi() {
     if (r.note && note && !note.value.trim()) note.value = 'AI：' + String(r.note).slice(0, 200);
     toast('AI 估好了，數字可以自己改');
   } catch (e) {
-    toast(e.status === 429 ? '今天的免費額度用完了，明天再試，或先自己填'
-      : [400, 401, 403].includes(e.status) ? 'AI 金鑰不對，到「我的」重新貼一次'
+    toast(e.status === 429 ? '今天的 AI 次數用完了，明天再試，或先自己填'
+      : e.status === 401 ? '登入過期了，到「我的」重新登入'
+      : e.status === 403 ? '這個帳號沒有開通 AI 估算'
       : !navigator.onLine ? '沒有網路，等一下再試' : 'AI 這次沒估出來，再按一次試試');
   } finally {
     aiBusy = false;
     const b = $('[data-action="diet-ai"]');
     if (b) { b.disabled = false; b.textContent = '✨ AI 估算'; }
-  }
-}
-
-function aiSettingHtml() {
-  const k = aiKey();
-  return `
-    <div class="section-title">AI 估算</div>
-    <div class="card">
-      <p class="small muted" style="margin-top:0">拍完餐點按「✨ AI 估算」，自動填大卡和營養素。用 Google Gemini 的免費額度，金鑰只存在這支手機。</p>
-      ${k ? `<div class="setting" style="border:0"><label>已設定金鑰 <span class="small muted num">…${esc(k.slice(-4))}</span></label>
-          <button type="button" class="link-btn small" data-action="diet-ai-key-del">移除</button></div>`
-        : `<input class="inp" id="ai-key" placeholder="貼上 Gemini API 金鑰（AIza 開頭）" autocomplete="off" autocapitalize="off" spellcheck="false">
-          <button type="button" class="btn btn-primary btn-block" data-action="diet-ai-key-save" style="margin-top:10px">儲存金鑰</button>
-          <p class="small muted" style="margin-bottom:0">金鑰在 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> 用 Google 帳號免費建立。</p>`}
-    </div>`;
-}
-
-async function saveAiKey() {
-  const inp = $('#ai-key');
-  const k = inp ? inp.value.trim() : '';
-  if (!/^[\w-]{20,80}$/.test(k)) { toast('金鑰格式不對，整串貼上'); return; }
-  const btn = $('[data-action="diet-ai-key-save"]');
-  if (btn) { btn.disabled = true; btn.textContent = '確認金鑰中…'; }
-  try {
-    localStorage.removeItem(AI_MODELS);
-    await aiModels(k);
-    localStorage.setItem(AI_KEY, k);
-    toast('金鑰可以用 ✓');
-    render();
-  } catch (e) {
-    toast(e.status ? '金鑰不能用，確認一下有沒有整串貼上' : '連不上 Google，等一下再試');
-    if (btn) { btn.disabled = false; btn.textContent = '儲存金鑰'; }
   }
 }
 
@@ -1189,14 +1121,6 @@ document.addEventListener('click', async (e) => {
       break;
     case 'diet-ai':
       runAi();
-      break;
-    case 'diet-ai-key-save':
-      saveAiKey();
-      break;
-    case 'diet-ai-key-del':
-      if (await confirmDialog('移除 AI 金鑰？', '這支手機就不能用 AI 估算，之後可以再貼回來。', '移除', true)) {
-        localStorage.removeItem(AI_KEY); localStorage.removeItem(AI_MODELS); render();
-      }
       break;
     case 'diet-share-go':
       shareGo();

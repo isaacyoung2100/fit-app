@@ -1,0 +1,152 @@
+"""後端的檢查：cd ai && pytest test_app.py（不會真的呼叫 Gemini 或 Google）"""
+
+import base64
+
+import pytest
+from fastapi import HTTPException
+from fastapi.testclient import TestClient
+
+import app as server
+
+JPEG = base64.b64encode(b"\xff\xd8\xff\xe0" + b"0" * 100).decode()
+GOOD = server.Estimate(name="總匯三明治", kcal=512.44, p=22.53, c=48, f=25, note="一份約三片吐司")
+AUTH = {"Authorization": "Bearer good"}
+
+
+@pytest.fixture
+def client(monkeypatch):
+    monkeypatch.setattr(server, "API_KEY", "test")
+    monkeypatch.setattr(server, "ALLOWED_UIDS", set())
+    server.used.clear()
+    server.today.update(date="", count=0)
+    seen = []
+
+    def fake_gen(jpeg, hint):
+        seen.append((jpeg, hint))
+        return GOOD
+
+    def fake_user(authorization):
+        if authorization != "Bearer good":
+            raise HTTPException(401, "login required")
+        if server.ALLOWED_UIDS and "u1" not in server.ALLOWED_UIDS:
+            raise HTTPException(403, "not allowed")
+        return "u1"
+
+    monkeypatch.setattr(server, "generate", fake_gen)
+    monkeypatch.setattr(server, "verify_user", fake_user)
+    c = TestClient(server.app)
+    c.seen = seen
+    return c
+
+
+def test_estimate_ok(client):
+    r = client.post("/estimate", json={"image": JPEG, "hint": " 早餐 "}, headers=AUTH)
+    assert r.status_code == 200
+    assert r.json() == {"name": "總匯三明治", "kcal": 512, "p": 22.5, "c": 48.0, "f": 25.0, "note": "一份約三片吐司"}
+    assert client.seen[-1][1] == "早餐" and client.seen[-1][0].startswith(b"\xff\xd8")
+
+
+def test_health(client, monkeypatch):
+    assert client.get("/health").json() == {"ok": True, "ai": True}
+    monkeypatch.setattr(server, "API_KEY", "")
+    assert client.get("/health").json()["ai"] is False
+
+
+def test_login_required(client):
+    assert client.post("/estimate", json={"image": JPEG}).status_code == 401
+    assert client.post("/estimate", json={"image": JPEG}, headers={"Authorization": "Bearer bad"}).status_code == 401
+
+
+def test_bad_input(client):
+    assert client.post("/estimate", json={"image": "not base64!!"}, headers=AUTH).status_code == 422
+    png = base64.b64encode(b"\x89PNG....").decode()
+    assert client.post("/estimate", json={"image": png}, headers=AUTH).status_code == 422
+    assert client.post("/estimate", json={"image": "A" * (server.PHOTO_MAX + 4)}, headers=AUTH).status_code == 422
+    assert client.post("/estimate", json={"image": JPEG, "hint": "字" * 41}, headers=AUTH).status_code == 422
+
+
+def test_no_key(client, monkeypatch):
+    monkeypatch.setattr(server, "API_KEY", "")
+    assert client.post("/estimate", json={"image": JPEG}, headers=AUTH).status_code == 503
+
+
+def test_per_user_limit(client, monkeypatch):
+    monkeypatch.setattr(server, "PER_USER", 3)
+    codes = [client.post("/estimate", json={"image": JPEG}, headers=AUTH).status_code for _ in range(4)]
+    assert codes == [200, 200, 200, 429]
+
+
+def test_allowed_uids(client, monkeypatch):
+    monkeypatch.setattr(server, "ALLOWED_UIDS", {"someone-else"})
+    assert client.post("/estimate", json={"image": JPEG}, headers=AUTH).status_code == 403
+
+
+def test_quota_and_failure(client, monkeypatch):
+    def quota(jpeg, hint):
+        raise server.Quota()
+
+    def boom(jpeg, hint):
+        raise RuntimeError("x")
+
+    monkeypatch.setattr(server, "generate", quota)
+    assert client.post("/estimate", json={"image": JPEG}, headers=AUTH).status_code == 429
+    monkeypatch.setattr(server, "generate", boom)
+    assert client.post("/estimate", json={"image": JPEG}, headers=AUTH).status_code == 503
+
+
+def test_cors_only_app_origin(client):
+    pre = lambda origin: client.options("/estimate", headers={
+        "Origin": origin, "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "authorization,content-type"})
+    assert pre("https://isaacyoung2100.github.io").headers.get("access-control-allow-origin") == "https://isaacyoung2100.github.io"
+    assert "access-control-allow-origin" not in pre("https://evil.example").headers
+
+
+def test_real_verifier_rejects_forged_token(monkeypatch):
+    # 沒有 Google 簽章的憑證（例如自己捏造的）一定被擋
+    monkeypatch.setattr(server, "EMULATOR", False)
+    import google.oauth2.id_token as idt
+
+    def fake_verify(token, request, audience=None):
+        raise ValueError("Could not verify token signature.")
+
+    monkeypatch.setattr(idt, "verify_firebase_token", fake_verify)
+    with pytest.raises(HTTPException) as e:
+        server.verify_user("Bearer eyJhbGciOiJub25lIn0.eyJzdWIiOiJ4In0.")
+    assert e.value.status_code == 401
+
+
+def test_real_verifier_checks_project(monkeypatch):
+    monkeypatch.setattr(server, "EMULATOR", False)
+    import google.oauth2.id_token as idt
+
+    claims = {"aud": "other-project", "iss": "https://securetoken.google.com/other-project", "sub": "u1"}
+    monkeypatch.setattr(idt, "verify_firebase_token", lambda *a, **k: claims)
+    with pytest.raises(HTTPException):
+        server.verify_user("Bearer x")
+    ok = {"aud": server.FIREBASE_PROJECT, "iss": f"https://securetoken.google.com/{server.FIREBASE_PROJECT}", "sub": "u1"}
+    monkeypatch.setattr(idt, "verify_firebase_token", lambda *a, **k: ok)
+    assert server.verify_user("Bearer x") == "u1"
+
+
+def test_generate_falls_back_on_quota(monkeypatch):
+    # 第一個模型額度用完 → 換第二個；全部用完 → Quota
+    from google.genai import errors
+
+    calls = []
+
+    class Models:
+        def generate_content(self, model, contents, config):
+            calls.append(model)
+            if model == "m1" or fail_all:
+                raise errors.APIError(429, {"error": {"code": 429, "message": "quota", "status": "RESOURCE_EXHAUSTED"}})
+            return type("R", (), {"text": GOOD.model_dump_json()})()
+
+    monkeypatch.setattr(server, "_client", type("C", (), {"models": Models()})())
+    monkeypatch.setattr(server, "MODELS", ["m1", "m2"])
+    fail_all = False
+    assert server.generate(b"\xff\xd8", "").name == "總匯三明治"
+    assert calls == ["m1", "m2"]
+    fail_all = True
+    with pytest.raises(server.Quota):
+        server.generate(b"\xff\xd8", "")

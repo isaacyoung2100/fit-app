@@ -17,6 +17,7 @@ Four tabs: **飲食** (today's meals and weight), **運動** (next workout and t
   - Day type (休息日, 輕運動日 or 訓練日) sets the targets. A day with a workout logged is automatically a 訓練日, and you can change it by hand. Targets are edited in 目標設定.
   - Add or edit meals with meal type, name, sliders plus number boxes, and notes. Meals you've eaten before become quick picks, and it shows the calories implied by the macros.
   - Weight log.
+  - Meal photos (camera or album), with a download button on the preview. **✨ AI 估算** under the photo fills in calories and macros from the picture (signed-in accounts only; the numbers stay editable).
   - The calorie slider moves in steps of 50 and the macro sliders in steps of 5. The number boxes accept any value.
   - 匯入食光日記 CSV (我的 → 備份, or the link on an empty diet day): pick the Base44 exports (FoodLog, WeightLog, DietGoal, CheatDay) together. Meals with their photos, weights, goals and each old day's type come over. Only the account that logged the meals is imported, and records already there are never duplicated.
 - **數據 · 訓練紀錄**: Sessions this week, a 12-week training calendar (columns are weeks, rows are weekdays, labeled with months and weekdays), and the details of each session (with delete).
@@ -53,6 +54,10 @@ Edit it in the app: 我的 → 課表的「編輯」.
 - Changes save automatically. 「還原成預設課表」 restores the default program from `program.js` and keeps the names of exercises you added yourself.
 
 `program.js` is only the default program loaded the first time the app opens. After that, the program lives on the phone, so each phone can have its own program.
+
+## AI 估算後端
+
+`ai/` is a small FastAPI backend on Vercel that holds the Gemini key and checks the Firebase login. Deployment steps and settings are in [ai/README.md](ai/README.md). Its tests: `cd ai && pytest test_app.py`.
 
 ## 資料
 

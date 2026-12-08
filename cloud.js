@@ -519,7 +519,9 @@ function delPhoto(pid) {
   if (space && fb) fb.deleteDoc(photoRef(pid)).catch(() => {});
 }
 
-window.cloud = { html, changed, signedIn: () => !!user, putPhoto, getPhoto, delPhoto };
+// 給 AI 估算的後端確認是誰（Firebase 會自動換新）
+const idToken = async () => { try { return user ? await user.getIdToken() : null; } catch (e) { return null; } };
+window.cloud = { html, changed, signedIn: () => !!user, idToken, putPhoto, getPhoto, delPhoto };
 
 /* ---------- 啟動 ---------- */
 (async () => {
