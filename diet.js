@@ -683,14 +683,17 @@ function renderDiet() {
         </div>
         <span class="spacer"></span>
         <div class="ds-chips">
-          <button type="button" class="type-chip type-${dt.type}" data-action="diet-type">${DIET_TYPE_LABEL[dt.type]}${dt.auto ? '<small>自動</small>' : ''}</button>
           <div class="w-chip${w ? ' has' : ''}" aria-label="${w ? `體重 ${fmtW(w)} kg` : '這天還沒記體重'}">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0L5 8zM19 8l-2.5 6a3 3 0 0 0 5 0L19 8z"/></svg>
             <span><b class="num">${w ? fmtW(w) : '--'}</b> kg</span></div>
         </div>
       </div>
       <div class="kcal-bar${over ? ' over' : ''}"><div style="width:${pct}%"></div></div>
-      <div class="kcal-left small">${over ? `超過 <b class="num">${fmtW(Math.round(tot.kcal - tg.kcal))}</b> kcal` : `還可以吃 <b class="num">${fmtW(Math.round(tg.kcal - tot.kcal))}</b> kcal`}</div>
+      <div class="row ds-foot">
+        <button type="button" class="ds-type" data-action="diet-type" aria-label="日子類型：${DIET_TYPE_LABEL[dt.type]}，點一下更改">${DIET_TYPE_LABEL[dt.type]}${dt.auto ? '<small>自動</small>' : ''}<span aria-hidden="true">›</span></button>
+        <span class="spacer"></span>
+        <div class="kcal-left small">${over ? `超過 <b class="num">${fmtW(Math.round(tot.kcal - tg.kcal))}</b> kcal` : `還可以吃 <b class="num">${fmtW(Math.round(tg.kcal - tot.kcal))}</b> kcal`}</div>
+      </div>
       </div>
       <div class="def-box">
         <div class="def-tile"><span>今日赤字</span><b class="num ${deficit <= 0 ? 'good' : 'warn'}">${deficit > 0 ? '+' : ''}${deficit}<small>kcal</small></b></div>

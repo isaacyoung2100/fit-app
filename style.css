@@ -732,3 +732,8 @@ body.viewing-other { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 70px
 .ds-hero .kcal-bar > div { background: #fff; }
 .ds-hero .kcal-bar.over > div { background: #ffd8a8; }
 .ds-hero .kcal-left, .ds-hero .kcal-left b { color: #fff; }
+.ds-foot { align-items: center; margin-top: 8px; }
+.ds-foot .kcal-left { margin-top: 0; }
+.ds-type { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 800; color: #fff; cursor: pointer; }
+.ds-type small { font-size: 11px; font-weight: 600; opacity: .8; }
+.ds-type span { font-size: 16px; opacity: .8; }
