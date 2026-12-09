@@ -252,12 +252,28 @@ main.enter { animation: viewIn .28s var(--ease); }
 .set-drop.is-done input { background: var(--good-soft); color: var(--good); }
 .drop-tag { justify-self: center; font-size: calc(12px * var(--fs)); font-weight: 800; color: var(--accent-2); background: var(--accent-soft); padding: 2px 8px; border-radius: 999px; }
 .set-drop.is-done .drop-tag { color: var(--good); background: var(--good-soft); }
-/* 超級組：幾張卡片框在一起 */
-.ss-group { position: relative; margin: 0 0 12px; padding: 10px 8px 0 14px; border-radius: calc(var(--radius) + 6px); border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); }
-.ss-group::before { content: ""; position: absolute; left: 5px; top: 44px; bottom: 22px; width: 3px; border-radius: 3px; background: var(--accent); opacity: .55; }
-.ss-group .ex-card { margin-bottom: 8px; }
-.ss-label { display: flex; align-items: baseline; gap: 8px; margin: 0 4px 8px; font-size: calc(13px * var(--fs)); color: var(--ink-2); }
-.ss-label b { color: var(--accent-2); font-size: calc(14px * var(--fs)); }
+/* 超級組：一張卡，每一輪列出 A、B，右邊一個大勾 */
+.ss-badge { display: inline-block; margin-right: 8px; padding: 1px 9px; border-radius: 999px; font-size: calc(12px * var(--fs)); font-weight: 800; color: var(--accent-ink); background: var(--accent); vertical-align: .1em; }
+.ss-card .ex-main > b { font-size: calc(14px * var(--fs)); color: var(--ink-2); font-weight: 700; }
+.ss-names { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 2px 0; }
+.ss-name { font-weight: 800; color: var(--ink); font-size: calc(17px * var(--fs)); display: inline-flex; align-items: center; gap: 6px; }
+.ss-letter { display: inline-grid; place-items: center; flex: none; width: 1.55em; height: 1.55em; border-radius: 7px; font-style: normal; font-size: calc(12px * var(--fs)); font-weight: 800; color: var(--accent-2); background: var(--accent-soft); }
+.ss-card .ex-last { display: flex; align-items: center; gap: 6px; }
+.ss-card .ex-last + .ex-last { margin-top: 4px; }
+.ss-round { display: grid; grid-template-columns: 1fr 54px; gap: 4px 6px; align-items: stretch; }
+.ss-round + .ss-round { margin-top: 4px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.ss-round-no { grid-column: 1 / -1; font-size: calc(12px * var(--fs)); font-weight: 800; color: var(--ink-3); }
+.ss-round.extra .ss-round-no { color: var(--accent); }
+.ss-rows { display: grid; gap: 8px; }
+.ss-round .set { grid-template-columns: 30px 1fr auto 1fr; }
+.ss-round .set-drop { grid-template-columns: 30px 1fr auto 1fr auto; }
+.ss-round .set-no { display: grid; place-items: center; }
+.ss-round .set-no .ss-letter { font-size: calc(13px * var(--fs)); }
+.ss-round > .tick { height: auto; min-height: 50px; }
+.ss-round.is-done > .tick { background: var(--good); border-color: var(--good); }
+.ss-round.is-done > .tick svg { stroke: #fff; }
+.ss-round.pop > .tick { animation: pop .35s var(--ease); }
+.ss-round.pop > .tick svg path { stroke-dasharray: 24; animation: draw .3s ease-out; }
 .ss-plan { margin: 6px -8px; padding: 2px 8px 0; border-radius: 14px; border: 1.5px dashed color-mix(in srgb, var(--accent) 40%, var(--line)); }
 .ss-plan .plan-ex:last-child { border-bottom: 0; }
 .ss-tag { display: inline-block; margin-top: 8px; font-size: calc(12px * var(--fs)); font-weight: 800; color: var(--accent-2); }

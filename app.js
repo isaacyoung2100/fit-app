@@ -627,18 +627,53 @@ function currentIndex() {
   }
   return best;
 }
-// 超級組這一輪做完了沒（同組其他動作都做到這一輪，或已經做完）：做完才休息
-function ssRoundDone(i) {
+// 超級組一輪一個勾：A、B 這一輪的組一起完成（或一起取消），做完才休息
+function toggleRound(a, b, s) {
   const items = state.active.items;
-  const [a, b] = ssRange(items, i, liveSs);
-  const n = doneCount(items[i]);
-  for (let k = a; k <= b; k++) if (k !== i && doneCount(items[k]) < Math.min(n, items[k].planned)) return false;
-  return true;
+  const sets = items.slice(a, b + 1).map((it) => it.sets[s]).filter(Boolean);
+  const before = currentIndex();
+  if (sets.every((x) => x.done)) {
+    for (const x of sets) { x.done = false; delete x.doneAt; }
+  } else {
+    for (let m = a; m <= b; m++) {
+      const x = items[m].sets[s];
+      if (!x) continue;
+      const k = (x.d || []).findIndex((d) => d.w == null || !d.r);
+      const [sel, msg] = x.w == null ? [`.set[data-i="${m}"][data-s="${s}"]`, `先填${exById(items[m].exId).name}的重量喔`]
+        : !x.r ? [`.set[data-i="${m}"][data-s="${s}"]`, '次數要大於 0']
+        : k >= 0 ? [`.set-drop[data-i="${m}"][data-s="${s}"][data-k="${k}"]`, '先填遞減的重量喔'] : [];
+      if (sel) {
+        const row = $(sel);
+        if (row) { row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake'); $('input', row).focus(); }
+        toast(msg);
+        return;
+      }
+    }
+    const t = Date.now();
+    for (const x of sets) { x.done = true; x.doneAt = t; }
+    ensureAudio();
+    if (currentIndex() === -1) stopRest();
+    else startRest(state.restSec);
+    if (navigator.vibrate) navigator.vibrate(30);
+  }
+  saveState();
+  if (items.slice(a, b + 1).every((it) => doneCount(it) >= it.planned)) openCards.delete(a);
+  const after = currentIndex();
+  $('#ex-list').innerHTML = exListHtml();
+  if (after !== before && (after < a || after > b)) {
+    if (after >= 0) scrollToCard(after);
+    else {
+      toast('全部完成！🎉');
+      setTimeout(() => $('[data-action=finish]')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' }), 150);
+    }
+  }
+  if (sets.every((x) => x.done)) $(`.ss-round[data-a="${a}"][data-s="${s}"]`)?.classList.add('pop');
+  updateSessionHead();
 }
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function scrollToCard(i) {
-  const el = $(`.ex-card[data-i="${i}"]`);
+  const el = $(`.ex-card[data-i="${i}"], .ex-card[data-m~="${i}"]`);
   if (el) setTimeout(() => el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }), 150);
 }
 
@@ -670,7 +705,6 @@ function toggleSet(i, s, rowEl) {
     set.doneAt = Date.now();
     ensureAudio();
     if (currentIndex() === -1) stopRest();
-    else if (!ssRoundDone(i)) { stopRest(); toast(`超級組：接著做${exById(a.items[currentIndex()].exId).name}`); }
     else startRest(state.restSec);
     if (navigator.vibrate) navigator.vibrate(30);
   }
@@ -687,7 +721,7 @@ function toggleSet(i, s, rowEl) {
       setTimeout(() => $('[data-action=finish]')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' }), 150);
     }
   } else {
-    $(`.ex-card[data-i="${i}"]`).outerHTML = exCardHtml(it, i);
+    $(`.ex-card[data-i="${i}"]`).outerHTML = cardHtml(i);
   }
   if (set.done) $(`.set[data-i="${i}"][data-s="${s}"]`)?.classList.add('pop');
   updateSessionHead();
@@ -704,6 +738,8 @@ function nextSetText() {
   const it = a.items[i];
   const k = it.sets.findIndex((x) => !x.done);
   if (k < 0) return '';
+  const [ga, gb] = ssRange(a.items, i, liveSs);
+  if (ga !== gb) return `接著：超級組第 ${k + 1} 輪 · ${a.items.slice(ga, gb + 1).map((x) => exById(x.exId).name).join(' ＋ ')}`;
   const set = it.sets[k];
   return `接著：${exById(it.exId).name}${set.w != null ? ` · ${fmtW(set.w)}${a.unit} × ${set.r}` : ''}`;
 }
@@ -1005,10 +1041,108 @@ function exListHtml() {
   for (let i = 0; i < items.length; i++) {
     const [a, b] = ssRange(items, i, liveSs);
     if (a === b) { html += exCardHtml(items[i], i); continue; }
-    html += `<div class="ss-group"><div class="ss-label"><b>超級組</b>${b - a + 1} 個動作輪流做，一輪做完再休息</div>${items.slice(a, b + 1).map((it, k) => exCardHtml(it, a + k)).join('')}</div>`;
+    html += ssCardHtml(a, b);
     i = b;
   }
   return html;
+}
+
+// 卡片的編號（超級組整張算一個）
+function cardNum(i) {
+  const items = state.active.items;
+  let n = 0;
+  for (let k = 0; k <= i; k++) if (ssRange(items, k, liveSs)[0] === k) n++;
+  return n;
+}
+// 第 i 個動作所在的卡片（超級組是同一張）
+function cardHtml(i) {
+  const [a, b] = ssRange(state.active.items, i, liveSs);
+  return a === b ? exCardHtml(state.active.items[i], i) : ssCardHtml(a, b);
+}
+
+// 一組的輸入列（重量 × 次數），後面接遞減的幾列；end 是最右邊那格（勾或標籤）
+function setRowHtml(it, i, s, si, unit, label, end) {
+  return `
+      <div class="set${s.done ? ' is-done' : ''}${si >= it.planned ? ' extra' : ''}" data-i="${i}" data-s="${si}">
+        <span class="set-no">${label}</span>
+        <div class="field"><input data-field="w" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" aria-label="${esc(exById(it.exId).name)}第 ${si + 1} 組重量" placeholder="重量" value="${s.w == null ? '' : fmtW(s.w)}"><button type="button" class="unit unit-btn" data-action="set-unit" data-i="${i}" aria-label="單位 ${unit}，點一下換成 ${unit === 'kg' ? 'lb' : 'kg'}">${unit}</button></div>
+        <span class="times">×</span>
+        <div class="field"><input data-field="r" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-label="${esc(exById(it.exId).name)}第 ${si + 1} 組次數" value="${s.r ?? ''}"><span class="unit">下</span></div>
+        ${end}
+      </div>${(s.d || []).map((d, k) => `
+      <div class="set set-drop${s.done ? ' is-done' : ''}" data-i="${i}" data-s="${si}" data-k="${k}">
+        <span class="set-no" aria-hidden="true">↳</span>
+        <div class="field"><input data-field="dw" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" aria-label="第 ${si + 1} 組遞減${s.d.length > 1 ? ` ${k + 1}` : ''}重量" placeholder="重量" value="${d.w == null ? '' : fmtW(d.w)}"><span class="unit">${unit}</span></div>
+        <span class="times">×</span>
+        <div class="field"><input data-field="dr" data-k="${k}" type="text" inputmode="numeric" autocomplete="off" aria-label="第 ${si + 1} 組遞減${s.d.length > 1 ? ` ${k + 1}` : ''}次數" value="${d.r ?? ''}"><span class="unit">下</span></div>
+        <span class="drop-tag">遞減</span>
+      </div>`).join('')}`;
+}
+const TICK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const SS_LETTERS = 'ABCDE';
+
+// 超級組：幾個動作合成一張卡，每一輪列出 A、B，整輪一個勾
+function ssCardHtml(a, b) {
+  const items = state.active.items;
+  const members = items.slice(a, b + 1);
+  const rounds = Math.max(...members.map((it) => it.sets.length));
+  const planned = Math.max(...members.map((it) => it.planned));
+  const roundSets = (k) => members.map((it) => it.sets[k]).filter(Boolean);
+  const doneRounds = Array.from({ length: rounds }, (_, k) => roundSets(k).every((x) => x.done)).filter(Boolean).length;
+  const allDone = members.every((it) => doneCount(it) >= it.planned);
+  const cur = currentIndex();
+  const isCur = cur >= a && cur <= b;
+  const open = isCur || openCards.has(a);
+  const names = members.map((it, m) => `<span class="ss-name"><i class="ss-letter">${SS_LETTERS[m]}</i>${esc(exById(it.exId).name)}</span>`).join('');
+
+  let sub = members.map((it, m) => `${SS_LETTERS[m]} ${it.planned}×${it.target}`).join(' ＋ ');
+  if (allDone && !open) sub = members.map((it, m) => `${SS_LETTERS[m]} ${it.sets.filter((x) => x.done).map((x) => setText(x)).join('、')}`).join(' ＋ ');
+
+  const status = allDone
+    ? '<span class="ex-status ok" aria-label="完成">✓</span>'
+    : `<span class="ex-status${doneRounds ? ' part' : ''}">${doneRounds}/${planned}</span>`;
+
+  let body = '';
+  if (open) {
+    const info = members.map((it, m) => {
+      const last = lastFor(it.exId);
+      const unit = itUnit(state.active, it);
+      return `<div class="ex-last"><i class="ss-letter">${SS_LETTERS[m]}</i>${last
+        ? `上次 ${md(last.session.startedAt)}：<span class="num">${last.sets.map((x) => setText(x, (w) => convert(w, exUnit(it.exId), unit))).join('、')}</span> ${unit}`
+        : '第一次做，先用輕重量找感覺'}</div>`;
+    }).join('');
+    const roundsHtml = Array.from({ length: rounds }, (_, k) => {
+      const sets = roundSets(k);
+      const done = sets.every((x) => x.done);
+      const rows = members.map((it, m) => (it.sets[k] ? setRowHtml(it, a + m, it.sets[k], k, itUnit(state.active, it), `<i class="ss-letter">${SS_LETTERS[m]}</i>`, '') : '')).join('');
+      return `
+        <div class="ss-round${done ? ' is-done' : ''}${k >= planned ? ' extra' : ''}" data-a="${a}" data-s="${k}">
+          <div class="ss-round-no">第 ${k + 1} 輪</div>
+          <div class="ss-rows">${rows}</div>
+          <button type="button" class="tick" data-action="tick-round" data-a="${a}" data-b="${b}" data-s="${k}" aria-label="${done ? '取消完成' : `完成第 ${k + 1} 輪`}">${TICK_SVG}</button>
+        </div>`;
+    }).join('');
+    body = `
+      <div class="ex-body">
+        ${info}
+        <div class="sets">${roundsHtml}</div>
+        <button type="button" class="link-btn small" data-action="add-round" data-a="${a}" data-b="${b}">＋ 加一輪</button>
+      </div>`;
+  }
+
+  return `
+    <div class="card ex-card ss-card${allDone ? ' done' : ''}${isCur ? ' is-current' : ''}${open ? ' open' : ''}" data-i="${a}" data-m="${members.map((_, m) => a + m).join(' ')}">
+      <button type="button" class="ex-head" data-action="toggle-ex" data-i="${a}" aria-expanded="${open}">
+        <span class="ex-num">${cardNum(a)}</span>
+        <span class="ex-main">
+          <b><span class="ss-badge">超級組</span>輪流做，一輪一個勾</b>
+          <span class="ss-names">${names}</span>
+          <span class="ex-sub num">${sub}</span>
+        </span>
+        ${status}
+      </button>
+      ${body}
+    </div>`;
 }
 
 function exCardHtml(it, i) {
@@ -1018,8 +1152,7 @@ function exCardHtml(it, i) {
   const doneSets = it.sets.filter((s) => s.done);
   const allDone = doneSets.length >= it.planned;
   const cur = currentIndex();
-  const [ga, gb] = cur >= 0 ? ssRange(state.active.items, cur, liveSs) : [-1, -1];
-  const open = i === cur || openCards.has(i) || (i >= ga && i <= gb && !allDone); // 超級組一起展開
+  const open = i === cur || openCards.has(i);
 
   let sub;
   const dropText = it.sets[0] && it.sets[0].d ? ` · 遞減 ${it.sets[0].d.length} 次` : '';
@@ -1041,21 +1174,8 @@ function exCardHtml(it, i) {
         <div class="ex-last">上次 ${md(last.session.startedAt)}：<span class="num">${sets}</span> ${unit}</div>
         ${hitAll ? '<div class="hint hint-up">上次全組達標 → 這次試著加重 💪</div>' : '<div class="hint hint-keep">上次有組沒做滿 → 先維持重量</div>'}`;
     }
-    const rows = it.sets.map((s, si) => `
-      <div class="set${s.done ? ' is-done' : ''}${si >= it.planned ? ' extra' : ''}" data-i="${i}" data-s="${si}">
-        <span class="set-no">${si + 1}</span>
-        <div class="field"><input data-field="w" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" aria-label="第 ${si + 1} 組重量" placeholder="重量" value="${s.w == null ? '' : fmtW(s.w)}"><button type="button" class="unit unit-btn" data-action="set-unit" data-i="${i}" aria-label="單位 ${unit}，點一下換成 ${unit === 'kg' ? 'lb' : 'kg'}">${unit}</button></div>
-        <span class="times">×</span>
-        <div class="field"><input data-field="r" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-label="第 ${si + 1} 組次數" value="${s.r ?? ''}"><span class="unit">下</span></div>
-        <button type="button" class="tick" data-action="tick" aria-label="${s.done ? '取消完成' : '完成這組'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
-      </div>${(s.d || []).map((d, k) => `
-      <div class="set set-drop${s.done ? ' is-done' : ''}" data-i="${i}" data-s="${si}" data-k="${k}">
-        <span class="set-no" aria-hidden="true">↳</span>
-        <div class="field"><input data-field="dw" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" aria-label="第 ${si + 1} 組遞減${s.d.length > 1 ? ` ${k + 1}` : ''}重量" placeholder="重量" value="${d.w == null ? '' : fmtW(d.w)}"><span class="unit">${unit}</span></div>
-        <span class="times">×</span>
-        <div class="field"><input data-field="dr" data-k="${k}" type="text" inputmode="numeric" autocomplete="off" aria-label="第 ${si + 1} 組遞減${s.d.length > 1 ? ` ${k + 1}` : ''}次數" value="${d.r ?? ''}"><span class="unit">下</span></div>
-        <span class="drop-tag">遞減</span>
-      </div>`).join('')}`).join('');
+    const rows = it.sets.map((s, si) => setRowHtml(it, i, s, si, unit, si + 1,
+      `<button type="button" class="tick" data-action="tick" aria-label="${s.done ? '取消完成' : '完成這組'}">${TICK_SVG}</button>`)).join('');
     body = `
       <div class="ex-body">
         ${info}
@@ -1067,7 +1187,7 @@ function exCardHtml(it, i) {
   return `
     <div class="card ex-card${allDone ? ' done' : ''}${i === cur ? ' is-current' : ''}${open ? ' open' : ''}" data-i="${i}">
       <button type="button" class="ex-head" data-action="toggle-ex" data-i="${i}" aria-expanded="${open}">
-        <span class="ex-num">${i + 1}</span>
+        <span class="ex-num">${cardNum(i)}</span>
         <span class="ex-main">
           <b>${esc(ex.name)}${ex.note ? ` <small>${esc(ex.note)}</small>` : ''}</b>
           <span class="ex-sub num">${sub}</span>
@@ -2293,9 +2413,25 @@ document.addEventListener('click', async (e) => {
     }
     case 'toggle-ex': {
       const i = +el.dataset.i;
-      if (i === currentIndex()) return; // 目前這個動作一直展開
+      const [ga, gb] = ssRange(state.active.items, i, liveSs);
+      const cur = currentIndex();
+      if (cur >= ga && cur <= gb) return; // 目前這個動作一直展開
       if (openCards.has(i)) openCards.delete(i); else openCards.add(i);
-      $(`.ex-card[data-i="${i}"]`).outerHTML = exCardHtml(state.active.items[i], i);
+      $(`.ex-card[data-i="${i}"]`).outerHTML = cardHtml(i);
+      break;
+    }
+    case 'tick-round':
+      toggleRound(+el.dataset.a, +el.dataset.b, +el.dataset.s);
+      break;
+    case 'add-round': {
+      const a = +el.dataset.a, b = +el.dataset.b;
+      for (let m = a; m <= b; m++) {
+        const it = state.active.items[m];
+        const prev = it.sets[it.sets.length - 1];
+        it.sets.push({ w: prev ? prev.w : null, r: prev ? prev.r : it.target, done: false, ...(prev && prev.d ? { d: prev.d.map((d) => ({ ...d })) } : {}) });
+      }
+      saveState();
+      $(`.ex-card[data-i="${a}"]`).outerHTML = cardHtml(a);
       break;
     }
     case 'add-set': {
@@ -2304,7 +2440,7 @@ document.addEventListener('click', async (e) => {
       const prev = it.sets[it.sets.length - 1];
       it.sets.push({ w: prev ? prev.w : null, r: prev ? prev.r : it.target, done: false, ...(prev && prev.d ? { d: prev.d.map((d) => ({ ...d })) } : {}) });
       saveState();
-      $(`.ex-card[data-i="${i}"]`).outerHTML = exCardHtml(it, i);
+      $(`.ex-card[data-i="${i}"]`).outerHTML = cardHtml(i);
       break;
     }
     case 'finish': {
