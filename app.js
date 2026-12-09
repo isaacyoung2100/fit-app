@@ -582,16 +582,14 @@ function startSession(dayId, bf = null) {
       const drops = o.drop || [];
       const sets = Array.from({ length: n }, (_, i) => {
         const ls = last ? last.sets[Math.min(i, last.sets.length - 1)] : null;
-        // 次數也帶上次的；課表的目標次數改過（例如換了課表）就用新的目標
-        const sameTarget = last && (last.target == null || last.target === reps);
         return {
           w: ls ? ls.w : (prog().exercises[exId]?.w || null),
-          r: ls && sameTarget && ls.r ? ls.r : reps,
+          r: ls && ls.r ? ls.r : reps, // 次數也帶上次的（沒練過才用課表的目標次數）
           done: false,
           // 遞減：重量、次數先用上次遞減的，沒有就用課表上寫的
           ...(drops.length ? { d: drops.map((dp, k) => {
             const ld = ls && ls.d && ls.d[k];
-            return { w: ld ? ld.w : (dp.w || null), r: ld && sameTarget && ld.r ? ld.r : dp.r };
+            return { w: ld ? ld.w : (dp.w || null), r: ld && ld.r ? ld.r : dp.r };
           }) } : {}),
         };
       });
