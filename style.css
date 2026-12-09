@@ -1392,3 +1392,14 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 .an-legend .l-bar::before { width: 14px; height: 8px; border-radius: 3px; background: var(--accent); }
 .an-legend .l-plan::before { width: 2px; height: 12px; background: var(--ink); }
 .an-tag { font-style: normal; display: inline-block; margin-right: 6px; padding: 0 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-2); font-weight: 700; }
+/* 以前的課表 */
+.plan-usage { margin-top: 4px; }
+.arch-row { display: flex; align-items: center; gap: 8px; }
+.arch-row + .arch-row { border-top: 1px solid var(--line); }
+.arch-main { flex: 1; display: grid; gap: 2px; padding: 12px 4px; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.arch-main b { font-size: calc(16px * var(--fs)); }
+.arch-main span { font-size: calc(13px * var(--fs)); color: var(--ink-2); }
+.arch-main span + span { color: var(--ink-3); font-size: calc(12px * var(--fs)); }
+.arch-hint { margin: 14px 4px 0; line-height: 1.6; }
+.arch-days { display: grid; gap: 12px; margin: 12px 0; max-height: 50vh; overflow: auto; }
+.arch-day { padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); border-left: 6px solid var(--day); }

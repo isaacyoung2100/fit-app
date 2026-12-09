@@ -16,7 +16,7 @@ const DEFAULT_PROGRAM = {
     'incline-lateral':  { name: '上斜坐姿側平舉',   muscle: '中三角肌', group: '肩膀' },
     'cable-triceps':    { name: '滑輪三頭屈伸',     muscle: '三頭外側頭', group: '三頭肌' },
     'db-row':           { name: '啞鈴划船',         muscle: '背闊肌',   group: '背部' },
-    'db-curl':          { name: '啞鈴坐姿二頭彎舉', muscle: '二頭肌',   group: '二頭肌' },
+    'db-curl':          { name: '啞鈴坐姿二頭彎舉', muscle: '二頭肌',   group: '二頭肌', sub: '短頭' },
   },
 
   // items: [動作 id, 組數, 目標次數]

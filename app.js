@@ -42,10 +42,11 @@ function exSub(ex) {
   for (const [n, re] of list) if (re.test(text)) return n;
   return '';
 }
+const ARCHIVE_MAX = 30;      // 以前的課表最多留幾份
 const DAY_COLORS = 6;      // style.css 的 --dc-0 ~ --dc-5
 const HEAT_COLOR_MAX = 3;  // 一週超過 3 天，日曆改用單一顏色（太多顏色在格子上分不出來）
 
-const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], activities: [], active: null, program: null, diet: null, features: null };
+const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], activities: [], active: null, program: null, archived: [], diet: null, features: null, fixes: [] };
 
 let state = loadState();
 let planEditing = false;
@@ -72,6 +73,15 @@ function loadState(key = storeKey) {
   } catch (e) { /* 壞掉的資料就從頭開始 */ }
   s = s || structuredClone(DEFAULT_STATE);
   s.program = cleanProgram(s.program) || structuredClone(DEFAULT_PROGRAM);
+  s.archived = cleanArchived(s.archived);
+  s.fixes = Array.isArray(s.fixes) ? s.fixes.filter((x) => typeof x === 'string').slice(0, 50) : [];
+  // 一次性：沒寫長頭短頭的二頭彎舉設成短頭（之後可以在編輯動作改）
+  if (!s.fixes.includes('curl-short')) {
+    for (const ex of Object.values(s.program.exercises)) {
+      if (ex.group === '二頭肌' && /二頭彎舉/.test(ex.name) && !ex.sub && !exSub(ex)) ex.sub = '短頭';
+    }
+    s.fixes.push('curl-short');
+  }
   s.diet = cleanDiet(s.diet);
   s.activities = cleanActivities(s.activities);
   s.features = cleanFeatures(s.features);
@@ -226,7 +236,9 @@ darkMq.addEventListener('change', () => { if (themePref() === 'auto') applyTheme
 applyTheme();
 
 const dayById = (id) => prog().days.find((d) => d.id === id) || { id, name: '已刪除的課表', focus: '', items: [], color: null };
-const exById = (id) => prog().exercises[id] || { name: '已刪除的動作', muscle: '', group: '其他' };
+const exById = (id) => prog().exercises[id]
+  || (state.archived || []).map((p) => p.exercises[id]).find(Boolean)
+  || { name: '已刪除的動作', muscle: '', group: '其他' };
 const perWeek = () => prog().days.length;
 const dayCls = (d) => (d.color == null ? 'dc-none' : `dc-${d.color}`);
 // 紀錄存了當時的天名；天被刪掉或改名後，舊紀錄仍顯示當時的名字
@@ -1936,6 +1948,7 @@ function planViewHtml() {
       <div>
         <h2 style="font-size:calc(22px * var(--fs))">${esc(prog().title)}</h2>
         <p class="muted small">${esc(prog().subtitle)}</p>
+        <p class="small muted plan-usage">${(() => { const u = programUsage(prog().id); return u.n ? `${ymdSlash(u.from)} 開始 · 練了 ${u.n} 次` : '還沒用這份課表練過'; })()}</p>
       </div>
       <div class="plan-head-btns">
         <button type="button" class="btn btn-ghost" data-action="plan-import">匯入</button>
@@ -1944,7 +1957,9 @@ function planViewHtml() {
     </div></div>
     ${days}
     ${total ? `<div class="section-title">每週各肌群組數（共 ${total} 組）</div><div class="card bars">${bars}</div>` : ''}
-    ${notes}`;
+    ${notes}
+    ${archiveListHtml()}
+    <p class="small muted arch-hint">要換課表：按上面的「匯入」。現在這份會自動收進「以前的課表」，過去的紀錄、進步曲線和分析都會留著，之後也可以改回來用。</p>`;
 }
 
 function stepperHtml(d, i, k, v, label) {
@@ -2116,9 +2131,79 @@ function moveIn(arr, i, delta) {
   [arr[i], arr[j]] = [arr[j], arr[i]];
 }
 
+/* ---------- 以前的課表：換課表時自動封存，紀錄不動，可以改回來 ---------- */
+function cleanArchived(list) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  return list.slice(0, ARCHIVE_MAX).map((x) => {
+    const p = x && cleanProgram(x);
+    if (!p || seen.has(p.id)) return null;
+    seen.add(p.id);
+    return { ...p, archivedAt: Number.isFinite(x.archivedAt) && x.archivedAt > 0 ? x.archivedAt : Date.now() };
+  }).filter(Boolean);
+}
+// 把目前的課表收進「以前的課表」（只留這份課表用到的動作）
+function archiveProgram(p = prog()) {
+  if (!p || !p.days.length) return;
+  const used = new Set(p.days.flatMap((d) => d.items.map(([id]) => id)));
+  const copy = structuredClone(p);
+  copy.exercises = Object.fromEntries(Object.entries(copy.exercises).filter(([id]) => used.has(id)));
+  state.archived = [{ ...copy, archivedAt: Date.now() }, ...(state.archived || []).filter((x) => x.id !== p.id)].slice(0, ARCHIVE_MAX);
+}
+function restoreProgram(id) {
+  const a = (state.archived || []).find((x) => x.id === id);
+  if (!a) return;
+  archiveProgram();
+  const { archivedAt, ...p } = a;
+  state.archived = state.archived.filter((x) => x.id !== id);
+  state.program = { ...p, exercises: { ...prog().exercises, ...p.exercises } };
+  saveState();
+}
+// 這份課表用了多久、練了幾次
+function programUsage(id) {
+  const list = state.sessions.filter((x) => x.programId === id);
+  return { n: list.length, from: list.length ? list[0].startedAt : null, to: list.length ? list[list.length - 1].startedAt : null };
+}
+const usageText = (u) => (u.n ? `${ymdSlash(u.from)}${u.to !== u.from ? ` – ${ymdSlash(u.to)}` : ''} · 練了 ${u.n} 次` : '沒有用這份課表練過');
+function ymdSlash(t) { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; }
+
+function archiveListHtml() {
+  const list = state.archived || [];
+  if (!list.length) return '';
+  return `
+    <div class="section-title">以前的課表</div>
+    <div class="card list-card arch-list">${list.map((p) => `
+      <div class="arch-row">
+        <button type="button" class="arch-main" data-action="arch-view" data-id="${esc(p.id)}">
+          <b>${esc(p.title)}</b>
+          <span>${usageText(programUsage(p.id))}</span>
+          <span>封存於 ${ymdSlash(p.archivedAt)}</span>
+        </button>
+        <span class="chev" aria-hidden="true">›</span>
+      </div>`).join('')}
+    </div>`;
+}
+function openArchived(id) {
+  const p = (state.archived || []).find((x) => x.id === id);
+  if (!p) return;
+  const exOf = (x) => p.exercises[x] || exById(x);
+  const days = p.days.map((d) => `<div class="arch-day ${dayCls(d)}">${dayHeadHtml(d)}${planItemsHtml(d.items, exOf)}</div>`).join('');
+  openModal(`
+    <h2>${esc(p.title)}</h2>
+    <p class="small muted">${esc(p.subtitle)}${p.subtitle ? '<br>' : ''}${usageText(programUsage(p.id))}</p>
+    <div class="arch-days">${days}</div>
+    <p class="small muted">改回用這份課表時，現在的課表會收進「以前的課表」。紀錄都不會動。</p>
+    <div class="btn-row">
+      <button type="button" class="btn btn-danger" data-action="arch-del" data-id="${esc(p.id)}">移除</button>
+      <button type="button" class="btn btn-primary" data-action="arch-restore" data-id="${esc(p.id)}" style="flex:2">改回用這份</button>
+    </div>
+    <button type="button" class="btn btn-ghost btn-block" data-action="close-modal" style="margin-top:8px">關閉</button>`);
+}
+
 function resetProgram() {
   // 保留自己新增過的動作名稱，舊紀錄才不會變成「已刪除的動作」
   const fresh = structuredClone(DEFAULT_PROGRAM);
+  if (fresh.id !== prog().id) archiveProgram();
   fresh.exercises = { ...prog().exercises, ...fresh.exercises };
   state.program = fresh;
   saveState();
@@ -2397,6 +2482,7 @@ function applyPlanImport() {
   if (!p) return;
   // 舊動作留著：過去的紀錄才找得到名字；同名的動作沿用舊的 id，換課表後進度和分析才接得上
   const merged = mergeSameName(p, prog().exercises);
+  archiveProgram(); // 舊課表收進「以前的課表」
   state.program = { ...merged, id: 'p' + Date.now().toString(36), exercises: { ...prog().exercises, ...merged.exercises } };
   planImportDraft = null;
   planImportText = '';
@@ -2454,7 +2540,8 @@ async function importText(text) {
   const newMeals = inDiet.meals.filter((m) => !knownMeals.has(m.id));
   const newWeights = Object.entries(inDiet.weights).filter(([k]) => !(k in state.diet.weights));
   const goalsDiffer = !!(data.diet && data.diet.settings) && JSON.stringify(inDiet.settings) !== JSON.stringify(state.diet.settings);
-  if (!added.length && !addedActs.length && !programDiffers && !newMeals.length && !newWeights.length && !goalsDiffer) { toast('沒有新的資料可以匯入'); return; }
+  const hasNewArch = cleanArchived(data.archived).some((p) => !(state.archived || []).some((x) => x.id === p.id) && p.id !== prog().id);
+  if (!added.length && !addedActs.length && !programDiffers && !newMeals.length && !newWeights.length && !goalsDiffer && !hasNewArch) { toast('沒有新的資料可以匯入'); return; }
 
   if (added.length || addedActs.length) {
     if (!(await confirmDialog('匯入紀錄', `會新增 ${added.length + addedActs.length} 筆運動紀錄（已存在的不會重複）。`, '匯入'))) return;
@@ -2477,8 +2564,14 @@ async function importText(text) {
       saveState();
     }
   }
+  const inArch = cleanArchived(data.archived).filter((p) => !(state.archived || []).some((x) => x.id === p.id) && p.id !== prog().id);
+  if (inArch.length) {
+    state.archived = [...(state.archived || []), ...inArch].sort((a, b) => b.archivedAt - a.archivedAt).slice(0, ARCHIVE_MAX);
+    saveState();
+  }
   if (programDiffers && (await confirmDialog('也套用備份裡的課表？', `「${program.title}」會取代目前的課表。`, '套用'))) {
     program.exercises = { ...prog().exercises, ...program.exercises };
+    if (program.id !== prog().id) archiveProgram();
     state.program = program;
     saveState();
   }
@@ -2819,6 +2912,29 @@ document.addEventListener('click', async (e) => {
       window.scrollTo(0, 0);
       toast('課表已儲存');
       break;
+    case 'arch-view':
+      openArchived(el.dataset.id);
+      break;
+    case 'arch-restore': {
+      const p = (state.archived || []).find((x) => x.id === el.dataset.id);
+      if (!p) break;
+      if (state.active) { toast('先結束目前的訓練，再換課表'); break; }
+      restoreProgram(p.id);
+      closeModal();
+      render();
+      toast(`改回用「${p.title}」，原本的課表收進以前的課表`);
+      break;
+    }
+    case 'arch-del': {
+      const p = (state.archived || []).find((x) => x.id === el.dataset.id);
+      if (!p) break;
+      if (!(await confirmDialog('從清單移除？', `「${p.title}」不會再出現在以前的課表，用它練過的紀錄都會留著。`, '移除', true))) break;
+      state.archived = state.archived.filter((x) => x.id !== p.id);
+      saveState();
+      closeModal();
+      render();
+      break;
+    }
     case 'plan-reset':
       if (!(await confirmDialog('還原成預設課表？', '目前的修改會消失，過去的紀錄不受影響。', '還原', true))) return;
       resetProgram();

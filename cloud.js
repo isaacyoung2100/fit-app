@@ -49,6 +49,7 @@ function localDocs() {
   out['d/diet'] = JSON.stringify({ settings: state.diet.settings, dayTypes: state.diet.dayTypes, weights: state.diet.weights });
   out['d/active'] = JSON.stringify({ active: state.active });
   out['d/acts'] = JSON.stringify({ list: state.activities || [] });
+  out['d/progs'] = JSON.stringify({ list: state.archived || [] }); // 以前的課表
   return out;
 }
 
@@ -88,6 +89,8 @@ function applyRemote(key, v) {
     state.active = cleanActive(o.active);
   } else if (id === 'acts') {
     state.activities = cleanActivities(o.list);
+  } else if (id === 'progs') {
+    state.archived = cleanArchived(o.list);
   }
 }
 
