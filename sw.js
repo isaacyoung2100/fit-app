@@ -1,5 +1,5 @@
 // 離線快取：頁面先拿網路上的最新版，沒網路（健身房收訊差）時用快取。
-const CACHE = 'gymlog-v3';
+const CACHE = 'gymlog-v4';
 const ASSETS = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -25,7 +25,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req)
+      // no-cache：每次都跟伺服器確認有沒有新版（不然瀏覽器可能拿 10 分鐘內的舊頁面）
+      fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
         .then((res) => {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put('./', copy));
