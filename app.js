@@ -24,8 +24,9 @@ let planEditing = false;
 let meView = 'main';     // 我的：main | plan 看課表
 let openCards = new Set();   // 訓練中手動展開的動作卡
 let tab = 'diet';
-let dataView = 'diet';   // 統計頁：diet 飲食體重 | train 訓練紀錄 | ex 動作進度 | an 分析
-let anWeeks = 4;         // 分析看最近幾週：4 或 12
+let dataView = 'diet';   // 統計頁：diet 飲食體重 | train 訓練紀錄 | ex 動作進度
+let anWeeks = 4;         // 動作進度 → 分析看最近幾週：4 或 12
+const AN = 'an';         // progressEx 是這個值 = 這個肌群的分析
 let progressEx = null;
 let progressGroup = null; // 動作進度：先選肌群再選動作
 let progressMetric = 'top';
@@ -938,11 +939,11 @@ function restCardHtml() {
 }
 
 /* 統計：訓練紀錄 / 動作進度 / 飲食體重 */
-const DATA_VIEWS = [['diet', '飲食體重'], ['train', '訓練紀錄'], ['ex', '動作進度'], ['an', '分析']];
+const DATA_VIEWS = [['diet', '飲食體重'], ['train', '訓練紀錄'], ['ex', '動作進度']];
 function renderData() {
   const views = DATA_VIEWS.filter(([v]) => v !== 'diet' || dietOn());
   if (!views.some(([v]) => v === dataView)) dataView = 'train';
-  const body = dataView === 'ex' ? renderProgress() : dataView === 'diet' ? overviewHtml() : dataView === 'an' ? analysisHtml() : renderHistory();
+  const body = dataView === 'ex' ? renderProgress() : dataView === 'diet' ? overviewHtml() : renderHistory();
   return `
     <div class="seg data-seg" role="tablist">
       ${views.map(([v, label]) => `<button type="button" role="tab" aria-selected="${dataView === v}" class="${dataView === v ? 'active' : ''}" data-action="data-view" data-v="${v}">${label}</button>`).join('')}
@@ -960,12 +961,13 @@ function dataSayHtml() {
     line = done >= total ? `這週 ${done} 次全部練完了，超棒 ✨`
       : done ? `這週練了 ${done} 次，還差 ${total - done} 次，一起加油！`
         : '這週還沒練，今天來動一動吧～';
-  } else if (dataView === 'an') {
-    who = 'lulu';
-    const tips = analysis(anWeeks).tips;
-    line = tips.length ? tips[0].text : '練幾次之後，我幫你看各部位練得夠不夠～';
   } else if (dataView === 'ex') {
     who = 'lulu';
+    if (progressEx === AN) {
+      const A = groupAnalysis(progressGroup, anWeeks);
+      line = A.sets ? `近 ${anWeeks} 週${progressGroup}練了 ${A.sets} 組，每週平均 ${fmtW(Math.round((A.sets / anWeeks) * 10) / 10)} 組` : `近 ${anWeeks} 週還沒練到${progressGroup}喔`;
+      return `<div class="mascot mascot-say data-say" aria-hidden="true"><img src="mascots/lulu-avatar.png" alt=""><span>${esc(line)}</span></div>`;
+    }
     const best = progressEx && bestWeight(progressEx);
     line = best ? `${exById(progressEx).name}最重做到 ${fmtW(best.w)} ${exUnit(progressEx)} 了，好厲害！`
       : '練過之後，我幫你畫進步曲線～';
@@ -1483,23 +1485,25 @@ function renderProgress() {
   // 目前課表裡的動作 + 有紀錄的動作
   const inPlan = new Set(prog().days.flatMap((d) => d.items.map(([id]) => id)));
   const ids = Object.keys(prog().exercises).filter((id) => inPlan.has(id) || progressPoints(id).length);
-  if (progressEx && !ids.includes(progressEx)) progressEx = null;
+  if (progressEx && progressEx !== AN && !ids.includes(progressEx)) progressEx = null;
   if (!ids.length) return `<div class="empty"><b>還沒有動作</b>先到「我的」→ 課表加動作</div>`;
   // 肌群：照 GROUPS 的順序，只列有動作的
   const groupOf = (id) => exById(id).group;
   const groups = GROUPS.filter((g) => ids.some((id) => groupOf(id) === g));
-  if (progressEx && progressGroup && groupOf(progressEx) !== progressGroup) progressEx = null;
+  if (progressEx && progressEx !== AN && progressGroup && groupOf(progressEx) !== progressGroup) progressEx = null;
   if (!progressGroup || !groups.includes(progressGroup)) {
-    progressGroup = progressEx ? groupOf(progressEx) : groupOf(ids.find((id) => progressPoints(id).length) || ids[0]);
+    progressGroup = progressEx && progressEx !== AN ? groupOf(progressEx) : groupOf(ids.find((id) => progressPoints(id).length) || ids[0]);
   }
   const inGroup = ids.filter((id) => groupOf(id) === progressGroup);
-  if (!progressEx) progressEx = inGroup.find((id) => progressPoints(id).length) || inGroup[0];
+  if (!progressEx) progressEx = AN; // 選了肌群，先看這個肌群的分析
+  const tabs = groups.map((g) => `<button type="button" role="tab" aria-selected="${g === progressGroup}" class="grp${g === progressGroup ? ' active' : ''}" data-action="pick-grp" data-v="${esc(g)}">${esc(g)}<small class="num">${ids.filter((id) => groupOf(id) === g).length}</small></button>`).join('');
+  const chips = `<button type="button" class="pick pick-an${progressEx === AN ? ' active' : ''}" data-action="pick-ex" data-id="${AN}">📊 分析</button>`
+    + inGroup.map((id) => `<button type="button" class="pick${id === progressEx ? ' active' : ''}${progressPoints(id).length ? '' : ' no-data'}" data-action="pick-ex" data-id="${id}">${esc(exById(id).name)}</button>`).join('');
+  const head = `<div class="grp-tabs" role="tablist" aria-label="肌群">${tabs}</div><div class="chips chips-wrap">${chips}</div>`;
+  if (progressEx === AN) return head + groupAnalysisHtml(progressGroup);
   const pts = progressPoints(progressEx);
   const unit = exUnit(progressEx);
   const best = bestWeight(progressEx);
-
-  const tabs = groups.map((g) => `<button type="button" role="tab" aria-selected="${g === progressGroup}" class="grp${g === progressGroup ? ' active' : ''}" data-action="pick-grp" data-v="${esc(g)}">${esc(g)}<small class="num">${ids.filter((id) => groupOf(id) === g).length}</small></button>`).join('');
-  const chips = inGroup.map((id) => `<button type="button" class="pick${id === progressEx ? ' active' : ''}${progressPoints(id).length ? '' : ' no-data'}" data-action="pick-ex" data-id="${id}">${esc(exById(id).name)}</button>`).join('');
 
   let body;
   if (!pts.length) {
@@ -1541,7 +1545,7 @@ function renderProgress() {
       <div class="card pr-list">${recent}</div>`;
   }
 
-  return `<div class="grp-tabs" role="tablist" aria-label="肌群">${tabs}</div><div class="chips chips-wrap">${chips}</div>${body}`;
+  return head + body;
 }
 
 // 單一序列折線圖：2px 線、漸層底色、十字準線 + 提示框。opts.pr：突破之前最高的點加大標示
@@ -1611,174 +1615,82 @@ function lineChartHtml(series, opts = {}) {
 }
 
 /* =========================================================
- * 統計 → 分析：最近幾週各肌群練得夠不夠、訓練量趨勢、推拉平衡、進步
+ * 動作進度 → 分析：某個肌群最近幾週練了多少（只放數字，不給建議）
  * ========================================================= */
-// 一般建議的每週組數（大肌群 10–20；二頭、三頭、核心在複合動作已經有練到，直接組數少一點也可以）
-const GROUP_RANGE = { 胸大肌: [10, 20], 背部: [10, 20], 肩膀: [10, 20], 臀腿: [10, 20], 二頭肌: [6, 14], 三頭肌: [6, 14], 核心: [6, 14] };
-const PUSH = ['胸大肌', '肩膀', '三頭肌'], PULL = ['背部', '二頭肌'];
 const WEEK = 7 * 864e5;
 
-function analysis(weeks) {
-  const now = Date.now();
-  const from = now - weeks * WEEK;
+function groupAnalysis(g, weeks) {
+  // 期間 = 最近 weeks 個日曆週（週一開始，含本週），平均才會跟長條對得起來
   const unit = state.unit;
-  const inRange = (a, b) => state.sessions.filter((x) => x.startedAt >= a && x.startedAt < b);
-  const cur = inRange(from, now + 1);
-  const prev = inRange(from - weeks * WEEK, from);
-  const setVol = (s, it, x) => convert(x.w || 0, itUnit(s, it), unit) * x.r + (x.d || []).reduce((n, d) => n + convert(d.w || 0, itUnit(s, it), unit) * d.r, 0);
-
-  // 各肌群：組數、訓練量
-  const groups = {};
-  for (const g of GROUPS) groups[g] = { sets: 0, vol: 0 };
-  for (const s of cur) {
+  const w0 = startOfWeek(Date.now()).getTime();
+  const weekly = Array.from({ length: weeks }, (_, k) => ({ t: w0 - (weeks - 1 - k) * WEEK, sets: 0, vol: 0 }));
+  const from = weekly[0].t;
+  const ex = {};
+  let sets = 0, vol = 0, days = 0;
+  for (const s of state.sessions) {
+    if (s.startedAt < from) continue;
+    let hit = false;
     for (const it of s.items) {
-      const g = groups[exById(it.exId).group] || groups['其他'];
-      for (const x of it.sets) { g.sets++; g.vol += setVol(s, it, x); }
+      if (exById(it.exId).group !== g || !it.sets.length) continue;
+      hit = true;
+      const e = ex[it.exId] || (ex[it.exId] = { sets: 0, vol: 0 });
+      const wk = weekly.find((w) => s.startedAt >= w.t && s.startedAt < w.t + WEEK);
+      for (const x of it.sets) {
+        const v = [x, ...(x.d || [])].reduce((n, y) => n + (convert(y.w || 0, itUnit(s, it), unit) || 0) * (y.r || 0), 0);
+        sets++; vol += v; e.sets++; e.vol += v;
+        if (wk) { wk.sets++; wk.vol += v; }
+      }
     }
+    if (hit) days++;
   }
-  // 課表每輪的組數（一週練一輪）
-  const planned = Object.fromEntries(weeklyGroups());
-  const rows = GROUPS.filter((g) => g !== '其他' || groups[g].sets).map((g) => {
-    const avg = groups[g].sets / weeks;
-    const [lo, hi] = GROUP_RANGE[g] || [0, 0];
-    const status = !GROUP_RANGE[g] ? '' : avg < lo ? 'low' : avg > hi ? 'high' : 'ok';
-    return { g, avg, lo, hi, plan: planned[g] || 0, status, vol: groups[g].vol };
-  });
-
-  // 每週訓練量（以週一為一週）
-  const w0 = startOfWeek(now).getTime();
-  const weekly = Array.from({ length: weeks }, (_, k) => {
-    const a = w0 - (weeks - 1 - k) * WEEK;
-    const list = inRange(a, a + WEEK);
-    return { t: a, vol: list.reduce((n, x) => n + sessionVolume(x, unit), 0), n: list.length };
-  });
-  const vol = cur.reduce((n, x) => n + sessionVolume(x, unit), 0);
-  const prevVol = prev.reduce((n, x) => n + sessionVolume(x, unit), 0);
-
-  // 推拉、下肢
-  const sum = (list) => list.reduce((n, g) => n + groups[g].sets, 0);
-  const push = sum(PUSH), pull = sum(PULL), legs = groups['臀腿'].sets;
-  const totalSets = GROUPS.reduce((n, g) => n + groups[g].sets, 0);
-
-  // 出勤
-  const perWeekDone = cur.length / weeks;
-  const avgMin = cur.length ? cur.reduce((n, x) => n + minutes(x.endedAt - x.startedAt), 0) / cur.length : 0;
-  const avgSets = cur.length ? totalSets / cur.length : 0;
-
-  // 這段期間的進步：期間內最重 > 之前最重
   const before = state.sessions.filter((x) => x.startedAt < from);
-  const prs = [];
-  const seen = new Set(cur.flatMap((x) => x.items.map((it) => it.exId)));
-  for (const id of seen) {
+  const cur = state.sessions.filter((x) => x.startedAt >= from);
+  const list = Object.entries(ex).map(([id, e]) => {
     const now_ = bestWeight(id, cur), old = bestWeight(id, before);
-    if (now_ && old && now_.w > old.w) prs.push({ id, w: now_.w, prev: old.w });
-  }
-  prs.sort((a, b) => (b.w - b.prev) / b.prev - (a.w - a.prev) / a.prev);
-
-  // 重點建議：最多 4 條，最重要的先講
-  const tips = [];
-  if (cur.length) {
-    const low = rows.filter((r) => r.status === 'low').sort((a, b) => a.avg / a.lo - b.avg / b.lo);
-    for (const r of low.slice(0, 2)) tips.push({ kind: 'warn', text: `${r.g}每週平均 ${fmtW(Math.round(r.avg * 10) / 10)} 組，低於建議的 ${r.lo} 組，可以多加一兩個動作或組數` });
-    const high = rows.filter((r) => r.status === 'high');
-    if (high.length) tips.push({ kind: 'warn', text: `${high.map((r) => r.g).join('、')}每週超過 ${high[0].hi} 組，恢復跟不上的話可以減一點` });
-    if (push + pull >= 10) {
-      const ratio = push / Math.max(1, pull);
-      if (ratio > 1.3) tips.push({ kind: 'warn', text: `推的組數是拉的 ${ratio.toFixed(1)} 倍，多練一點背，肩膀比較健康` });
-      else if (ratio < 0.77) tips.push({ kind: 'warn', text: `拉的組數是推的 ${(1 / ratio).toFixed(1)} 倍，胸、肩可以再多一點` });
-    }
-    if (totalSets >= 20 && legs / totalSets < 0.2) tips.push({ kind: 'warn', text: `臀腿只佔 ${Math.round((legs / totalSets) * 100)}% 的組數，下半身可以多練一點` });
-    if (prevVol > 0) {
-      const d = (vol - prevVol) / prevVol;
-      if (d >= 0.05) tips.push({ kind: 'good', text: `總訓練量比前 ${weeks} 週多 ${Math.round(d * 100)}%，持續進步中` });
-      else if (d <= -0.15) tips.push({ kind: 'warn', text: `總訓練量比前 ${weeks} 週少 ${Math.round(-d * 100)}%，是休息週還是比較忙？` });
-    }
-    if (perWeekDone < perWeek() * 0.75) tips.push({ kind: 'warn', text: `平均每週練 ${fmtW(Math.round(perWeekDone * 10) / 10)} 次，課表是每週 ${perWeek()} 次` });
-    if (!tips.some((t) => t.kind === 'warn')) tips.unshift({ kind: 'good', text: '各部位都在建議範圍，推拉也平衡，照這樣練就對了 ✨' });
-  }
-  return { weeks, unit, cur, rows, weekly, vol, prevVol, push, pull, legs, totalSets, perWeekDone, avgMin, avgSets, prs: prs.slice(0, 5), tips: tips.slice(0, 4) };
+    return { id, ...e, best: now_ && now_.w, prev: old && old.w };
+  }).sort((a, b) => b.sets - a.sets);
+  const plan = (Object.fromEntries(weeklyGroups()))[g] || 0;
+  return { g, weeks, unit, sets, vol, days, weekly, list, plan };
 }
 
-function analysisHtml() {
-  const A = analysis(anWeeks);
-  const period = `<div class="seg an-weeks" role="group" aria-label="期間">${[4, 12].map((w) => `<button type="button" class="${anWeeks === w ? 'active' : ''}" aria-pressed="${anWeeks === w}" data-action="an-weeks" data-v="${w}">近 ${w} 週</button>`).join('')}</div>`;
-  if (!A.cur.length) {
-    return `${period}<div class="card empty"><b>近 ${anWeeks} 週還沒有重訓紀錄</b>練幾次之後，這裡會分析各部位練得夠不夠</div>`;
-  }
+function groupAnalysisHtml(g) {
+  const A = groupAnalysis(g, anWeeks);
   const r1 = (v) => fmtW(Math.round(v * 10) / 10);
+  const period = `<div class="seg an-weeks" role="group" aria-label="期間">${[4, 12].map((w) => `<button type="button" class="${anWeeks === w ? 'active' : ''}" aria-pressed="${anWeeks === w}" data-action="an-weeks" data-v="${w}">近 ${w} 週</button>`).join('')}</div>`;
+  if (!A.sets) return `${period}<div class="card empty"><b>近 ${anWeeks} 週還沒練到${esc(g)}</b>練過之後，這裡會整理${esc(g)}每週的組數和訓練量</div>`;
 
-  // 重點建議
-  const tips = A.tips.map((t) => `<li class="an-tip ${t.kind}"><span aria-hidden="true">${t.kind === 'good' ? '✓' : '!'}</span>${esc(t.text)}</li>`).join('');
-
-  // 每週各肌群組數：實際（長條）、建議範圍（底色區間）、課表（細線）
-  const max = Math.max(22, ...A.rows.map((r) => Math.max(r.avg, r.plan, r.hi))) * 1.05;
-  const pct = (v) => `${(v / max) * 100}%`;
-  const label = { low: '不足', ok: '剛好', high: '偏多' };
-  const groupRows = A.rows.map((r) => `
-    <div class="an-row">
-      <span class="an-g">${esc(r.g)}</span>
-      <div class="an-track" role="img" aria-label="${esc(r.g)} 每週平均 ${r1(r.avg)} 組${r.hi ? `，建議 ${r.lo}–${r.hi} 組` : ''}${r.plan ? `，課表 ${r.plan} 組` : ''}">
-        ${r.hi ? `<i class="an-band" style="left:${pct(r.lo)};width:${pct(r.hi - r.lo)}"></i>` : ''}
-        <i class="an-bar ${r.status}" style="width:${pct(r.avg)}"></i>
-        ${r.plan ? `<i class="an-plan" style="left:${pct(r.plan)}"></i>` : ''}
-      </div>
-      <span class="an-v num">${r1(r.avg)}</span>
-      ${r.status ? `<span class="an-st ${r.status}">${label[r.status]}</span>` : '<span></span>'}
-    </div>`).join('');
-
-  // 每週訓練量
-  const vmax = Math.max(1, ...A.weekly.map((w) => w.vol));
-  const cols = A.weekly.map((w, k) => `
-    <div class="an-col${k === A.weekly.length - 1 ? ' now' : ''}" title="${md(w.t)} 那週：${fmtVolume(w.vol)} ${A.unit}，${w.n} 次">
-      <i style="height:${Math.max(w.vol ? 4 : 0, (w.vol / vmax) * 100)}%"></i>
-      <span>${k === A.weekly.length - 1 ? '本週' : A.weekly.length <= 4 || k % 3 === 0 ? md(w.t) : ''}</span>
-    </div>`).join('');
-  const d = A.prevVol > 0 ? (A.vol - A.prevVol) / A.prevVol : null;
-  const delta = d == null ? '<span class="pg-delta">前一段沒有紀錄可以比</span>'
-    : `<span class="pg-delta ${d > 0.02 ? 'up' : d < -0.02 ? 'down' : ''}">${d > 0.02 ? '▲ +' : d < -0.02 ? '▼ ' : '持平 '}${Math.abs(d) > 0.02 ? `${Math.round(d * 100)}%` : ''} <small>比前 ${A.weeks} 週</small></span>`;
-
-  // 推拉平衡
-  const pp = A.push + A.pull;
-  const pushPct = pp ? Math.round((A.push / pp) * 100) : 50;
-  const legsPct = A.totalSets ? Math.round((A.legs / A.totalSets) * 100) : 0;
-
-  // 進步
-  const prs = A.prs.map((p) => `<div class="an-pr"><span>${esc(exById(p.id).name)}</span><span class="num">${fmtW(p.prev)} → <b>${fmtW(p.w)}</b> ${exUnit(p.id)}</span></div>`).join('');
+  const cols = (key, fmt) => {
+    const max = Math.max(1, ...A.weekly.map((w) => w[key]));
+    return A.weekly.map((w, k) => {
+      const last = k === A.weekly.length - 1;
+      return `
+      <div class="an-col${last ? ' now' : ''}">
+        <b class="num">${w[key] ? fmt(w[key]) : ''}</b>
+        <i style="height:${w[key] ? Math.max(3, (w[key] / max) * 100) : 0}%"></i>
+        <span>${last ? '本週' : A.weekly.length <= 4 || k % 3 === 0 ? md(w.t) : ''}</span>
+      </div>`;
+    }).join('');
+  };
+  const rows = A.list.map((e) => `
+    <button type="button" class="an-ex" data-action="pick-ex" data-id="${esc(e.id)}">
+      <span class="an-ex-name">${esc(exById(e.id).name)}<small>${e.sets} 組 · ${fmtVolume(e.vol)} ${A.unit}</small></span>
+      <span class="an-ex-w num">${e.best == null ? '—' : e.prev != null && e.best !== e.prev ? `${fmtW(e.prev)} → <b>${fmtW(e.best)}</b>` : `<b>${fmtW(e.best)}</b>`} <small>${exUnit(e.id)}</small></span>
+      <span class="chev" aria-hidden="true">›</span>
+    </button>`).join('');
 
   return `
     ${period}
-    <div class="card an-tips"><div class="chart-head"><span>重點建議</span></div><ul>${tips}</ul></div>
-
-    <div class="section-title">每週各肌群組數</div>
-    <div class="card">
-      <div class="an-rows">${groupRows}</div>
-      <div class="an-legend"><span class="l-bar">每週平均</span><span class="l-band">一般建議</span><span class="l-plan">課表</span></div>
-      <p class="small muted an-note">近 ${A.weeks} 週平均。二頭、三頭、核心在推拉的複合動作已經有練到，建議組數比較少。</p>
-    </div>
-
-    <div class="section-title">訓練量</div>
-    <div class="card">
-      <div class="row an-vol-head"><div><b class="num">${fmtVolume(A.vol)}</b> <small class="muted">${A.unit}</small><div class="small muted">近 ${A.weeks} 週總量</div></div><span class="spacer"></span>${delta}</div>
-      <div class="an-cols${A.weeks > 4 ? ' many' : ''}">${cols}</div>
-    </div>
-
-    <div class="section-title">平衡</div>
-    <div class="card">
-      <div class="an-pp-head"><span>推 <b class="num">${A.push}</b> 組</span><span>拉 <b class="num">${A.pull}</b> 組</span></div>
-      <div class="an-pp" role="img" aria-label="推 ${A.push} 組、拉 ${A.pull} 組"><i style="width:${pushPct}%"></i><i></i></div>
-      <p class="small muted">推：胸、肩、三頭；拉：背、二頭。差不多一比一最好。</p>
-      <div class="an-pp-head" style="margin-top:14px"><span>臀腿佔全部組數</span><b class="num">${legsPct}%</b></div>
-      <div class="an-pp legs" role="img" aria-label="臀腿佔 ${legsPct}%"><i style="width:${legsPct}%"></i><i></i></div>
-    </div>
-
-    <div class="section-title">出勤</div>
     <div class="an-stats">
-      <div class="stat"><div class="v num">${r1(A.perWeekDone)}<small> / ${perWeek()}</small></div><div class="k">每週次數</div></div>
-      <div class="stat"><div class="v num">${Math.round(A.avgMin)}<small> 分</small></div><div class="k">每次時間</div></div>
-      <div class="stat"><div class="v num">${Math.round(A.avgSets)}<small> 組</small></div><div class="k">每次組數</div></div>
+      <div class="stat"><div class="v num">${r1(A.sets / A.weeks)}<small> 組</small></div><div class="k">每週平均${A.plan ? `<br><small>課表 ${A.plan} 組</small>` : ''}</div></div>
+      <div class="stat"><div class="v num">${fmtVolume(A.vol)}<small> ${A.unit}</small></div><div class="k">總訓練量</div></div>
+      <div class="stat"><div class="v num">${A.days}<small> 次</small></div><div class="k">練到的次數</div></div>
     </div>
-
-    ${prs ? `<div class="section-title">這段期間的進步</div><div class="card an-prs">${prs}</div>` : ''}`;
+    <div class="section-title">每週組數</div>
+    <div class="card"><div class="an-cols${A.weeks > 4 ? ' many' : ''}">${cols('sets', (v) => v)}</div></div>
+    <div class="section-title">每週訓練量（${A.unit}）</div>
+    <div class="card"><div class="an-cols${A.weeks > 4 ? ' many' : ''}">${cols('vol', fmtVolume)}</div></div>
+    <div class="section-title">各動作<small class="an-sub">組數 · 訓練量 · 最重</small></div>
+    <div class="card list-card an-exs">${rows}</div>`;
 }
 
 function niceStep(raw) {
@@ -2747,8 +2659,9 @@ document.addEventListener('click', async (e) => {
       break;
     case 'pick-ex':
       progressEx = el.dataset.id;
-      progressGroup = exById(progressEx).group;
+      if (progressEx !== AN) progressGroup = exById(progressEx).group;
       render();
+      if (el.closest('.an-exs')) window.scrollTo(0, 0);
       break;
     case 'hist-day':
       histDay = el.dataset.v;
