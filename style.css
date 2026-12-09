@@ -1408,3 +1408,4 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 .arch-now b { font-size: calc(17px * var(--fs)); }
 .arch-now span { font-size: calc(13px * var(--fs)); color: var(--ink-2); }
 .arch-in-modal { border: 1px solid var(--line); border-radius: 14px; padding: 0 10px; }
+.pe-num span small { margin-left: 6px; font-size: .9em; font-weight: 600; opacity: .75; }

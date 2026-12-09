@@ -1906,21 +1906,31 @@ function weeklyGroups() {
 }
 
 // 課表裡的一個動作：左邊名稱（下面小字備註、部位），右邊組數 × 次數（下面目前重量）
-function planExHtml(ex, n, r, o = {}) {
+// id 有給：重量顯示最近一次紀錄（那次最重的一組），沒練過才顯示課表裡填的重量
+function planExHtml(ex, n, r, o = {}, id = null) {
   const sub = [ex.note, ex.muscle].filter(Boolean).map(esc).join(' · ');
   const u = ex.unit || state.unit;
-  const drops = (o.drop || []).map((d) => `<span class="pe-drop">↳ 遞減${d.w ? ` ${fmtW(d.w)} ${u}` : ''} × ${d.r}</span>`).join('');
+  const last = id && lastFor(id);
+  const top = last && last.sets.reduce((a, x) => (x.w != null && (!a || x.w > a.w) ? x : a), null);
+  let weight = ex.w ? `<span>${fmtW(ex.w)} ${u}</span>` : '';
+  let dropW = (o.drop || []).map((d) => d.w);
+  if (last) {
+    weight = top && top.w ? `<span title="最近一次紀錄">${fmtW(top.w)} ${u}<small>${md(last.session.startedAt)}</small></span>` : '';
+    if (top && top.d) dropW = (o.drop || []).map((d, k) => (top.d[k] && top.d[k].w ? top.d[k].w : d.w));
+  }
+  const drops = (o.drop || []).map((d, k) => `<span class="pe-drop">↳ 遞減${dropW[k] ? ` ${fmtW(dropW[k])} ${u}` : ''} × ${d.r}</span>`).join('');
   return `<div class="plan-ex">
     <div class="pe-main"><b>${esc(ex.name)}</b>${sub ? `<span>${sub}</span>` : ''}</div>
-    <div class="pe-num"><b>${n} 組 × ${r}</b>${ex.w ? `<span>${fmtW(ex.w)} ${u}</span>` : ''}${drops}</div>
+    <div class="pe-num"><b>${n} 組 × ${r}</b>${weight}${drops}</div>
   </div>`;
 }
 // 一天的動作清單：超級組用框框包起來
-function planItemsHtml(items, exOf) {
+// live：重量顯示最近一次紀錄（課表頁、封存的課表）；匯入預覽顯示課表裡寫的
+function planItemsHtml(items, exOf, live = false) {
   let html = '';
   for (let i = 0; i < items.length; i++) {
     const [a, b] = ssRange(items, i, planSs);
-    const rows = items.slice(a, b + 1).map(([id, n, r, o]) => planExHtml(exOf(id), n, r, o)).join('');
+    const rows = items.slice(a, b + 1).map(([id, n, r, o]) => planExHtml(exOf(id), n, r, o, live ? id : null)).join('');
     html += a === b ? rows : `<div class="ss-plan"><span class="ss-tag">超級組 · 輪流做</span>${rows}</div>`;
     i = b;
   }
@@ -1940,7 +1950,7 @@ function planViewHtml() {
   const days = prog().days.map((d) => `
     <div class="card ${dayCls(d)}" style="border-left:6px solid var(--day)">
       ${dayHeadHtml(d)}
-      <div style="margin-top:6px">${planItemsHtml(d.items, exById) || '<p class="small muted" style="padding:8px 0">還沒有動作</p>'}</div>
+      <div style="margin-top:6px">${planItemsHtml(d.items, exById, true) || '<p class="small muted" style="padding:8px 0">還沒有動作</p>'}</div>
     </div>`).join('');
 
   const notes = prog().notes.filter((n) => n.title || n.body)
@@ -2215,7 +2225,7 @@ function openArchived(id) {
   const p = (state.archived || []).find((x) => x.id === id);
   if (!p) return;
   const exOf = (x) => p.exercises[x] || exById(x);
-  const days = p.days.map((d) => `<div class="arch-day ${dayCls(d)}">${dayHeadHtml(d)}${planItemsHtml(d.items, exOf)}</div>`).join('');
+  const days = p.days.map((d) => `<div class="arch-day ${dayCls(d)}">${dayHeadHtml(d)}${planItemsHtml(d.items, exOf, true)}</div>`).join('');
   openModal(`
     <h2>${esc(p.title)}</h2>
     <p class="small muted">${esc(p.subtitle)}${p.subtitle ? '<br>' : ''}${usageText(programUsage(p.id))}</p>
