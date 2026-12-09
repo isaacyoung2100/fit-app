@@ -120,6 +120,7 @@ function cleanActive(a) {
     programId: safeId(a.programId) ? a.programId : state.program.id,
     unit: a.unit === 'lb' ? 'lb' : 'kg',
     startedAt: a.startedAt,
+    ...(a.backfill === true ? { backfill: true, dur: Math.round(num(a.dur, 300) || 40) } : {}), // 補記
     note: typeof a.note === 'string' ? a.note.slice(0, 2000) : '',
     items,
   };

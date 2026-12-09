@@ -319,9 +319,10 @@ function sessionVolume(s, unit = volUnit(s)) {
 function sessionSetCount(s) { return s.items.reduce((n, it) => n + it.sets.length, 0); }
 
 // 某個動作最近一次的紀錄（不含正在練的這次）
-function lastFor(exId) {
+function lastFor(exId, before = Infinity) {
   for (let i = state.sessions.length - 1; i >= 0; i--) {
     const s = state.sessions[i];
+    if (s.startedAt >= before) continue; // 補記：只看那天以前的
     const it = s.items.find((x) => x.exId === exId && x.sets.length);
     if (it) {
       const conv = (w) => convert(w, itUnit(s, it), exUnit(exId));
@@ -514,20 +515,23 @@ function activityRowHtml(a) {
 /* =========================================================
  * 訓練流程
  * ========================================================= */
-function startSession(dayId) {
+// bf：補記之前的訓練 { at: 那天幾點開始, min: 練了幾分鐘 }
+function startSession(dayId, bf = null) {
   const day = dayById(dayId);
   if (!day.items.length) { toast('這天還沒有動作，先到「我的」→ 課表加動作'); return; }
   openCards = new Set();
+  const startedAt = bf ? bf.at : Date.now();
   state.active = {
     id: uid(),
     dayId,
     dayName: day.name,
     programId: prog().id,
     unit: state.unit,
-    startedAt: Date.now(),
+    startedAt,
+    ...(bf ? { backfill: true, dur: bf.min } : {}),
     note: '',
     items: day.items.map(([exId, n, reps, o = {}], ii) => {
-      const last = lastFor(exId);
+      const last = lastFor(exId, startedAt);
       const drops = o.drop || [];
       const sets = Array.from({ length: n }, (_, i) => {
         const ls = last ? last.sets[Math.min(i, last.sets.length - 1)] : null;
@@ -543,9 +547,42 @@ function startSession(dayId) {
     }),
   };
   saveState();
-  requestWakeLock();
+  if (!bf) requestWakeLock();
   render();
   window.scrollTo(0, 0);
+}
+
+/* ---------- 補記之前的訓練 ---------- */
+function openBackfill() {
+  const today = ymd(Date.now());
+  const next = nextDayId();
+  const days = prog().days.map((d) => `<button type="button" class="pick${d.id === next ? ' active' : ''}" data-action="bf-day" data-id="${esc(d.id)}" aria-pressed="${d.id === next}">${esc(d.name)}</button>`).join('');
+  openModal(`
+    <h2>補記訓練</h2>
+    <p class="small muted">之前練過忘了記？選日期和課表，接著跟平常一樣填重量、打勾，最後按「完成訓練」就會記在那天。</p>
+    <label class="bf-label" for="bf-date">哪一天</label>
+    <input class="inp" id="bf-date" type="date" max="${today}" value="${ymd(Date.now() - 864e5)}">
+    <div class="bf-label">練哪個課表</div>
+    <div class="lib" id="bf-days">${days}</div>
+    <label class="bf-label" for="bf-min">練了多久</label>
+    <div class="row"><input class="inp" id="bf-min" type="number" inputmode="numeric" min="5" max="300" value="${TARGET_MIN}" style="flex:1"><span class="muted">分鐘</span></div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-ghost" data-action="close-modal">取消</button>
+      <button type="button" class="btn btn-primary" data-action="bf-go" style="flex:2">開始補記</button>
+    </div>`);
+}
+function startBackfill() {
+  const date = $('#bf-date').value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > ymd(Date.now())) { toast('選今天或以前的日期'); return; }
+  const id = $('#bf-days .pick.active')?.dataset.id;
+  if (!id) { toast('選一個課表'); return; }
+  const min = Math.min(300, Math.max(5, parseInt($('#bf-min').value, 10) || TARGET_MIN));
+  const [y, m, d] = date.split('-').map(Number);
+  // 那天傍晚 6 點開始（今天的話不能比現在晚）
+  const at = Math.min(new Date(y, m - 1, d, 18).getTime(), Date.now() - min * 60000);
+  closeModal();
+  startSession(id, { at, min });
+  toast(`補記 ${m}/${d} 的${dayById(id).name}`);
 }
 
 function activeCounts() {
@@ -562,8 +599,9 @@ function finishSession() {
   const a = state.active;
   const doneAts = a.items.flatMap((it) => it.sets.filter((s) => s.done).map((s) => s.doneAt || a.startedAt));
   const lastDone = Math.max(a.startedAt, ...doneAts);
-  // 忘記按完成的話，以最後一組時間 + 2 分鐘當結束時間
-  const endedAt = Date.now() - lastDone > 30 * 60000 ? lastDone + 2 * 60000 : Date.now();
+  // 忘記按完成的話，以最後一組時間 + 2 分鐘當結束時間；補記就是開始 + 練了幾分鐘
+  const endedAt = a.backfill ? a.startedAt + (a.dur || TARGET_MIN) * 60000
+    : Date.now() - lastDone > 30 * 60000 ? lastDone + 2 * 60000 : Date.now();
 
   const session = {
     id: a.id,
@@ -594,6 +632,7 @@ function finishSession() {
   }
 
   state.sessions.push(session);
+  state.sessions.sort((x, y) => x.startedAt - y.startedAt); // 補記的插回那天的位置
   state.active = null;
   openCards = new Set();
   stopRest();
@@ -745,6 +784,7 @@ function nextSetText() {
 }
 
 function startRest(sec) {
+  if (state.active && state.active.backfill) return; // 補記不用休息計時
   closeRestPop();
   rest = { endsAt: Date.now() + sec * 1000, total: sec, alerted: false };
   const el = $('#rest');
@@ -855,7 +895,7 @@ function releaseWakeLock() {
   wakeLock = null;
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && state.active) requestWakeLock();
+  if (document.visibilityState === 'visible' && state.active && !state.active.backfill) requestWakeLock();
 });
 
 /* =========================================================
@@ -992,6 +1032,11 @@ function pickerHtml() {
     </div>
     <div class="hero-wrap peek-wrap"><img class="mascot mascot-peek" src="mascots/mimi.png" alt="" aria-hidden="true">${hero}</div>
     ${others ? `<div class="section-title">其他課表</div><div class="card list-card">${others}</div>` : ''}
+    <button type="button" class="card act-add bf-add" data-action="backfill">
+      <span class="act-add-ico" aria-hidden="true">📝</span>
+      <span class="plan-link-main"><b>補記之前的訓練</b><span>昨天、前天練了忘了記，在這裡補上</span></span>
+      <span class="chev" aria-hidden="true">›</span>
+    </button>
     <div class="section-title">其他運動</div>
     <button type="button" class="card act-add" data-action="act-add">
       <span class="act-add-ico" aria-hidden="true">🏊</span>
@@ -1009,9 +1054,9 @@ function sessionHtml() {
       <span class="chip">${esc(d.name)}</span>
       <span class="muted small">${esc(d.focus)}</span>
       <span class="spacer"></span>
-      <span class="muted small">目標 ${TARGET_MIN} 分內</span>
+      ${a.backfill ? '' : `<span class="muted small">目標 ${TARGET_MIN} 分內</span>`}
     </div>
-    ${sessionSayHtml()}
+    ${a.backfill ? `<div class="backfill-note">📝 補記 <b>${md(a.startedAt)}（週${WEEKDAY[new Date(a.startedAt).getDay()]}）</b>的訓練 · 練了 ${a.dur} 分鐘，打勾不會開始休息計時</div>` : sessionSayHtml()}
     <div id="ex-list">${exListHtml()}</div>
     <div class="card">
       <label for="note" class="small muted">筆記</label>
@@ -1105,7 +1150,7 @@ function ssCardHtml(a, b) {
   let body = '';
   if (open) {
     const info = members.map((it, m) => {
-      const last = lastFor(it.exId);
+      const last = lastFor(it.exId, state.active.startedAt);
       const unit = itUnit(state.active, it);
       return `<div class="ex-last"><i class="ss-letter">${SS_LETTERS[m]}</i>${last
         ? `上次 ${md(last.session.startedAt)}：<span class="num">${last.sets.map((x) => setText(x, (w) => convert(w, exUnit(it.exId), unit))).join('、')}</span> ${unit}`
@@ -1148,7 +1193,7 @@ function ssCardHtml(a, b) {
 function exCardHtml(it, i) {
   const ex = exById(it.exId);
   const unit = itUnit(state.active, it);
-  const last = lastFor(it.exId);
+  const last = lastFor(it.exId, state.active.startedAt);
   const doneSets = it.sets.filter((s) => s.done);
   const allDone = doneSets.length >= it.planned;
   const cur = currentIndex();
@@ -1214,7 +1259,11 @@ function updateSessionHead() {
 
 function tickClock() {
   const sub = $('#topbar-sub');
-  if (state.active) {
+  if (state.active && state.active.backfill) {
+    const { done, planned } = activeCounts();
+    sub.textContent = tab === 'train' ? `補記 ${md(state.active.startedAt)} · ${done}/${planned} 組` : `補記 ${md(state.active.startedAt)} 中`;
+    sub.classList.remove('over');
+  } else if (state.active) {
     const sec = (Date.now() - state.active.startedAt) / 1000;
     const { done, planned } = activeCounts();
     sub.textContent = tab === 'train' ? `${clock(sec)} · ${done}/${planned} 組` : `訓練中 ${clock(sec)}`;
@@ -2420,6 +2469,15 @@ document.addEventListener('click', async (e) => {
       $(`.ex-card[data-i="${i}"]`).outerHTML = cardHtml(i);
       break;
     }
+    case 'backfill':
+      openBackfill();
+      break;
+    case 'bf-day':
+      for (const b of $$('#bf-days .pick')) { b.classList.toggle('active', b === el); b.setAttribute('aria-pressed', b === el); }
+      break;
+    case 'bf-go':
+      startBackfill();
+      break;
     case 'tick-round':
       toggleRound(+el.dataset.a, +el.dataset.b, +el.dataset.s);
       break;
@@ -2807,7 +2865,7 @@ $('#topbar-sub').addEventListener('click', () => { if (state.active && tab !== '
 
 /* ---------- 啟動 ---------- */
 setInterval(tickClock, 500);
-if (state.active) requestWakeLock();
+if (state.active && !state.active.backfill) requestWakeLock();
 setTab(location.hash.slice(1) || 'diet');
 
 // 加入主畫面後可離線使用（只在正式網址啟用，本機開發不快取）
