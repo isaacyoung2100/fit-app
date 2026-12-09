@@ -60,7 +60,7 @@ class Estimate(BaseModel):
 
 # ---------- 匯入課表 ----------
 
-GROUPS = ["胸大肌", "背部", "肩膀", "二頭肌", "三頭肌", "臀腿", "核心", "其他"]
+GROUPS = ["胸肌", "背部", "肩膀", "二頭肌", "三頭肌", "臀腿", "核心", "其他"]
 TEXT_MAX = 8000
 
 
@@ -71,7 +71,7 @@ class ProgramIn(BaseModel):
 class ExOut(BaseModel):
     key: str = Field(description="動作代號：英文小寫加連字號，例如 lat-pulldown、db-incline-press")
     name: str = Field(description="動作名稱，繁體中文，照原文的叫法")
-    muscle: str = Field(description="主要肌肉，繁體中文，10 字內，例如 背闊肌、中三角肌")
+    muscle: str = Field(description="主要肌肉，繁體中文，10 字內，盡量寫到部位，例如 胸大肌上束、背闊肌、中三角肌、二頭肌長頭")
     group: str = Field(description="肌群分類，只能是：" + "、".join(GROUPS))
     note: str = Field(description="很短的備註，12 字內，例如 單邊、3-1-1 節奏；沒有就空字串")
     unit: str = Field(description="原文這個動作的重量明確用磅（lb、磅）才填 lb，其他一律填 kg")

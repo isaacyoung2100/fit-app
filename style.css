@@ -1376,3 +1376,19 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 .an-ex-w b { color: var(--ink); font-size: calc(16px * var(--fs)); }
 .an-ex-w small { color: var(--ink-3); }
 .pick-an { font-weight: 800; }
+.an-parts { display: grid; gap: 14px; }
+.an-part-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: calc(14px * var(--fs)); }
+.an-part-head > b { font-size: calc(16px * var(--fs)); }
+.an-part-head span { color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+.an-part-head span b { font-size: calc(18px * var(--fs)); color: var(--ink); }
+.an-part-head small { color: var(--ink-3); margin-left: 4px; }
+.an-part-track { position: relative; height: 12px; margin: 6px 0 5px; border-radius: 6px; background: var(--surface-2); }
+.an-part-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: var(--accent); }
+.an-part-track u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 1px; }
+.an-part-sub { font-size: calc(12px * var(--fs)); color: var(--ink-3); font-weight: 600; }
+.an-part.zero .an-part-head > b { color: var(--ink-3); }
+.an-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 2px; font-size: calc(12px * var(--fs)); color: var(--ink-2); font-weight: 600; }
+.an-legend span::before { content: ""; display: inline-block; vertical-align: -1px; margin-right: 5px; }
+.an-legend .l-bar::before { width: 14px; height: 8px; border-radius: 3px; background: var(--accent); }
+.an-legend .l-plan::before { width: 2px; height: 12px; background: var(--ink); }
+.an-tag { font-style: normal; display: inline-block; margin-right: 6px; padding: 0 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-2); font-weight: 700; }

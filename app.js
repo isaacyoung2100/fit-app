@@ -13,7 +13,35 @@ const WEEKDAY = ['日', '一', '二', '三', '四', '五', '六'];
 const MOODS = ['😫', '😮‍💨', '🙂', '💪', '🔥'];
 const KG_PER_LB = 0.45359237;
 
-const GROUPS = ['胸大肌', '背部', '肩膀', '二頭肌', '三頭肌', '臀腿', '核心', '其他']; // 顯示順序：胸、背、肩、二頭、三頭、臀腿、核心
+const GROUPS = ['胸肌', '背部', '肩膀', '二頭肌', '三頭肌', '臀腿', '核心', '其他']; // 顯示順序：胸、背、肩、二頭、三頭、臀腿、核心
+const GROUP_ALIAS = { 胸大肌: '胸肌' }; // 舊名稱
+
+// 每個肌群的細分部位；動作沒指定時，照「部位」和動作名稱的關鍵字猜（由上往下，先對到先算）
+const SUBS = {
+  胸肌: [['上胸', /上胸|上束|鎖骨|上斜|由下往上|低位|incline/i], ['下胸', /下胸|下束|下斜|雙槓|撐體|由上往下|高位|dip|decline/i], ['中胸', /中胸|胸|臥推|夾胸|飛鳥|伏地挺身|蝴蝶|bench|fly|press/i]],
+  背部: [['下背', /下背|豎脊|背伸|山羊|羅馬椅/], ['上斜方', /斜方|聳肩|shrug/i], ['背闊肌', /背闊|下拉|引體|直臂|拉背|pull ?down|pull-?up|pullover/i], ['中背', /中背|菱形|划船|row/i]],
+  肩膀: [['後三角', /後三角|後束|反向飛鳥|面拉|俯身|後肩|rear|face ?pull/i], ['中三角', /中三角|中束|側平舉|側舉|直立划船|lateral/i], ['前三角', /前三角|前束|前平舉|肩推|推舉|阿諾|press/i]],
+  二頭肌: [['肱肌', /肱肌|肱橈|錘|hammer/i], ['長頭', /長頭|上斜|貝氏|拜耳|bayesian|incline/i], ['短頭', /短頭|牧師|集中|蜘蛛|preacher|concentration|spider/i]],
+  三頭肌: [['長頭', /長頭|過頭|頭上|頭後|法式|仰臥|overhead|skull/i], ['內側頭', /內側頭|反手|反握|reverse/i], ['外側頭', /外側頭|下壓|窄握|撐體|雙槓|pushdown|dip/i]],
+  臀腿: [['小腿', /小腿|提踵|calf/i], ['腿後', /腿後|膕繩|股二頭|腿彎|羅馬尼亞|直腿硬舉|硬舉|RDL|curl/i], ['內收', /內收|adduct/i], ['臀部', /臀|髖|橋|外展|abduct|glute|hip/i], ['股四頭', /股四|腿伸|深蹲|腿推|蹬腿|弓箭|分腿|保加利亞|哈克|squat|lunge|leg press|extension/i]],
+  核心: [['腹斜肌', /斜|側棒|轉體|俄羅斯|伐木|oblique|twist/i], ['深層核心', /棒式|死蟲|真空|鳥狗|plank|dead ?bug/i], ['腹直肌', /腹直|捲腹|仰臥起坐|舉腿|腹|crunch|sit-?up|leg raise/i]],
+};
+// 顯示順序（上到下、前到後）；SUBS 的順序是比對的優先順序
+const SUB_ORDER = {
+  胸肌: ['上胸', '中胸', '下胸'], 背部: ['背闊肌', '中背', '上斜方', '下背'], 肩膀: ['前三角', '中三角', '後三角'],
+  二頭肌: ['長頭', '短頭', '肱肌'], 三頭肌: ['長頭', '外側頭', '內側頭'], 臀腿: ['股四頭', '腿後', '臀部', '內收', '小腿'], 核心: ['腹直肌', '腹斜肌', '深層核心'],
+};
+const subNames = (g) => SUB_ORDER[g] || [];
+// 動作屬於哪個細分部位：有指定（ex.sub）用指定的，不然照關鍵字猜；猜不到回傳 ''
+function exSub(ex) {
+  const list = SUBS[ex.group];
+  if (!list) return '';
+  if (ex.sub && subNames(ex.group).includes(ex.sub)) return ex.sub;
+  const text = `${ex.muscle || ''} ${ex.name || ''}`;
+  for (const [n, re] of list) if (re.test(ex.muscle || '')) return n; // 先看「部位」
+  for (const [n, re] of list) if (re.test(text)) return n;
+  return '';
+}
 const DAY_COLORS = 6;      // style.css 的 --dc-0 ~ --dc-5
 const HEAT_COLOR_MAX = 3;  // 一週超過 3 天，日曆改用單一顏色（太多顏色在格子上分不出來）
 
@@ -111,7 +139,8 @@ function cleanProgram(p) {
     exercises[id] = {
       name: str(ex.name, 40) || '未命名動作',
       muscle: str(ex.muscle, 20),
-      group: GROUPS.includes(ex.group) ? ex.group : '其他',
+      group: GROUPS.includes(GROUP_ALIAS[ex.group] || ex.group) ? GROUP_ALIAS[ex.group] || ex.group : '其他',
+      ...(ex.sub && subNames(GROUP_ALIAS[ex.group] || ex.group).includes(ex.sub) ? { sub: ex.sub } : {}),
       ...(ex.note ? { note: str(ex.note, 20) } : {}),
       ...(ex.unit === 'kg' || ex.unit === 'lb' ? { unit: ex.unit } : {}),
       ...(exWeight(ex.w) ? { w: exWeight(ex.w) } : {}),
@@ -1633,7 +1662,7 @@ function groupAnalysis(g, weeks) {
     for (const it of s.items) {
       if (exById(it.exId).group !== g || !it.sets.length) continue;
       hit = true;
-      const e = ex[it.exId] || (ex[it.exId] = { sets: 0, vol: 0 });
+      const e = ex[it.exId] || (ex[it.exId] = { sets: 0, vol: 0, sub: exSub(exById(it.exId)) });
       const wk = weekly.find((w) => s.startedAt >= w.t && s.startedAt < w.t + WEEK);
       for (const x of it.sets) {
         const v = [x, ...(x.d || [])].reduce((n, y) => n + (convert(y.w || 0, itUnit(s, it), unit) || 0) * (y.r || 0), 0);
@@ -1650,7 +1679,17 @@ function groupAnalysis(g, weeks) {
     return { id, ...e, best: now_ && now_.w, prev: old && old.w };
   }).sort((a, b) => b.sets - a.sets);
   const plan = (Object.fromEntries(weeklyGroups()))[g] || 0;
-  return { g, weeks, unit, sets, vol, days, weekly, list, plan };
+  // 細分部位：每個部位的組數、訓練量、動作；課表裡排了但沒練的部位也列出來
+  const planSub = {};
+  for (const d of prog().days) for (const [id, n] of d.items) {
+    const e = exById(id);
+    if (e.group === g) { const k = exSub(e) || '未細分'; planSub[k] = (planSub[k] || 0) + n; }
+  }
+  const subs = [...subNames(g), '未細分'].map((n) => {
+    const mine = list.filter((e) => (e.sub || '未細分') === n);
+    return { n, sets: mine.reduce((a, e) => a + e.sets, 0), vol: mine.reduce((a, e) => a + e.vol, 0), ex: mine, plan: planSub[n] || 0 };
+  }).filter((x) => x.n !== '未細分' || x.sets || x.plan);
+  return { g, weeks, unit, sets, vol, days, weekly, list, plan, subs };
 }
 
 function groupAnalysisHtml(g) {
@@ -1673,7 +1712,7 @@ function groupAnalysisHtml(g) {
   };
   const rows = A.list.map((e) => `
     <button type="button" class="an-ex" data-action="pick-ex" data-id="${esc(e.id)}">
-      <span class="an-ex-name">${esc(exById(e.id).name)}<small>${e.sets} 組 · ${fmtVolume(e.vol)} ${A.unit}</small></span>
+      <span class="an-ex-name">${esc(exById(e.id).name)}<small>${e.sub ? `<i class="an-tag">${e.sub}</i>` : ''}${e.sets} 組 · ${fmtVolume(e.vol)} ${A.unit}</small></span>
       <span class="an-ex-w num">${e.best == null ? '—' : e.prev != null && e.best !== e.prev ? `${fmtW(e.prev)} → <b>${fmtW(e.best)}</b>` : `<b>${fmtW(e.best)}</b>`} <small>${exUnit(e.id)}</small></span>
       <span class="chev" aria-hidden="true">›</span>
     </button>`).join('');
@@ -1685,6 +1724,17 @@ function groupAnalysisHtml(g) {
       <div class="stat"><div class="v num">${fmtVolume(A.vol)}<small> ${A.unit}</small></div><div class="k">總訓練量</div></div>
       <div class="stat"><div class="v num">${A.days}<small> 次</small></div><div class="k">練到的次數</div></div>
     </div>
+    ${A.subs.length ? `<div class="section-title">各部位<small class="an-sub">每週平均組數 · 訓練量</small></div>
+    <div class="card an-parts">${(() => {
+      const max = Math.max(1, ...A.subs.map((x) => Math.max(x.sets / A.weeks, x.plan)));
+      return A.subs.map((x) => `
+        <div class="an-part${x.sets ? '' : ' zero'}">
+          <div class="an-part-head"><b>${esc(x.n)}</b><span class="num"><b>${r1(x.sets / A.weeks)}</b> 組/週${x.plan ? ` <small>課表 ${x.plan}</small>` : ''}</span></div>
+          <div class="an-part-track"><i style="width:${(x.sets / A.weeks / max) * 100}%"></i>${x.plan ? `<u style="left:${(x.plan / max) * 100}%"></u>` : ''}</div>
+          <div class="an-part-sub">${x.sets ? `${x.sets} 組 · ${fmtVolume(x.vol)} ${A.unit} · ${x.ex.map((e) => esc(exById(e.id).name)).join('、')}` : '這段期間沒練到'}</div>
+        </div>`).join('');
+    })()}
+    <div class="an-legend"><span class="l-bar">每週平均</span>${A.subs.some((x) => x.plan) ? '<span class="l-plan">課表</span>' : ''}</div></div>` : ''}
     <div class="section-title">每週組數</div>
     <div class="card"><div class="an-cols${A.weeks > 4 ? ' many' : ''}">${cols('sets', (v) => v)}</div></div>
     <div class="section-title">每週訓練量（${A.unit}）</div>
@@ -1990,14 +2040,21 @@ function planEditorHtml() {
     <button type="button" class="btn btn-primary btn-block" data-action="plan-done" style="margin-top:10px">完成</button>`;
 }
 
+function subOptions(g, ex = {}) {
+  const auto = exSub({ ...ex, group: g, sub: '' });
+  return `<option value="">自動${auto ? `（${auto}）` : ''}</option>` + subNames(g).map((n) => `<option${n === ex.sub ? ' selected' : ''}>${n}</option>`).join('');
+}
 function exFormHtml(ex = {}) {
   const groups = GROUPS.map((g) => `<option${g === (ex.group || '其他') ? ' selected' : ''}>${g}</option>`).join('');
+  const g0 = ex.group || '其他';
   return `
     <input class="inp" id="ef-name" value="${esc(ex.name || '')}" placeholder="動作名稱" maxlength="40">
     <div class="row" style="margin-top:8px">
       <input class="inp" id="ef-muscle" value="${esc(ex.muscle || '')}" placeholder="部位（選填）" maxlength="20" style="flex:1">
       <select class="inp" id="ef-group" style="flex:1" aria-label="肌群">${groups}</select>
     </div>
+    <label class="row ef-sub-row" style="margin-top:8px"${SUBS[g0] ? '' : ' hidden'}><span class="small muted" style="white-space:nowrap">細分部位</span>
+      <select class="inp" id="ef-sub" style="flex:1" aria-label="細分部位">${subOptions(g0, ex)}</select></label>
     <input class="inp" id="ef-note" value="${esc(ex.note || '')}" placeholder="備註（選填，例如 /2）" maxlength="20" style="margin-top:8px">
     <div class="row" style="margin-top:8px">
       <input class="inp" id="ef-w" type="number" inputmode="decimal" min="0" max="1000" step="any" value="${ex.w || ''}" placeholder="目前重量（選填，還沒練過時先填這個）" style="flex:1">
@@ -2009,6 +2066,8 @@ function readExForm() {
   const name = $('#ef-name').value.trim();
   if (!name) { $('#ef-name').focus(); toast('要填動作名稱'); return null; }
   const ex = { name, muscle: $('#ef-muscle').value.trim(), group: $('#ef-group').value };
+  const sub = $('#ef-sub') && $('#ef-sub').value;
+  if (sub && subNames(ex.group).includes(sub)) ex.sub = sub;
   const note = $('#ef-note').value.trim();
   if (note) ex.note = note;
   const w = exWeight($('#ef-w').value);
@@ -2130,7 +2189,7 @@ let planImportDraft = null;
 // 「用自己的 AI 轉換」複製的指令：貼給 ChatGPT / Gemini，後面接上課表
 const PLAN_PROMPT = `請把我貼在最後的健身課表轉成下面的 JSON 格式，只回 JSON，不要其他文字。
 規則：
-- exercises：每個動作一個。key 用英文小寫加連字號（例如 lat-pulldown）；name 動作名稱（照我的叫法）；muscle 主要肌肉；group 只能是 ${GROUPS.join('、')}；note 很短的備註，12 字內（例如 單邊、3-1-1 節奏），沒有就省略；unit 重量用磅填 "lb"，其他一律填 "kg"；w 這個動作目前用的重量（只填數字，寫了好幾個就填最重的），沒寫就省略
+- exercises：每個動作一個。key 用英文小寫加連字號（例如 lat-pulldown）；name 動作名稱（照我的叫法）；muscle 主要肌肉，盡量寫到部位（例如 胸大肌上束、背闊肌、後三角肌、二頭肌長頭）；group 只能是 ${GROUPS.join('、')}；note 很短的備註，12 字內（例如 單邊、3-1-1 節奏），沒有就省略；unit 重量用磅填 "lb"，其他一律填 "kg"；w 這個動作目前用的重量（只填數字，寫了好幾個就填最重的），沒寫就省略
 - days：每個訓練日一個，照順序。id 用英文小寫（例如 push1）；name 這天的名稱；focus 練的部位；items 是 [動作 key, 組數, 次數]，組數 1–10、次數 1–50，次數寫範圍（8-12）就填較大的數字；遞減組（例如 6×8 接著 2×10）在後面加第 4 格 {"drop":[{"r":10,"w":2}]}（遞減那段的次數、重量，可以有好幾段）；跟下一個動作做超級組（輪流做）就在第 4 格加 "ss":true
 - 同一個動作出現在不同天，用同一個 key
 - notes：設計理念、動作要點等說明，格式 [{"title": "標題", "body": "內容"}]，不要丟掉原文的說明
@@ -2316,11 +2375,29 @@ async function copyPlanPrompt() {
   say('已複製轉換指令。貼到 ChatGPT 或 Gemini，後面接上你的課表送出，再把它回的內容整段貼到上面');
 }
 
+// 新課表裡跟舊課表同名的動作，改用舊的 id（沒寫的部位、肌群、重量沿用舊的）
+function mergeSameName(p, old) {
+  const key = (n) => String(n || '').replace(/\s+/g, '').toLowerCase();
+  const byName = {};
+  for (const [id, ex] of Object.entries(old)) if (!byName[key(ex.name)]) byName[key(ex.name)] = id;
+  const map = {}, exercises = {};
+  for (const [id, ex] of Object.entries(p.exercises)) {
+    const oid = old[id] && key(old[id].name) === key(ex.name) ? id : byName[key(ex.name)];
+    const nid = oid && !exercises[oid] && !(oid !== id && p.exercises[oid]) ? oid : id;
+    map[id] = nid;
+    const prev = old[nid] || {};
+    exercises[nid] = { ...ex, muscle: ex.muscle || prev.muscle || '', ...(ex.sub || prev.sub ? { sub: ex.sub || prev.sub } : {}) };
+  }
+  const days = p.days.map((d) => ({ ...d, items: d.items.map(([id, ...rest]) => [map[id] || id, ...rest]) }));
+  return { ...p, exercises, days };
+}
+
 function applyPlanImport() {
   const p = planImportDraft;
   if (!p) return;
-  // 舊動作留著：過去的紀錄才找得到名字
-  state.program = { ...p, id: 'p' + Date.now().toString(36), exercises: { ...prog().exercises, ...p.exercises } };
+  // 舊動作留著：過去的紀錄才找得到名字；同名的動作沿用舊的 id，換課表後進度和分析才接得上
+  const merged = mergeSameName(p, prog().exercises);
+  state.program = { ...merged, id: 'p' + Date.now().toString(36), exercises: { ...prog().exercises, ...merged.exercises } };
   planImportDraft = null;
   planImportText = '';
   saveState();
@@ -2909,6 +2986,10 @@ document.addEventListener('input', (e) => {
 
 // 改了某一組的重量，後面還沒做的組數一起跟著改
 document.addEventListener('change', (e) => {
+  if (e.target.id === 'ef-group') {
+    const g = e.target.value, row = $('.ef-sub-row');
+    if (row) { row.hidden = !SUBS[g]; $('#ef-sub').innerHTML = subOptions(g, { name: $('#ef-name').value, muscle: $('#ef-muscle').value }); }
+  }
   const input = e.target;
   if (input.id === 'rest-sec') { state.restSec = +input.value; saveState(); toast(`組間休息改為 ${restLabel(state.restSec)}`); return; }
   if (input.id === 'rest-notify') { setRestNotify(input); return; }
