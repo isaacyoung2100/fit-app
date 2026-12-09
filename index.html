@@ -25,7 +25,8 @@
       } catch (e) { /* 讀不到就用亮色 */ }
     })();
     // 主畫面圖示的顏色（我的 → 外觀）：網址的 ?icon= 優先，加入主畫面時會連網址一起記住
-    window.FIT_ICONS = ['pets', 'rose', 'gold', 'navy', 'forest', 'lavender', 'red', 'graphite', 'cream'];
+    window.FIT_ICONS = ['caramel', 'gold', 'pets', 'navy', 'forest', 'lavender', 'red', 'graphite'];
+    window.FIT_ICON_ALIAS = { rose: 'caramel', cream: 'caramel' }; // 拿掉的舊顏色
     window.applyIcon = function (key) {
       if (FIT_ICONS.indexOf(key) < 0) return;
       var base = location.origin + location.pathname.replace(/[^/]*$/, '');
@@ -42,9 +43,11 @@
     (function () {
       try {
         var q = (location.search.match(/[?&]icon=([a-z]+)/) || [])[1];
+        q = FIT_ICON_ALIAS[q] || q;
         if (q && FIT_ICONS.indexOf(q) >= 0) localStorage.setItem('fitapp.icon', q);
         var k = localStorage.getItem('fitapp.icon');
-        if (k && k !== 'rose') applyIcon(k);
+        k = FIT_ICON_ALIAS[k] || k;
+        if (k && k !== 'caramel') applyIcon(k);
       } catch (e) { /* 用預設圖示 */ }
     })();
   </script>

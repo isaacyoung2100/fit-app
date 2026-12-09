@@ -1860,6 +1860,7 @@ function renderMe() {
       <div class="icon-pick" role="radiogroup" aria-label="主畫面圖示顏色">
         ${ICON_OPTS.map(([k, label]) => `<button type="button" class="icon-opt${iconPref() === k ? ' active' : ''}" role="radio" aria-checked="${iconPref() === k}" aria-label="${label}" data-action="app-icon" data-v="${k}"><img src="icons/${k}-180.png" alt=""><span>${label}</span></button>`).join('')}
       </div>
+      <p class="small muted icon-note">換主題時圖示會跟著換（簡約白 → 焦糖、黑金 → 黑金、可愛動物 → Lulu&amp;Mimi），也可以自己選。已經在主畫面上的圖示要重新加入一次才會變。<button type="button" class="link-btn small" data-action="icon-steps">怎麼做</button></p>
     </div>
     ${settingsHtml()}`;
 }
@@ -1873,18 +1874,24 @@ function setFontSize(v) {
   document.documentElement.style.setProperty('--fs', v);
 }
 const ICON_KEY = 'fitapp.icon';
-const ICON_OPTS = [['pets', 'Lulu&Mimi'], ['rose', '玫瑰'], ['gold', '黑金'], ['navy', '海軍藍'], ['forest', '森林綠'], ['lavender', '薰衣草'], ['red', '鮮紅'], ['graphite', '石墨'], ['cream', '奶油']];
-const iconPref = () => { const k = localStorage.getItem(ICON_KEY); return ICON_OPTS.some(([x]) => x === k) ? k : 'rose'; };
+const ICON_OPTS = [['caramel', '焦糖'], ['gold', '黑金'], ['pets', 'Lulu&Mimi'], ['navy', '海軍藍'], ['forest', '森林綠'], ['lavender', '薰衣草'], ['red', '鮮紅'], ['graphite', '石墨']];
+const iconPref = () => { const k = localStorage.getItem(ICON_KEY); return ICON_OPTS.some(([x]) => x === k) ? k : 'caramel'; }; // 舊的玫瑰、奶油 → 焦糖
+// 選主題時，主畫面圖示跟著換（跟隨系統不換）
+const THEME_ICON = { light: 'caramel', dark: 'gold', cute: 'pets' };
 const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const iconUrl = (k) => `${location.origin}${location.pathname}?icon=${k}`;
 
-function setAppIcon(k) {
+// quiet：跟著主題換的，不跳出說明（設定頁會提示要重新加入主畫面）
+function setAppIcon(k, quiet = false) {
   try { localStorage.setItem(ICON_KEY, k); } catch (e) { /* 存不了就只套這次 */ }
   window.applyIcon && window.applyIcon(k);
   // 還在瀏覽器裡：網址帶上顏色，等一下「加入主畫面」就是這個圖示
   if (!isStandalone()) history.replaceState(null, '', `${location.pathname}?icon=${k}${location.hash}`);
   render();
+  if (!quiet) iconSteps(k);
+}
+function iconSteps(k = iconPref()) {
   const name = ICON_OPTS.find(([x]) => x === k)[1];
   const steps = isIos()
     ? (isStandalone()
@@ -2908,9 +2915,17 @@ document.addEventListener('click', async (e) => {
       progressMetric = el.dataset.v;
       render();
       break;
-    case 'theme':
+    case 'theme': {
       setTheme(el.dataset.v);
-      render();
+      const k = THEME_ICON[el.dataset.v];
+      if (k && k !== iconPref()) {
+        setAppIcon(k, true);
+        toast(`主畫面圖示也換成「${ICON_OPTS.find(([x]) => x === k)[1]}」`);
+      } else render();
+      break;
+    }
+    case 'icon-steps':
+      iconSteps();
       break;
     case 'font-size':
       setFontSize(+el.dataset.v);
