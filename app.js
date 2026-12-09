@@ -1951,6 +1951,7 @@ function planViewHtml() {
         <p class="small muted plan-usage">${(() => { const u = programUsage(prog().id); return u.n ? `${ymdSlash(u.from)} 開始 · 練了 ${u.n} 次` : '還沒用這份課表練過'; })()}</p>
       </div>
       <div class="plan-head-btns">
+        <button type="button" class="btn btn-ghost" data-action="arch-hub">封存${(state.archived || []).length ? `<small class="num arch-n">${state.archived.length}</small>` : ''}</button>
         <button type="button" class="btn btn-ghost" data-action="plan-import">匯入</button>
         <button type="button" class="btn btn-primary" data-action="plan-edit">編輯</button>
       </div>
@@ -1959,7 +1960,7 @@ function planViewHtml() {
     ${total ? `<div class="section-title">每週各肌群組數（共 ${total} 組）</div><div class="card bars">${bars}</div>` : ''}
     ${notes}
     ${archiveListHtml()}
-    <p class="small muted arch-hint">要換課表：按上面的「匯入」。現在這份會自動收進「以前的課表」，過去的紀錄、進步曲線和分析都會留著，之後也可以改回來用。</p>`;
+    <p class="small muted arch-hint">要換課表：按上面的「封存」。現在這份會收進「以前的課表」，過去的紀錄、進步曲線和分析都會留著，之後也可以改回來用。</p>`;
 }
 
 function stepperHtml(d, i, k, v, label) {
@@ -2183,6 +2184,29 @@ function archiveListHtml() {
       </div>`).join('')}
     </div>`;
 }
+// 課表上方的「封存」：封存目前這份並換課表，下面是以前的課表
+function openArchiveHub() {
+  const list = state.archived || [];
+  const isDefault = prog().id === DEFAULT_PROGRAM.id;
+  openModal(`
+    <h2>封存課表</h2>
+    <div class="arch-now"><b>${esc(prog().title)}</b><span>${usageText(programUsage(prog().id))}</span></div>
+    <p class="small muted">封存後換成新的課表。這份課表練的紀錄、進步曲線和分析都會留著，之後也可以改回來用。</p>
+    <div class="choice-list">
+      <button type="button" class="btn btn-primary btn-block" data-action="arch-import">封存，匯入新課表</button>
+      ${isDefault ? '' : '<button type="button" class="btn btn-block" data-action="arch-default">封存，改用預設課表</button>'}
+    </div>
+    <div class="section-title" style="margin-top:18px">以前的課表</div>
+    ${list.length ? `<div class="arch-list arch-in-modal">${list.map((p) => `
+      <div class="arch-row">
+        <button type="button" class="arch-main" data-action="arch-view" data-id="${esc(p.id)}">
+          <b>${esc(p.title)}</b><span>${usageText(programUsage(p.id))}</span><span>封存於 ${ymdSlash(p.archivedAt)}</span>
+        </button>
+        <span class="chev" aria-hidden="true">›</span>
+      </div>`).join('')}</div>` : '<p class="small muted">還沒有封存的課表</p>'}
+    <button type="button" class="btn btn-ghost btn-block" data-action="close-modal" style="margin-top:12px">關閉</button>`);
+}
+
 function openArchived(id) {
   const p = (state.archived || []).find((x) => x.id === id);
   if (!p) return;
@@ -2911,6 +2935,21 @@ document.addEventListener('click', async (e) => {
       render();
       window.scrollTo(0, 0);
       toast('課表已儲存');
+      break;
+    case 'arch-hub':
+      openArchiveHub();
+      break;
+    case 'arch-import':
+      if (state.active) { toast('先結束目前的訓練，再換課表'); break; }
+      openPlanImport(); // 套用新課表時，目前這份會自動封存
+      toast('匯入新課表後，目前這份會自動封存');
+      break;
+    case 'arch-default':
+      if (state.active) { toast('先結束目前的訓練，再換課表'); break; }
+      if (!(await confirmDialog('封存並改用預設課表？', `「${prog().title}」會收進以前的課表，紀錄都會留著。`, '封存'))) break;
+      resetProgram();
+      render();
+      toast('已封存，改用預設課表');
       break;
     case 'arch-view':
       openArchived(el.dataset.id);

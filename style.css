@@ -1403,3 +1403,8 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 .arch-hint { margin: 14px 4px 0; line-height: 1.6; }
 .arch-days { display: grid; gap: 12px; margin: 12px 0; max-height: 50vh; overflow: auto; }
 .arch-day { padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); border-left: 6px solid var(--day); }
+.arch-n { display: inline-grid; place-items: center; min-width: 1.5em; height: 1.5em; margin-left: 5px; padding: 0 4px; border-radius: 999px; font-size: .75em; background: var(--accent-soft); color: var(--accent-2); }
+.arch-now { display: grid; gap: 2px; padding: 12px 14px; margin: 10px 0; border-radius: 14px; background: var(--surface-2); }
+.arch-now b { font-size: calc(17px * var(--fs)); }
+.arch-now span { font-size: calc(13px * var(--fs)); color: var(--ink-2); }
+.arch-in-modal { border: 1px solid var(--line); border-radius: 14px; padding: 0 10px; }
