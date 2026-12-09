@@ -24,7 +24,8 @@ let planEditing = false;
 let meView = 'main';     // 我的：main | plan 看課表
 let openCards = new Set();   // 訓練中手動展開的動作卡
 let tab = 'diet';
-let dataView = 'diet';   // 統計頁：diet 飲食體重 | train 訓練紀錄 | ex 動作進度
+let dataView = 'diet';   // 統計頁：diet 飲食體重 | train 訓練紀錄 | ex 動作進度 | an 分析
+let anWeeks = 4;         // 分析看最近幾週：4 或 12
 let progressEx = null;
 let progressGroup = null; // 動作進度：先選肌群再選動作
 let progressMetric = 'top';
@@ -937,11 +938,11 @@ function restCardHtml() {
 }
 
 /* 統計：訓練紀錄 / 動作進度 / 飲食體重 */
-const DATA_VIEWS = [['diet', '飲食體重'], ['train', '訓練紀錄'], ['ex', '動作進度']];
+const DATA_VIEWS = [['diet', '飲食體重'], ['train', '訓練紀錄'], ['ex', '動作進度'], ['an', '分析']];
 function renderData() {
   const views = DATA_VIEWS.filter(([v]) => v !== 'diet' || dietOn());
   if (!views.some(([v]) => v === dataView)) dataView = 'train';
-  const body = dataView === 'ex' ? renderProgress() : dataView === 'diet' ? overviewHtml() : renderHistory();
+  const body = dataView === 'ex' ? renderProgress() : dataView === 'diet' ? overviewHtml() : dataView === 'an' ? analysisHtml() : renderHistory();
   return `
     <div class="seg data-seg" role="tablist">
       ${views.map(([v, label]) => `<button type="button" role="tab" aria-selected="${dataView === v}" class="${dataView === v ? 'active' : ''}" data-action="data-view" data-v="${v}">${label}</button>`).join('')}
@@ -959,6 +960,10 @@ function dataSayHtml() {
     line = done >= total ? `這週 ${done} 次全部練完了，超棒 ✨`
       : done ? `這週練了 ${done} 次，還差 ${total - done} 次，一起加油！`
         : '這週還沒練，今天來動一動吧～';
+  } else if (dataView === 'an') {
+    who = 'lulu';
+    const tips = analysis(anWeeks).tips;
+    line = tips.length ? tips[0].text : '練幾次之後，我幫你看各部位練得夠不夠～';
   } else if (dataView === 'ex') {
     who = 'lulu';
     const best = progressEx && bestWeight(progressEx);
@@ -1294,7 +1299,7 @@ function showSummary(session, prs) {
     ${confettiHtml()}
     <div class="sum-head">
       <div class="sum-emoji">🎉</div>
-      <div class="mascot mascot-duo" aria-hidden="true"><img src="mascots/mimi.png" alt=""><img src="mascots/lulu.png" alt=""></div>
+      <div class="mascot mascot-duo" aria-hidden="true"><img src="mascots/lulu.png" alt=""><img src="mascots/mimi.png" alt=""></div>
       <h2>練完了！</h2>
       <p class="muted">${esc(d.name)} · ${md(session.startedAt)} 週${WEEKDAY[new Date(session.startedAt).getDay()]}</p>
     </div>
@@ -1605,6 +1610,177 @@ function lineChartHtml(series, opts = {}) {
     </div>`;
 }
 
+/* =========================================================
+ * 統計 → 分析：最近幾週各肌群練得夠不夠、訓練量趨勢、推拉平衡、進步
+ * ========================================================= */
+// 一般建議的每週組數（大肌群 10–20；二頭、三頭、核心在複合動作已經有練到，直接組數少一點也可以）
+const GROUP_RANGE = { 胸大肌: [10, 20], 背部: [10, 20], 肩膀: [10, 20], 臀腿: [10, 20], 二頭肌: [6, 14], 三頭肌: [6, 14], 核心: [6, 14] };
+const PUSH = ['胸大肌', '肩膀', '三頭肌'], PULL = ['背部', '二頭肌'];
+const WEEK = 7 * 864e5;
+
+function analysis(weeks) {
+  const now = Date.now();
+  const from = now - weeks * WEEK;
+  const unit = state.unit;
+  const inRange = (a, b) => state.sessions.filter((x) => x.startedAt >= a && x.startedAt < b);
+  const cur = inRange(from, now + 1);
+  const prev = inRange(from - weeks * WEEK, from);
+  const setVol = (s, it, x) => convert(x.w || 0, itUnit(s, it), unit) * x.r + (x.d || []).reduce((n, d) => n + convert(d.w || 0, itUnit(s, it), unit) * d.r, 0);
+
+  // 各肌群：組數、訓練量
+  const groups = {};
+  for (const g of GROUPS) groups[g] = { sets: 0, vol: 0 };
+  for (const s of cur) {
+    for (const it of s.items) {
+      const g = groups[exById(it.exId).group] || groups['其他'];
+      for (const x of it.sets) { g.sets++; g.vol += setVol(s, it, x); }
+    }
+  }
+  // 課表每輪的組數（一週練一輪）
+  const planned = Object.fromEntries(weeklyGroups());
+  const rows = GROUPS.filter((g) => g !== '其他' || groups[g].sets).map((g) => {
+    const avg = groups[g].sets / weeks;
+    const [lo, hi] = GROUP_RANGE[g] || [0, 0];
+    const status = !GROUP_RANGE[g] ? '' : avg < lo ? 'low' : avg > hi ? 'high' : 'ok';
+    return { g, avg, lo, hi, plan: planned[g] || 0, status, vol: groups[g].vol };
+  });
+
+  // 每週訓練量（以週一為一週）
+  const w0 = startOfWeek(now).getTime();
+  const weekly = Array.from({ length: weeks }, (_, k) => {
+    const a = w0 - (weeks - 1 - k) * WEEK;
+    const list = inRange(a, a + WEEK);
+    return { t: a, vol: list.reduce((n, x) => n + sessionVolume(x, unit), 0), n: list.length };
+  });
+  const vol = cur.reduce((n, x) => n + sessionVolume(x, unit), 0);
+  const prevVol = prev.reduce((n, x) => n + sessionVolume(x, unit), 0);
+
+  // 推拉、下肢
+  const sum = (list) => list.reduce((n, g) => n + groups[g].sets, 0);
+  const push = sum(PUSH), pull = sum(PULL), legs = groups['臀腿'].sets;
+  const totalSets = GROUPS.reduce((n, g) => n + groups[g].sets, 0);
+
+  // 出勤
+  const perWeekDone = cur.length / weeks;
+  const avgMin = cur.length ? cur.reduce((n, x) => n + minutes(x.endedAt - x.startedAt), 0) / cur.length : 0;
+  const avgSets = cur.length ? totalSets / cur.length : 0;
+
+  // 這段期間的進步：期間內最重 > 之前最重
+  const before = state.sessions.filter((x) => x.startedAt < from);
+  const prs = [];
+  const seen = new Set(cur.flatMap((x) => x.items.map((it) => it.exId)));
+  for (const id of seen) {
+    const now_ = bestWeight(id, cur), old = bestWeight(id, before);
+    if (now_ && old && now_.w > old.w) prs.push({ id, w: now_.w, prev: old.w });
+  }
+  prs.sort((a, b) => (b.w - b.prev) / b.prev - (a.w - a.prev) / a.prev);
+
+  // 重點建議：最多 4 條，最重要的先講
+  const tips = [];
+  if (cur.length) {
+    const low = rows.filter((r) => r.status === 'low').sort((a, b) => a.avg / a.lo - b.avg / b.lo);
+    for (const r of low.slice(0, 2)) tips.push({ kind: 'warn', text: `${r.g}每週平均 ${fmtW(Math.round(r.avg * 10) / 10)} 組，低於建議的 ${r.lo} 組，可以多加一兩個動作或組數` });
+    const high = rows.filter((r) => r.status === 'high');
+    if (high.length) tips.push({ kind: 'warn', text: `${high.map((r) => r.g).join('、')}每週超過 ${high[0].hi} 組，恢復跟不上的話可以減一點` });
+    if (push + pull >= 10) {
+      const ratio = push / Math.max(1, pull);
+      if (ratio > 1.3) tips.push({ kind: 'warn', text: `推的組數是拉的 ${ratio.toFixed(1)} 倍，多練一點背，肩膀比較健康` });
+      else if (ratio < 0.77) tips.push({ kind: 'warn', text: `拉的組數是推的 ${(1 / ratio).toFixed(1)} 倍，胸、肩可以再多一點` });
+    }
+    if (totalSets >= 20 && legs / totalSets < 0.2) tips.push({ kind: 'warn', text: `臀腿只佔 ${Math.round((legs / totalSets) * 100)}% 的組數，下半身可以多練一點` });
+    if (prevVol > 0) {
+      const d = (vol - prevVol) / prevVol;
+      if (d >= 0.05) tips.push({ kind: 'good', text: `總訓練量比前 ${weeks} 週多 ${Math.round(d * 100)}%，持續進步中` });
+      else if (d <= -0.15) tips.push({ kind: 'warn', text: `總訓練量比前 ${weeks} 週少 ${Math.round(-d * 100)}%，是休息週還是比較忙？` });
+    }
+    if (perWeekDone < perWeek() * 0.75) tips.push({ kind: 'warn', text: `平均每週練 ${fmtW(Math.round(perWeekDone * 10) / 10)} 次，課表是每週 ${perWeek()} 次` });
+    if (!tips.some((t) => t.kind === 'warn')) tips.unshift({ kind: 'good', text: '各部位都在建議範圍，推拉也平衡，照這樣練就對了 ✨' });
+  }
+  return { weeks, unit, cur, rows, weekly, vol, prevVol, push, pull, legs, totalSets, perWeekDone, avgMin, avgSets, prs: prs.slice(0, 5), tips: tips.slice(0, 4) };
+}
+
+function analysisHtml() {
+  const A = analysis(anWeeks);
+  const period = `<div class="seg an-weeks" role="group" aria-label="期間">${[4, 12].map((w) => `<button type="button" class="${anWeeks === w ? 'active' : ''}" aria-pressed="${anWeeks === w}" data-action="an-weeks" data-v="${w}">近 ${w} 週</button>`).join('')}</div>`;
+  if (!A.cur.length) {
+    return `${period}<div class="card empty"><b>近 ${anWeeks} 週還沒有重訓紀錄</b>練幾次之後，這裡會分析各部位練得夠不夠</div>`;
+  }
+  const r1 = (v) => fmtW(Math.round(v * 10) / 10);
+
+  // 重點建議
+  const tips = A.tips.map((t) => `<li class="an-tip ${t.kind}"><span aria-hidden="true">${t.kind === 'good' ? '✓' : '!'}</span>${esc(t.text)}</li>`).join('');
+
+  // 每週各肌群組數：實際（長條）、建議範圍（底色區間）、課表（細線）
+  const max = Math.max(22, ...A.rows.map((r) => Math.max(r.avg, r.plan, r.hi))) * 1.05;
+  const pct = (v) => `${(v / max) * 100}%`;
+  const label = { low: '不足', ok: '剛好', high: '偏多' };
+  const groupRows = A.rows.map((r) => `
+    <div class="an-row">
+      <span class="an-g">${esc(r.g)}</span>
+      <div class="an-track" role="img" aria-label="${esc(r.g)} 每週平均 ${r1(r.avg)} 組${r.hi ? `，建議 ${r.lo}–${r.hi} 組` : ''}${r.plan ? `，課表 ${r.plan} 組` : ''}">
+        ${r.hi ? `<i class="an-band" style="left:${pct(r.lo)};width:${pct(r.hi - r.lo)}"></i>` : ''}
+        <i class="an-bar ${r.status}" style="width:${pct(r.avg)}"></i>
+        ${r.plan ? `<i class="an-plan" style="left:${pct(r.plan)}"></i>` : ''}
+      </div>
+      <span class="an-v num">${r1(r.avg)}</span>
+      ${r.status ? `<span class="an-st ${r.status}">${label[r.status]}</span>` : '<span></span>'}
+    </div>`).join('');
+
+  // 每週訓練量
+  const vmax = Math.max(1, ...A.weekly.map((w) => w.vol));
+  const cols = A.weekly.map((w, k) => `
+    <div class="an-col${k === A.weekly.length - 1 ? ' now' : ''}" title="${md(w.t)} 那週：${fmtVolume(w.vol)} ${A.unit}，${w.n} 次">
+      <i style="height:${Math.max(w.vol ? 4 : 0, (w.vol / vmax) * 100)}%"></i>
+      <span>${k === A.weekly.length - 1 ? '本週' : A.weekly.length <= 4 || k % 3 === 0 ? md(w.t) : ''}</span>
+    </div>`).join('');
+  const d = A.prevVol > 0 ? (A.vol - A.prevVol) / A.prevVol : null;
+  const delta = d == null ? '<span class="pg-delta">前一段沒有紀錄可以比</span>'
+    : `<span class="pg-delta ${d > 0.02 ? 'up' : d < -0.02 ? 'down' : ''}">${d > 0.02 ? '▲ +' : d < -0.02 ? '▼ ' : '持平 '}${Math.abs(d) > 0.02 ? `${Math.round(d * 100)}%` : ''} <small>比前 ${A.weeks} 週</small></span>`;
+
+  // 推拉平衡
+  const pp = A.push + A.pull;
+  const pushPct = pp ? Math.round((A.push / pp) * 100) : 50;
+  const legsPct = A.totalSets ? Math.round((A.legs / A.totalSets) * 100) : 0;
+
+  // 進步
+  const prs = A.prs.map((p) => `<div class="an-pr"><span>${esc(exById(p.id).name)}</span><span class="num">${fmtW(p.prev)} → <b>${fmtW(p.w)}</b> ${exUnit(p.id)}</span></div>`).join('');
+
+  return `
+    ${period}
+    <div class="card an-tips"><div class="chart-head"><span>重點建議</span></div><ul>${tips}</ul></div>
+
+    <div class="section-title">每週各肌群組數</div>
+    <div class="card">
+      <div class="an-rows">${groupRows}</div>
+      <div class="an-legend"><span class="l-bar">每週平均</span><span class="l-band">一般建議</span><span class="l-plan">課表</span></div>
+      <p class="small muted an-note">近 ${A.weeks} 週平均。二頭、三頭、核心在推拉的複合動作已經有練到，建議組數比較少。</p>
+    </div>
+
+    <div class="section-title">訓練量</div>
+    <div class="card">
+      <div class="row an-vol-head"><div><b class="num">${fmtVolume(A.vol)}</b> <small class="muted">${A.unit}</small><div class="small muted">近 ${A.weeks} 週總量</div></div><span class="spacer"></span>${delta}</div>
+      <div class="an-cols${A.weeks > 4 ? ' many' : ''}">${cols}</div>
+    </div>
+
+    <div class="section-title">平衡</div>
+    <div class="card">
+      <div class="an-pp-head"><span>推 <b class="num">${A.push}</b> 組</span><span>拉 <b class="num">${A.pull}</b> 組</span></div>
+      <div class="an-pp" role="img" aria-label="推 ${A.push} 組、拉 ${A.pull} 組"><i style="width:${pushPct}%"></i><i></i></div>
+      <p class="small muted">推：胸、肩、三頭；拉：背、二頭。差不多一比一最好。</p>
+      <div class="an-pp-head" style="margin-top:14px"><span>臀腿佔全部組數</span><b class="num">${legsPct}%</b></div>
+      <div class="an-pp legs" role="img" aria-label="臀腿佔 ${legsPct}%"><i style="width:${legsPct}%"></i><i></i></div>
+    </div>
+
+    <div class="section-title">出勤</div>
+    <div class="an-stats">
+      <div class="stat"><div class="v num">${r1(A.perWeekDone)}<small> / ${perWeek()}</small></div><div class="k">每週次數</div></div>
+      <div class="stat"><div class="v num">${Math.round(A.avgMin)}<small> 分</small></div><div class="k">每次時間</div></div>
+      <div class="stat"><div class="v num">${Math.round(A.avgSets)}<small> 組</small></div><div class="k">每次組數</div></div>
+    </div>
+
+    ${prs ? `<div class="section-title">這段期間的進步</div><div class="card an-prs">${prs}</div>` : ''}`;
+}
+
 function niceStep(raw) {
   const pow = 10 ** Math.floor(Math.log10(raw || 1));
   const n = raw / pow;
@@ -1651,9 +1827,9 @@ function renderMe() {
   const today = dayTypeFor(todayKey()).type;
   return `
     <div class="mascot mascot-banner" aria-hidden="true">
-      <img src="mascots/mimi.png" alt="">
-      <div><b>Mimi &amp; Lulu</b><span>陪你一起變強 ♡</span></div>
       <img src="mascots/lulu.png" alt="">
+      <div><b>Lulu &amp; Mimi</b><span>陪你一起變強 ♡</span></div>
+      <img src="mascots/mimi.png" alt="">
     </div>
     <div class="section-title" style="margin-top:4px">帳號與同步</div>
     <div class="card" id="cloud-card">${window.cloud ? window.cloud.html() : '<p class="small muted">雲端同步載入中…（沒網路時只存在這支手機）</p>'}</div>
@@ -1712,7 +1888,7 @@ function setFontSize(v) {
   document.documentElement.style.setProperty('--fs', v);
 }
 const ICON_KEY = 'fitapp.icon';
-const ICON_OPTS = [['pets', 'Mimi&Lulu'], ['rose', '玫瑰'], ['gold', '黑金'], ['navy', '海軍藍'], ['forest', '森林綠'], ['lavender', '薰衣草'], ['red', '鮮紅'], ['graphite', '石墨'], ['cream', '奶油']];
+const ICON_OPTS = [['pets', 'Lulu&Mimi'], ['rose', '玫瑰'], ['gold', '黑金'], ['navy', '海軍藍'], ['forest', '森林綠'], ['lavender', '薰衣草'], ['red', '鮮紅'], ['graphite', '石墨'], ['cream', '奶油']];
 const iconPref = () => { const k = localStorage.getItem(ICON_KEY); return ICON_OPTS.some(([x]) => x === k) ? k : 'rose'; };
 const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -2450,6 +2626,10 @@ document.addEventListener('click', async (e) => {
   switch (act) {
     case 'data-view':
       dataView = el.dataset.v;
+      render();
+      break;
+    case 'an-weeks':
+      anWeeks = +el.dataset.v === 12 ? 12 : 4;
       render();
       break;
     case 'start':
