@@ -79,6 +79,9 @@ function applyRemote(key, v) {
     if (Number.isInteger(o.restSec) && o.restSec > 0 && o.restSec <= 600) state.restSec = o.restSec;
     if (o.features && typeof o.features === 'object') state.features = cleanFeatures(o.features);
     const p = cleanProgram(o.program);
+    // 另一台裝置換了課表：這台原本的課表如果還沒封存，先收進以前的課表，不會因為同步弄丟
+    if (p && !freshLocal && p.id !== state.program.id && programUsage(state.program.id).n
+      && !(state.archived || []).some((x) => x.id === state.program.id)) archiveProgram();
     if (p) state.program = p;
   } else if (id === 'diet') {
     const d = cleanDiet({ ...o, meals: [] });

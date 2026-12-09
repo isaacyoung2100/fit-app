@@ -242,13 +242,15 @@ const exById = (id) => prog().exercises[id]
 const perWeek = () => prog().days.length;
 const dayCls = (d) => (d.color == null ? 'dc-none' : `dc-${d.color}`);
 // 紀錄存了當時的天名；天被刪掉或改名後，舊紀錄仍顯示當時的名字
+// 紀錄是哪個課表的哪天：用那次練的課表（現在的或封存的）找，不同課表的天可能同 id
 function sessionDay(s) {
-  const d = prog().days.find((x) => x.id === s.dayId);
+  const p = s.programId === prog().id ? prog() : (state.archived || []).find((x) => x.id === s.programId);
+  const d = p && p.days.find((x) => x.id === s.dayId);
   return { name: d ? d.name : (s.dayName || '已刪除的課表'), color: d ? d.color : null };
 }
 
 // 重量單位跟著動作走（課表編輯裡選）；沒選過的動作沿用舊版的全域單位
-const exUnit = (exId) => { const u = prog().exercises[exId]?.unit; return u === 'kg' || u === 'lb' ? u : state.unit; };
+const exUnit = (exId) => { const u = exById(exId).unit; return u === 'kg' || u === 'lb' ? u : state.unit; };
 // 紀錄裡每個動作當時用的單位（舊紀錄整次只有一個單位）
 const itUnit = (s, it) => it.unit || s.unit;
 // 一次訓練的總量用多數動作的單位
@@ -389,8 +391,10 @@ function bestWeight(exId, sessions = state.sessions) {
   return best;
 }
 
+// 下一個輪到哪天：看這份課表最後一次練的是哪天（改回以前的課表時，從當時停下來的地方接著輪）
+const ofProg = (s) => s.programId === prog().id;
 function nextDayId() {
-  const last = state.sessions[state.sessions.length - 1];
+  const last = [...state.sessions].reverse().find(ofProg);
   if (!last) return prog().days[0].id;
   const i = prog().days.findIndex((d) => d.id === last.dayId);
   return prog().days[(i + 1) % prog().days.length].id;
@@ -1037,7 +1041,7 @@ function pickerHtml() {
   const total = perWeek();
   const suggested = dayById(nextDayId());
   const now = new Date();
-  const lastOf = (d) => [...state.sessions].reverse().find((s) => s.dayId === d.id);
+  const lastOf = (d) => [...state.sessions].reverse().find((s) => ofProg(s) && s.dayId === d.id); // 不同課表的天可能同 id
   const sets = (d) => d.items.reduce((n, [, x]) => n + x, 0);
   const headline = week >= total ? '這週練完了，很棒 🎉' : state.sessions.length ? '今天繼續加油 💪' : '第一次訓練，開始吧！';
   const weekStart = ymd(startOfWeek(Date.now()));
@@ -1371,7 +1375,7 @@ function renderHistory() {
   if (histDay !== 'all' && histDay !== 'act' && !days.some((d) => d.id === histDay)) histDay = 'all';
   // 重訓和其他運動混在一起，依時間排（新到舊）；其他運動用那天中午當時間
   const entries = [
-    ...sessions.filter((s) => histDay === 'all' || s.dayId === histDay).map((s) => ({ t: s.startedAt, s })),
+    ...sessions.filter((s) => histDay === 'all' || (s.dayId === histDay && ofProg(s))).map((s) => ({ t: s.startedAt, s })),
     ...(histDay === 'all' || histDay === 'act' ? acts.map((a) => ({ t: dateFromKey(a.date).getTime(), a })) : []),
   ].sort((x, y) => y.t - x.t);
   const shown = entries;
