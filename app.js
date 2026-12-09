@@ -371,7 +371,7 @@ function lastFor(exId, before = Infinity) {
     const it = s.items.find((x) => x.exId === exId && x.sets.length);
     if (it) {
       const conv = (w) => convert(w, itUnit(s, it), exUnit(exId));
-      return { session: s, sets: it.sets.map((x) => ({ w: conv(x.w), r: x.r, ...(x.d ? { d: x.d.map((d) => ({ w: conv(d.w), r: d.r })) } : {}) })) };
+      return { session: s, target: it.target, sets: it.sets.map((x) => ({ w: conv(x.w), r: x.r, ...(x.d ? { d: x.d.map((d) => ({ w: conv(d.w), r: d.r })) } : {}) })) };
     }
   }
   return null;
@@ -582,12 +582,17 @@ function startSession(dayId, bf = null) {
       const drops = o.drop || [];
       const sets = Array.from({ length: n }, (_, i) => {
         const ls = last ? last.sets[Math.min(i, last.sets.length - 1)] : null;
+        // 次數也帶上次的；課表的目標次數改過（例如換了課表）就用新的目標
+        const sameTarget = last && (last.target == null || last.target === reps);
         return {
           w: ls ? ls.w : (prog().exercises[exId]?.w || null),
-          r: reps,
+          r: ls && sameTarget && ls.r ? ls.r : reps,
           done: false,
-          // 遞減：重量先用上次遞減的，沒有就用課表上寫的
-          ...(drops.length ? { d: drops.map((dp, k) => ({ w: ls && ls.d && ls.d[k] ? ls.d[k].w : (dp.w || null), r: dp.r })) } : {}),
+          // 遞減：重量、次數先用上次遞減的，沒有就用課表上寫的
+          ...(drops.length ? { d: drops.map((dp, k) => {
+            const ld = ls && ls.d && ls.d[k];
+            return { w: ld ? ld.w : (dp.w || null), r: ld && sameTarget && ld.r ? ld.r : dp.r };
+          }) } : {}),
         };
       });
       return { exId, unit: exUnit(exId), target: reps, planned: n, sets, ...(o.ss && ii < day.items.length - 1 ? { ss: true } : {}) };
