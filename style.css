@@ -245,6 +245,27 @@ main.enter { animation: viewIn .28s var(--ease); }
 .set.pop .tick svg path { stroke-dasharray: 24; animation: draw .3s ease-out; }
 @keyframes pop { 0% { transform: scale(.8); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
 @keyframes draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+/* 遞減：接在那一組下面，小一點、往內縮 */
+.set-drop { margin-top: -2px; }
+.set-drop .set-no { color: var(--accent); font-weight: 700; }
+.set-drop .field input { min-height: 42px; font-size: calc(17px * var(--fs)); background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface-2)); }
+.set-drop.is-done input { background: var(--good-soft); color: var(--good); }
+.drop-tag { justify-self: center; font-size: calc(12px * var(--fs)); font-weight: 800; color: var(--accent-2); background: var(--accent-soft); padding: 2px 8px; border-radius: 999px; }
+.set-drop.is-done .drop-tag { color: var(--good); background: var(--good-soft); }
+/* 超級組：幾張卡片框在一起 */
+.ss-group { position: relative; margin: 0 0 12px; padding: 10px 8px 0 14px; border-radius: calc(var(--radius) + 6px); border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.ss-group::before { content: ""; position: absolute; left: 5px; top: 44px; bottom: 22px; width: 3px; border-radius: 3px; background: var(--accent); opacity: .55; }
+.ss-group .ex-card { margin-bottom: 8px; }
+.ss-label { display: flex; align-items: baseline; gap: 8px; margin: 0 4px 8px; font-size: calc(13px * var(--fs)); color: var(--ink-2); }
+.ss-label b { color: var(--accent-2); font-size: calc(14px * var(--fs)); }
+.ss-plan { margin: 6px -8px; padding: 2px 8px 0; border-radius: 14px; border: 1.5px dashed color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.ss-plan .plan-ex:last-child { border-bottom: 0; }
+.ss-tag { display: inline-block; margin-top: 8px; font-size: calc(12px * var(--fs)); font-weight: 800; color: var(--accent-2); }
+.pe-drop { background: none !important; padding: 0 !important; color: var(--ink-3) !important; font-weight: 600 !important; }
+/* 課表編輯：遞減、超級組 */
+.edit-opts { flex-wrap: wrap; gap: 8px 14px; margin-top: 8px; }
+.opt-btn { border: 1.5px dashed var(--line); background: none; border-radius: 999px; padding: 6px 12px; font-size: calc(13px * var(--fs)); font-weight: 700; color: var(--ink-2); }
+.opt-btn.on { border-style: solid; border-color: var(--accent); background: var(--accent-soft); color: var(--accent-2); }
 .shake { animation: shake .35s; }
 @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 
@@ -1321,3 +1342,6 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
   [data-theme="cute"] .mascot-peek { animation: none; }
   [data-theme="cute"] .rest.ended .rest-ring::after, .mascot-heart { animation: none !important; }
 }
+/* 課表編輯：「組數」「次數」不要被擠成直的，放不下就換行 */
+.stepper > span { white-space: nowrap; }
+.row:has(> .stepper) { flex-wrap: wrap; row-gap: 8px; }

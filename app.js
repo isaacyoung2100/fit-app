@@ -66,6 +66,38 @@ function exWeight(v) {
   return typeof w === 'number' && w > 0 && w <= 1000 ? Math.round(w * 100) / 100 : 0;
 }
 
+// 課表裡一個動作的附加設定（第 4 格）：
+//   drop：遞減，每組做完接著降重再做，最多 3 段 [{ r: 次數, w: 第一次練的重量 }]
+//   ss：跟下一個動作做超級組（輪流做，一輪做完才休息）
+function cleanItemOpts(o) {
+  if (!o || typeof o !== 'object') return null;
+  const drop = (Array.isArray(o.drop) ? o.drop : [])
+    .map((d) => d && { r: Math.round(Number(d.r)), w: exWeight(d.w) })
+    .filter((d) => d && d.r >= 1 && d.r <= 50).slice(0, 3)
+    .map((d) => (d.w ? d : { r: d.r }));
+  const out = { ...(drop.length ? { drop } : {}), ...(o.ss === true ? { ss: true } : {}) };
+  return Object.keys(out).length ? out : null;
+}
+const itemOpts = (item) => item[3] || {};
+// 超級組最後一個動作不能再接下一個
+function fixLastSs(items) {
+  const last = items[items.length - 1];
+  if (last && last[3] && last[3].ss) {
+    const { ss, ...rest } = last[3];
+    if (Object.keys(rest).length) last[3] = rest; else last.length = 3;
+  }
+  return items;
+}
+// 超級組：連續幾個動作（前面的都標了 ss）算一組，回傳 i 所在那組的頭尾 [a, b]
+function ssRange(items, i, isSs) {
+  let a = i, b = i;
+  while (a > 0 && isSs(items[a - 1])) a--;
+  while (b < items.length - 1 && isSs(items[b])) b++;
+  return [a, b];
+}
+const planSs = (item) => !!itemOpts(item).ss;
+const liveSs = (it) => !!it.ss;
+
 function cleanProgram(p) {
   const safeId = (v) => typeof v === 'string' && /^[\w-]{1,40}$/.test(v);
   const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
@@ -90,9 +122,12 @@ function cleanProgram(p) {
       color: int(d.color, 0, DAY_COLORS - 1, i % DAY_COLORS),
       name: str(d.name, 20) || `第 ${i + 1} 天`,
       focus: str(d.focus, 30),
-      items: d.items
+      items: fixLastSs(d.items
         .filter((it) => Array.isArray(it) && exercises[it[0]])
-        .map(([id, n, r]) => [id, int(n, 1, 10, 3), int(r, 1, 50, 10)]),
+        .map(([id, n, r, o]) => {
+          const opts = cleanItemOpts(o);
+          return [id, int(n, 1, 10, 3), int(r, 1, 50, 10), ...(opts ? [opts] : [])];
+        })),
     }));
   if (!days.length) return null;
   return {
@@ -205,7 +240,12 @@ async function switchExUnit(exId, to) {
   }
   // 正在練的：改標就是數字不動；換算就連同已填的重量一起換
   for (const it of live) {
-    if (!relabel) for (const set of it.sets) set.w = convert(set.w, itUnit(a, it), to);
+    if (!relabel) {
+      for (const set of it.sets) {
+        set.w = convert(set.w, itUnit(a, it), to);
+        for (const d of set.d || []) d.w = convert(d.w, itUnit(a, it), to);
+      }
+    }
     it.unit = to;
   }
   ex.unit = to;
@@ -222,6 +262,10 @@ function convert(w, from, to = state.unit) {
 function fmtW(w) {
   if (w == null || Number.isNaN(w)) return '—';
   return String(Math.round(w * 100) / 100);
+}
+// 一組的寫法：6×8，有遞減就接著寫 +2×10
+function setText(x, conv = (w) => w) {
+  return `${fmtW(conv(x.w))}×${x.r}` + (x.d || []).map((d) => `+${fmtW(conv(d.w))}×${d.r}`).join('');
 }
 function fmtVolume(v) {
   return v >= 10000 ? (v / 1000).toFixed(1) + 'k' : String(Math.round(v));
@@ -264,7 +308,12 @@ function toast(msg) {
  * ========================================================= */
 function sessionVolume(s, unit = volUnit(s)) {
   let v = 0;
-  for (const it of s.items) for (const set of it.sets) v += convert(set.w || 0, itUnit(s, it), unit) * set.r;
+  for (const it of s.items) {
+    for (const set of it.sets) {
+      v += convert(set.w || 0, itUnit(s, it), unit) * set.r;
+      for (const d of set.d || []) v += convert(d.w || 0, itUnit(s, it), unit) * d.r; // 遞減的也算進總量
+    }
+  }
   return v;
 }
 function sessionSetCount(s) { return s.items.reduce((n, it) => n + it.sets.length, 0); }
@@ -274,7 +323,10 @@ function lastFor(exId) {
   for (let i = state.sessions.length - 1; i >= 0; i--) {
     const s = state.sessions[i];
     const it = s.items.find((x) => x.exId === exId && x.sets.length);
-    if (it) return { session: s, sets: it.sets.map((x) => ({ w: convert(x.w, itUnit(s, it), exUnit(exId)), r: x.r })) };
+    if (it) {
+      const conv = (w) => convert(w, itUnit(s, it), exUnit(exId));
+      return { session: s, sets: it.sets.map((x) => ({ w: conv(x.w), r: x.r, ...(x.d ? { d: x.d.map((d) => ({ w: conv(d.w), r: d.r })) } : {}) })) };
+    }
   }
   return null;
 }
@@ -474,14 +526,20 @@ function startSession(dayId) {
     unit: state.unit,
     startedAt: Date.now(),
     note: '',
-    items: day.items.map(([exId, n, reps]) => {
+    items: day.items.map(([exId, n, reps, o = {}], ii) => {
       const last = lastFor(exId);
-      const sets = Array.from({ length: n }, (_, i) => ({
-        w: last ? last.sets[Math.min(i, last.sets.length - 1)].w : (prog().exercises[exId]?.w || null),
-        r: reps,
-        done: false,
-      }));
-      return { exId, unit: exUnit(exId), target: reps, planned: n, sets };
+      const drops = o.drop || [];
+      const sets = Array.from({ length: n }, (_, i) => {
+        const ls = last ? last.sets[Math.min(i, last.sets.length - 1)] : null;
+        return {
+          w: ls ? ls.w : (prog().exercises[exId]?.w || null),
+          r: reps,
+          done: false,
+          // 遞減：重量先用上次遞減的，沒有就用課表上寫的
+          ...(drops.length ? { d: drops.map((dp, k) => ({ w: ls && ls.d && ls.d[k] ? ls.d[k].w : (dp.w || null), r: dp.r })) } : {}),
+        };
+      });
+      return { exId, unit: exUnit(exId), target: reps, planned: n, sets, ...(o.ss && ii < day.items.length - 1 ? { ss: true } : {}) };
     }),
   };
   saveState();
@@ -518,7 +576,13 @@ function finishSession() {
     note: a.note.trim(),
     mood: null,
     items: a.items
-      .map((it) => ({ exId: it.exId, ...(it.unit ? { unit: it.unit } : {}), target: it.target, sets: it.sets.filter((s) => s.done).map((s) => ({ w: s.w, r: s.r })) }))
+      .map((it) => ({
+        exId: it.exId, ...(it.unit ? { unit: it.unit } : {}), target: it.target, ...(it.ss ? { ss: true } : {}),
+        sets: it.sets.filter((s) => s.done).map((s) => {
+          const d = (s.d || []).filter((x) => x.w != null && x.r);
+          return { w: s.w, r: s.r, ...(d.length ? { d: d.map((x) => ({ w: x.w, r: x.r })) } : {}) };
+        }),
+      }))
       .filter((it) => it.sets.length),
   };
 
@@ -549,9 +613,27 @@ function discardSession() {
   toast('已放棄這次訓練');
 }
 
-// 第一個還沒做完的動作（-1 = 全部完成）
+const doneCount = (it) => it.sets.filter((x) => x.done).length;
+// 第一個還沒做完的動作（-1 = 全部完成）。超級組裡做最少的先做：A1 → B1 → A2 → B2
 function currentIndex() {
-  return state.active.items.findIndex((it) => it.sets.filter((x) => x.done).length < it.planned);
+  const items = state.active.items;
+  const i = items.findIndex((it) => doneCount(it) < it.planned);
+  if (i < 0) return -1;
+  const [a, b] = ssRange(items, i, liveSs);
+  let best = -1;
+  for (let k = a; k <= b; k++) {
+    if (doneCount(items[k]) >= items[k].planned) continue;
+    if (best < 0 || doneCount(items[k]) < doneCount(items[best])) best = k;
+  }
+  return best;
+}
+// 超級組這一輪做完了沒（同組其他動作都做到這一輪，或已經做完）：做完才休息
+function ssRoundDone(i) {
+  const items = state.active.items;
+  const [a, b] = ssRange(items, i, liveSs);
+  const n = doneCount(items[i]);
+  for (let k = a; k <= b; k++) if (k !== i && doneCount(items[k]) < Math.min(n, items[k].planned)) return false;
+  return true;
 }
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -577,10 +659,18 @@ function toggleSet(i, s, rowEl) {
       return;
     }
     if (!set.r) { toast('次數要大於 0'); return; }
+    const k = (set.d || []).findIndex((d) => d.w == null || !d.r);
+    if (k >= 0) {
+      const drop = $(`.set-drop[data-i="${i}"][data-s="${s}"][data-k="${k}"]`);
+      if (drop) { drop.classList.remove('shake'); void drop.offsetWidth; drop.classList.add('shake'); $('input', drop).focus(); }
+      toast(set.d[k].w == null ? '先填遞減的重量喔' : '遞減的次數要大於 0');
+      return;
+    }
     set.done = true;
     set.doneAt = Date.now();
     ensureAudio();
     if (currentIndex() === -1) stopRest();
+    else if (!ssRoundDone(i)) { stopRest(); toast(`超級組：接著做${exById(a.items[currentIndex()].exId).name}`); }
     else startRest(state.restSec);
     if (navigator.vibrate) navigator.vibrate(30);
   }
@@ -910,7 +1000,15 @@ function sessionSayHtml() {
 }
 
 function exListHtml() {
-  return state.active.items.map((it, i) => exCardHtml(it, i)).join('');
+  const items = state.active.items;
+  let html = '';
+  for (let i = 0; i < items.length; i++) {
+    const [a, b] = ssRange(items, i, liveSs);
+    if (a === b) { html += exCardHtml(items[i], i); continue; }
+    html += `<div class="ss-group"><div class="ss-label"><b>超級組</b>${b - a + 1} 個動作輪流做，一輪做完再休息</div>${items.slice(a, b + 1).map((it, k) => exCardHtml(it, a + k)).join('')}</div>`;
+    i = b;
+  }
+  return html;
 }
 
 function exCardHtml(it, i) {
@@ -920,12 +1018,14 @@ function exCardHtml(it, i) {
   const doneSets = it.sets.filter((s) => s.done);
   const allDone = doneSets.length >= it.planned;
   const cur = currentIndex();
-  const open = i === cur || openCards.has(i);
+  const [ga, gb] = cur >= 0 ? ssRange(state.active.items, cur, liveSs) : [-1, -1];
+  const open = i === cur || openCards.has(i) || (i >= ga && i <= gb && !allDone); // 超級組一起展開
 
   let sub;
-  if (allDone && !open) sub = doneSets.map((s) => `${fmtW(s.w)}×${s.r}`).join('、') + ` ${unit}`;
-  else if (!open && last) sub = `${it.planned} 組 × ${it.target} · 上次 ${fmtW(convert(last.sets[0].w, exUnit(it.exId), unit))}${unit}`;
-  else sub = `${it.planned} 組 × ${it.target}`;
+  const dropText = it.sets[0] && it.sets[0].d ? ` · 遞減 ${it.sets[0].d.length} 次` : '';
+  if (allDone && !open) sub = doneSets.map((s) => setText(s)).join('、') + ` ${unit}`;
+  else if (!open && last) sub = `${it.planned} 組 × ${it.target}${dropText} · 上次 ${fmtW(convert(last.sets[0].w, exUnit(it.exId), unit))}${unit}`;
+  else sub = `${it.planned} 組 × ${it.target}${dropText}`;
 
   const status = allDone
     ? '<span class="ex-status ok" aria-label="完成">✓</span>'
@@ -935,7 +1035,7 @@ function exCardHtml(it, i) {
   if (open) {
     let info = '<div class="ex-last">第一次做，先用輕重量找感覺</div>';
     if (last) {
-      const sets = last.sets.map((s) => `${fmtW(convert(s.w, exUnit(it.exId), unit))}×${s.r}`).join('、');
+      const sets = last.sets.map((s) => setText(s, (w) => convert(w, exUnit(it.exId), unit))).join('、');
       const hitAll = last.sets.length >= Math.min(it.planned, 2) && last.sets.every((s) => s.r >= it.target);
       info = `
         <div class="ex-last">上次 ${md(last.session.startedAt)}：<span class="num">${sets}</span> ${unit}</div>
@@ -948,7 +1048,14 @@ function exCardHtml(it, i) {
         <span class="times">×</span>
         <div class="field"><input data-field="r" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-label="第 ${si + 1} 組次數" value="${s.r ?? ''}"><span class="unit">下</span></div>
         <button type="button" class="tick" data-action="tick" aria-label="${s.done ? '取消完成' : '完成這組'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
-      </div>`).join('');
+      </div>${(s.d || []).map((d, k) => `
+      <div class="set set-drop${s.done ? ' is-done' : ''}" data-i="${i}" data-s="${si}" data-k="${k}">
+        <span class="set-no" aria-hidden="true">↳</span>
+        <div class="field"><input data-field="dw" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" aria-label="第 ${si + 1} 組遞減${s.d.length > 1 ? ` ${k + 1}` : ''}重量" placeholder="重量" value="${d.w == null ? '' : fmtW(d.w)}"><span class="unit">${unit}</span></div>
+        <span class="times">×</span>
+        <div class="field"><input data-field="dr" data-k="${k}" type="text" inputmode="numeric" autocomplete="off" aria-label="第 ${si + 1} 組遞減${s.d.length > 1 ? ` ${k + 1}` : ''}次數" value="${d.r ?? ''}"><span class="unit">下</span></div>
+        <span class="drop-tag">遞減</span>
+      </div>`).join('')}`).join('');
     body = `
       <div class="ex-body">
         ${info}
@@ -1158,8 +1265,8 @@ function sessionDetailHtml(s) {
   const d = sessionDay(s);
   const dt = new Date(s.startedAt);
   const exRows = s.items.map((it) => {
-    const sets = it.sets.map((x) => `${fmtW(convert(x.w, itUnit(s, it), exUnit(it.exId)))}×${x.r}`).join('、');
-    return `<div class="s-ex"><b>${esc(exById(it.exId).name)}</b><span>${sets} <small class="muted">${exUnit(it.exId)}</small></span></div>`;
+    const sets = it.sets.map((x) => setText(x, (w) => convert(w, itUnit(s, it), exUnit(it.exId)))).join('、');
+    return `<div class="s-ex"><b>${esc(exById(it.exId).name)}${it.ss ? ' <small class="muted">超級組</small>' : ''}</b><span>${sets} <small class="muted">${exUnit(it.exId)}</small></span></div>`;
   }).join('');
   return `
     <details class="card session ${dayCls(d)}">
@@ -1189,9 +1296,10 @@ function progressPoints(exId) {
   for (const s of state.sessions) {
     const it = s.items.find((x) => x.exId === exId && x.sets.length);
     if (!it) continue;
-    const sets = it.sets.map((x) => ({ w: convert(x.w, itUnit(s, it), exUnit(exId)) ?? 0, r: x.r }));
+    const conv = (w) => convert(w, itUnit(s, it), exUnit(exId)) ?? 0;
+    const sets = it.sets.map((x) => ({ w: conv(x.w), r: x.r, ...(x.d ? { d: x.d.map((d) => ({ w: conv(d.w), r: d.r })) } : {}) }));
     const top = sets.reduce((a, b) => (b.w > a.w || (b.w === a.w && b.r > a.r) ? b : a));
-    const vol = sets.reduce((n, x) => n + x.w * x.r, 0);
+    const vol = sets.reduce((n, x) => n + x.w * x.r + (x.d || []).reduce((m, d) => m + d.w * d.r, 0), 0);
     pts.push({ t: s.startedAt, top, vol, sets });
   }
   return pts;
@@ -1233,7 +1341,7 @@ function renderProgress() {
     const diff = d1 - d0;
     const deltaHtml = series.length < 2 ? '' : `<span class="pg-delta ${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${diff > 0 ? '▲ +' : diff < 0 ? '▼ ' : '持平 '}${diff ? (progressMetric === 'top' ? fmtW(Math.round(diff * 10) / 10) : fmtVolume(diff)) + ' ' + unit : ''} <small>從 ${md(series[0].t)} 起</small></span>`;
     const recent = [...pts].reverse().slice(0, 8).map((p) => `
-      <div class="pr-row"><span>${md(p.t)}</span><span class="muted">${p.sets.map((x) => `${fmtW(x.w)}×${x.r}`).join('、')}</span></div>`).join('');
+      <div class="pr-row"><span>${md(p.t)}</span><span class="muted">${p.sets.map((x) => setText(x)).join('、')}</span></div>`).join('');
 
     body = `
       <div class="card">
@@ -1475,12 +1583,25 @@ function weeklyGroups() {
 }
 
 // 課表裡的一個動作：左邊名稱（下面小字備註、部位），右邊組數 × 次數（下面目前重量）
-function planExHtml(ex, n, r) {
+function planExHtml(ex, n, r, o = {}) {
   const sub = [ex.note, ex.muscle].filter(Boolean).map(esc).join(' · ');
+  const u = ex.unit || state.unit;
+  const drops = (o.drop || []).map((d) => `<span class="pe-drop">↳ 遞減${d.w ? ` ${fmtW(d.w)} ${u}` : ''} × ${d.r}</span>`).join('');
   return `<div class="plan-ex">
     <div class="pe-main"><b>${esc(ex.name)}</b>${sub ? `<span>${sub}</span>` : ''}</div>
-    <div class="pe-num"><b>${n} 組 × ${r}</b>${ex.w ? `<span>${fmtW(ex.w)} ${ex.unit || state.unit}</span>` : ''}</div>
+    <div class="pe-num"><b>${n} 組 × ${r}</b>${ex.w ? `<span>${fmtW(ex.w)} ${u}</span>` : ''}${drops}</div>
   </div>`;
+}
+// 一天的動作清單：超級組用框框包起來
+function planItemsHtml(items, exOf) {
+  let html = '';
+  for (let i = 0; i < items.length; i++) {
+    const [a, b] = ssRange(items, i, planSs);
+    const rows = items.slice(a, b + 1).map(([id, n, r, o]) => planExHtml(exOf(id), n, r, o)).join('');
+    html += a === b ? rows : `<div class="ss-plan"><span class="ss-tag">超級組 · 輪流做</span>${rows}</div>`;
+    i = b;
+  }
+  return html;
 }
 function dayHeadHtml(d) {
   return `<div class="day-head"><span class="chip">${esc(d.name)}</span><span class="dh-focus">${esc(d.focus)}</span><span class="dh-sets num">${d.items.reduce((n, [, x]) => n + x, 0)} 組</span></div>`;
@@ -1496,7 +1617,7 @@ function planViewHtml() {
   const days = prog().days.map((d) => `
     <div class="card ${dayCls(d)}" style="border-left:6px solid var(--day)">
       ${dayHeadHtml(d)}
-      <div style="margin-top:6px">${d.items.map(([id, n, r]) => planExHtml(exById(id), n, r)).join('') || '<p class="small muted" style="padding:8px 0">還沒有動作</p>'}</div>
+      <div style="margin-top:6px">${planItemsHtml(d.items, exById) || '<p class="small muted" style="padding:8px 0">還沒有動作</p>'}</div>
     </div>`).join('');
 
   const notes = prog().notes.filter((n) => n.title || n.body)
@@ -1532,7 +1653,7 @@ function stepperHtml(d, i, k, v, label) {
 function planEditorHtml() {
   const p = prog();
   const days = p.days.map((d, di) => {
-    const items = d.items.map(([id, n, r], ii) => {
+    const items = d.items.map(([id, n, r, opt = {}], ii) => {
       const ex = exById(id);
       return `
         <div class="edit-ex">
@@ -1545,6 +1666,18 @@ function planEditorHtml() {
             <button type="button" class="icon-btn danger" data-action="item-del" data-d="${di}" data-i="${ii}" aria-label="移除">✕</button>
           </div>
           <div class="row" style="gap:16px;margin-top:6px">${stepperHtml(di, ii, 1, n, '組數')}${stepperHtml(di, ii, 2, r, '次數')}</div>
+          <div class="row edit-opts">
+            ${opt.drop ? `
+              <div class="stepper">
+                <span class="small muted">遞減次數</span>
+                <button type="button" class="icon-btn" data-action="item-drop" data-d="${di}" data-i="${ii}" data-v="-1" aria-label="遞減次數減一">−</button>
+                <b class="num">${opt.drop[0].r}</b>
+                <button type="button" class="icon-btn" data-action="item-drop" data-d="${di}" data-i="${ii}" data-v="1" aria-label="遞減次數加一">＋</button>
+              </div>
+              <button type="button" class="link-btn small" data-action="item-drop-off" data-d="${di}" data-i="${ii}">取消遞減</button>`
+              : `<button type="button" class="opt-btn" data-action="item-drop-on" data-d="${di}" data-i="${ii}">＋ 遞減組</button>`}
+            ${ii < d.items.length - 1 ? `<button type="button" class="opt-btn${opt.ss ? ' on' : ''}" data-action="item-ss" data-d="${di}" data-i="${ii}" aria-pressed="${!!opt.ss}">${opt.ss ? '✓ ' : ''}跟下一個做超級組</button>` : ''}
+          </div>
         </div>`;
     }).join('');
     const colors = Array.from({ length: DAY_COLORS }, (_, c) =>
@@ -1711,7 +1844,11 @@ function cleanSession(s) {
       exId: it.exId,
       ...(it.unit === 'kg' || it.unit === 'lb' ? { unit: it.unit } : {}),
       target: num(it.target) || 10,
-      sets: it.sets.filter((x) => x && num(x.r)).map((x) => ({ w: num(x.w), r: Math.round(x.r) })),
+      ...(it.ss === true ? { ss: true } : {}),
+      sets: it.sets.filter((x) => x && num(x.r)).map((x) => {
+        const d = Array.isArray(x.d) ? x.d.filter((y) => y && num(y.r)).slice(0, 3).map((y) => ({ w: num(y.w), r: Math.round(y.r) })) : [];
+        return { w: num(x.w), r: Math.round(x.r), ...(d.length ? { d } : {}) };
+      }),
     }))
     .filter((it) => it.sets.length);
   return {
@@ -1737,12 +1874,12 @@ let planImportDraft = null;
 const PLAN_PROMPT = `請把我貼在最後的健身課表轉成下面的 JSON 格式，只回 JSON，不要其他文字。
 規則：
 - exercises：每個動作一個。key 用英文小寫加連字號（例如 lat-pulldown）；name 動作名稱（照我的叫法）；muscle 主要肌肉；group 只能是 ${GROUPS.join('、')}；note 很短的備註，12 字內（例如 單邊、3-1-1 節奏），沒有就省略；unit 重量用磅填 "lb"，其他一律填 "kg"；w 這個動作目前用的重量（只填數字，寫了好幾個就填最重的），沒寫就省略
-- days：每個訓練日一個，照順序。id 用英文小寫（例如 push1）；name 這天的名稱；focus 練的部位；items 是 [動作 key, 組數, 次數]，組數 1–10、次數 1–50，次數寫範圍（8-12）就填較大的數字
+- days：每個訓練日一個，照順序。id 用英文小寫（例如 push1）；name 這天的名稱；focus 練的部位；items 是 [動作 key, 組數, 次數]，組數 1–10、次數 1–50，次數寫範圍（8-12）就填較大的數字；遞減組（例如 6×8 接著 2×10）在後面加第 4 格 {"drop":[{"r":10,"w":2}]}（遞減那段的次數、重量，可以有好幾段）；跟下一個動作做超級組（輪流做）就在第 4 格加 "ss":true
 - 同一個動作出現在不同天，用同一個 key
 - notes：設計理念、動作要點等說明，格式 [{"title": "標題", "body": "內容"}]，不要丟掉原文的說明
 - 不要自己新增我沒寫的動作或訓練日
 範例：
-{"title":"推拉二分化","subtitle":"一週四練 · 每次 12 組","exercises":{"lat-pulldown":{"name":"闊背下拉","muscle":"背闊肌","group":"背部","unit":"kg"},"lateral-raise":{"name":"側平舉","muscle":"中三角肌","group":"肩膀","note":"慢放","unit":"kg","w":6}},"days":[{"id":"pull1","name":"拉1","focus":"背 ＋ 二頭","items":[["lat-pulldown",4,12]]},{"id":"push1","name":"推1","focus":"胸 ＋ 肩","items":[["lateral-raise",3,15]]}],"notes":[{"title":"設計理念","body":"……"}]}
+{"title":"推拉二分化","subtitle":"一週四練 · 每次 12 組","exercises":{"lat-pulldown":{"name":"闊背下拉","muscle":"背闊肌","group":"背部","unit":"kg"},"lateral-raise":{"name":"側平舉","muscle":"中三角肌","group":"肩膀","note":"慢放","unit":"kg","w":6}},"days":[{"id":"pull1","name":"拉1","focus":"背 ＋ 二頭","items":[["lat-pulldown",4,12]]},{"id":"push1","name":"推1","focus":"胸 ＋ 肩","items":[["lateral-raise",2,8,{"drop":[{"r":10,"w":2}]}]]}],"notes":[{"title":"設計理念","body":"……"}]}
 
 我的課表：
 `;
@@ -1764,7 +1901,7 @@ function programFromJson(text) {
     o.days = o.days.map((d, i) => d && {
       ...d,
       id: typeof d.id === 'string' && /^[\w-]{1,40}$/.test(d.id) ? d.id : `d${i + 1}`,
-      items: Array.isArray(d.items) ? d.items.map((it) => (Array.isArray(it) ? it : it && [it.key || it.id, it.sets, it.reps])) : [],
+      items: Array.isArray(d.items) ? d.items.map((it) => (Array.isArray(it) ? it : it && [it.key || it.id, it.sets, it.reps, it.opts || { drop: it.drop, ss: it.ss }])) : [],
     });
   }
   return cleanProgram(o);
@@ -1793,7 +1930,7 @@ function adoptProgram(p) {
     const same = dayByName.get(d.name.trim());
     const id = same && !newDays.has(same) ? same : fresh(d.id, new Set([...usedDays, ...newDays]));
     newDays.add(id);
-    return { ...d, id, items: d.items.map(([x, n, r]) => [exMap[x], n, r]) };
+    return { ...d, id, items: d.items.map(([x, ...rest]) => [exMap[x], ...rest]) };
   });
   return { program: { ...p, exercises, days }, kept };
 }
@@ -1830,7 +1967,7 @@ function planPreviewHtml(p, kept) {
   const days = p.days.map((d) => `
     <div class="card ${dayCls(d)} pi-day" style="border-left:6px solid var(--day)">
       ${dayHeadHtml(d)}
-      ${d.items.map(([id, n, r]) => planExHtml(p.exercises[id], n, r)).join('')}
+      ${planItemsHtml(d.items, (id) => p.exercises[id])}
     </div>`).join('');
   const notes = p.notes.filter((n) => n.title || n.body);
   return `
@@ -2165,7 +2302,7 @@ document.addEventListener('click', async (e) => {
       const i = +el.dataset.i;
       const it = state.active.items[i];
       const prev = it.sets[it.sets.length - 1];
-      it.sets.push({ w: prev ? prev.w : null, r: prev ? prev.r : it.target, done: false });
+      it.sets.push({ w: prev ? prev.w : null, r: prev ? prev.r : it.target, done: false, ...(prev && prev.d ? { d: prev.d.map((d) => ({ ...d })) } : {}) });
       saveState();
       $(`.ex-card[data-i="${i}"]`).outerHTML = exCardHtml(it, i);
       break;
@@ -2365,13 +2502,32 @@ document.addEventListener('click', async (e) => {
       addItem(+el.dataset.d, id);
       break;
     }
+    case 'item-drop-on':
+    case 'item-drop-off':
+    case 'item-drop':
+    case 'item-ss': {
+      const items = prog().days[+el.dataset.d].items;
+      const item = items[+el.dataset.i];
+      const o = { ...itemOpts(item) };
+      if (act === 'item-drop-on') o.drop = [{ r: item[2] }];
+      else if (act === 'item-drop-off') delete o.drop;
+      else if (act === 'item-drop') o.drop = o.drop.map((d, k) => (k ? d : { ...d, r: Math.min(50, Math.max(1, d.r + +el.dataset.v)) }));
+      else if (o.ss) delete o.ss; else o.ss = true;
+      if (Object.keys(o).length) item[3] = o; else item.length = 3;
+      fixLastSs(items);
+      saveState();
+      render();
+      break;
+    }
     case 'item-del':
       prog().days[+el.dataset.d].items.splice(+el.dataset.i, 1);
+      fixLastSs(prog().days[+el.dataset.d].items);
       saveState();
       render();
       break;
     case 'item-move':
       moveIn(prog().days[+el.dataset.d].items, +el.dataset.i, +el.dataset.v);
+      fixLastSs(prog().days[+el.dataset.d].items);
       saveState();
       render();
       break;
@@ -2455,8 +2611,12 @@ document.addEventListener('input', (e) => {
   const row = input.closest('.set');
   const set = state.active.items[+row.dataset.i].sets[+row.dataset.s];
   const v = parseNum(input.value);
-  if (input.dataset.field === 'w') set.w = v;
-  else set.r = v == null ? null : Math.round(v);
+  const f = input.dataset.field;
+  const drop = set.d && set.d[+input.dataset.k];
+  if (f === 'w') set.w = v;
+  else if (f === 'r') set.r = v == null ? null : Math.round(v);
+  else if (f === 'dw' && drop) drop.w = v;
+  else if (f === 'dr' && drop) drop.r = v == null ? null : Math.round(v);
   saveState();
 });
 
@@ -2472,16 +2632,20 @@ document.addEventListener('change', (e) => {
     toast(input.checked ? '已開啟飲食紀錄' : '已關閉飲食紀錄，資料都還留著');
     return;
   }
-  if (input.dataset.field !== 'w' || !state.active) return;
+  const f = input.dataset.field;
+  if ((f !== 'w' && f !== 'dw') || !state.active) return;
   const row = input.closest('.set');
-  const i = +row.dataset.i, s = +row.dataset.s;
+  const i = +row.dataset.i, s = +row.dataset.s, dk = +input.dataset.k;
   const sets = state.active.items[i].sets;
-  const w = sets[s].w;
+  const w = f === 'w' ? sets[s].w : sets[s].d && sets[s].d[dk] ? sets[s].d[dk].w : null;
   if (w == null) return;
   for (let k = s + 1; k < sets.length; k++) {
     if (sets[k].done) continue;
-    sets[k].w = w;
-    const other = $(`.set[data-i="${i}"][data-s="${k}"] input[data-field="w"]`);
+    if (f === 'w') sets[k].w = w;
+    else if (sets[k].d && sets[k].d[dk]) sets[k].d[dk].w = w;
+    else continue;
+    const other = f === 'w' ? $(`.set[data-i="${i}"][data-s="${k}"] input[data-field="w"]`)
+      : $(`.set-drop[data-i="${i}"][data-s="${k}"][data-k="${dk}"] input[data-field="dw"]`);
     if (other) other.value = fmtW(w);
   }
   saveState();

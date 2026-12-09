@@ -104,8 +104,14 @@ function cleanActive(a) {
       ...(it.unit === 'kg' || it.unit === 'lb' ? { unit: it.unit } : {}),
       target: Math.round(num(it.target, 100) || 10),
       planned: Math.round(num(it.planned, 20) || it.sets.length),
+      ...(it.ss === true ? { ss: true } : {}), // 超級組
       sets: it.sets.filter((x) => x && typeof x === 'object').slice(0, 20)
-        .map((x) => ({ w: num(x.w, 1000), r: num(x.r, 100) == null ? null : Math.round(x.r), done: x.done === true })),
+        .map((x) => ({
+          w: num(x.w, 1000), r: num(x.r, 100) == null ? null : Math.round(x.r), done: x.done === true,
+          // 遞減
+          ...(Array.isArray(x.d) && x.d.length ? { d: x.d.filter((y) => y && typeof y === 'object').slice(0, 3)
+            .map((y) => ({ w: num(y.w, 1000), r: num(y.r, 100) == null ? null : Math.round(y.r) })) } : {}),
+        })),
     }));
   return {
     id: a.id,

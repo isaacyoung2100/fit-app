@@ -321,3 +321,16 @@ def test_program_keeps_weights():
     assert ex["闊背下拉"]["w"] == 42.5
     assert "w" not in ex["闊背下拉（窄握）"]  # 沒寫重量
     assert "w" not in ex["側平舉"]  # 不合理的重量不要
+
+
+def test_program_drops_and_supersets():
+    out = server.ProgramOut(
+        title="t", subtitle="",
+        exercises=[server.ExOut(key=k, name=k, muscle="", group="肩膀", note="", unit="kg") for k in ("a", "b", "c")],
+        days=[server.DayOut(name="推1", focus="", items=[
+            server.ItemOut(key="a", sets=2, reps=8, drops=[server.DropOut(reps=10, weight=2), server.DropOut(reps=0, weight=1)]),
+            server.ItemOut(key="b", sets=3, reps=10, superset_next=True),
+            server.ItemOut(key="c", sets=3, reps=12, superset_next=True),  # 最後一個：拿掉
+        ])], notes=[])
+    items = server.tidy_program(out)["days"][0]["items"]
+    assert items == [["a", 2, 8, {"drop": [{"r": 10, "w": 2}]}], ["b", 3, 10, {"ss": True}], ["c", 3, 12]]

@@ -78,10 +78,17 @@ class ExOut(BaseModel):
     weight: float = Field(default=0, description="原文寫的這個動作目前用的重量，只填數字（單位看 unit）；寫了好幾個就填最重的；沒寫就填 0")
 
 
+class DropOut(BaseModel):
+    reps: int = Field(description="遞減那一段的次數")
+    weight: float = Field(default=0, description="遞減那一段的重量，只填數字；沒寫就填 0")
+
+
 class ItemOut(BaseModel):
     key: str = Field(description="對應 exercises 裡的 key")
     sets: int = Field(description="組數")
     reps: int = Field(description="目標次數；寫範圍（8-12）就填較大的數字")
+    drops: list[DropOut] = Field(default_factory=list, description="遞減組：每組做完不休息、降重再做的那幾段，照順序；例如「6*8+2*10」是 reps 8、weight 6，drops 一段 reps 10、weight 2；沒有就空陣列")
+    superset_next: bool = Field(default=False, description="這個動作跟同一天的下一個動作做超級組（輪流做、中間不休息）才填 true")
 
 
 class DayOut(BaseModel):
@@ -106,6 +113,8 @@ class ProgramOut(BaseModel):
 PROGRAM_PROMPT = """把下面使用者貼上的健身課表整理成指定的格式，全部用繁體中文（動作代號除外）。
 - 每個訓練日一個 day，照原文順序；同一個動作出現在不同天要用同一個 key
 - 次數寫範圍就填較大的數字，範圍、節奏、單邊等寫進動作的 note（很短）或 notes
+- 遞減組（例如「6*8+2*10」：6 公斤 8 下，不休息降到 2 公斤再做 10 下）：reps、weight 填第一段，後面幾段填進 drops，組數照原文
+- 超級組（兩三個動作輪流做、中間不休息）：照順序排在一起，除了最後一個，其他都填 superset_next
 - 每個動作目前用的重量填進 weight；原文的設計理念、組數說明、動作要點整理進 notes，不要丟掉
 - 不要自己新增原文沒有的訓練日；原文有寫動作就照原文的動作，不要多加
 - 原文只寫肌群和組數、沒寫動作（例如「胸大肌上束5組、前三角肌3組」）：每個肌群挑一個健身房常見的動作，組數照原文，次數填 10，note 寫「AI 挑的動作」
@@ -115,6 +124,14 @@ PROGRAM_PROMPT = """把下面使用者貼上的健身課表整理成指定的格
 
 def slug(v: str) -> str:
     return re.sub(r"-+", "-", re.sub(r"[^a-z0-9-]", "-", (v or "").lower())).strip("-")[:40]
+
+
+def item_opts(it: ItemOut) -> list:
+    """遞減、超級組：放在第 4 格，沒有就不放"""
+    drop = [{"r": int(d.reps), **({"w": round(d.weight, 2)} if 0 < (d.weight or 0) <= 1000 else {})}
+            for d in it.drops if 1 <= (d.reps or 0) <= 50][:3]
+    o = {**({"drop": drop} if drop else {}), **({"ss": True} if it.superset_next else {})}
+    return [o] if o else []
 
 
 def tidy_program(out: ProgramOut) -> dict:
@@ -138,8 +155,10 @@ def tidy_program(out: ProgramOut) -> dict:
         }
     days = []
     for i, d in enumerate(out.days[:7]):
-        items = [[keymap[it.key], clamp(it.sets, 1, 10, 3), clamp(it.reps, 1, 50, 10)]
+        items = [[keymap[it.key], clamp(it.sets, 1, 10, 3), clamp(it.reps, 1, 50, 10), *item_opts(it)]
                  for it in d.items if it.key in keymap][:15]
+        if items and len(items[-1]) > 3 and items[-1][3].pop("ss", None) and not items[-1][3]:
+            items[-1].pop()  # 最後一個動作不能再接下一個做超級組
         if items:
             days.append({"id": f"d{i + 1}", "color": len(days) % 6, "name": clip(d.name, 20) or f"第 {i + 1} 天",
                          "focus": clip(d.focus, 30), "items": items})

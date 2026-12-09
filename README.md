@@ -6,7 +6,7 @@ Four tabs: **飲食** (today's meals and weight), **運動** (next workout and t
 
 ## 功能
 
-- **運動**: Suggests which program day to do today by rotating through 跟推1 → 跟推2 → 跟拉2. Weights from last time fill in automatically (or the current weight saved in the program, the first time), so you just tap ✓ after each set.
+- **運動**: Suggests which program day to do today by rotating through 跟推1 → 跟推2 → 跟拉2. Weights from last time fill in automatically (or the current weight saved in the program, the first time), so you just tap ✓ after each set. Drop sets show a 「↳ 遞減」 row under each set for the lighter weight and reps; one ✓ finishes the whole set, rest starts after it, and it still counts as one set (the drop's volume is included in totals). Supersets are framed together as 超級組 and alternate: A1 → B1 → rest → A2 → B2; there's no rest between exercises in a round.
   - Change the weight on one set and the remaining sets update to match.
   - Shows how last time went for each exercise and whether to try more weight (every set hit the target reps) or stay at the same weight.
   - Checking off a set starts the rest timer. Set its length in 我的 → 運動 → 組間休息 (30 seconds to 5 minutes, 90 seconds by default). When it ends, a 休息結束 reminder pops up in the middle of the screen with the next set, beeps three times and vibrates; it stays until you tap it. 在背景也通知 (per phone) also sends a system notification if the app is in the background. iPhone only allows that for a home-screen app, and usually not while the screen is locked.
@@ -61,11 +61,12 @@ Or replace it with 我的 → 我的課表 →「匯入」:
 - Paste a program in any format (notes, LINE, a web page) and tap 整理課表. The AI backend turns it into days, sets, reps, muscle groups and notes, and shows a preview before 套用課表 replaces the current program. This needs a signed-in account.
 - Without signing in: 複製轉換指令 copies instructions and an example. Paste them into ChatGPT or Gemini with your program, then paste the JSON it returns back into the box. A program file, a backup file or a text file also works, here or with 匯入備份.
 - Exercises with no unit get kg. Exercises with the same name as one in the current program keep its id, so progress carries on. Past records stay.
-- The current weight of each exercise is kept (the preview and the 課表 page show it as a small tag). The first workout of an exercise starts at that weight; after that, last time's weights take over. The weight can also be set or changed in 編輯動作. If the program only lists muscle groups and set counts, the AI picks a common exercise for each and marks it 「AI 挑的動作」.
+- The current weight of each exercise is kept (the preview and the 課表 page show it as a small tag). The first workout of an exercise starts at that weight; after that, last time's weights take over. The weight can also be set or changed in 編輯動作. Drop sets written like 6*8+2*10 and supersets come through too. If the program only lists muscle groups and set counts, the AI picks a common exercise for each and marks it 「AI 挑的動作」.
 
 Each exercise has its own weight unit (kg / lb). Pick it next to the exercise in the editor, or tap the unit inside a weight field during a workout. If older records of that exercise used the other unit, the app asks once: they were really this unit (relabel, numbers unchanged) or the other one (keep them and convert for display).
 
-- Add, remove or reorder days and exercises, adjust sets and reps, pick a color per day, and edit the program notes.
+- Add, remove or reorder days and exercises, adjust sets and reps, pick a color per day, and edit the program notes. Each exercise can get a drop set (＋ 遞減組, with its reps) or be paired with the next one as a superset (跟下一個做超級組). The 課表 page shows drops under the sets and frames supersets.
+- Program items are `[exerciseId, sets, reps]` with an optional 4th element `{ drop: [{ r, w? }], ss: true }`; sessions store drop segments per set as `d: [{ w, r }]` and `ss: true` on superset items.
 - Renaming an exercise applies everywhere, including past records. Picking an existing exercise from the library keeps its progress history connected.
 - Changes save automatically. 「還原成預設課表」 restores the default program from `program.js` and keeps the names of exercises you added yourself.
 
