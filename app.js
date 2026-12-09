@@ -1056,7 +1056,7 @@ function pickerHtml() {
       </div>
       <div class="hero-name">${esc(suggested.name)}</div>
       <div class="hero-focus">${esc(suggested.focus) || '&nbsp;'}</div>
-      <div class="hero-list">${suggested.items.map(([id, n, r]) => `<span>${esc(exById(id).name)}<b>${n}×${r}</b></span>`).join('')}</div>
+      <div class="hero-list">${suggested.items.map(([id, n, r]) => { const w = currentW(id); return `<span>${esc(exById(id).name)}<b>${n}×${r}</b>${w ? `<i class="num">${fmtW(w)} ${exUnit(id)}</i>` : ''}</span>`; }).join('')}</div>
       <div class="hero-foot">
         <span>${last ? `上次 ${md(last.startedAt)} · ${daysAgo(last.startedAt)}` : '還沒練過'}</span>
         <span class="hero-cta">開始訓練 →</span>
@@ -1232,7 +1232,7 @@ function ssCardHtml(a, b) {
       <button type="button" class="ex-head" data-action="toggle-ex" data-i="${a}" aria-expanded="${open}">
         <span class="ex-num">${cardNum(a)}</span>
         <span class="ex-main">
-          <b><span class="ss-badge">超級組</span>輪流做，一輪一個勾</b>
+          <b><span class="ss-badge">超級組</span><span class="ss-hint">一輪一個勾</span></b>
           <span class="ss-names">${names}</span>
           <span class="ex-sub num">${sub}</span>
         </span>
@@ -1718,17 +1718,21 @@ function groupAnalysisHtml(g) {
     const max = Math.max(1, ...A.weekly.map((w) => w[key]));
     return A.weekly.map((w, k) => {
       const last = k === A.weekly.length - 1;
+      // 12 週時欄太窄：數字只標本週和最高的那週，其他點一下看
+      const many = A.weekly.length > 4;
+      const showV = w[key] && (!many || last || w[key] === max);
+      const tip = `${md(w.t)} 那週：${key === 'sets' ? `${w.sets} 組` : `${fmtVolume(w.vol)} ${A.unit}`}`;
       return `
-      <div class="an-col${last ? ' now' : ''}">
-        <b class="num">${w[key] ? fmt(w[key]) : ''}</b>
-        <i style="height:${w[key] ? Math.max(3, (w[key] / max) * 100) : 0}%"></i>
-        <span>${last ? '本週' : A.weekly.length <= 4 || k % 3 === 0 ? md(w.t) : ''}</span>
-      </div>`;
+      <button type="button" class="an-col${last ? ' now' : ''}" data-action="an-col" data-tip="${esc(tip)}" aria-label="${esc(tip)}">
+        <b class="num">${showV ? fmt(w[key]) : ''}</b>
+        <em><i style="height:${w[key] ? Math.max(3, (w[key] / max) * 100) : 0}%"></i></em>
+        <span>${last ? '本週' : !many || k % 3 === 0 ? md(w.t) : ''}</span>
+      </button>`;
     }).join('');
   };
   const rows = A.list.map((e) => `
     <button type="button" class="an-ex" data-action="pick-ex" data-id="${esc(e.id)}">
-      <span class="an-ex-name">${esc(exById(e.id).name)}<small>${e.sub ? `<i class="an-tag">${e.sub}</i>` : ''}${e.sets} 組 · ${fmtVolume(e.vol)} ${A.unit}</small></span>
+      <span class="an-ex-name">${esc(exById(e.id).name)}<small>${e.sub ? `<i class="an-tag">${e.sub}</i>` : ''}<span>${e.sets} 組</span> · <span>${fmtVolume(e.vol)} ${A.unit}</span></small></span>
       <span class="an-ex-w num">${e.best == null ? '—' : e.prev != null && e.best !== e.prev ? `${fmtW(e.prev)} → <b>${fmtW(e.best)}</b>` : `<b>${fmtW(e.best)}</b>`} <small>${exUnit(e.id)}</small></span>
       <span class="chev" aria-hidden="true">›</span>
     </button>`).join('');
@@ -1738,7 +1742,7 @@ function groupAnalysisHtml(g) {
     <div class="an-stats">
       <div class="stat"><div class="v num">${r1(A.sets / A.weeks)}<small> 組</small></div><div class="k">每週平均${A.plan ? `<br><small>課表 ${A.plan} 組</small>` : ''}</div></div>
       <div class="stat"><div class="v num">${fmtVolume(A.vol)}<small> ${A.unit}</small></div><div class="k">總訓練量</div></div>
-      <div class="stat"><div class="v num">${A.days}<small> 次</small></div><div class="k">練到的次數</div></div>
+      <div class="stat"><div class="v num">${A.days}<small> 次</small></div><div class="k">訓練次數</div></div>
     </div>
     ${A.subs.length ? `<div class="section-title">各部位<small class="an-sub">每週平均組數 · 訓練量</small></div>
     <div class="card an-parts">${(() => {
@@ -1906,12 +1910,23 @@ function weeklyGroups() {
 }
 
 // 課表裡的一個動作：左邊名稱（下面小字備註、部位），右邊組數 × 次數（下面目前重量）
+// 最近一次紀錄裡最重的一組（重量已換成這個動作的單位）：{ last, top }
+function lastTop(id) {
+  const last = lastFor(id);
+  return { last, top: last && last.sets.reduce((a, x) => (x.w != null && (!a || x.w > a.w) ? x : a), null) };
+}
+// 動作現在的重量：最近一次紀錄最重的一組，沒練過用課表填的；0 或沒有回傳 null
+function currentW(id) {
+  const { last, top } = lastTop(id);
+  if (last) return top && top.w ? top.w : null;
+  return exById(id).w || null;
+}
+
 // id 有給：重量顯示最近一次紀錄（那次最重的一組），沒練過才顯示課表裡填的重量
 function planExHtml(ex, n, r, o = {}, id = null) {
   const sub = [ex.note, ex.muscle].filter(Boolean).map(esc).join(' · ');
   const u = ex.unit || state.unit;
-  const last = id && lastFor(id);
-  const top = last && last.sets.reduce((a, x) => (x.w != null && (!a || x.w > a.w) ? x : a), null);
+  const { last, top } = id ? lastTop(id) : {};
   let weight = ex.w ? `<span>${fmtW(ex.w)} ${u}</span>` : '';
   let dropW = (o.drop || []).map((d) => d.w);
   if (last) {
@@ -2078,16 +2093,19 @@ function exFormHtml(ex = {}) {
   const groups = GROUPS.map((g) => `<option${g === (ex.group || '其他') ? ' selected' : ''}>${g}</option>`).join('');
   const g0 = ex.group || '其他';
   return `
-    <input class="inp" id="ef-name" value="${esc(ex.name || '')}" placeholder="動作名稱" maxlength="40">
-    <div class="row" style="margin-top:8px">
-      <input class="inp" id="ef-muscle" value="${esc(ex.muscle || '')}" placeholder="部位（選填）" maxlength="20" style="flex:1">
-      <select class="inp" id="ef-group" style="flex:1" aria-label="肌群">${groups}</select>
+    <label class="ef-l" for="ef-name">動作名稱</label>
+    <input class="inp" id="ef-name" value="${esc(ex.name || '')}" placeholder="例如 啞鈴臥推" maxlength="40">
+    <div class="ef-two">
+      <div><label class="ef-l" for="ef-group">肌群</label><select class="inp" id="ef-group">${groups}</select></div>
+      <div class="ef-sub-row"${SUBS[g0] ? '' : ' hidden'}><label class="ef-l" for="ef-sub">細分部位</label><select class="inp" id="ef-sub">${subOptions(g0, ex)}</select></div>
     </div>
-    <label class="row ef-sub-row" style="margin-top:8px"${SUBS[g0] ? '' : ' hidden'}><span class="small muted" style="white-space:nowrap">細分部位</span>
-      <select class="inp" id="ef-sub" style="flex:1" aria-label="細分部位">${subOptions(g0, ex)}</select></label>
-    <input class="inp" id="ef-note" value="${esc(ex.note || '')}" placeholder="備註（選填，例如 /2）" maxlength="20" style="margin-top:8px">
-    <div class="row" style="margin-top:8px">
-      <input class="inp" id="ef-w" type="number" inputmode="decimal" min="0" max="1000" step="any" value="${ex.w || ''}" placeholder="目前重量（選填，還沒練過時先填這個）" style="flex:1">
+    <label class="ef-l" for="ef-muscle">部位說明 <small>選填</small></label>
+    <input class="inp" id="ef-muscle" value="${esc(ex.muscle || '')}" placeholder="例如 胸大肌上束" maxlength="20">
+    <label class="ef-l" for="ef-note">備註 <small>選填</small></label>
+    <input class="inp" id="ef-note" value="${esc(ex.note || '')}" placeholder="例如 單邊、/2" maxlength="20">
+    <label class="ef-l" for="ef-w">目前重量 <small>選填，還沒練過時先填</small></label>
+    <div class="row">
+      <input class="inp" id="ef-w" type="number" inputmode="decimal" min="0" max="1000" step="any" value="${ex.w || ''}" placeholder="重量" style="flex:1">
       <span class="small muted">${ex.unit || state.unit}</span>
     </div>`;
 }
@@ -2747,6 +2765,9 @@ document.addEventListener('click', async (e) => {
     case 'data-view':
       dataView = el.dataset.v;
       render();
+      break;
+    case 'an-col':
+      toast(el.dataset.tip);
       break;
     case 'an-weeks':
       anWeeks = +el.dataset.v === 12 ? 12 : 4;

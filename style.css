@@ -398,7 +398,7 @@ details.session[open] .s-caret { transform: rotate(90deg); }
 .pick.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .pick.no-data:not(.active) { opacity: .55; }
 /* 動作進度：肌群分頁（底線）在上，該肌群的動作（膠囊，可換行）在下 */
-.grp-tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 -4px 10px; padding: 0 4px; border-bottom: 1px solid var(--line); }
+.grp-tabs { display: flex; flex-wrap: wrap; gap: 0 4px; margin: 0 -4px 10px; padding: 0 4px; border-bottom: 1px solid var(--line); } /* 放不下就換行：每個肌群都看得到，不用左右滑 */
 .grp-tabs::-webkit-scrollbar { display: none; }
 .grp {
   flex: none; position: relative; border: 0; background: none; padding: 10px 10px 12px;
@@ -1409,3 +1409,18 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 .arch-now span { font-size: calc(13px * var(--fs)); color: var(--ink-2); }
 .arch-in-modal { border: 1px solid var(--line); border-radius: 14px; padding: 0 10px; }
 .pe-num span small { margin-left: 6px; font-size: .9em; font-weight: 600; opacity: .75; }
+.hero-list i { font-style: normal; font-weight: 800; font-size: calc(12px * var(--fs)); padding-left: 7px; margin-left: 1px; border-left: 1px solid currentColor; border-left-color: color-mix(in srgb, currentColor 35%, transparent); }
+.an-stats .stat .v { white-space: nowrap; }
+.an-stats .stat .v small { font-size: calc(11px * var(--fs)); }
+.an-ex-name small span { white-space: nowrap; }
+.ss-hint { white-space: nowrap; }
+.ef-l { display: block; margin: 12px 2px 5px; font-size: calc(13px * var(--fs)); font-weight: 700; color: var(--ink-2); }
+.ef-l:first-child { margin-top: 0; }
+.ef-l small { font-weight: 600; color: var(--ink-3); margin-left: 4px; }
+.ef-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ef-two > [hidden] { display: none; }
+.an-col { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+/* 每欄：數字（固定高度）＋ 長條區（高度一樣，長條照比例）＋ 日期 */
+.an-col b { height: 1.4em; line-height: 1.4em; }
+.an-col em { flex: 1; width: 100%; display: flex; justify-content: center; align-items: flex-end; min-height: 0; }
+.an-col em i { display: block; }
