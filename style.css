@@ -1426,3 +1426,14 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 .an-col em i { display: block; }
 .icon-note { margin: 10px 2px 0; line-height: 1.6; }
 .icon-note .link-btn { margin-left: 4px; padding: 0; }
+/* 動作備註：訓練中顯示在卡片裡，點一下改 */
+.ex-note { display: flex; align-items: flex-start; gap: 10px; width: 100%; margin: 8px 0 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--ink); font: inherit; font-size: calc(14px * var(--fs, 1)); line-height: 1.5; text-align: left; white-space: pre-wrap; cursor: pointer; }
+.ex-note span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ex-note i { font-style: normal; color: var(--accent); font-weight: 700; white-space: nowrap; }
+.ex-note-add { display: inline-block; margin: 6px 0 0; }
+.ex-note-adds { display: flex; gap: 14px; flex-wrap: wrap; }
+.ef-note { min-height: 76px; resize: vertical; line-height: 1.5; }
+.pe-note { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-2); }
+.prev-note { margin: 8px 2px 0; line-height: 1.5; white-space: pre-wrap; }
+.edit-w { gap: 8px; margin-top: 8px; align-items: center; }
+.edit-w .inp { width: 6.5em; flex: 0 0 auto; padding: 8px 10px; text-align: center; }

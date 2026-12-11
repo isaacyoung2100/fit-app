@@ -46,6 +46,7 @@ const ARCHIVE_MAX = 30;      // 以前的課表最多留幾份
 const DAY_COLORS = 6;      // style.css 的 --dc-0 ~ --dc-5
 const HEAT_COLOR_MAX = 3;  // 一週超過 3 天，日曆改用單一顏色（太多顏色在格子上分不出來）
 
+const NOTE_MAX = 200; // 動作備註：插銷格數、動作要點…
 const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], activities: [], active: null, program: null, archived: [], diet: null, features: null, fixes: [] };
 
 let state = loadState();
@@ -81,6 +82,15 @@ function loadState(key = storeKey) {
       if (ex.group === '二頭肌' && /二頭彎舉/.test(ex.name) && !ex.sub && !exSub(ex)) ex.sub = '短頭';
     }
     s.fixes.push('curl-short');
+  }
+  if (!s.fixes.includes('notes-back')) {
+    const key = (n) => String(n || '').replace(/\s+/g, '').toLowerCase();
+    for (const ex of Object.values(s.program.exercises)) {
+      if (ex.note) continue;
+      const old = s.archived.map((p) => Object.values(p.exercises).find((x) => x.note && key(x.name) === key(ex.name))).find(Boolean);
+      if (old) ex.note = old.note;
+    }
+    s.fixes.push('notes-back');
   }
   s.diet = cleanDiet(s.diet);
   s.activities = cleanActivities(s.activities);
@@ -151,9 +161,9 @@ function cleanProgram(p) {
       muscle: str(ex.muscle, 20),
       group: GROUPS.includes(GROUP_ALIAS[ex.group] || ex.group) ? GROUP_ALIAS[ex.group] || ex.group : '其他',
       ...(ex.sub && subNames(GROUP_ALIAS[ex.group] || ex.group).includes(ex.sub) ? { sub: ex.sub } : {}),
-      ...(ex.note ? { note: str(ex.note, 20) } : {}),
+      ...(ex.note ? { note: str(ex.note, NOTE_MAX) } : {}),
       ...(ex.unit === 'kg' || ex.unit === 'lb' ? { unit: ex.unit } : {}),
-      ...(exWeight(ex.w) ? { w: exWeight(ex.w) } : {}),
+      ...(exWeight(ex.w) ? { w: exWeight(ex.w), ...(Number.isFinite(ex.wAt) && ex.wAt > 0 ? { wAt: ex.wAt } : {}) } : {}),
     };
   }
   const days = p.days
@@ -580,10 +590,11 @@ function startSession(dayId, bf = null) {
     items: day.items.map(([exId, n, reps, o = {}], ii) => {
       const last = lastFor(exId, startedAt);
       const drops = o.drop || [];
+      const setWeight = bf ? null : setW(exId, last); // 在課表改過重量：每組都從這個重量開始
       const sets = Array.from({ length: n }, (_, i) => {
         const ls = last ? last.sets[Math.min(i, last.sets.length - 1)] : null;
         return {
-          w: ls ? ls.w : (prog().exercises[exId]?.w || null),
+          w: setWeight || (ls ? ls.w : (prog().exercises[exId]?.w || null)),
           r: ls && ls.r ? ls.r : reps, // 次數也帶上次的（沒練過才用課表的目標次數）
           done: false,
           // 遞減：重量、次數先用上次遞減的，沒有就用課表上寫的
@@ -980,7 +991,7 @@ function restCardHtml() {
         <select id="rest-sec" class="btn btn-ghost rest-sel">${opts}</select>
       </div>
       ${canNotify() ? `<label class="feat-row">
-        <span class="feat-main"><b>在背景也通知</b><small>切到別的 App 時跳系統通知。iPhone 要先「加入主畫面」，螢幕鎖住時可能收不到</small></span>
+        <span class="feat-main"><b>在背景也通知</b><small>${isIos() ? 'iPhone 目前做不到：切到別的 App 或鎖螢幕時，iPhone 會把 Fit App 暫停，要回到 App 才會跳提醒' : '切到別的 App 時跳系統通知，螢幕鎖住時可能收不到'}</small></span>
         <input type="checkbox" class="switch" id="rest-notify" role="switch"${restNotifyOn() ? ' checked' : ''}>
       </label>` : ''}
     </div>`;
@@ -1115,7 +1126,12 @@ function sessionHtml() {
     <div id="ex-list">${exListHtml()}</div>
     <div class="card">
       <label for="note" class="small muted">筆記</label>
-      <textarea id="note" placeholder="座椅格數、身體狀況…">${esc(a.note)}</textarea>
+      <textarea id="note" placeholder="這次的身體狀況、感覺…">${esc(a.note)}</textarea>
+      ${(() => {
+        const prev = state.sessions.filter((x) => x.dayId === a.dayId && x.note && x.startedAt < a.startedAt).sort((x, y) => y.startedAt - x.startedAt)[0];
+        return prev ? `<p class="small muted prev-note">上次（${md(prev.startedAt)}）的筆記：${esc(prev.note)}</p>` : '';
+      })()}
+      <p class="small muted prev-note">每個動作固定要記的（插銷格數、動作要點）寫在動作的「＋ 備註」，下次會自己出現。</p>
     </div>
     <div class="peek-wrap finish-wrap"><img class="mascot mascot-peek mascot-finish" src="mascots/lulu.png" alt="" aria-hidden="true">
     <button type="button" class="btn btn-primary btn-block btn-lg" data-action="finish">完成訓練</button></div>
@@ -1211,6 +1227,8 @@ function ssCardHtml(a, b) {
         ? `上次 ${md(last.session.startedAt)}：<span class="num">${last.sets.map((x) => setText(x, (w) => convert(w, exUnit(it.exId), unit))).join('、')}</span> ${unit}`
         : '第一次做，先用輕重量找感覺'}</div>`;
     }).join('');
+    const notes = members.map((it, m) => exNoteHtml(it.exId, SS_LETTERS[m]));
+    const info2 = info + (notes.some((h) => h.includes('ex-note"')) ? notes.join('') : `<div class="ex-note-adds">${notes.join('')}</div>`);
     const roundsHtml = Array.from({ length: rounds }, (_, k) => {
       const sets = roundSets(k);
       const done = sets.every((x) => x.done);
@@ -1224,7 +1242,7 @@ function ssCardHtml(a, b) {
     }).join('');
     body = `
       <div class="ex-body">
-        ${info}
+        ${info2}
         <div class="sets">${roundsHtml}</div>
         <button type="button" class="link-btn small" data-action="add-round" data-a="${a}" data-b="${b}">＋ 加一輪</button>
       </div>`;
@@ -1245,6 +1263,25 @@ function ssCardHtml(a, b) {
     </div>`;
 }
 
+// 動作備註（插銷格數、動作要點），訓練中點一下就能改，改的是課表裡這個動作的備註
+function exNoteHtml(id, label = '') {
+  const note = exById(id).note;
+  return note
+    ? `<button type="button" class="ex-note" data-action="ex-note" data-id="${esc(id)}"><span>📝 ${label ? `<b>${esc(label)}</b> ` : ''}${esc(note)}</span><i>改</i></button>`
+    : `<button type="button" class="link-btn small ex-note-add" data-action="ex-note" data-id="${esc(id)}">＋ 備註${label ? `（${esc(label)}）` : ''}</button>`;
+}
+function openNoteEdit(id) {
+  const ex = exById(id);
+  openModal(`
+    <h2>${esc(ex.name)} 的備註</h2>
+    <p class="small muted">每次練這個動作都會看到，例如插銷格數、動作要點。</p>
+    <textarea class="inp ef-note" id="note-edit" maxlength="${NOTE_MAX}" placeholder="例如 插銷第 5 格、手肘夾緊、慢放 3 秒">${esc(ex.note || '')}</textarea>
+    <div class="btn-row">
+      <button type="button" class="btn btn-ghost" data-action="close-modal">取消</button>
+      <button type="button" class="btn btn-primary" data-action="note-save" data-id="${esc(id)}">儲存</button>
+    </div>`);
+  setTimeout(() => { const t = $('#note-edit'); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }, 50);
+}
 function exCardHtml(it, i) {
   const ex = exById(it.exId);
   const unit = itUnit(state.active, it);
@@ -1274,6 +1311,7 @@ function exCardHtml(it, i) {
         <div class="ex-last">上次 ${md(last.session.startedAt)}：<span class="num">${sets}</span> ${unit}</div>
         ${hitAll ? '<div class="hint hint-up">上次全組達標 → 這次試著加重 💪</div>' : '<div class="hint hint-keep">上次有組沒做滿 → 先維持重量</div>'}`;
     }
+    info += exNoteHtml(it.exId);
     const rows = it.sets.map((s, si) => setRowHtml(it, i, s, si, unit, si + 1,
       `<button type="button" class="tick" data-action="tick" aria-label="${s.done ? '取消完成' : '完成這組'}">${TICK_SVG}</button>`)).join('');
     body = `
@@ -1289,7 +1327,7 @@ function exCardHtml(it, i) {
       <button type="button" class="ex-head" data-action="toggle-ex" data-i="${i}" aria-expanded="${open}">
         <span class="ex-num">${cardNum(i)}</span>
         <span class="ex-main">
-          <b>${esc(ex.name)}${ex.note ? ` <small>${esc(ex.note)}</small>` : ''}</b>
+          <b>${esc(ex.name)}</b>
           <span class="ex-sub num">${sub}</span>
         </span>
         ${status}
@@ -1925,27 +1963,45 @@ function lastTop(id) {
   const last = lastFor(id);
   return { last, top: last && last.sets.reduce((a, x) => (x.w != null && (!a || x.w > a.w) ? x : a), null) };
 }
-// 動作現在的重量：最近一次紀錄最重的一組，沒練過用課表填的；0 或沒有回傳 null
+// 在課表改過的重量，比最近一次紀錄新才算數（之後練了就換成紀錄）
+function setW(id, last = lastFor(id)) {
+  const ex = exById(id);
+  return ex.w && ex.wAt && (!last || ex.wAt > last.session.startedAt) ? ex.w : null;
+}
+// 動作現在的重量：在課表改過就用改的，不然是最近一次紀錄最重的一組，沒練過用課表填的；0 或沒有回傳 null
 function currentW(id) {
   const { last, top } = lastTop(id);
+  const set = setW(id, last);
+  if (set) return set;
   if (last) return top && top.w ? top.w : null;
   return exById(id).w || null;
+}
+// 在課表改目前重量（下次訓練每組從這個重量開始）
+function changeW(id, v) {
+  const ex = prog().exercises[id];
+  if (!ex) return false;
+  const w = exWeight(v);
+  if (w === currentW(id)) return false;
+  if (w) { ex.w = w; ex.wAt = Date.now(); } else { delete ex.w; delete ex.wAt; }
+  return true;
 }
 
 // id 有給：重量顯示最近一次紀錄（那次最重的一組），沒練過才顯示課表裡填的重量
 function planExHtml(ex, n, r, o = {}, id = null) {
-  const sub = [ex.note, ex.muscle].filter(Boolean).map(esc).join(' · ');
+  const sub = esc(ex.muscle || '');
   const u = ex.unit || state.unit;
   const { last, top } = id ? lastTop(id) : {};
   let weight = ex.w ? `<span>${fmtW(ex.w)} ${u}</span>` : '';
   let dropW = (o.drop || []).map((d) => d.w);
-  if (last) {
+  const set = id ? setW(id, last) : null;
+  if (set) weight = `<span title="在課表改的重量">${fmtW(set)} ${u}<small>已改</small></span>`;
+  else if (last) {
     weight = top && top.w ? `<span title="最近一次紀錄">${fmtW(top.w)} ${u}<small>${md(last.session.startedAt)}</small></span>` : '';
     if (top && top.d) dropW = (o.drop || []).map((d, k) => (top.d[k] && top.d[k].w ? top.d[k].w : d.w));
   }
   const drops = (o.drop || []).map((d, k) => `<span class="pe-drop">↳ 遞減${dropW[k] ? ` ${fmtW(dropW[k])} ${u}` : ''} × ${d.r}</span>`).join('');
   return `<div class="plan-ex">
-    <div class="pe-main"><b>${esc(ex.name)}</b>${sub ? `<span>${sub}</span>` : ''}</div>
+    <div class="pe-main"><b>${esc(ex.name)}</b>${sub ? `<span>${sub}</span>` : ''}${ex.note ? `<span class="pe-note">📝 ${esc(ex.note)}</span>` : ''}</div>
     <div class="pe-num"><b>${n} 組 × ${r}</b>${weight}${drops}</div>
   </div>`;
 }
@@ -2028,6 +2084,7 @@ function planEditorHtml() {
             <button type="button" class="icon-btn danger" data-action="item-del" data-d="${di}" data-i="${ii}" aria-label="移除">✕</button>
           </div>
           <div class="row" style="gap:16px;margin-top:6px">${stepperHtml(di, ii, 1, n, '組數')}${stepperHtml(di, ii, 2, r, '次數')}</div>
+          <label class="row edit-w"><span class="small muted">目前重量</span><input class="inp num" data-pe="ex-w" data-id="${esc(id)}" type="text" inputmode="decimal" autocomplete="off" value="${currentW(id) ? fmtW(currentW(id)) : ''}" placeholder="—" aria-label="${esc(ex.name)} 目前重量"><span class="small muted">${exUnit(id)}</span></label>
           <div class="row edit-opts">
             ${opt.drop ? `
               <div class="stepper">
@@ -2099,7 +2156,7 @@ function subOptions(g, ex = {}) {
   const auto = exSub({ ...ex, group: g, sub: '' });
   return `<option value="">自動${auto ? `（${auto}）` : ''}</option>` + subNames(g).map((n) => `<option${n === ex.sub ? ' selected' : ''}>${n}</option>`).join('');
 }
-function exFormHtml(ex = {}) {
+function exFormHtml(ex = {}, id = null) {
   const groups = GROUPS.map((g) => `<option${g === (ex.group || '其他') ? ' selected' : ''}>${g}</option>`).join('');
   const g0 = ex.group || '其他';
   return `
@@ -2112,10 +2169,10 @@ function exFormHtml(ex = {}) {
     <label class="ef-l" for="ef-muscle">部位說明 <small>選填</small></label>
     <input class="inp" id="ef-muscle" value="${esc(ex.muscle || '')}" placeholder="例如 胸大肌上束" maxlength="20">
     <label class="ef-l" for="ef-note">備註 <small>選填</small></label>
-    <input class="inp" id="ef-note" value="${esc(ex.note || '')}" placeholder="例如 單邊、/2" maxlength="20">
-    <label class="ef-l" for="ef-w">目前重量 <small>選填，還沒練過時先填</small></label>
+    <textarea class="inp ef-note" id="ef-note" placeholder="例如 插銷第 5 格、手肘夾緊、慢放 3 秒" maxlength="${NOTE_MAX}">${esc(ex.note || '')}</textarea>
+    <label class="ef-l" for="ef-w">目前重量 <small>${id ? '改了下次訓練就從這個重量開始' : '選填，還沒練過時先填'}</small></label>
     <div class="row">
-      <input class="inp" id="ef-w" type="number" inputmode="decimal" min="0" max="1000" step="any" value="${ex.w || ''}" placeholder="重量" style="flex:1">
+      <input class="inp" id="ef-w" type="number" inputmode="decimal" min="0" max="1000" step="any" value="${(id ? currentW(id) : ex.w) || ''}" placeholder="重量" style="flex:1">
       <span class="small muted">${ex.unit || state.unit}</span>
     </div>`;
 }
@@ -2154,7 +2211,7 @@ function openEditExercise(id) {
   openModal(`
     <h2>編輯動作</h2>
     <p class="small muted">改名會套用到每一天和過去的紀錄。</p>
-    <div style="margin-top:12px">${exFormHtml(exById(id))}</div>
+    <div style="margin-top:12px">${exFormHtml(exById(id), id)}</div>
     <div class="btn-row">
       <button type="button" class="btn btn-ghost" data-action="close-modal">取消</button>
       <button type="button" class="btn btn-primary" data-action="ex-save" data-id="${esc(id)}">儲存</button>
@@ -2340,7 +2397,7 @@ let planImportDraft = null;
 // 「用自己的 AI 轉換」複製的指令：貼給 ChatGPT / Gemini，後面接上課表
 const PLAN_PROMPT = `請把我貼在最後的健身課表轉成下面的 JSON 格式，只回 JSON，不要其他文字。
 規則：
-- exercises：每個動作一個。key 用英文小寫加連字號（例如 lat-pulldown）；name 動作名稱（照我的叫法）；muscle 主要肌肉，盡量寫到部位（例如 胸大肌上束、背闊肌、後三角肌、二頭肌長頭）；group 只能是 ${GROUPS.join('、')}；note 很短的備註，12 字內（例如 單邊、3-1-1 節奏），沒有就省略；unit 重量用磅填 "lb"，其他一律填 "kg"；w 這個動作目前用的重量（只填數字，寫了好幾個就填最重的），沒寫就省略
+- exercises：每個動作一個。key 用英文小寫加連字號（例如 lat-pulldown）；name 動作名稱（照我的叫法）；muscle 主要肌肉，盡量寫到部位（例如 胸大肌上束、背闊肌、後三角肌、二頭肌長頭）；group 只能是 ${GROUPS.join('、')}；note 這個動作的備註（插銷或座椅格數、動作要點、單邊、節奏等，照我寫的，100 字內），沒有就省略；unit 重量用磅填 "lb"，其他一律填 "kg"；w 這個動作目前用的重量（只填數字，寫了好幾個就填最重的），沒寫就省略
 - days：每個訓練日一個，照順序。id 用英文小寫（例如 push1）；name 這天的名稱；focus 練的部位；items 是 [動作 key, 組數, 次數]，組數 1–10、次數 1–50，次數寫範圍（8-12）就填較大的數字；遞減組（例如 6×8 接著 2×10）在後面加第 4 格 {"drop":[{"r":10,"w":2}]}（遞減那段的次數、重量，可以有好幾段）；跟下一個動作做超級組（輪流做）就在第 4 格加 "ss":true
 - 同一個動作出現在不同天，用同一個 key
 - notes：設計理念、動作要點等說明，格式 [{"title": "標題", "body": "內容"}]，不要丟掉原文的說明
@@ -2527,6 +2584,13 @@ async function copyPlanPrompt() {
 }
 
 // 新課表裡跟舊課表同名的動作，改用舊的 id（沒寫的部位、肌群、重量沿用舊的）
+// 原本自己寫的備註在前，匯入的不一樣就接在後面
+function mergeNote(a, b) {
+  if (!a || !b) return a || b || '';
+  if (a.includes(b)) return a;
+  if (b.includes(a)) return b;
+  return `${a}\n${b}`.slice(0, NOTE_MAX);
+}
 function mergeSameName(p, old) {
   const key = (n) => String(n || '').replace(/\s+/g, '').toLowerCase();
   const byName = {};
@@ -2537,7 +2601,12 @@ function mergeSameName(p, old) {
     const nid = oid && !exercises[oid] && !(oid !== id && p.exercises[oid]) ? oid : id;
     map[id] = nid;
     const prev = old[nid] || {};
-    exercises[nid] = { ...ex, muscle: ex.muscle || prev.muscle || '', ...(ex.sub || prev.sub ? { sub: ex.sub || prev.sub } : {}) };
+    const note = mergeNote(prev.note, ex.note);
+    exercises[nid] = {
+      ...ex, muscle: ex.muscle || prev.muscle || '', ...(ex.sub || prev.sub ? { sub: ex.sub || prev.sub } : {}),
+      ...(note ? { note } : {}),
+      ...(!ex.w && prev.w ? { w: prev.w, ...(prev.wAt ? { wAt: prev.wAt } : {}) } : {}),
+    };
   }
   const days = p.days.map((d) => ({ ...d, items: d.items.map(([id, ...rest]) => [map[id] || id, ...rest]) }));
   return { ...p, exercises, days };
@@ -3115,11 +3184,28 @@ document.addEventListener('click', async (e) => {
     case 'ex-edit':
       openEditExercise(el.dataset.id);
       break;
+    case 'ex-note':
+      openNoteEdit(el.dataset.id);
+      break;
+    case 'note-save': {
+      const ex = prog().exercises[el.dataset.id] || exById(el.dataset.id);
+      const v = $('#note-edit').value.trim().slice(0, NOTE_MAX);
+      if (v) ex.note = v; else delete ex.note;
+      saveState();
+      closeModal();
+      render();
+      toast(v ? '備註已存，下次也看得到' : '備註已刪掉');
+      break;
+    }
     case 'ex-save': {
       const ex = readExForm();
       if (!ex) return;
-      const old = prog().exercises[el.dataset.id];
-      prog().exercises[el.dataset.id] = { ...ex, ...(old && old.unit ? { unit: old.unit } : {}) };
+      const id = el.dataset.id;
+      const old = prog().exercises[id];
+      const w = ex.w;
+      delete ex.w;
+      prog().exercises[id] = { ...ex, ...(old && old.unit ? { unit: old.unit } : {}), ...(old && old.w ? { w: old.w } : {}), ...(old && old.wAt ? { wAt: old.wAt } : {}) };
+      changeW(id, w);
       saveState();
       closeModal();
       render();
@@ -3189,10 +3275,27 @@ document.addEventListener('input', (e) => {
   else if (f === 'r') set.r = v == null ? null : Math.round(v);
   else if (f === 'dw' && drop) drop.w = v;
   else if (f === 'dr' && drop) drop.r = v == null ? null : Math.round(v);
+  syncLaterSets(+row.dataset.i, +row.dataset.s, f, +input.dataset.k);
   saveState();
 });
 
-// 改了某一組的重量，後面還沒做的組數一起跟著改
+// 改了某一組的重量或次數，後面還沒做的組跟著改
+function syncLaterSets(i, s, f, dk) {
+  const sets = state.active.items[i].sets;
+  const src = f === 'w' || f === 'r' ? sets[s] : sets[s].d && sets[s].d[dk];
+  const key = f === 'w' || f === 'dw' ? 'w' : 'r';
+  if (!src || src[key] == null) return;
+  for (let k = s + 1; k < sets.length; k++) {
+    if (sets[k].done) continue;
+    const dst = f === 'w' || f === 'r' ? sets[k] : sets[k].d && sets[k].d[dk];
+    if (!dst) continue;
+    dst[key] = src[key];
+    const other = f === 'w' || f === 'r' ? $(`.set[data-i="${i}"][data-s="${k}"]:not(.set-drop) input[data-field="${f}"]`)
+      : $(`.set-drop[data-i="${i}"][data-s="${k}"][data-k="${dk}"] input[data-field="${f}"]`);
+    if (other) other.value = key === 'w' ? fmtW(src.w) : src.r;
+  }
+}
+
 document.addEventListener('change', (e) => {
   if (e.target.id === 'ef-group') {
     const g = e.target.value, row = $('.ef-sub-row');
@@ -3208,23 +3311,9 @@ document.addEventListener('change', (e) => {
     toast(input.checked ? '已開啟飲食紀錄' : '已關閉飲食紀錄，資料都還留著');
     return;
   }
-  const f = input.dataset.field;
-  if ((f !== 'w' && f !== 'dw') || !state.active) return;
-  const row = input.closest('.set');
-  const i = +row.dataset.i, s = +row.dataset.s, dk = +input.dataset.k;
-  const sets = state.active.items[i].sets;
-  const w = f === 'w' ? sets[s].w : sets[s].d && sets[s].d[dk] ? sets[s].d[dk].w : null;
-  if (w == null) return;
-  for (let k = s + 1; k < sets.length; k++) {
-    if (sets[k].done) continue;
-    if (f === 'w') sets[k].w = w;
-    else if (sets[k].d && sets[k].d[dk]) sets[k].d[dk].w = w;
-    else continue;
-    const other = f === 'w' ? $(`.set[data-i="${i}"][data-s="${k}"] input[data-field="w"]`)
-      : $(`.set-drop[data-i="${i}"][data-s="${k}"][data-k="${dk}"] input[data-field="dw"]`);
-    if (other) other.value = fmtW(w);
+  if (input.dataset.pe === 'ex-w') {
+    if (changeW(input.dataset.id, input.value)) { saveState(); toast(`${exById(input.dataset.id).name}：下次從 ${fmtW(currentW(input.dataset.id)) || '—'} ${exUnit(input.dataset.id)} 開始`); }
   }
-  saveState();
 });
 
 document.addEventListener('focusin', (e) => {

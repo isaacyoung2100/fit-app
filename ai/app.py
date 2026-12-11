@@ -73,7 +73,7 @@ class ExOut(BaseModel):
     name: str = Field(description="動作名稱，繁體中文，照原文的叫法")
     muscle: str = Field(description="主要肌肉，繁體中文，10 字內，盡量寫到部位，例如 胸大肌上束、背闊肌、中三角肌、二頭肌長頭")
     group: str = Field(description="肌群分類，只能是：" + "、".join(GROUPS))
-    note: str = Field(description="很短的備註，12 字內，例如 單邊、3-1-1 節奏；沒有就空字串")
+    note: str = Field(description="這個動作的備註，照原文寫：插銷或座椅格數、動作要點、單邊、節奏等，100 字內；沒有就空字串")
     unit: str = Field(description="原文這個動作的重量明確用磅（lb、磅）才填 lb，其他一律填 kg")
     weight: float = Field(default=0, description="原文寫的這個動作目前用的重量，只填數字（單位看 unit）；寫了好幾個就填最重的；沒寫就填 0")
 
@@ -112,10 +112,10 @@ class ProgramOut(BaseModel):
 
 PROGRAM_PROMPT = """把下面使用者貼上的健身課表整理成指定的格式，全部用繁體中文（動作代號除外）。
 - 每個訓練日一個 day，照原文順序；同一個動作出現在不同天要用同一個 key
-- 次數寫範圍就填較大的數字，範圍、節奏、單邊等寫進動作的 note（很短）或 notes
+- 次數寫範圍就填較大的數字，範圍、節奏、單邊、插銷或座椅格數、這個動作的要點等寫進該動作的 note（不要丟掉）；整份課表的說明寫進 notes
 - 遞減組（例如「6*8+2*10」：6 公斤 8 下，不休息降到 2 公斤再做 10 下）：reps、weight 填第一段，後面幾段填進 drops，組數照原文
 - 超級組（兩三個動作輪流做、中間不休息）：照順序排在一起，除了最後一個，其他都填 superset_next
-- 每個動作目前用的重量填進 weight；原文的設計理念、組數說明、動作要點整理進 notes，不要丟掉
+- 每個動作目前用的重量填進 weight；原文的設計理念、組數說明整理進 notes（屬於單一動作的要點放那個動作的 note），不要丟掉
 - 不要自己新增原文沒有的訓練日；原文有寫動作就照原文的動作，不要多加
 - 原文只寫肌群和組數、沒寫動作（例如「胸大肌上束5組、前三角肌3組」）：每個肌群挑一個健身房常見的動作，組數照原文，次數填 10，note 寫「AI 挑的動作」
 使用者貼上的課表：
@@ -149,7 +149,7 @@ def tidy_program(out: ProgramOut) -> dict:
             "name": clip(ex.name, 40) or "未命名動作",
             "muscle": clip(ex.muscle, 20),
             "group": ex.group if ex.group in GROUPS else "其他",
-            **({"note": clip(ex.note, 20)} if clip(ex.note, 20) else {}),
+            **({"note": clip(ex.note, 200)} if clip(ex.note, 200) else {}),
             "unit": "lb" if (ex.unit or "").strip().lower() == "lb" else "kg",  # 沒寫就是公斤
             **({"w": round(ex.weight, 2)} if 0 < (ex.weight or 0) <= 1000 else {}),
         }
