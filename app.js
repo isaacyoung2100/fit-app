@@ -990,6 +990,58 @@ async function scheduleRestPush() {
     }).then((r) => { if (r.status === 410 || r.status === 403) localStorage.removeItem(NOTIFY_KEY); }).catch(() => { /* 沒網路：回到 App 時畫面上還是會提醒 */ });
   } catch (e) { restPushId = null; }
 }
+// 測試通知：10 秒後推一則，回到 App 時看伺服器記下的結果，找出哪一步沒過
+let pushTest = null;
+async function startPushTest() {
+  const lines = [];
+  const add = (ok, t) => lines.push(`<li class="${ok ? 'pt-ok' : 'pt-bad'}">${ok ? '✓' : '✗'} ${t}</li>`);
+  add(Notification.permission === 'granted', `通知權限：${Notification.permission === 'granted' ? '已允許' : '沒有允許（設定 → 通知 → Fit App）'}`);
+  const reg = await swReg();
+  add(!!reg, reg ? 'App 的背景程式已裝好' : 'App 的背景程式沒裝好：把 App 完全關掉再打開');
+  const sub = reg && await reg.pushManager.getSubscription().catch(() => null);
+  add(!!sub, sub ? `推播訂閱：${new URL(sub.endpoint).hostname}` : '沒有推播訂閱：把開關關掉再打開');
+  const token = await window.cloud.idToken();
+  let st = 0;
+  try { st = (await fetch(`${AI_URL}/rest/check`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } })).status; } catch (e) { st = 0; }
+  add(st === 200, st === 200 ? '伺服器：這個帳號可以用推播' : st === 403 ? '伺服器：這個帳號不在名單上' : `伺服器連不上（${st || '沒網路'}）`);
+  if (!sub || st !== 200) {
+    openModal(`<h2>測試通知</h2><ul class="push-test">${lines.join('')}</ul><div class="btn-row"><button type="button" class="btn btn-primary" data-action="close-modal">好</button></div>`);
+    return;
+  }
+  const id = 'test-' + uid();
+  restPushId = null;
+  await window.cloud.setRest(id);
+  pushTest = { id, at: Date.now(), lines, res: null };
+  fetch(`${AI_URL}/rest`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ sub: sub.toJSON(), id, delay: 10, body: '這是測試通知，看到就代表休息提醒可以用了' }),
+  }).then((r) => { if (pushTest && pushTest.id === id) pushTest.res = r.status; }).catch((e) => { if (pushTest && pushTest.id === id) pushTest.res = 'cut'; });
+  openModal(`<h2>測試通知</h2><ul class="push-test">${lines.join('')}</ul>
+    <p><b>現在就鎖螢幕或切到別的 App</b>，10 秒後應該會跳通知。回到 Fit App 時這裡會告訴你結果。</p>
+    <div class="btn-row"><button type="button" class="btn btn-ghost" data-action="close-modal">關閉</button></div>`);
+}
+async function showPushTestResult() {
+  const t = pushTest;
+  if (!t || Date.now() - t.at < 12000) return;
+  pushTest = null;
+  const log = await window.cloud.getRestLog();
+  const mine = log && log.id === t.id ? log : null;
+  const add = (ok, s) => t.lines.push(`<li class="${ok ? 'pt-ok' : 'pt-bad'}">${ok ? '✓' : '✗'} ${s}</li>`);
+  let verdict;
+  if (!mine) { add(false, '伺服器沒有收到這次的請求'); verdict = '請求在送出前就被擋住了（可能是網路），再試一次。'; }
+  else if (mine.step === 'waiting') { add(true, '伺服器收到了'); add(false, '伺服器等到一半就被停掉，沒有送出'); verdict = 'App 切到背景時連線被 iPhone 切斷，伺服器也跟著停了。這個要改伺服器的做法，把這個畫面截圖給 Claude。'; }
+  else if (mine.step === 'cancelled') { add(true, '伺服器收到了'); add(false, '被取消了（App 在時間到之前又排了別的休息）'); verdict = '再試一次，送出後不要在 App 裡按別的。'; }
+  else if (mine.step === 'rejected') { add(true, '伺服器收到了'); add(false, `推播服務拒收（${mine.status}）`); verdict = '把開關關掉再打開重新訂閱，再試一次；還是不行就截圖給 Claude。'; }
+  else { add(true, '伺服器收到了'); add(true, `已經送給推播服務（${mine.status}）`); verdict = '伺服器這邊都成功了。沒看到通知的話：檢查 設定 → 通知 → Fit App 是否允許「鎖定畫面」和「橫幅」，也確認沒有開專注模式。'; }
+  if (t.res != null) t.lines.push(`<li class="pt-note">App 收到的回應：${t.res === 'cut' ? '連線中斷' : t.res}</li>`);
+  openModal(`<h2>測試結果</h2><ul class="push-test">${t.lines.join('')}</ul><p>${verdict}</p>
+    <div class="btn-row"><button type="button" class="btn btn-primary" data-action="close-modal">好</button></div>`);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && pushTest) setTimeout(showPushTestResult, 1500);
+});
+
 function cancelRestPush() {
   if (!restPushId) return;
   restPushId = null;
@@ -1080,6 +1132,7 @@ function restCardHtml() {
         <span class="feat-main"><b>在背景也通知</b><small>${restNotifyHint()}</small></span>
         <input type="checkbox" class="switch" id="rest-notify" role="switch"${restNotifyOn() && (!isIos() || pushPossible()) ? ' checked' : ''}${isIos() && !pushPossible() ? ' disabled' : ''}>
       </label>` : ''}
+      ${pushOn() ? '<button type="button" class="btn btn-ghost btn-block push-test-btn" data-action="push-test">傳一則測試通知（10 秒後）</button>' : ''}
     </div>`;
 }
 
@@ -3002,6 +3055,10 @@ document.addEventListener('click', async (e) => {
       break;
     case 'rest-skip':
       stopRest();
+      break;
+    case 'push-test':
+      startPushTest();
+      setTimeout(() => { if (pushTest && !document.hidden) showPushTestResult(); }, 16000);
       break;
     case 'mood': {
       const s = state.sessions.find((x) => x.id === el.dataset.id);

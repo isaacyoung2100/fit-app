@@ -552,7 +552,15 @@ const idToken = async () => { try { return user ? await user.getIdToken() : null
 const setRest = (id) => (user && fb
   ? Promise.race([fb.setDoc(fb.doc(db, 'users', user.uid), { rest: id }, { merge: true }).catch(() => {}), new Promise((ok) => setTimeout(ok, 4000))])
   : Promise.resolve());
-window.cloud = { html, changed, signedIn: () => !!user, idToken, putPhoto, getPhoto, delPhoto, setRest };
+// 測試通知：後端把推播走到哪一步寫在 users/{uid} 的 restLog
+const getRestLog = async () => {
+  if (!user || !fb) return null;
+  try {
+    const d = await fb.getDocFromServer(fb.doc(db, 'users', user.uid));
+    return JSON.parse((d.exists() && d.data().restLog) || 'null');
+  } catch (e) { return undefined; }
+};
+window.cloud = { html, changed, signedIn: () => !!user, idToken, putPhoto, getPhoto, delPhoto, setRest, getRestLog };
 
 /* ---------- 啟動 ---------- */
 (async () => {

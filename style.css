@@ -1437,3 +1437,8 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 .prev-note { margin: 8px 2px 0; line-height: 1.5; white-space: pre-wrap; }
 .edit-w { gap: 8px; margin-top: 8px; align-items: center; }
 .edit-w .inp { width: 6.5em; flex: 0 0 auto; padding: 8px 10px; text-align: center; }
+.push-test-btn { margin-top: 10px; }
+.push-test { list-style: none; padding: 0; margin: 10px 0; line-height: 1.7; }
+.push-test .pt-ok { color: var(--good); }
+.push-test .pt-bad { color: var(--danger); font-weight: 700; }
+.push-test .pt-note { color: var(--ink-3); font-size: .9em; }

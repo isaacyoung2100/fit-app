@@ -360,6 +360,8 @@ def push(client, monkeypatch):
 
     monkeypatch.setattr(server, "current_rest", fake_rest)
     monkeypatch.setattr(server, "send_push", fake_send)
+    state["log"] = []
+    monkeypatch.setattr(server, "rest_log", lambda uid, token, step, rid, status=0: state["log"].append((step, rid, status)))
     client.push = state
     return client
 
@@ -371,12 +373,14 @@ def test_rest_push_sent(push):
     assert push.push["token"] == ("u1", "good")  # 用這個人自己的登入讀他的休息代號
     assert push.get("/health").json()["push"] is True
     assert server.rest_pending["n"] == 0  # 等完有放掉
+    assert push.push["log"] == [("waiting", "r1", 0), ("sent", "r1", 201)]
 
 
 def test_rest_push_cancelled(push):
     push.push["rest"] = ""  # App 跳過休息了
     r = push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 60}, headers=AUTH)
     assert r.json() == {"sent": False, "reason": "cancelled"} and push.push["sent"] == []
+    assert push.push["log"][-1] == ("cancelled", "r1", 0)
     push.push["rest"] = "r2"  # 已經開始下一次休息
     assert push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 60}, headers=AUTH).json()["sent"] is False
 

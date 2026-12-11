@@ -416,6 +416,20 @@ def current_rest(uid: str, token: str) -> str | None:
         return None
 
 
+def rest_log(uid: str, token: str, step: str, rid: str, status: int = 0):
+    """把這次推播走到哪一步記在 users/{uid} 的 restLog，App 的「測試通知」讀來顯示（寫不進去就算了）"""
+    base = f"http://{FIRESTORE}" if FIRESTORE else "https://firestore.googleapis.com"
+    url = f"{base}/v1/projects/{FIREBASE_PROJECT}/databases/(default)/documents/users/{quote(uid)}?updateMask.fieldPaths=restLog"
+    v = json.dumps({"step": step, "id": rid, "status": status, "at": int(time.time() * 1000)})
+    body = json.dumps({"fields": {"restLog": {"stringValue": v}}}).encode()
+    try:
+        req = Request(url, data=body, method="PATCH", headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+        with urlopen(req, timeout=8):
+            pass
+    except Exception:
+        pass
+
+
 def send_push(sub: PushSub, payload: dict) -> int:
     """送出去；回傳推播服務的狀態碼（訂閱失效是 404 / 410）"""
     from pywebpush import WebPushException, webpush
@@ -445,6 +459,7 @@ async def rest_push(body: RestIn, authorization: str = Header("")):
         raise HTTPException(422, "bad endpoint")
     if not rest_allow(uid):
         raise HTTPException(429, "limit")
+    await asyncio.to_thread(rest_log, uid, token, "waiting", body.id)
     # 等到休息結束（App 切到背景也沒關係，這裡照樣在等）
     rest_pending["n"] += 1
     try:
@@ -453,8 +468,10 @@ async def rest_push(body: RestIn, authorization: str = Header("")):
         rest_pending["n"] -= 1
     now = await asyncio.to_thread(current_rest, uid, token)
     if now is not None and now != body.id:
+        await asyncio.to_thread(rest_log, uid, token, "cancelled", body.id)
         return {"sent": False, "reason": "cancelled"}
     status = await asyncio.to_thread(send_push, body.sub, {"title": REST_TITLE, "body": body.body, "id": body.id})
+    await asyncio.to_thread(rest_log, uid, token, "sent" if 200 <= status < 300 else "rejected", body.id, status)
     if status in (404, 410):
         raise HTTPException(410, "subscription gone")
     return {"sent": 200 <= status < 300, "status": status}
