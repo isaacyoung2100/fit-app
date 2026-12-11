@@ -2605,6 +2605,7 @@ function planImportHtml(msg = '') {
     <h2>匯入課表</h2>
     <p class="muted small" style="margin:0 0 10px">把課表貼在下面，格式不拘（從記事本、LINE、網頁複製都可以），AI 會整理成 App 的課表，先給你看過再套用。</p>
     <textarea id="pi-text" rows="9" maxlength="${PLAN_TEXT_MAX}" placeholder="例如：&#10;推1（胸＋肩＋三頭）&#10;啞鈴上胸推 4×10&#10;側平舉 3×12-15&#10;&#10;拉1（背＋二頭）&#10;闊背下拉 4×10">${esc(planImportText)}</textarea>
+    <p class="small muted" style="margin:6px 2px 0">只是要幫現在的課表補上備註（插銷格數、動作要點）？一樣貼上整份課表按「整理課表」，在預覽最下面按「只更新動作備註」，課表不會換。</p>
     <p id="pi-msg" class="small pi-msg${msg ? ' show' : ''}" role="status">${esc(msg)}</p>
     ${aiHint ? `<p class="small muted" style="margin:6px 0 0">${aiHint}也可以用下面「用自己的 AI 轉換」。</p>` : ''}
     <div class="btn-row">
@@ -2643,8 +2644,10 @@ function planPreviewHtml(p, kept) {
       <button type="button" class="btn btn-ghost" data-action="plan-import-back">回去修改</button>
       <button type="button" class="btn btn-primary" data-action="plan-import-apply" style="flex:2">套用課表</button>
     </div>
-    ${notesFor(p).length ? `<button type="button" class="btn btn-ghost btn-block" data-action="plan-import-notes" style="margin-top:8px">只更新動作備註（課表不換）</button>
-    <p class="small muted" style="margin:6px 2px 0">同一份課表只是要補上備註（插銷格數、動作要點）就按這個：把上面的備註加到現在課表裡對應的動作，其他都不動。</p>` : ''}`;
+    <button type="button" class="btn btn-ghost btn-block" data-action="plan-import-notes" style="margin-top:8px"${notesFor(p).length ? '' : ' disabled'}>只更新動作備註（課表不換）</button>
+    <p class="small muted" style="margin:6px 2px 0">${notesFor(p).length
+      ? `同一份課表只是要補上備註就按這個：會把上面 ${notesFor(p).length} 個動作的備註加到現在課表裡對應的動作，其他都不動。`
+      : '這份課表裡沒有讀到能對上現在課表的動作備註。'}</p>`;
 }
 
 // 匯入的課表裡每個有備註的動作，對到現在課表的哪個動作：先比名字（測／側 當成一樣），再比同一天同一個位置、名字有一半以上的字一樣
