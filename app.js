@@ -2642,7 +2642,49 @@ function planPreviewHtml(p, kept) {
     <div class="btn-row">
       <button type="button" class="btn btn-ghost" data-action="plan-import-back">回去修改</button>
       <button type="button" class="btn btn-primary" data-action="plan-import-apply" style="flex:2">套用課表</button>
-    </div>`;
+    </div>
+    ${notesFor(p).length ? `<button type="button" class="btn btn-ghost btn-block" data-action="plan-import-notes" style="margin-top:8px">只更新動作備註（課表不換）</button>
+    <p class="small muted" style="margin:6px 2px 0">同一份課表只是要補上備註（插銷格數、動作要點）就按這個：把上面的備註加到現在課表裡對應的動作，其他都不動。</p>` : ''}`;
+}
+
+// 匯入的課表裡每個有備註的動作，對到現在課表的哪個動作：先比名字（測／側 當成一樣），再比同一天同一個位置、名字有一半以上的字一樣
+function notesFor(p) {
+  const key = (n) => String(n || '').replace(/\s+/g, '').replace(/測/g, '側').toLowerCase();
+  const alike = (a, b) => { const x = key(a), y = key(b); const same = [...new Set(x)].filter((c) => y.includes(c)).length; return same * 2 >= Math.min(x.length, y.length); };
+  const cur = prog();
+  const byName = {};
+  for (const [id, ex] of Object.entries(cur.exercises)) if (!byName[key(ex.name)]) byName[key(ex.name)] = id;
+  const out = [];
+  p.days.forEach((d, di) => d.items.forEach(([nid], ii) => {
+    const ex = p.exercises[nid];
+    if (!ex || !ex.note) return;
+    let id = byName[key(ex.name)];
+    if (!id) {
+      const cd = cur.days.find((x) => key(x.name).includes(key(d.name)) || key(d.name).includes(key(x.name))) || cur.days[di];
+      const it = cd && cd.items[ii];
+      if (it && alike(exById(it[0]).name, ex.name)) id = it[0];
+    }
+    if (!id || !cur.exercises[id]) return;
+    const o = out.find((x) => x.id === id); // 同一個動作在不同天有不同的備註：都留著
+    if (o) o.note = mergeNote(o.note, ex.note); else out.push({ id, note: ex.note });
+  }));
+  return out;
+}
+function applyImportNotes() {
+  const p = planImportDraft;
+  if (!p) return;
+  let n = 0;
+  for (const { id, note } of notesFor(p)) {
+    const ex = prog().exercises[id];
+    const merged = mergeNote(ex.note, note);
+    if (merged !== (ex.note || '')) { ex.note = merged; n++; }
+  }
+  planImportDraft = null;
+  planImportText = '';
+  saveState();
+  closeModal();
+  render();
+  toast(n ? `更新了 ${n} 個動作的備註` : '備註都已經是最新的了');
 }
 
 function showPlanPreview(raw) {
@@ -3184,6 +3226,9 @@ document.addEventListener('click', async (e) => {
       break;
     case 'plan-import-back':
       openPlanImport();
+      break;
+    case 'plan-import-notes':
+      applyImportNotes();
       break;
     case 'plan-import-apply':
       applyPlanImport();
