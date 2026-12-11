@@ -55,7 +55,8 @@ let meView = 'main';     // 我的：main | plan 看課表
 let openCards = new Set();   // 訓練中手動展開的動作卡
 let tab = 'diet';
 let dataView = 'diet';   // 統計頁：diet 飲食體重 | train 訓練紀錄 | ex 動作進度
-let anWeeks = 4;         // 動作進度 → 分析看最近幾週：4 或 12
+let anWeeks = 4;         // 動作進度 → 分析看最近幾週：1（本週）、4 或 12
+const periodName = (w) => (w === 1 ? '本週' : `近 ${w} 週`);
 const AN = 'an';         // progressEx 是這個值 = 這個肌群的分析
 let progressEx = null;
 let progressGroup = null; // 動作進度：先選肌群再選動作
@@ -1163,7 +1164,9 @@ function dataSayHtml() {
     who = 'lulu';
     if (progressEx === AN) {
       const A = groupAnalysis(progressGroup, anWeeks);
-      line = A.sets ? `近 ${anWeeks} 週${progressGroup}練了 ${A.sets} 組，每週平均 ${fmtW(Math.round((A.sets / anWeeks) * 10) / 10)} 組` : `近 ${anWeeks} 週還沒練到${progressGroup}喔`;
+      line = !A.sets ? `${periodName(anWeeks)}還沒練到${progressGroup}喔`
+        : anWeeks === 1 ? `本週${progressGroup}練了 ${A.sets} 組${A.plan ? `，課表排 ${A.plan} 組` : ''}`
+        : `${periodName(anWeeks)}${progressGroup}練了 ${A.sets} 組，每週平均 ${fmtW(Math.round((A.sets / anWeeks) * 10) / 10)} 組`;
       return `<div class="mascot mascot-say data-say" aria-hidden="true"><img src="mascots/lulu-avatar.png" alt=""><span>${esc(line)}</span></div>`;
     }
     const best = progressEx && bestWeight(progressEx);
@@ -1891,8 +1894,9 @@ function groupAnalysis(g, weeks) {
 function groupAnalysisHtml(g) {
   const A = groupAnalysis(g, anWeeks);
   const r1 = (v) => fmtW(Math.round(v * 10) / 10);
-  const period = `<div class="seg an-weeks" role="group" aria-label="期間">${[4, 12].map((w) => `<button type="button" class="${anWeeks === w ? 'active' : ''}" aria-pressed="${anWeeks === w}" data-action="an-weeks" data-v="${w}">近 ${w} 週</button>`).join('')}</div>`;
-  if (!A.sets) return `${period}<div class="card empty"><b>近 ${anWeeks} 週還沒練到${esc(g)}</b>練過之後，這裡會整理${esc(g)}每週的組數和訓練量</div>`;
+  const period = `<div class="seg an-weeks" role="group" aria-label="期間">${[1, 4, 12].map((w) => `<button type="button" class="${anWeeks === w ? 'active' : ''}" aria-pressed="${anWeeks === w}" data-action="an-weeks" data-v="${w}">${periodName(w)}</button>`).join('')}</div>`;
+  if (!A.sets) return `${period}<div class="card empty"><b>${periodName(anWeeks)}還沒練到${esc(g)}</b>練過之後，這裡會整理${esc(g)}的組數和訓練量</div>`;
+  const one = A.weeks === 1; // 本週：數字就是這週練的，不用平均，也不畫只有一根的每週長條
 
   const cols = (key, fmt) => {
     const max = Math.max(1, ...A.weekly.map((w) => w[key]));
@@ -1920,26 +1924,26 @@ function groupAnalysisHtml(g) {
   return `
     ${period}
     <div class="an-stats">
-      <div class="stat"><div class="v num">${r1(A.sets / A.weeks)}<small> 組</small></div><div class="k">每週平均${A.plan ? `<br><small>課表 ${A.plan} 組</small>` : ''}</div></div>
+      <div class="stat"><div class="v num">${r1(A.sets / A.weeks)}<small> 組</small></div><div class="k">${one ? '本週組數' : '每週平均'}${A.plan ? `<br><small>課表 ${A.plan} 組</small>` : ''}</div></div>
       <div class="stat"><div class="v num">${fmtVolume(A.vol)}<small> ${A.unit}</small></div><div class="k">總訓練量</div></div>
       <div class="stat"><div class="v num">${A.days}<small> 次</small></div><div class="k">訓練次數</div></div>
     </div>
-    ${A.subs.length ? `<div class="section-title">各部位<small class="an-sub">每週平均組數 · 訓練量</small></div>
+    ${A.subs.length ? `<div class="section-title">各部位<small class="an-sub">${one ? '本週組數' : '每週平均組數'} · 訓練量</small></div>
     <div class="card an-parts">${(() => {
       const max = Math.max(1, ...A.subs.map((x) => Math.max(x.sets / A.weeks, x.plan)));
       return A.subs.map((x) => `
         <div class="an-part${x.sets ? '' : ' zero'}">
-          <div class="an-part-head"><b>${esc(x.n)}</b><span class="num"><b>${r1(x.sets / A.weeks)}</b> 組/週${x.plan ? ` <small>目標 ${x.plan}</small>` : ''}</span></div>
+          <div class="an-part-head"><b>${esc(x.n)}</b><span class="num"><b>${r1(x.sets / A.weeks)}</b> ${one ? '組' : '組/週'}${x.plan ? ` <small>目標 ${x.plan}</small>` : ''}</span></div>
           <div class="an-part-track"><i style="width:${(x.sets / A.weeks / max) * 100}%"></i>${x.plan ? `<u style="left:${(x.plan / max) * 100}%" title="目標：課表每週排 ${x.plan} 組"></u>` : ''}</div>
-          <div class="an-part-sub">${x.sets ? `${x.sets} 組 · ${fmtVolume(x.vol)} ${A.unit} · ${x.ex.map((e) => esc(exById(e.id).name)).join('、')}` : '這段期間沒練到'}</div>
+          <div class="an-part-sub">${x.sets ? `${x.sets} 組 · ${fmtVolume(x.vol)} ${A.unit} · ${x.ex.map((e) => esc(exById(e.id).name)).join('、')}` : one ? '本週還沒練到' : '這段期間沒練到'}</div>
         </div>`).join('');
     })()}
-    <div class="an-legend"><span class="l-bar">實際每週平均</span>${A.subs.some((x) => x.plan) ? '<span class="l-plan">目標（課表每週排的組數）</span>' : ''}</div>
+    <div class="an-legend"><span class="l-bar">${one ? '本週實際練的' : '實際每週平均'}</span>${A.subs.some((x) => x.plan) ? '<span class="l-plan">目標（課表每週排的組數）</span>' : ''}</div>
     ${A.subs.some((x) => x.plan) ? '<p class="an-legend-tip">長條碰到直線，就是有照課表練到；沒碰到代表比課表少練。</p>' : ''}</div>` : ''}
-    <div class="section-title">每週組數</div>
+    ${one ? '' : `<div class="section-title">每週組數</div>
     <div class="card"><div class="an-cols${A.weeks > 4 ? ' many' : ''}">${cols('sets', (v) => v)}</div></div>
     <div class="section-title">每週訓練量（${A.unit}）</div>
-    <div class="card"><div class="an-cols${A.weeks > 4 ? ' many' : ''}">${cols('vol', fmtVolume)}</div></div>
+    <div class="card"><div class="an-cols${A.weeks > 4 ? ' many' : ''}">${cols('vol', fmtVolume)}</div></div>`}
     <div class="section-title">各動作<small class="an-sub">組數 · 訓練量 · 最重</small></div>
     <div class="card list-card an-exs">${rows}</div>`;
 }
@@ -3060,7 +3064,7 @@ document.addEventListener('click', async (e) => {
       toast(el.dataset.tip);
       break;
     case 'an-weeks':
-      anWeeks = +el.dataset.v === 12 ? 12 : 4;
+      anWeeks = [1, 4, 12].includes(+el.dataset.v) ? +el.dataset.v : 4;
       render();
       break;
     case 'start':
