@@ -1,5 +1,5 @@
 // 離線快取：頁面先拿網路上的最新版，沒網路（健身房收訊差）時用快取。
-const CACHE = 'gymlog-v4';
+const CACHE = 'gymlog-v5';
 const ASSETS = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -37,6 +37,15 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   e.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
+});
+
+// 休息結束的推播（後端在休息結束時送來）：一定要跳通知，iPhone 才會一直讓我們推
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = {}; }
+  e.waitUntil(self.registration.showNotification(d.title || '休息結束，該上了！', {
+    body: d.body || '', tag: 'rest', renotify: true, icon: 'icon-192.png', badge: 'icon-192.png', vibrate: [300, 120, 300], data: { url: './#train' },
+  }));
 });
 
 // 休息結束的通知：點了回到 App

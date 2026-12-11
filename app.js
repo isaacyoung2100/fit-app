@@ -854,8 +854,10 @@ function startRest(sec) {
   $('#rest-next').textContent = nextSetText();
   document.body.classList.add('has-rest');
   tickRest();
+  scheduleRestPush();
 }
 function stopRest(keepPop = false) {
+  cancelRestPush();
   rest = null;
   if (!keepPop) closeRestPop();
   $('#rest').hidden = true;
@@ -866,6 +868,8 @@ function tickRest() {
   const left = (rest.endsAt - Date.now()) / 1000;
   const el = $('#rest');
   const arc = $('#rest-arc');
+  // 快到了還在 App 裡：畫面上會跳提醒，叫後端不用再推
+  if (left <= 2 && !document.hidden) cancelRestPush();
   if (left <= 0) {
     if (!rest.alerted) {
       rest.alerted = true;
@@ -889,7 +893,7 @@ function tickRest() {
 // 休息結束：畫面中間跳提醒，點一下關掉；App 在背景就改發系統通知
 function restAlert() {
   const next = nextSetText().replace(/^接著：/, '');
-  if (document.hidden && restNotifyOn()) {
+  if (document.hidden && restNotifyOn() && !pushOn()) {
     navigator.serviceWorker.ready.then((reg) => reg.showNotification('休息結束，該上了！', {
       body: next ? `下一組：${next}` : '', tag: 'rest', renotify: true, icon: 'icon-192.png', vibrate: [300, 120, 300],
     })).catch(() => {});
@@ -908,16 +912,77 @@ function closeRestPop() {
   pop.hidden = true;
 }
 async function setRestNotify(input) {
-  if (!input.checked) { localStorage.removeItem(NOTIFY_KEY); return; }
+  if (!input.checked) {
+    localStorage.removeItem(NOTIFY_KEY);
+    cancelRestPush();
+    try { const reg = await swReg(); const sub = reg && await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) { /* 沒訂閱 */ }
+    return;
+  }
   let perm = Notification.permission;
   if (perm === 'default') { try { perm = await Notification.requestPermission(); } catch (e) { perm = 'denied'; } }
   if (perm !== 'granted') {
     input.checked = false;
-    toast(perm === 'denied' ? '通知被關掉了，要到手機設定裡允許 Fit App 通知' : '沒有允許通知');
+    toast(perm === 'denied' ? '通知被關掉了，要到手機設定 → 通知 → Fit App 打開' : '沒有允許通知');
+    return;
+  }
+  // 能用伺服器推播就用（iPhone 只能這樣）；不行的話 Android 還是可以 App 自己跳
+  if (pushPossible()) {
+    try {
+      const reg = await swReg();
+      if (!reg) throw new Error('no service worker');
+      const sub = (await reg.pushManager.getSubscription())
+        || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(VAPID_PUBLIC) });
+      if (!sub) throw new Error('no sub');
+    } catch (e) {
+      input.checked = false;
+      toast('開不了推播，等一下再試一次');
+      return;
+    }
+  } else if (isIos()) {
+    input.checked = false;
+    render();
     return;
   }
   localStorage.setItem(NOTIFY_KEY, '1');
-  toast('休息結束時會跳通知');
+  toast('休息結束時會跳通知，切到別的 App 也會');
+  render();
+}
+
+/* ---------- 休息提醒推播：iPhone 會暫停背景的 App，改由後端在休息結束時推通知 ---------- */
+const VAPID_PUBLIC = 'BDvnMxu_JBI9IetvuC4HNIas6Iz5oCCQ8C4_TI3VFzndK_q66GxF39rhgAEURJKcw3tuk83etmh8Dvtb93zz2Yk';
+const b64uBytes = (s) => Uint8Array.from(atob((s + '==='.slice((s.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const canPush = () => 'PushManager' in window && 'serviceWorker' in navigator && 'Notification' in window;
+// 現在開得起來嗎：後端有設好、有登入、iPhone 要從主畫面打開
+const pushPossible = () => canPush() && pushReady && !!(window.cloud && window.cloud.signedIn()) && (!isIos() || isStandalone());
+const pushOn = () => restNotifyOn() && pushPossible();
+let restPushId = null; // 這次休息排的推播代號
+// service worker 沒裝好（例如不是 https）就不要一直等
+const swReg = () => Promise.race([navigator.serviceWorker.ready, new Promise((ok) => setTimeout(() => ok(null), 3000))]);
+
+async function scheduleRestPush() {
+  restPushId = null;
+  if (!rest || !pushOn()) return;
+  const id = uid();
+  restPushId = id;
+  try {
+    const reg = await swReg();
+    const sub = reg && await reg.pushManager.getSubscription();
+    if (!sub) { if (reg) localStorage.removeItem(NOTIFY_KEY); restPushId = null; return; }
+    const token = await window.cloud.idToken();
+    await window.cloud.setRest(id);
+    if (restPushId !== id || !rest || !token) return; // 已經跳過、又開始下一次，或沒登入
+    const next = nextSetText().replace(/^接著：/, '');
+    fetch(`${AI_URL}/rest`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ sub: sub.toJSON(), id, delay: Math.max(0, (rest.endsAt - Date.now()) / 1000), body: (next ? `下一組：${next}` : '').slice(0, 120) }),
+    }).then((r) => { if (r.status === 410) localStorage.removeItem(NOTIFY_KEY); }).catch(() => { /* 沒網路：回到 App 時畫面上還是會提醒 */ });
+  } catch (e) { restPushId = null; }
+}
+function cancelRestPush() {
+  if (!restPushId) return;
+  restPushId = null;
+  if (window.cloud) window.cloud.setRest('');
 }
 
 function ensureAudio() {
@@ -981,6 +1046,16 @@ const restLabel = (sec) => (sec < 60 ? `${sec} 秒` : sec % 60 ? `${Math.floor(s
 const NOTIFY_KEY = 'fitapp.restNotify'; // 這支手機：休息結束時 App 在背景也跳通知
 const canNotify = () => 'Notification' in window && 'serviceWorker' in navigator;
 const restNotifyOn = () => canNotify() && localStorage.getItem(NOTIFY_KEY) === '1' && Notification.permission === 'granted';
+function restNotifyHint() {
+  const signed = !!(window.cloud && window.cloud.signedIn());
+  if (isIos()) {
+    if (!canPush() || !isStandalone()) return 'iPhone 要從主畫面的 Fit App 圖示打開，才能開這個（iOS 16.4 以上）';
+    if (!signed) return '要先在下面登入雲端同步才能開：休息結束由伺服器送通知過來';
+    if (!pushReady) return '伺服器的推播還沒設定好，設好之後這裡就能開';
+    return '切到別的 App 或鎖螢幕時，休息結束會跳通知（由伺服器送來，要有網路）';
+  }
+  return pushPossible() ? '切到別的 App 或鎖螢幕時，休息結束會跳通知（要有網路）' : '切到別的 App 時跳系統通知，螢幕鎖住時可能收不到';
+}
 function restCardHtml() {
   const opts = [...new Set([...REST_OPTS, state.restSec])].sort((a, b) => a - b)
     .map((s) => `<option value="${s}"${s === state.restSec ? ' selected' : ''}>${restLabel(s)}</option>`).join('');
@@ -991,8 +1066,8 @@ function restCardHtml() {
         <select id="rest-sec" class="btn btn-ghost rest-sel">${opts}</select>
       </div>
       ${canNotify() ? `<label class="feat-row">
-        <span class="feat-main"><b>在背景也通知</b><small>${isIos() ? 'iPhone 目前做不到：切到別的 App 或鎖螢幕時，iPhone 會把 Fit App 暫停，要回到 App 才會跳提醒' : '切到別的 App 時跳系統通知，螢幕鎖住時可能收不到'}</small></span>
-        <input type="checkbox" class="switch" id="rest-notify" role="switch"${restNotifyOn() ? ' checked' : ''}>
+        <span class="feat-main"><b>在背景也通知</b><small>${restNotifyHint()}</small></span>
+        <input type="checkbox" class="switch" id="rest-notify" role="switch"${restNotifyOn() && (!isIos() || pushPossible()) ? ' checked' : ''}${isIos() && !pushPossible() ? ' disabled' : ''}>
       </label>` : ''}
     </div>`;
 }
@@ -2912,7 +2987,7 @@ document.addEventListener('click', async (e) => {
       if (await confirmDialog('放棄這次訓練？', '這次填的內容都不會被儲存。', '放棄', true)) discardSession();
       break;
     case 'rest-add':
-      if (rest) { rest.endsAt = Math.max(rest.endsAt, Date.now()) + 30000; rest.total += 30; rest.alerted = false; $('#rest').classList.remove('ended'); tickRest(); }
+      if (rest) { rest.endsAt = Math.max(rest.endsAt, Date.now()) + 30000; rest.total += 30; rest.alerted = false; $('#rest').classList.remove('ended'); tickRest(); scheduleRestPush(); }
       break;
     case 'rest-skip':
       stopRest();

@@ -48,7 +48,7 @@ def test_estimate_ok(client):
 
 
 def test_health(client, monkeypatch):
-    assert client.get("/health").json() == {"ok": True, "ai": True}
+    assert client.get("/health").json() == {"ok": True, "ai": True, "push": False}
     monkeypatch.setattr(server, "API_KEY", "")
     assert client.get("/health").json()["ai"] is False
     monkeypatch.setattr(server, "API_KEY", "test")
@@ -334,3 +334,107 @@ def test_program_drops_and_supersets():
         ])], notes=[])
     items = server.tidy_program(out)["days"][0]["items"]
     assert items == [["a", 2, 8, {"drop": [{"r": 10, "w": 2}]}], ["b", 3, 10, {"ss": True}], ["c", 3, 12]]
+
+
+# ---------- 休息提醒推播 ----------
+
+SUB = {"endpoint": "https://web.push.apple.com/QGuQyavXutnMH", "keys": {"p256dh": "BPk", "auth": "a1"}}
+
+
+@pytest.fixture
+def push(client, monkeypatch):
+    monkeypatch.setattr(server, "VAPID_PRIVATE", "test")
+    monkeypatch.setattr(server, "REST_MAX_WAIT", 0.05)
+    server.rest_used.clear()
+    state = {"rest": "r1", "status": 201, "sent": [], "token": None}
+
+    def fake_token(authorization):
+        if authorization != "Bearer good":
+            raise HTTPException(401, "login required")
+        return "u1", "", "good"
+
+    def fake_rest(uid, token):
+        state["token"] = (uid, token)
+        return state["rest"]
+
+    def fake_send(sub, payload):
+        state["sent"].append((sub.endpoint, payload))
+        return state["status"]
+
+    monkeypatch.setattr(server, "verify_token", fake_token)
+    monkeypatch.setattr(server, "current_rest", fake_rest)
+    monkeypatch.setattr(server, "send_push", fake_send)
+    client.push = state
+    return client
+
+
+def test_rest_push_sent(push):
+    r = push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 90, "body": "下一組：臥推 60kg × 8"}, headers=AUTH)
+    assert r.status_code == 200 and r.json()["sent"] is True
+    assert push.push["sent"] == [(SUB["endpoint"], {"title": "休息結束，該上了！", "body": "下一組：臥推 60kg × 8", "id": "r1"})]
+    assert push.push["token"] == ("u1", "good")  # 用這個人自己的登入讀他的休息代號
+    assert push.get("/health").json()["push"] is True
+
+
+def test_rest_push_cancelled(push):
+    push.push["rest"] = ""  # App 跳過休息了
+    r = push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 60}, headers=AUTH)
+    assert r.json() == {"sent": False, "reason": "cancelled"} and push.push["sent"] == []
+    push.push["rest"] = "r2"  # 已經開始下一次休息
+    assert push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 60}, headers=AUTH).json()["sent"] is False
+
+
+def test_rest_push_unknown_state_still_sends(push):
+    push.push["rest"] = None  # 讀不到 Firestore：寧可多送一次
+    assert push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 60}, headers=AUTH).json()["sent"] is True
+
+
+def test_rest_push_guards(push, monkeypatch):
+    assert push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 60}).status_code == 401
+    bad = {**SUB, "endpoint": "https://evil.example.com/push.apple.com"}
+    assert push.post("/rest", json={"sub": bad, "id": "r1", "delay": 60}, headers=AUTH).status_code == 422
+    assert push.post("/rest", json={"sub": {**SUB, "endpoint": "http://web.push.apple.com/x"}, "id": "r1", "delay": 60}, headers=AUTH).status_code == 422
+    assert push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 9999}, headers=AUTH).status_code == 422
+    push.push["status"] = 410
+    assert push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 1}, headers=AUTH).status_code == 410
+    monkeypatch.setattr(server, "REST_PER_USER", 0)
+    assert push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 1}, headers=AUTH).status_code == 429
+    monkeypatch.setattr(server, "VAPID_PRIVATE", "")
+    assert push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 1}, headers=AUTH).status_code == 503
+
+
+def test_push_hosts():
+    ok = ["https://web.push.apple.com/x", "https://fcm.googleapis.com/fcm/send/x", "https://updates.push.services.mozilla.com/wpush/v2/x"]
+    assert all(server.push_host_ok(u) for u in ok)
+    assert not any(server.push_host_ok(u) for u in ["https://apple.com.evil.io/x", "https://localhost/x", "https://169.254.169.254/"])
+
+
+def test_send_push_real_encryption(monkeypatch):
+    """真的加密一次（不連網）：金鑰格式、payload 能被 pywebpush 處理"""
+    import base64 as b
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    enc = lambda x: b.urlsafe_b64encode(x).rstrip(b"=").decode()
+    vapid = ec.generate_private_key(ec.SECP256R1())
+    ua = ec.generate_private_key(ec.SECP256R1())
+    monkeypatch.setattr(server, "VAPID_PRIVATE", enc(vapid.private_numbers().private_value.to_bytes(32, "big")))
+    sub = server.PushSub(endpoint="https://web.push.apple.com/abc", keys=server.PushKeys(
+        p256dh=enc(ua.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)),
+        auth=enc(b"0123456789abcdef")))
+    seen = {}
+
+    class R:
+        status_code = 201
+        text = ""
+        headers = {}
+
+    def fake_post(url, data=None, headers=None, timeout=None, **kw):
+        seen.update(url=url, headers=headers, n=len(data))
+        return R()
+
+    import requests
+    monkeypatch.setattr(requests, "post", fake_post)
+    assert server.send_push(sub, {"title": "休息結束", "body": "x", "id": "r1"}) == 201
+    assert seen["url"] == "https://web.push.apple.com/abc"
+    assert seen["headers"]["Authorization"].startswith("vapid t=") and seen["headers"]["Urgency"] == "high"
+    assert seen["n"] > 0

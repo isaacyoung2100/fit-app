@@ -548,7 +548,11 @@ function delPhoto(pid) {
 
 // 給 AI 估算的後端確認是誰（Firebase 會自動換新）
 const idToken = async () => { try { return user ? await user.getIdToken() : null; } catch (e) { return null; } };
-window.cloud = { html, changed, signedIn: () => !!user, idToken, putPhoto, getPhoto, delPhoto };
+// 休息提醒推播：這次休息的代號寫在 users/{uid} 的 rest；後端送之前會看，跳過休息（清掉）就不送
+const setRest = (id) => (user && fb
+  ? Promise.race([fb.setDoc(fb.doc(db, 'users', user.uid), { rest: id }, { merge: true }).catch(() => {}), new Promise((ok) => setTimeout(ok, 4000))])
+  : Promise.resolve());
+window.cloud = { html, changed, signedIn: () => !!user, idToken, putPhoto, getPhoto, delPhoto, setRest };
 
 /* ---------- 啟動 ---------- */
 (async () => {

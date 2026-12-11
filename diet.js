@@ -408,14 +408,17 @@ async function openShare(canvas, text, name, afterSave = false) {
 // 後端網址；測試時可以用 localStorage 的 fitapp.aiurl 換掉
 const AI_URL = (localStorage.getItem('fitapp.aiurl') || 'https://fit-app-ai.vercel.app').replace(/\/$/, '');
 let aiReady = false; // 後端有開、而且有金鑰才顯示按鈕
+let pushReady = false; // 後端設好推播金鑰：休息結束可以從伺服器推通知（iPhone 背景唯一的辦法）
 
 async function aiCheck() {
   // 本機開發（模擬器登入）連不上正式後端：要測就用 fitapp.aiurl 指到本機後端
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !localStorage.getItem('fitapp.aiurl')) return;
   try {
     const r = await fetch(`${AI_URL}/health`, { cache: 'no-store' });
-    const ok = r.ok && (await r.json()).ai === true;
+    const h = r.ok ? await r.json() : {};
+    const ok = h.ai === true;
     if (ok !== aiReady) { aiReady = ok; if ($('#mf-photo-box')) refreshPhotoBox(); }
+    if ((h.push === true) !== pushReady) { pushReady = h.push === true; if ($('#rest-notify')) render(); }
   } catch (e) { /* 沒網路或後端還沒開：不顯示按鈕 */ }
 }
 aiCheck();

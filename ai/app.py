@@ -6,14 +6,21 @@
 
 「匯入課表」也走這裡：使用者貼上任何格式的課表文字，請 Gemini 整理成 App 的課表格式。
 
-金鑰只放在 Vercel 的 Environment Variables（GEMINI_API_KEY），不進 GitHub、不進網頁。
+休息提醒的推播也走這裡（POST /rest）：iPhone 把切到背景的 App 暫停，App 自己沒辦法在休息結束時跳通知，
+所以打勾時把「幾秒後提醒」送來，這裡等到時間再用 Web Push 送通知。
+
+金鑰只放在 Vercel 的 Environment Variables（GEMINI_API_KEY、VAPID_PRIVATE_KEY），不進 GitHub、不進網頁。
 """
 
+import asyncio
 import base64
+import json
 import os
 import re
 import time
 from collections import defaultdict
+from urllib.parse import quote, urlparse
+from urllib.request import Request, urlopen
 
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -40,6 +47,14 @@ TIMEOUT = float(os.environ.get("TIMEOUT", "25"))
 PROGRAM_TIMEOUT = float(os.environ.get("PROGRAM_TIMEOUT", "90"))  # 整理課表輸出比較長，多等一點
 # 本機測試用 Firebase 模擬器時，它發的登入憑證沒有簽章；Vercel 上不要設這個
 EMULATOR = bool(os.environ.get("FIREBASE_AUTH_EMULATOR_HOST"))
+
+# 休息提醒推播：私密金鑰只放 Vercel；公開的那把也寫在 App 裡
+VAPID_PRIVATE = os.environ.get("VAPID_PRIVATE_KEY", "").strip()
+VAPID_SUB = os.environ.get("VAPID_SUB", "https://isaacyoung2100.github.io")  # 推播服務要的聯絡方式：網址或 mailto
+REST_MAX_WAIT = float(os.environ.get("REST_MAX_WAIT", "285"))  # Vercel 免費方案一次最多跑 300 秒
+REST_PER_USER = int(os.environ.get("REST_PER_USER", "400"))     # 每個帳號每天最多幾次
+FIRESTORE = os.environ.get("FIRESTORE_EMULATOR_HOST", "")
+PUSH_HOSTS = ("push.apple.com", "fcm.googleapis.com", "push.services.mozilla.com", "notify.windows.com")
 
 PHOTO_MAX = 400_000  # base64 字數；App 送來的照片壓到 28 萬字以內
 
@@ -177,7 +192,8 @@ PROMPT = """你是台灣的營養師。估算照片中「這一份」食物（�
 
 # ---------- 確認是登入 Fit App 的人 ----------
 
-def verify_user(authorization: str) -> str:
+def verify_token(authorization: str) -> tuple[str, str, str]:
+    """登入 Fit App 的 Firebase 帳號（不看名單）：回傳 uid、email、token"""
     token = authorization[7:].strip() if authorization.lower().startswith("bearer ") else ""
     if not token:
         raise HTTPException(401, "login required")
@@ -195,8 +211,11 @@ def verify_user(authorization: str) -> str:
     if not claims or claims.get("aud") != FIREBASE_PROJECT or \
             claims.get("iss") != f"https://securetoken.google.com/{FIREBASE_PROJECT}" or not claims.get("sub"):
         raise HTTPException(401, "login required")
-    uid = claims["sub"]
-    email = str(claims.get("email") or "").lower()
+    return claims["sub"], str(claims.get("email") or "").lower(), token
+
+
+def verify_user(authorization: str) -> str:
+    uid, email, _ = verify_token(authorization)
     # Firebase 一個 email 只能註冊一個帳號，名單上的人註冊過，別人就冒用不了
     if "*" in ALLOWED_EMAILS:
         return uid
@@ -323,8 +342,94 @@ app.add_middleware(
 
 @app.get("/health")
 def health():
-    # App 打開時會先問這裡：ai 是 true 才顯示「AI 估算」按鈕
-    return {"ok": True, "ai": bool(API_KEY and (ALLOWED_EMAILS or ALLOWED_UIDS))}
+    # App 打開時會先問這裡：ai 是 true 才顯示「AI 估算」按鈕；push 是 true 才能開背景的休息提醒
+    return {"ok": True, "ai": bool(API_KEY and (ALLOWED_EMAILS or ALLOWED_UIDS)), "push": bool(VAPID_PRIVATE)}
+
+
+# ---------- 休息提醒推播 ----------
+
+class PushKeys(BaseModel):
+    p256dh: str = Field(max_length=200)
+    auth: str = Field(max_length=100)
+
+
+class PushSub(BaseModel):
+    endpoint: str = Field(max_length=1000)
+    keys: PushKeys
+
+
+class RestIn(BaseModel):
+    sub: PushSub
+    id: str = Field(min_length=1, max_length=40)  # 這次休息的代號；App 跳過休息就把代號清掉，這裡就不送
+    delay: float = Field(ge=0, le=600)            # 幾秒後提醒
+    title: str = Field("休息結束，該上了！", max_length=40)
+    body: str = Field("", max_length=120)
+
+
+rest_used: dict[str, int] = defaultdict(int)
+rest_day = {"date": ""}
+
+
+def push_host_ok(endpoint: str) -> bool:
+    u = urlparse(endpoint)
+    host = (u.hostname or "").lower()
+    return u.scheme == "https" and any(host == h or host.endswith("." + h) for h in PUSH_HOSTS)
+
+
+def current_rest(uid: str, token: str) -> str | None:
+    """App 現在的休息代號（存在 Firestore users/{uid} 的 rest）；讀不到回傳 None"""
+    base = f"http://{FIRESTORE}" if FIRESTORE else "https://firestore.googleapis.com"
+    url = f"{base}/v1/projects/{FIREBASE_PROJECT}/databases/(default)/documents/users/{quote(uid)}?mask.fieldPaths=rest"
+    try:
+        with urlopen(Request(url, headers={"Authorization": f"Bearer {token}"}), timeout=8) as r:
+            doc = json.load(r)
+        return doc.get("fields", {}).get("rest", {}).get("stringValue", "")
+    except Exception:
+        return None
+
+
+def send_push(sub: PushSub, payload: dict) -> int:
+    """送出去；回傳推播服務的狀態碼（訂閱失效是 404 / 410）"""
+    from pywebpush import WebPushException, webpush
+    from py_vapid import Vapid
+    try:
+        r = webpush(
+            subscription_info=sub.model_dump(),
+            data=json.dumps(payload, ensure_ascii=False),
+            vapid_private_key=Vapid.from_raw(VAPID_PRIVATE.encode()),
+            vapid_claims={"sub": VAPID_SUB},
+            ttl=60,
+            headers={"Urgency": "high", "Topic": "rest"},
+            timeout=10,
+        )
+        return r.status_code
+    except WebPushException as e:
+        return e.response.status_code if e.response is not None else 502
+
+
+@app.post("/rest")
+async def rest_push(body: RestIn, authorization: str = Header("")):
+    uid, _, token = verify_token(authorization)
+    if not VAPID_PRIVATE:
+        raise HTTPException(503, "push not configured")
+    if not push_host_ok(body.sub.endpoint):
+        raise HTTPException(422, "bad endpoint")
+    date = time.strftime("%Y-%m-%d", time.gmtime())
+    if rest_day["date"] != date:
+        rest_day["date"] = date
+        rest_used.clear()
+    if rest_used[uid] >= REST_PER_USER:
+        raise HTTPException(429, "daily limit")
+    rest_used[uid] += 1
+    # 等到休息結束（App 切到背景也沒關係，這裡照樣在等）
+    await asyncio.sleep(min(body.delay, REST_MAX_WAIT))
+    now = await asyncio.to_thread(current_rest, uid, token)
+    if now is not None and now != body.id:
+        return {"sent": False, "reason": "cancelled"}
+    status = await asyncio.to_thread(send_push, body.sub, {"title": body.title, "body": body.body, "id": body.id})
+    if status in (404, 410):
+        raise HTTPException(410, "subscription gone")
+    return {"sent": 200 <= status < 300, "status": status}
 
 
 @app.post("/estimate")
