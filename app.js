@@ -2532,6 +2532,7 @@ function cleanSession(s) {
 const PLAN_TEXT_MAX = 8000;
 let planImportText = '';
 let planImportDraft = null;
+let planImportMode = ''; // 'notes'：只補備註
 
 // 「用自己的 AI 轉換」複製的指令：貼給 ChatGPT / Gemini，後面接上課表
 const PLAN_PROMPT = `請把我貼在最後的健身課表轉成下面的 JSON 格式，只回 JSON，不要其他文字。
@@ -2605,13 +2606,14 @@ function planImportHtml(msg = '') {
     <h2>匯入課表</h2>
     <p class="muted small" style="margin:0 0 10px">把課表貼在下面，格式不拘（從記事本、LINE、網頁複製都可以），AI 會整理成 App 的課表，先給你看過再套用。</p>
     <textarea id="pi-text" rows="9" maxlength="${PLAN_TEXT_MAX}" placeholder="例如：&#10;推1（胸＋肩＋三頭）&#10;啞鈴上胸推 4×10&#10;側平舉 3×12-15&#10;&#10;拉1（背＋二頭）&#10;闊背下拉 4×10">${esc(planImportText)}</textarea>
-    <p class="small muted" style="margin:6px 2px 0">只是要幫現在的課表補上備註（插銷格數、動作要點）？一樣貼上整份課表按「整理課表」，在預覽最下面按「只更新動作備註」，課表不會換。</p>
     <p id="pi-msg" class="small pi-msg${msg ? ' show' : ''}" role="status">${esc(msg)}</p>
     ${aiHint ? `<p class="small muted" style="margin:6px 0 0">${aiHint}也可以用下面「用自己的 AI 轉換」。</p>` : ''}
     <div class="btn-row">
       <button type="button" class="btn btn-ghost" data-action="close-modal">取消</button>
       <button type="button" class="btn btn-primary" data-action="plan-import-go" style="flex:2">整理課表</button>
     </div>
+    <button type="button" class="btn btn-ghost btn-block" data-action="plan-import-notes-go" style="margin-top:10px">📝 只補上動作備註（課表不換）</button>
+    <p class="small muted" style="margin:6px 2px 0">貼上整份課表按這個：只把裡面的備註（插銷格數、動作要點）加到現在課表對應的動作，會先給你看要加哪些。</p>
     <div class="pi-alt">
       <b>用自己的 AI 轉換</b>
       <p class="small muted">複製轉換指令，貼到 ChatGPT 或 Gemini，後面接上你的課表；再把它回的內容整段貼到上面，按「整理課表」。</p>
@@ -2624,6 +2626,7 @@ function planImportHtml(msg = '') {
 
 function openPlanImport(text) {
   if (typeof text === 'string') planImportText = text.slice(0, PLAN_TEXT_MAX);
+  planImportMode = '';
   openModal(planImportHtml());
 }
 
@@ -2673,6 +2676,24 @@ function notesFor(p) {
   }));
   return out;
 }
+function notesPreviewHtml(p) {
+  const list = notesFor(p);
+  const rows = list.map(({ id, note }) => {
+    const ex = prog().exercises[id];
+    const merged = mergeNote(ex.note, note);
+    const same = merged === (ex.note || '');
+    return `<li class="np-row${same ? ' np-same' : ''}"><b>${esc(ex.name)}</b>${same ? ' <span class="muted small">（已經有了）</span>' : ''}<div class="np-note">📝 ${esc(merged).replace(/\n/g, '<br>')}</div></li>`;
+  }).join('');
+  const n = list.filter(({ id, note }) => mergeNote(prog().exercises[id].note, note) !== (prog().exercises[id].note || '')).length;
+  return `
+    <h2>要補上的備註</h2>
+    <p class="muted small" style="margin:0 0 10px">${list.length ? `加到「${esc(prog().title)}」裡這些動作，課表、重量、紀錄都不動。你原本寫的備註會留在前面。` : '這份課表裡沒有讀到能對上現在課表的動作備註。'}</p>
+    ${list.length ? `<ul class="np-list">${rows}</ul>` : ''}
+    <div class="btn-row">
+      <button type="button" class="btn btn-ghost" data-action="plan-import-back">回去修改</button>
+      <button type="button" class="btn btn-primary" data-action="plan-import-notes" style="flex:2"${n ? '' : ' disabled'}>${n ? `加上 ${n} 個備註` : '沒有要加的'}</button>
+    </div>`;
+}
 function applyImportNotes() {
   const p = planImportDraft;
   if (!p) return;
@@ -2693,6 +2714,7 @@ function applyImportNotes() {
 function showPlanPreview(raw) {
   const { program, kept } = adoptProgram(raw);
   planImportDraft = program;
+  if (planImportMode === 'notes') { openModal(notesPreviewHtml(program)); $('#modal').scrollTop = 0; return; }
   openModal(planPreviewHtml(program, kept));
   $('#modal').scrollTop = 0;
 }
@@ -2727,9 +2749,11 @@ async function runPlanImport() {
   if (text.length < 10) { say('內容太短了，看不出是課表'); return; }
   if (!(window.cloud && window.cloud.signedIn())) { say('AI 整理要先在「我的」登入雲端同步；也可以用下面「用自己的 AI 轉換」'); return; }
   if (!aiReady) { say('AI 整理現在連不上，等一下再試，或用下面「用自己的 AI 轉換」'); return; }
-  const btn = $('[data-action="plan-import-go"]');
+  const btn = $(planImportMode === 'notes' ? '[data-action="plan-import-notes-go"]' : '[data-action="plan-import-go"]');
+  const label = btn.textContent;
   planImportBusy = true;
-  btn.disabled = true; btn.textContent = '✨ AI 整理中…';
+  document.querySelectorAll('[data-action="plan-import-go"],[data-action="plan-import-notes-go"]').forEach((b) => { b.disabled = true; });
+  btn.textContent = '✨ AI 整理中…';
   say('大約要 10～30 秒，先不要關掉');
   try {
     const raw = cleanProgram(await aiProgram(text));
@@ -2746,8 +2770,9 @@ async function runPlanImport() {
       : 'AI 這次沒整理好，再按一次試試；一直不行就用下面「用自己的 AI 轉換」');
   } finally {
     planImportBusy = false;
-    const b = $('[data-action="plan-import-go"]');
-    if (b) { b.disabled = false; b.textContent = '整理課表'; }
+    document.querySelectorAll('[data-action="plan-import-go"],[data-action="plan-import-notes-go"]').forEach((b) => { b.disabled = false; });
+    const b = $(planImportMode === 'notes' ? '[data-action="plan-import-notes-go"]' : '[data-action="plan-import-go"]');
+    if (b) b.textContent = label;
   }
 }
 
@@ -3218,6 +3243,11 @@ document.addEventListener('click', async (e) => {
       openPlanImport();
       break;
     case 'plan-import-go':
+      planImportMode = '';
+      runPlanImport();
+      break;
+    case 'plan-import-notes-go':
+      planImportMode = 'notes';
       runPlanImport();
       break;
     case 'plan-import-copy':

@@ -1444,3 +1444,7 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 .push-test .pt-ok { color: var(--good); }
 .push-test .pt-bad { color: var(--danger); font-weight: 700; }
 .push-test .pt-note { color: var(--ink-3); font-size: .9em; }
+.np-list { list-style: none; padding: 0; margin: 0 0 6px; }
+.np-row { padding: 10px 2px; border-bottom: 1px dashed var(--line); }
+.np-row.np-same { opacity: .55; }
+.np-note { margin-top: 4px; color: var(--ink-2); font-size: .92em; line-height: 1.5; }
