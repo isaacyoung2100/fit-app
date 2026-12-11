@@ -55,7 +55,7 @@ let meView = 'main';     // 我的：main | plan 看課表
 let openCards = new Set();   // 訓練中手動展開的動作卡
 let tab = 'diet';
 let dataView = 'diet';   // 統計頁：diet 飲食體重 | train 訓練紀錄 | ex 動作進度
-let anWeeks = 4;         // 動作進度 → 分析看最近幾週：1（本週）、4 或 12
+let anWeeks = 1;         // 動作進度 → 分析看最近幾週：1（本週，預設）、4 或 12
 const periodName = (w) => (w === 1 ? '本週' : `近 ${w} 週`);
 const AN = 'an';         // progressEx 是這個值 = 這個肌群的分析
 let progressEx = null;
