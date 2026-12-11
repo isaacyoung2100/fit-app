@@ -53,6 +53,9 @@ VAPID_PRIVATE = os.environ.get("VAPID_PRIVATE_KEY", "").strip()
 VAPID_SUB = os.environ.get("VAPID_SUB", "https://isaacyoung2100.github.io")  # 推播服務要的聯絡方式：網址或 mailto
 REST_MAX_WAIT = float(os.environ.get("REST_MAX_WAIT", "285"))  # Vercel 免費方案一次最多跑 300 秒
 REST_PER_USER = int(os.environ.get("REST_PER_USER", "400"))     # 每個帳號每天最多幾次
+REST_DAILY_LIMIT = int(os.environ.get("REST_DAILY_LIMIT", "3000"))  # 全站每天最多幾次
+REST_MAX_PENDING = int(os.environ.get("REST_MAX_PENDING", "40"))    # 同時在等的最多幾個（每份程式）
+REST_TITLE = "休息結束，該上了！"
 FIRESTORE = os.environ.get("FIRESTORE_EMULATOR_HOST", "")
 PUSH_HOSTS = ("push.apple.com", "fcm.googleapis.com", "push.services.mozilla.com", "notify.windows.com")
 
@@ -362,12 +365,37 @@ class RestIn(BaseModel):
     sub: PushSub
     id: str = Field(min_length=1, max_length=40)  # 這次休息的代號；App 跳過休息就把代號清掉，這裡就不送
     delay: float = Field(ge=0, le=600)            # 幾秒後提醒
-    title: str = Field("休息結束，該上了！", max_length=40)
-    body: str = Field("", max_length=120)
+    body: str = Field("", max_length=120)  # 下一組是什麼
 
 
 rest_used: dict[str, int] = defaultdict(int)
-rest_day = {"date": ""}
+rest_day = {"date": "", "count": 0}
+rest_pending = {"n": 0}
+
+
+def rest_allow(uid: str) -> bool:
+    date = time.strftime("%Y-%m-%d", time.gmtime())
+    if rest_day["date"] != date:
+        rest_day.update(date=date, count=0)
+        rest_used.clear()
+    if rest_used[uid] >= REST_PER_USER or rest_day["count"] >= REST_DAILY_LIMIT or rest_pending["n"] >= REST_MAX_PENDING:
+        return False
+    rest_used[uid] += 1
+    rest_day["count"] += 1
+    return True
+
+
+def bearer(authorization: str) -> str:
+    return authorization[7:].strip() if authorization.lower().startswith("bearer ") else ""
+
+
+@app.post("/rest/check")
+def rest_check(authorization: str = Header("")):
+    """App 打開開關時先問：這個帳號能不能用推播（跟 AI 一樣只給名單上的人）"""
+    verify_user(authorization)
+    if not VAPID_PRIVATE:
+        raise HTTPException(503, "push not configured")
+    return {"ok": True}
 
 
 def push_host_ok(endpoint: str) -> bool:
@@ -409,24 +437,24 @@ def send_push(sub: PushSub, payload: dict) -> int:
 
 @app.post("/rest")
 async def rest_push(body: RestIn, authorization: str = Header("")):
-    uid, _, token = verify_token(authorization)
+    uid = verify_user(authorization)  # 只給名單上的帳號：Fit App 開放註冊，不然誰都能讓這裡一直等
+    token = bearer(authorization)
     if not VAPID_PRIVATE:
         raise HTTPException(503, "push not configured")
     if not push_host_ok(body.sub.endpoint):
         raise HTTPException(422, "bad endpoint")
-    date = time.strftime("%Y-%m-%d", time.gmtime())
-    if rest_day["date"] != date:
-        rest_day["date"] = date
-        rest_used.clear()
-    if rest_used[uid] >= REST_PER_USER:
-        raise HTTPException(429, "daily limit")
-    rest_used[uid] += 1
+    if not rest_allow(uid):
+        raise HTTPException(429, "limit")
     # 等到休息結束（App 切到背景也沒關係，這裡照樣在等）
-    await asyncio.sleep(min(body.delay, REST_MAX_WAIT))
+    rest_pending["n"] += 1
+    try:
+        await asyncio.sleep(min(body.delay, REST_MAX_WAIT))
+    finally:
+        rest_pending["n"] -= 1
     now = await asyncio.to_thread(current_rest, uid, token)
     if now is not None and now != body.id:
         return {"sent": False, "reason": "cancelled"}
-    status = await asyncio.to_thread(send_push, body.sub, {"title": body.title, "body": body.body, "id": body.id})
+    status = await asyncio.to_thread(send_push, body.sub, {"title": REST_TITLE, "body": body.body, "id": body.id})
     if status in (404, 410):
         raise HTTPException(410, "subscription gone")
     return {"sent": 200 <= status < 300, "status": status}

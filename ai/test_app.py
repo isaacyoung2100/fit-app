@@ -346,12 +346,9 @@ def push(client, monkeypatch):
     monkeypatch.setattr(server, "VAPID_PRIVATE", "test")
     monkeypatch.setattr(server, "REST_MAX_WAIT", 0.05)
     server.rest_used.clear()
+    server.rest_day.update(date="", count=0)
+    server.rest_pending["n"] = 0
     state = {"rest": "r1", "status": 201, "sent": [], "token": None}
-
-    def fake_token(authorization):
-        if authorization != "Bearer good":
-            raise HTTPException(401, "login required")
-        return "u1", "", "good"
 
     def fake_rest(uid, token):
         state["token"] = (uid, token)
@@ -361,7 +358,6 @@ def push(client, monkeypatch):
         state["sent"].append((sub.endpoint, payload))
         return state["status"]
 
-    monkeypatch.setattr(server, "verify_token", fake_token)
     monkeypatch.setattr(server, "current_rest", fake_rest)
     monkeypatch.setattr(server, "send_push", fake_send)
     client.push = state
@@ -369,11 +365,12 @@ def push(client, monkeypatch):
 
 
 def test_rest_push_sent(push):
-    r = push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 90, "body": "下一組：臥推 60kg × 8"}, headers=AUTH)
+    r = push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 90, "body": "下一組：臥推 60kg × 8", "title": "隨便亂寫"}, headers=AUTH)
     assert r.status_code == 200 and r.json()["sent"] is True
     assert push.push["sent"] == [(SUB["endpoint"], {"title": "休息結束，該上了！", "body": "下一組：臥推 60kg × 8", "id": "r1"})]
     assert push.push["token"] == ("u1", "good")  # 用這個人自己的登入讀他的休息代號
     assert push.get("/health").json()["push"] is True
+    assert server.rest_pending["n"] == 0  # 等完有放掉
 
 
 def test_rest_push_cancelled(push):
@@ -399,6 +396,20 @@ def test_rest_push_guards(push, monkeypatch):
     assert push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 1}, headers=AUTH).status_code == 410
     monkeypatch.setattr(server, "REST_PER_USER", 0)
     assert push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 1}, headers=AUTH).status_code == 429
+    monkeypatch.setattr(server, "REST_PER_USER", 400)
+    monkeypatch.setattr(server, "REST_DAILY_LIMIT", 0)
+    assert push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 1}, headers=AUTH).status_code == 429  # 全站上限
+    monkeypatch.setattr(server, "REST_DAILY_LIMIT", 3000)
+    server.rest_pending["n"] = server.REST_MAX_PENDING
+    assert push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 1}, headers=AUTH).status_code == 429  # 同時在等太多
+    server.rest_pending["n"] = 0
+    # 不在名單上的帳號不能用
+    monkeypatch.setattr(server, "ALLOWED_UIDS", {"someone-else"})
+    assert push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 1}, headers=AUTH).status_code == 403
+    assert push.post("/rest/check", headers=AUTH).status_code == 403
+    monkeypatch.setattr(server, "ALLOWED_UIDS", {"u1"})
+    assert push.post("/rest/check", headers=AUTH).json() == {"ok": True}
+    assert push.post("/rest/check").status_code == 401
     monkeypatch.setattr(server, "VAPID_PRIVATE", "")
     assert push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 1}, headers=AUTH).status_code == 503
 

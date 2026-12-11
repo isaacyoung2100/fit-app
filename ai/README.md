@@ -1,6 +1,6 @@
 # 「AI 估算」後端
 
-也負責「匯入課表」（`POST /program`）和休息提醒推播（`POST /rest`：等到休息結束用 Web Push 送通知，iPhone 背景只能靠這個；只要登入 Fit App 就能用，不看名單）：把使用者貼上的課表文字整理成 App 的課表格式，跟 AI 估算共用登入檢查和每天次數。
+也負責「匯入課表」（`POST /program`）和休息提醒推播（`POST /rest`：等到休息結束用 Web Push 送通知，iPhone 背景只能靠這個；跟 AI 一樣只給 `ALLOWED_EMAILS` 名單上的帳號，全站每天、同時在等的數量也有上限）：把使用者貼上的課表文字整理成 App 的課表格式，跟 AI 估算共用登入檢查和每天次數。
 
 Fit App 新增餐點拍完照，照片下方有「✨ AI 估算」：手機把壓縮過的照片送到這裡，
 這裡確認是登入 Fit App 的帳號，再用藏起來的金鑰請 Gemini 估熱量和三大營養素，送回去填進表單。
@@ -39,6 +39,8 @@ Fit App（GitHub Pages，手機瀏覽器）
 | `VAPID_PRIVATE_KEY` | （選填） | 休息提醒推播的私密金鑰（P-256，base64url）。公開的那把寫在 App 的 `VAPID_PUBLIC`，兩把要成對；沒設就不能開背景推播 |
 | `REST_MAX_WAIT` | `285` | 休息提醒最多等幾秒（免費方案一個請求最多跑 300 秒） |
 | `REST_PER_USER` | `400` | 每個帳號每天最多排幾次休息提醒 |
+| `REST_DAILY_LIMIT` | `3000` | 全站每天最多幾次休息提醒 |
+| `REST_MAX_PENDING` | `40` | 同時在等的休息提醒最多幾個（每份程式） |
 | `MODELS` | `gemini-flash-latest,gemini-flash-lite-latest` | 依序試的模型；前一個額度用完就換下一個 |
 | `ALLOWED_EMAILS` | （必填） | 可以用的帳號 email，逗號分隔，不分大小寫；填 `*` 就是登入 Fit App 的人都可以（每人每天 `PER_USER` 次、全站 `DAILY_LIMIT` 次） |
 | `ALLOWED_UIDS` | （空白） | 也可以用 Firebase 的 uid 指定，逗號分隔 |

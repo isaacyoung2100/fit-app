@@ -927,6 +927,17 @@ async function setRestNotify(input) {
   }
   // 能用伺服器推播就用（iPhone 只能這樣）；不行的話 Android 還是可以 App 自己跳
   if (pushPossible()) {
+    // 先問後端這個帳號能不能用（跟 AI 一樣只給名單上的人）
+    let st = 0;
+    try {
+      const token = await window.cloud.idToken();
+      st = (await fetch(`${AI_URL}/rest/check`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } })).status;
+    } catch (e) { st = 0; }
+    if (st !== 200) {
+      input.checked = false;
+      toast(st === 403 ? '這個帳號還沒開通推播：要把 email 加進後端的名單（ALLOWED_EMAILS）' : '連不上伺服器，等一下再試一次');
+      return;
+    }
     try {
       const reg = await swReg();
       if (!reg) throw new Error('no service worker');
@@ -976,7 +987,7 @@ async function scheduleRestPush() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ sub: sub.toJSON(), id, delay: Math.max(0, (rest.endsAt - Date.now()) / 1000), body: (next ? `下一組：${next}` : '').slice(0, 120) }),
-    }).then((r) => { if (r.status === 410) localStorage.removeItem(NOTIFY_KEY); }).catch(() => { /* 沒網路：回到 App 時畫面上還是會提醒 */ });
+    }).then((r) => { if (r.status === 410 || r.status === 403) localStorage.removeItem(NOTIFY_KEY); }).catch(() => { /* 沒網路：回到 App 時畫面上還是會提醒 */ });
   } catch (e) { restPushId = null; }
 }
 function cancelRestPush() {
