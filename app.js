@@ -1929,12 +1929,13 @@ function groupAnalysisHtml(g) {
       const max = Math.max(1, ...A.subs.map((x) => Math.max(x.sets / A.weeks, x.plan)));
       return A.subs.map((x) => `
         <div class="an-part${x.sets ? '' : ' zero'}">
-          <div class="an-part-head"><b>${esc(x.n)}</b><span class="num"><b>${r1(x.sets / A.weeks)}</b> 組/週${x.plan ? ` <small>課表 ${x.plan}</small>` : ''}</span></div>
-          <div class="an-part-track"><i style="width:${(x.sets / A.weeks / max) * 100}%"></i>${x.plan ? `<u style="left:${(x.plan / max) * 100}%"></u>` : ''}</div>
+          <div class="an-part-head"><b>${esc(x.n)}</b><span class="num"><b>${r1(x.sets / A.weeks)}</b> 組/週${x.plan ? ` <small>目標 ${x.plan}</small>` : ''}</span></div>
+          <div class="an-part-track"><i style="width:${(x.sets / A.weeks / max) * 100}%"></i>${x.plan ? `<u style="left:${(x.plan / max) * 100}%" title="目標：課表每週排 ${x.plan} 組"></u>` : ''}</div>
           <div class="an-part-sub">${x.sets ? `${x.sets} 組 · ${fmtVolume(x.vol)} ${A.unit} · ${x.ex.map((e) => esc(exById(e.id).name)).join('、')}` : '這段期間沒練到'}</div>
         </div>`).join('');
     })()}
-    <div class="an-legend"><span class="l-bar">每週平均</span>${A.subs.some((x) => x.plan) ? '<span class="l-plan">課表</span>' : ''}</div></div>` : ''}
+    <div class="an-legend"><span class="l-bar">實際每週平均</span>${A.subs.some((x) => x.plan) ? '<span class="l-plan">目標（課表每週排的組數）</span>' : ''}</div>
+    ${A.subs.some((x) => x.plan) ? '<p class="an-legend-tip">長條碰到直線，就是有照課表練到；沒碰到代表比課表少練。</p>' : ''}</div>` : ''}
     <div class="section-title">每週組數</div>
     <div class="card"><div class="an-cols${A.weeks > 4 ? ' many' : ''}">${cols('sets', (v) => v)}</div></div>
     <div class="section-title">每週訓練量（${A.unit}）</div>
@@ -2140,7 +2141,7 @@ function planExHtml(ex, n, r, o = {}, id = null) {
   }
   const drops = (o.drop || []).map((d, k) => `<span class="pe-drop">↳ 遞減${dropW[k] ? ` ${fmtW(dropW[k])} ${u}` : ''} × ${d.r}</span>`).join('');
   return `<div class="plan-ex">
-    <div class="pe-main"><b>${esc(ex.name)}</b>${sub ? `<span>${sub}</span>` : ''}${ex.note ? `<span class="pe-note">📝 ${esc(ex.note)}</span>` : ''}</div>
+    <div class="pe-main"><b>${esc(ex.name)}</b>${sub ? `<span>${sub}</span>` : ''}${ex.note ? `<span class="pe-note"><em>備註</em>${esc(ex.note)}</span>` : ''}</div>
     <div class="pe-num"><b>${n} 組 × ${r}</b>${weight}${drops}</div>
   </div>`;
 }
@@ -2223,7 +2224,8 @@ function planEditorHtml() {
             <button type="button" class="icon-btn danger" data-action="item-del" data-d="${di}" data-i="${ii}" aria-label="移除">✕</button>
           </div>
           <div class="row" style="gap:16px;margin-top:6px">${stepperHtml(di, ii, 1, n, '組數')}${stepperHtml(di, ii, 2, r, '次數')}</div>
-          <label class="row edit-w"><span class="small muted">目前重量</span><input class="inp num" data-pe="ex-w" data-id="${esc(id)}" type="text" inputmode="decimal" autocomplete="off" value="${currentW(id) ? fmtW(currentW(id)) : ''}" placeholder="—" aria-label="${esc(ex.name)} 目前重量"><span class="small muted">${exUnit(id)}</span></label>
+          <label class="row edit-w"><span class="small muted">目前重量</span><input class="inp num" data-pe="ex-w" data-id="${esc(id)}" type="text" inputmode="decimal" autocomplete="off" value="${currentW(id) ? fmtW(currentW(id)) : ''}" placeholder="未設定" aria-label="${esc(ex.name)} 目前重量"><span class="small muted">${exUnit(id)}</span></label>
+          <div class="edit-note">${exNoteHtml(id)}</div>
           <div class="row edit-opts">
             ${opt.drop ? `
               <div class="stepper">
