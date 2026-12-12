@@ -65,7 +65,7 @@ const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], activ
 
 let state = loadState();
 let planEditing = false;
-let meView = 'main';     // 我的：main | plan 看課表
+let meView = 'main';     // 我的：main | plan 看課表 | friends 好友
 let openCards = new Set();   // 訓練中手動展開的動作卡
 let tab = 'diet';
 let dataView = 'diet';   // 統計頁：diet 飲食體重 | train 訓練紀錄 | ex 動作進度
@@ -1542,7 +1542,10 @@ function showSummary(session, prs) {
     ${prHtml}
     <p class="small muted" style="margin-top:18px;text-align:center">今天感覺如何？</p>
     <div class="mood">${MOODS.map((m, i) => `<button type="button" data-action="mood" data-id="${session.id}" data-v="${i}">${m}</button>`).join('')}</div>
-    <div class="btn-row"><button type="button" class="btn btn-primary" data-action="close-modal">好</button></div>`);
+    <div class="btn-row">
+      <button type="button" class="btn btn-ghost" data-action="train-share" data-v="d:${ymd(session.startedAt)}">分享成果</button>
+      <button type="button" class="btn btn-primary" data-action="close-modal" style="flex:1.4">好</button>
+    </div>`);
 }
 
 /* =========================================================
@@ -1608,6 +1611,7 @@ function renderHistory() {
       <div class="stat"><div class="v">${weekActs}</div><div class="k">本週其他運動</div></div>
       <div class="stat"><div class="v">${totalSets}</div><div class="k">累計組數</div></div>
     </div>
+    <button type="button" class="btn btn-ghost btn-block share-open" data-action="train-share">分享訓練成果（今天、昨天、本週、本月）</button>
     <div class="section-title">最近 12 週</div>
     <div class="card">${heatHtml()}</div>
     <div class="section-title">每次紀錄</div>
@@ -1687,6 +1691,7 @@ function sessionDetailHtml(s) {
         <div class="row small muted" style="margin-top:8px">
           <span>訓練量 ${fmtVolume(sessionVolume(s))} ${volUnit(s)}</span>
           <span class="spacer"></span>
+          <button type="button" class="link-btn" data-action="train-share" data-v="d:${ymd(s.startedAt)}">分享</button>
           <button type="button" class="link-btn" style="color:var(--danger)" data-action="delete-session" data-id="${s.id}">刪除</button>
         </div>
       </div>
@@ -1991,6 +1996,7 @@ function bindChart() {
 function renderMe() {
   if (planEditing) return planEditorHtml();
   if (meView === 'plan') return planPageHtml();
+  if (meView === 'friends') return friendsPageHtml();
   const st = diet().settings;
   const today = dayTypeFor(todayKey()).type;
   return `
@@ -2001,6 +2007,8 @@ function renderMe() {
     </div>
     <div class="section-title" style="margin-top:4px">帳號與同步</div>
     <div class="card" id="cloud-card">${window.cloud ? window.cloud.html() : '<p class="small muted">雲端同步載入中…（沒網路時只存在這支手機）</p>'}</div>
+
+    ${friendsLinkHtml()}
 
     <div class="section-title">運動</div>
     <button type="button" class="card plan-link me-link" data-action="me-view" data-v="plan">
@@ -2995,7 +3003,7 @@ function render() {
   if (!dietOn() && tab === 'diet') { tab = 'train'; history.replaceState(null, '', '#train'); }
   $('.tabbar [data-tab=diet]').hidden = !dietOn();
   $('#title').textContent = tab === 'train' && state.active ? sessionDay(state.active).name
-    : tab === 'me' && (planEditing || meView === 'plan') ? '課表' : TABS[tab].title;
+    : tab === 'me' && (planEditing || meView === 'plan') ? '課表' : tab === 'me' && meView === 'friends' ? '好友' : TABS[tab].title;
   $('#view').innerHTML = TABS[tab].render();
   document.body.dataset.page = tab; // 可愛動物：標題旁邊換 Mimi / Lulu
   $$('.tabbar button').forEach((b) => {
@@ -3133,6 +3141,12 @@ document.addEventListener('click', async (e) => {
     case 'rest-skip':
       stopRest();
       break;
+    case 'train-share':
+      openTrainShare(el.dataset.v);
+      break;
+    case 'fr-add': case 'fr-accept': case 'fr-decline': case 'fr-remove': case 'fr-newcode': case 'fr-copy': case 'fr-send':
+      socialAction(el.dataset.action, el);
+      break;
     case 'push-test':
       startPushTest();
       setTimeout(() => { if (pushTest && !document.hidden) showPushTestResult(); }, 16000);
@@ -3242,8 +3256,9 @@ document.addEventListener('click', async (e) => {
 
     /* ---- 課表編輯 ---- */
     case 'me-view':
-      meView = el.dataset.v === 'plan' ? 'plan' : 'main';
+      meView = ['plan', 'friends'].includes(el.dataset.v) ? el.dataset.v : 'main';
       render();
+      if (meView === 'friends' && window.cloud) window.cloud.social.open();
       window.scrollTo(0, 0);
       break;
     case 'plan-import':

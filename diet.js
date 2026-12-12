@@ -384,7 +384,8 @@ function dayShareText(key) {
   return `${mdw(key)} 吃了 ${fmtW(Math.round(tot.kcal))} / ${tg.kcal} kcal\n${rows}\n（Fit App）`;
 }
 
-async function openShare(canvas, text, name, afterSave = false) {
+// top：放在預覽上面的東西（訓練分享的期間選單）
+async function openShare(canvas, text, name, afterSave = false, top = '') {
   const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.9));
   if (!blob) { toast('圖片產生失敗'); return; }
   if (shareUrl) URL.revokeObjectURL(shareUrl);
@@ -395,6 +396,7 @@ async function openShare(canvas, text, name, afterSave = false) {
   openModal(`
     <div class="row"><h2 style="margin:0">${afterSave ? '已儲存 ✓ 要分享嗎？' : '分享'}</h2><span class="spacer"></span>
       <button type="button" class="icon-btn" data-action="close-modal" aria-label="關閉">✕</button></div>
+    ${top}
     <img class="share-preview" src="${shareUrl}" alt="分享圖片預覽">
     <div class="btn-row" style="margin-top:0">
       <button type="button" class="btn btn-ghost" data-action="close-modal">${afterSave ? '不用' : '取消'}</button>

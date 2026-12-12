@@ -253,6 +253,7 @@ async function push() {
   const writes = [];
   for (const [key, v] of Object.entries(local)) if (synced[key] !== v) writes.push([key, v]);
   for (const key of Object.keys(synced)) if (!(key in local) && key[0] !== 'd') writes.push([key, null]);
+  socialShare(); // 好友看的摘要跟著更新
   if (!writes.length) { setStatus(navigator.onLine ? 'synced' : 'offline'); return; }
   pushing = true;
   setStatus(navigator.onLine ? 'syncing' : 'offline');
@@ -308,11 +309,12 @@ function closeSpace() {
 async function onUser(u) {
   user = u;
   others = null;
-  if (!u) { closeSpace(); return; }
+  if (!u) { socialStop(); closeSpace(); return; }
   const name = u.displayName || (u.email || '').split('@')[0] || '我';
   fb.setDoc(fb.doc(db, 'users', u.uid), { name, email: u.email || '', seen: Date.now() }, { merge: true }).catch(() => {});
   const want = localStorage.getItem(VIEW_KEY);
   openSpace(u.uid, true, name);
+  socialStart(u, name);
   // 管理者才讀得到使用者列表；其他人讀不到就算了
   try {
     const snap = await fb.getDocs(fb.collection(db, 'users'));
@@ -560,7 +562,158 @@ const getRestLog = async () => {
     return JSON.parse((d.exists() && d.data().restLog) || 'null');
   } catch (e) { return undefined; }
 };
-window.cloud = { html, changed, signedIn: () => !!user, idToken, putPhoto, getPhoto, delPhoto, setRest, getRestLog };
+/* ---------- 好友 ----------
+ * codes/{好友碼} = { uid, name }：知道碼才查得到，不能列出來
+ * links/{a_b}   = { members:[a,b], from, ok, names:{uid:名字}, at }：一方送出、另一方接受才算
+ * shared/{uid}  = { v: JSON 摘要 }：只有自己能寫，接受過的好友能讀
+ * ---------------------------------------- */
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 個，沒有 0/O、1/I
+let soc = null;       // { uid, code, nick, links, shared, denied }
+let socUnsub = null, socShareTimer = null, socSharedV = null;
+
+const sayErr = (say) => Object.assign(new Error(say), { say });
+// Firestore 離線時寫入會一直等：先擋掉，並設上限
+const online = (p) => (navigator.onLine === false ? Promise.reject(sayErr('沒有網路，連上再試'))
+  : Promise.race([p, new Promise((ok, no) => setTimeout(() => no(sayErr('連線太慢，等一下再試一次')), 12000))]));
+const linkId = (a, b) => (a < b ? `${a}_${b}` : `${b}_${a}`);
+const okName = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 20) : '朋友');
+const socTell = () => { if (typeof socialChanged === 'function') socialChanged(); };
+
+function socialStop() {
+  if (socUnsub) socUnsub();
+  if (soc) for (const stop of Object.values(soc.subs)) stop();
+  socUnsub = null;
+  clearTimeout(socShareTimer);
+  soc = null; socSharedV = null;
+}
+
+async function socialStart(u, name) {
+  socialStop();
+  const me = soc = { uid: u.uid, code: '', nick: okName(name), links: [], shared: {}, denied: false, subs: {}, retry: {}, watching: false };
+  try {
+    const d = await fb.getDoc(fb.doc(db, 'users', u.uid));
+    if (soc !== me) return;
+    const x = d.exists() ? d.data() : {};
+    if (typeof x.nick === 'string' && x.nick.trim()) me.nick = okName(x.nick);
+    if (/^[A-Z0-9]{8}$/.test(x.fcode || '')) me.code = x.fcode;
+  } catch (e) { if (soc !== me) return; }
+  const q = fb.query(fb.collection(db, 'links'), fb.where('members', 'array-contains', u.uid));
+  // 自己剛按的接受要等伺服器確認才算數，不然馬上去讀對方的摘要會被規則擋下來
+  socUnsub = fb.onSnapshot(q, { includeMetadataChanges: true }, (snap) => {
+    if (soc !== me) return;
+    me.links = snap.docs.map((d) => {
+      const x = d.data();
+      const other = (Array.isArray(x.members) ? x.members : []).find((m) => m !== me.uid);
+      return { id: d.id, uid: String(other || ''), ok: x.ok === true && !d.metadata.hasPendingWrites, mine: x.from === me.uid, name: okName(x.names && x.names[other]) };
+    }).filter((l) => l.uid).sort((a, b) => a.name.localeCompare(b.name));
+    socialWatch();
+    socTell();
+    socialShare();
+  }, (e) => {
+    if (soc !== me) return;
+    console.warn('social', e);
+    if (e.code === 'permission-denied') { me.denied = true; socTell(); }
+  });
+}
+
+// 產生好友碼：第一次打開好友頁才做
+async function newCode() {
+  const me = soc;
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  const code = [...bytes].map((b) => CODE_CHARS[b % 32]).join('');
+  const old = me.code;
+  await online(fb.setDoc(fb.doc(db, 'codes', code), { uid: me.uid, name: me.nick }));
+  await online(fb.setDoc(fb.doc(db, 'users', me.uid), { fcode: code }, { merge: true }));
+  if (old) await online(fb.deleteDoc(fb.doc(db, 'codes', old)));
+  me.code = code;
+  socTell();
+}
+
+let codeBusy = false;
+async function socialOpen() {
+  const me = soc;
+  if (!me || me.denied) return;
+  me.watching = true;
+  socialWatch();
+  if (me.code || codeBusy) return;
+  codeBusy = true;
+  try { await newCode(); } catch (e) {
+    if (e.code === 'permission-denied') { me.denied = true; socTell(); } else console.warn('social code', e);
+  } finally { codeBusy = false; }
+}
+
+async function socialRequest(code) {
+  const me = soc;
+  const d = await online(fb.getDocFromServer(fb.doc(db, 'codes', code)));
+  if (!d.exists()) throw sayErr('找不到這個好友碼，檢查一下有沒有打錯');
+  const { uid, name } = d.data();
+  if (uid === me.uid) throw sayErr('這是你自己的好友碼');
+  const id = linkId(me.uid, uid);
+  const had = me.links.find((l) => l.id === id);
+  if (had && had.ok) throw sayErr(`你和${had.name}已經是好友了`);
+  if (had && had.mine) throw sayErr(`已經送出過了，等${had.name}接受`);
+  if (had) { await socialAccept(id); return { ok: true, name: had.name }; } // 對方先加我了：直接成為好友
+  await online(fb.setDoc(fb.doc(db, 'links', id), {
+    members: [me.uid, uid].sort((a, b) => (a < b ? -1 : 1)), from: me.uid, ok: false, names: { [me.uid]: me.nick, [uid]: okName(name) }, at: Date.now(),
+  }));
+  return { ok: false, name: okName(name) };
+}
+
+async function socialAccept(id) {
+  const me = soc;
+  await online(fb.updateDoc(fb.doc(db, 'links', id), new fb.FieldPath('ok'), true, new fb.FieldPath('names', me.uid), me.nick));
+}
+const socialRemove = (id) => online(fb.deleteDoc(fb.doc(db, 'links', id)));
+
+async function setNick(v) {
+  const me = soc;
+  const nick = okName(v);
+  await online(fb.setDoc(fb.doc(db, 'users', me.uid), { nick }, { merge: true }));
+  me.nick = nick;
+  if (me.code) await online(fb.setDoc(fb.doc(db, 'codes', me.code), { uid: me.uid, name: nick }));
+  for (const l of me.links) await online(fb.updateDoc(fb.doc(db, 'links', l.id), new fb.FieldPath('names', me.uid), nick));
+}
+
+// 有好友才把自己的摘要放上去；等三個集合都同步完，免得新手機拿空的蓋掉。看別人的紀錄時不動
+function socialShare() {
+  clearTimeout(socShareTimer);
+  socShareTimer = setTimeout(async () => {
+    const me = soc;
+    if (!me || me.denied || !space || !space.own || space.uid !== me.uid || firstSnaps < 3 || !me.links.some((l) => l.ok)) return;
+    const v = JSON.stringify(sharedSummary());
+    if (v === socSharedV) return;
+    try { await fb.setDoc(fb.doc(db, 'shared', me.uid), { v }); if (soc === me) socSharedV = v; } catch (e) { console.warn('social share', e); }
+  }, 800);
+}
+
+// 好友的摘要：打開好友頁之後即時更新（對方剛接受、剛練完都會自己出現）
+function socialWatch() {
+  const me = soc;
+  if (!me) return;
+  const want = new Set(me.watching ? me.links.filter((l) => l.ok).map((l) => l.uid) : []);
+  for (const [k, stop] of Object.entries(me.subs)) if (!want.has(k)) { stop(); delete me.subs[k]; delete me.shared[k]; }
+  for (const k of want) {
+    if (me.subs[k]) continue;
+    me.subs[k] = fb.onSnapshot(fb.doc(db, 'shared', k), (d) => {
+      if (soc !== me || !me.subs[k]) return;
+      if (!d.exists() && d.metadata.fromCache) return; // 還沒連上，不是真的沒有
+      let v = null;
+      try { if (d.exists()) v = cleanShared(JSON.parse(d.data().v)); } catch (e) { /* 壞掉的當沒有 */ }
+      me.shared[k] = v;
+      socTell();
+    }, () => { // 被移除好友時會讀不到：拿掉，之後重新加會再訂閱
+      if (soc !== me) return;
+      delete me.subs[k];
+      if (me.shared[k] === undefined) { me.shared[k] = null; socTell(); }
+      if ((me.retry[k] = (me.retry[k] || 0) + 1) <= 3) setTimeout(() => { if (soc === me) socialWatch(); }, 2000 * me.retry[k]);
+    });
+  }
+}
+
+const social = {
+  get: () => soc, open: socialOpen, newCode, request: socialRequest, accept: socialAccept, remove: socialRemove, setNick,
+};
+window.cloud = { social, html, changed, signedIn: () => !!user, idToken, putPhoto, getPhoto, delPhoto, setRest, getRestLog };
 
 /* ---------- 啟動 ---------- */
 (async () => {

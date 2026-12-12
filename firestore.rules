@@ -22,5 +22,52 @@ service cloud.firestore {
           && request.resource.data.v.size() < 500000;
       }
     }
+
+    // ---------- 好友 ----------
+    function me() { return request.auth.uid; }
+    function okName(v) { return v is string && v.size() > 0 && v.size() <= 20; }
+    function friendId(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+
+    // 好友碼 → 是誰：知道碼才讀得到，不能列出全部
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && code.matches('^[A-Z0-9]{8}$') && validCode();
+      allow update: if signedIn() && resource.data.uid == me() && validCode();
+      allow delete: if signedIn() && resource.data.uid == me();
+      function validCode() {
+        return request.resource.data.keys().hasOnly(['uid', 'name'])
+          && request.resource.data.uid == me() && okName(request.resource.data.name);
+      }
+    }
+
+    // 好友關係：一方送出（ok = false），只有另一方能接受；兩邊都能刪
+    match /links/{id} {
+      allow read: if signedIn() && me() in resource.data.members;
+      allow delete: if signedIn() && me() in resource.data.members;
+      allow create: if signedIn() && validNew(request.resource.data);
+      allow update: if signedIn() && me() in resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ok', 'names'])
+        && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([me()])
+        && okName(request.resource.data.names[me()])
+        && (request.resource.data.ok == resource.data.ok
+          || (request.resource.data.ok == true && resource.data.from != me()));
+      function validNew(d) {
+        return d.keys().hasOnly(['members', 'from', 'ok', 'names', 'at'])
+          && d.members is list && d.members.size() == 2 && d.members[0] < d.members[1]
+          && id == d.members[0] + '_' + d.members[1]
+          && me() in d.members && d.from == me() && d.ok == false && d.at is number
+          && d.names.keys().hasOnly(d.members) && okName(d.names[d.members[0]]) && okName(d.names[d.members[1]]);
+      }
+    }
+
+    // 給好友看的摘要：自己寫，接受過的好友能讀
+    match /shared/{uid} {
+      allow get: if signedIn() && (me() == uid
+        || get(/databases/$(database)/documents/links/$(friendId(me(), uid))).data.ok == true);
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['v'])
+        && request.resource.data.v is string && request.resource.data.v.size() < 20000;
+      allow delete: if signedIn() && me() == uid;
+    }
   }
 }

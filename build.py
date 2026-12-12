@@ -31,6 +31,7 @@ def build() -> Path:
         '<link rel="stylesheet" href="style.css">': "<style>\n" + read("style.css") + "\n</style>",
         '<script src="program.js"></script>': inline_script("program.js"),
         '<script src="diet.js"></script>': inline_script("diet.js"),
+        '<script src="social.js"></script>': inline_script("social.js"),
         '<script src="app.js"></script>': inline_script("app.js"),
         '<script src="cloud.js"></script>': inline_script("cloud.js"),
     }
