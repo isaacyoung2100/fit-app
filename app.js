@@ -47,6 +47,20 @@ const DAY_COLORS = 6;      // style.css 的 --dc-0 ~ --dc-5
 const HEAT_COLOR_MAX = 3;  // 一週超過 3 天，日曆改用單一顏色（太多顏色在格子上分不出來）
 
 const NOTE_MAX = 200; // 動作備註：插銷格數、動作要點…
+// 放在 loadState 之前：一打開就要用來清理存過的運動紀錄
+// met：輕鬆 / 中等 / 激烈 的代謝當量（Compendium of Physical Activities 常見值）；dist：距離單位
+const ACT_TYPES = {
+  swim: { name: '游泳', ico: '🏊', met: [6, 8.3, 10], dist: 'm' },
+  run: { name: '跑步', ico: '🏃', met: [7, 9.8, 11.5], dist: 'km' },
+  bike: { name: '騎車', ico: '🚴', met: [4, 6.8, 10], dist: 'km' },
+  walk: { name: '走路', ico: '🚶', met: [2.8, 3.5, 5], dist: 'km' },
+  hike: { name: '爬山', ico: '⛰️', met: [5.3, 6, 7.8], dist: 'km' },
+  yoga: { name: '瑜伽伸展', ico: '🧘', met: [2.5, 3, 4] },
+  dance: { name: '有氧舞蹈', ico: '💃', met: [5, 7.3, 9] },
+  ball: { name: '球類', ico: '🏸', met: [4.5, 6, 8] },
+  other: { name: '其他', ico: '✨', met: [3.5, 5, 8] },
+};
+const ACT_LEVELS = ['輕鬆', '中等', '激烈'];
 const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], activities: [], active: null, program: null, archived: [], diet: null, features: null, fixes: [] };
 
 let state = loadState();
@@ -419,19 +433,6 @@ function thisWeekSessions() {
 /* =========================================================
  * 其他運動（游泳、跑步……）：跟課表的重訓分開存，記時間、距離、強度，估消耗熱量
  * ========================================================= */
-// met：輕鬆 / 中等 / 激烈 的代謝當量（Compendium of Physical Activities 常見值）；dist：距離單位
-const ACT_TYPES = {
-  swim: { name: '游泳', ico: '🏊', met: [6, 8.3, 10], dist: 'm' },
-  run: { name: '跑步', ico: '🏃', met: [7, 9.8, 11.5], dist: 'km' },
-  bike: { name: '騎車', ico: '🚴', met: [4, 6.8, 10], dist: 'km' },
-  walk: { name: '走路', ico: '🚶', met: [2.8, 3.5, 5], dist: 'km' },
-  hike: { name: '爬山', ico: '⛰️', met: [5.3, 6, 7.8], dist: 'km' },
-  yoga: { name: '瑜伽伸展', ico: '🧘', met: [2.5, 3, 4] },
-  dance: { name: '有氧舞蹈', ico: '💃', met: [5, 7.3, 9] },
-  ball: { name: '球類', ico: '🏸', met: [4.5, 6, 8] },
-  other: { name: '其他', ico: '✨', met: [3.5, 5, 8] },
-};
-const ACT_LEVELS = ['輕鬆', '中等', '激烈'];
 const actType = (a) => ACT_TYPES[a.type] || ACT_TYPES.other;
 const actName = (a) => (a.type === 'other' && a.name) || actType(a).name;
 
