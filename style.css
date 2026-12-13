@@ -1547,3 +1547,51 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 .tabbar button.has-dot { position: relative; }
 .tabbar button.has-dot::after { content: ''; position: absolute; top: 9px; left: calc(50% + 9px); width: 9px; height: 9px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--surface); }
 .fr-row > span.num { white-space: nowrap; }
+
+/* ---------- 好友分頁：一個好友的詳細紀錄 ---------- */
+.fr-acts { gap: 8px; flex-wrap: wrap; }
+.fr-open { margin-right: auto; font-size: calc(14px * var(--fs)); padding: 6px 14px; color: var(--accent); font-weight: 800; }
+.frd-head { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; }
+.frd-head b { font-size: calc(20px * var(--fs)); }
+.frd-seg { display: flex; width: 100%; margin-bottom: 14px; }
+.frd-seg button { flex: 1; padding: 8px 0; font-size: calc(14px * var(--fs)); }
+.frd-stats .v { font-size: calc(22px * var(--fs)); }
+.frd-weeks { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; height: 150px; padding: 14px 10px 10px; }
+.frd-wk { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 3px; min-width: 0; }
+.frd-wk i { display: block; width: 70%; min-height: 2px; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--accent) 45%, var(--surface-2)); }
+.frd-wk.now i { background: var(--accent); }
+.frd-wk span { font-size: calc(10px * var(--fs)); color: var(--ink-2); font-weight: 700; }
+.frd-wk small { font-size: calc(9px * var(--fs)); color: var(--ink-3); white-space: nowrap; }
+.frd-ses { padding: 12px 14px; margin-bottom: 10px; border-left: 4px solid var(--day, var(--line)); }
+.frd-ses-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+.frd-ses-head .muted { font-size: calc(13px * var(--fs)); }
+.frd-ses-head .st-btn { margin-left: auto; }
+.frd-pr { margin-top: 6px; font-size: calc(13px * var(--fs)); font-weight: 700; color: var(--ink-2); }
+.frd-ex { display: grid; grid-template-columns: minmax(5.5em, 38%) 1fr; gap: 10px; padding: 7px 0 0; margin-top: 7px; border-top: 1px solid var(--line); font-size: calc(14px * var(--fs)); }
+.frd-ex span:first-child { font-weight: 700; }
+.frd-ex .num { color: var(--ink-2); overflow-wrap: anywhere; }
+.frd-prog { display: grid; grid-template-columns: 1fr 96px 6.2em; align-items: center; gap: 10px; padding: 10px 8px; }
+.frd-prog + .frd-prog { border-top: 1px solid var(--line); }
+.frd-prog-name { display: flex; flex-direction: column; min-width: 0; }
+.frd-prog-name small { font-size: calc(12px * var(--fs)); }
+.frd-spark { width: 96px; height: 30px; color: var(--accent); }
+.frd-prog-now { display: flex; flex-direction: column; align-items: flex-end; }
+.frd-prog-now small { font-size: calc(12px * var(--fs)); }
+.frd-prog-now .up { color: var(--good, #2f8a4f); font-weight: 800; }
+.frd-day { padding: 12px 14px; margin-bottom: 10px; }
+.frd-day-head { display: flex; justify-content: space-between; align-items: baseline; }
+.frd-kbar { height: 6px; border-radius: 3px; background: var(--surface-2); margin: 8px 0 4px; overflow: hidden; }
+.frd-kbar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.frd-macro { margin-bottom: 4px; }
+.frd-meal { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.frd-meal-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.frd-meal-main small { font-size: calc(12px * var(--fs)); }
+.frd-meal-k { font-weight: 800; white-space: nowrap; }
+.frd-meal-k small { font-weight: 600; color: var(--ink-3); }
+.frd-ph { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: var(--surface-2); flex: 0 0 auto; }
+.frd-ph:not([src]), .frd-ph.missing { visibility: hidden; }
+.frd-ph.missing { display: none; }
+.frd-foot { margin: 6px 4px 0; }
+.fr-share .feat-row + .feat-row { margin-top: 14px; }
+.fr-share-on { color: var(--accent); font-weight: 800; font-size: calc(18px * var(--fs)); }
+.fr-warn { margin: 12px 0 0; color: var(--warn, #b5651d); font-weight: 700; }

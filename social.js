@@ -265,17 +265,79 @@ async function openTrainShare(period) {
  * ========================================================= */
 const SHARED_DAYS = 35, SHARED_RECENT = 12;
 
-// 我要給好友看的摘要（寫進 shared/{uid}）
-function sharedSummary() {
+// 我要給好友看的摘要（寫進 shared/{uid}）。full：多了每一組的重量次數（規則還沒更新時只能放精簡版）
+function sharedSummary(full = false) {
   const from = addDays(dayStart(Date.now()), -SHARED_DAYS).getTime();
   const list = [
     ...state.sessions.filter((s) => s.startedAt >= from && s.items.length).map((s) => ({
       t: s.startedAt, d: ymd(s.startedAt), k: 's', n: sessionDay(s).name, c: sessionDay(s).color,
       min: minutes(s.endedAt - s.startedAt), sets: sessionSetCount(s), pr: periodPrs([s], s.startedAt).map((p) => exById(p.id).name).slice(0, 5),
+      ...(full ? { x: sessionSetsOut(s) } : {}),
     })),
     ...(state.activities || []).filter((a) => a.date >= ymd(from)).map((a) => ({ t: dateFromKey(a.date).getTime(), d: a.date, k: 'a', n: `${actType(a).ico} ${actName(a)}`, min: a.min, ...(a.dayId && a.programId === prog().id ? { p: 1 } : {}) })),
   ].sort((a, b) => b.t - a.t).slice(0, 60);
   return { goal: perWeek(), list };
+}
+
+// 一次訓練的每個動作：[名稱, 單位, [[重量, 次數, [[遞減重量, 次數]]]]]
+function sessionSetsOut(s) {
+  return s.items.filter((it) => it.sets.length).slice(0, 20).map((it) => {
+    const u = exUnit(it.exId);
+    const w = (v) => r1(convert(v || 0, itUnit(s, it), u) ?? 0);
+    return [exById(it.exId).name, u, it.sets.slice(0, 20).map((x) => [w(x.w), x.r || 0, ...(x.d && x.d.length ? [x.d.slice(0, 5).map((d) => [w(d.w), d.r || 0])] : [])])];
+  });
+}
+const PROG_DAYS = 84, DIET_SHARE_DAYS = 21, WEEKS_SHARED = 12;
+// 完整版另外給的：動作進步（12 週）、每週訓練量和各肌群組數、飲食（自己有打開才給）
+function sharedExtra({ diet: withDiet = false, photos = false } = {}) {
+  const from = addDays(dayStart(Date.now()), -PROG_DAYS).getTime();
+  const recent = state.sessions.filter((s) => s.startedAt >= from);
+  const exs = new Map();
+  for (const s of recent) {
+    for (const it of s.items) {
+      if (!it.sets.length) continue;
+      const u = exUnit(it.exId);
+      const top = it.sets.reduce((a, x) => { const w = convert(x.w || 0, itUnit(s, it), u) ?? 0; return w > a[0] || (w === a[0] && x.r > a[1]) ? [w, x.r || 0] : a; }, [-1, 0]);
+      if (!exs.has(it.exId)) exs.set(it.exId, { n: exById(it.exId).name, g: exById(it.exId).group, u, p: [] });
+      exs.get(it.exId).p.push([ymd(s.startedAt), r1(top[0]), top[1]]);
+    }
+  }
+  const prog = [...exs.values()].map((e) => ({ ...e, p: e.p.slice(-40) })).slice(0, 60);
+  const wk = [];
+  const mon = startOfWeek(Date.now());
+  for (let i = WEEKS_SHARED - 1; i >= 0; i--) {
+    const a = addDays(mon, -7 * i).getTime(), b = addDays(mon, -7 * i + 7).getTime();
+    const ss = state.sessions.filter((s) => s.startedAt >= a && s.startedAt < b);
+    const g = {};
+    for (const s of ss) for (const it of s.items) { const k = exById(it.exId).group; g[k] = (g[k] || 0) + it.sets.length; }
+    wk.push({ w: ymd(a), n: ss.length, sets: ss.reduce((n, s) => n + sessionSetCount(s), 0), vol: Math.round(ss.reduce((n, s) => n + sessionVolume(s, state.unit), 0)), g });
+  }
+  const out = { ver: 2, vu: state.unit, prog, wk };
+  if (withDiet && typeof dietOn === 'function' && dietOn()) {
+    const days = [];
+    for (let i = 0; i < DIET_SHARE_DAYS; i++) {
+      const k = shiftDate(todayKey(), -i);
+      const ms = mealsOn(k);
+      if (!ms.length) continue;
+      const t = totalsOn(k);
+      days.push({ d: k, t: Math.round(targetsFor(k).kcal || 0), k: Math.round(t.kcal), p: r1(t.p), c: r1(t.c), f: r1(t.f),
+        m: ms.slice(0, 15).map((m) => [m.meal, m.name, Math.round(m.kcal), r1(m.p), r1(m.c), r1(m.f), ...(photos && m.pid ? [m.pid] : [])]) });
+    }
+    out.diet = { days, ...(photos ? { ph: 1 } : {}) };
+  }
+  return out;
+}
+
+// 規則允許的完整版（太大的話依序縮小）
+const SHARED_MAX = 90000;
+function fullSummary(mine) {
+  const o = { ...sharedSummary(true), ...sharedExtra({ diet: mine.sd, photos: mine.sp }), ...mineOut(mine) };
+  const len = () => JSON.stringify(o).length;
+  if (len() > SHARED_MAX) o.prog = o.prog.map((e) => ({ ...e, p: e.p.slice(-12) }));
+  if (len() > SHARED_MAX && o.diet) o.diet.days = o.diet.days.slice(0, 7);
+  for (let i = o.list.length - 1; i >= 0 && len() > SHARED_MAX; i--) delete o.list[i].x; // 舊的訓練先不給每一組
+  if (len() > SHARED_MAX) o.prog = o.prog.slice(0, 20);
+  return o;
 }
 
 /* ---------- 便利貼和貼紙：不是聊天，便利貼 24 小時就消失，貼紙只能選固定的幾張 ----------
@@ -314,7 +376,8 @@ function cleanMine(o) {
       if (a.length) st[uid] = a;
     }
   }
-  return { note: cleanNote(o && o.note), st, pk: cleanPk(o && o.pk) };
+  const sd = !!(o && o.diet && typeof o.diet === 'object');
+  return { note: cleanNote(o && o.note), st, pk: cleanPk(o && o.pk), sd, sp: sd && o.diet.ph === 1 };
 }
 // 好友通知：後端加密過的推播訂閱（只有後端解得開）
 const cleanPk = (v) => (typeof v === 'string' && v.length >= 20 && v.length < 4000 && /^[\w-]+$/.test(v) ? v : null);
@@ -337,6 +400,41 @@ function cleanShared(o) {
     })),
     note: cleanNote(o.note),
     pk: cleanPk(o.pk),
+    ...cleanExtra(o, n, str),
+  };
+}
+// 完整版的欄位（舊版 App 沒有 ver）
+function cleanExtra(o, n, str) {
+  if (o.ver !== 2) return { ver: 1 };
+  const num = (v, max) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max ? v : 0);
+  const unit = (u) => (u === 'lb' ? 'lb' : 'kg');
+  const isDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const arr = (v, max) => (Array.isArray(v) ? v.slice(0, max) : []);
+  const sets = (v) => arr(v, 20).filter(Array.isArray).map((x) => [num(x[0], 2000), n(x[1], 300), arr(x[2], 5).filter(Array.isArray).map((d) => [num(d[0], 2000), n(d[1], 300)])]);
+  const xOf = (x) => arr(x, 20).filter((e) => Array.isArray(e) && typeof e[0] === 'string').map((e) => [str(e[0], 40), unit(e[1]), sets(e[2])]);
+  const list = o.list.filter((x) => x && /^\d{4}-\d{2}-\d{2}$/.test(x.d)).slice(0, 60); // 跟 cleanShared 的 list 一樣
+  const photoOk = (v) => typeof v === 'string' && PID_RE.test(v);
+  const dietIn = o.diet && typeof o.diet === 'object' ? o.diet : null;
+  return {
+    ver: 2,
+    vu: unit(o.vu),
+    xs: list.map((x) => (x.k === 'a' ? null : xOf(x.x))), // 跟 list 一一對應
+    prog: arr(o.prog, 60).filter((e) => e && typeof e.n === 'string').map((e) => ({
+      n: str(e.n, 40), g: GROUPS.includes(e.g) ? e.g : '其他', u: unit(e.u),
+      p: arr(e.p, 40).filter((q) => Array.isArray(q) && isDate(q[0])).map((q) => [q[0], num(q[1], 2000), n(q[2], 300)]),
+    })),
+    wk: arr(o.wk, 13).filter((w) => w && isDate(w.w)).map((w) => {
+      const g = {};
+      if (w.g && typeof w.g === 'object') for (const k of GROUPS) if (w.g[k]) g[k] = n(w.g[k], 1000);
+      return { w: w.w, n: n(w.n, 50), sets: n(w.sets, 2000), vol: n(w.vol, 1e7), g };
+    }),
+    diet: dietIn ? {
+      ph: dietIn.ph === 1,
+      days: arr(dietIn.days, DIET_SHARE_DAYS).filter((d) => d && isDate(d.d)).map((d) => ({
+        d: d.d, t: n(d.t, 20000), k: n(d.k, 20000), p: num(d.p, 2000), c: num(d.c, 2000), f: num(d.f, 2000),
+        m: arr(d.m, 15).filter(Array.isArray).map((m) => ({ meal: MEALS.includes(m[0]) ? m[0] : '點心', name: str(m[1], 40) || '餐點', kcal: n(m[2], 9999), p: num(m[3], 999), c: num(m[4], 999), f: num(m[5], 999), ph: photoOk(m[6]) ? m[6] : '' })),
+      })),
+    } : null,
   };
 }
 
@@ -380,8 +478,8 @@ let frBase = null; // 打開好友頁時，上次看到哪裡（比它新的標�
 let frToasted = frSeen();
 // 「我的」分頁上的紅點：有人加好友、有新的貼紙或便利貼
 function updateFrDot() {
-  const b = document.querySelector('.tabbar [data-tab=me]');
-  if (b) b.classList.toggle('has-dot', friendReqs() + frNews(frSeen()).length > 0 && !(tab === 'me' && meView === 'friends'));
+  const b = document.querySelector('.tabbar [data-tab=friends]');
+  if (b) b.classList.toggle('has-dot', friendReqs() + frNews(frSeen()).length > 0 && tab !== 'friends');
 }
 function openStickerPicker(uid, k) {
   const S = window.cloud.social.get();
@@ -414,20 +512,6 @@ function openNoteEditor() {
 }
 
 const friendReqs = () => { const s = window.cloud && window.cloud.social.get(); return s ? s.links.filter((l) => !l.ok && !l.mine).length : 0; };
-
-function friendsLinkHtml() {
-  const s = window.cloud && window.cloud.social.get();
-  const reqs = friendReqs(), n = s ? s.links.filter((l) => l.ok).length : 0;
-  const news = frNews(frSeen());
-  frBase = null;
-  return `
-    <button type="button" class="card plan-link me-link" data-action="me-view" data-v="friends">
-      <span class="plan-link-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M15.5 5.3a3.5 3.5 0 010 6.4M17.8 15c2 .8 3.3 2.500 3.700 5"/></svg></span>
-      <span class="plan-link-main"><b>好友</b><span>${reqs ? `${reqs} 個人想加你好友` : news.length ? esc(news[0].text) : n ? `${n} 位好友 · 看看大家這週練了沒` : '互加好友，看到彼此的訓練'}</span></span>
-      ${reqs + news.length ? `<span class="fr-badge num">${reqs + news.length}</span>` : ''}
-      <span class="chev" aria-hidden="true">›</span>
-    </button>`;
-}
 
 const codeText = (c) => `${c.slice(0, 4)} ${c.slice(4)}`;
 
@@ -465,12 +549,12 @@ function friendCardHtml(l, shared) {
       <ul class="fr-dots">${dots}</ul>
       ${top ? `<div class="fr-recent"><div class="fr-recent-t">最近的訓練</div>${top}</div>` : ''}
       ${more ? `<details class="fr-more"><summary>更早的</summary>${more}</details>` : ''}
-      <div class="fr-acts">${stBtnHtml(l.uid, `p${ymd(Date.now())}`, '👉 戳一下')}</div>
+      <div class="fr-acts"><button type="button" class="btn btn-ghost fr-open" data-action="fr-open" data-uid="${esc(l.uid)}">看${name}的詳細紀錄 ›</button>${stBtnHtml(l.uid, `p${ymd(Date.now())}`, '👉 戳一下')}</div>
     </div>`;
 }
 
 function friendsPageHtml() {
-  const back = '<button type="button" class="link-btn back-link" data-action="me-view" data-v="main">‹ 回到我的</button>';
+  const back = '';
   const s = window.cloud && window.cloud.social.get();
   if (!s) return `${back}<div class="card empty"><b>登入後才能加好友</b>到「我的」用 Google 或 Email 登入，對方也要登入</div>`;
   if (s.denied) return `${back}<div class="card empty"><b>好友功能還沒開通</b>資料庫的規則（firestore.rules）還沒更新，更新後重新打開 App 就能用</div>`;
@@ -497,6 +581,7 @@ function friendsPageHtml() {
         <button type="button" class="btn btn-primary" data-action="fr-accept" data-id="${esc(l.id)}">接受</button></div>`).join('')}</div>` : ''}
     ${ok.length ? `<div class="section-title">好友</div>${ok.map((l) => friendCardHtml(l, s.shared[l.uid])).join('')}` : ''}
     ${ok.length ? frNotifyHtml() : ''}
+    ${ok.length ? shareSettingsHtml(s) : ''}
     ${ok.length && s.stDenied ? '<p class="small muted fr-note">貼紙要先更新資料庫規則（firestore.rules）才能用，便利貼可以先用。</p>' : ''}
     <div class="section-title">加好友</div>
     <div class="card fr-add">
@@ -556,6 +641,12 @@ async function socialAction(action, el) {
       toast('換好了');
     } else if (action === 'fr-copy') {
       try { await navigator.clipboard.writeText(codeText(S.get().code)); toast('已複製好友碼'); } catch (e) { toast('不能自動複製，長按好友碼來複製'); }
+    } else if (action === 'fr-open') {
+      frView = el.dataset.uid; frSub = 'train'; render(); window.scrollTo(0, 0);
+    } else if (action === 'fr-back') {
+      frView = null; render(); window.scrollTo(0, 0);
+    } else if (action === 'fr-sub') {
+      frSub = el.dataset.v; render();
     } else if (action === 'st-open') {
       openStickerPicker(el.dataset.uid, el.dataset.k);
     } else if (action === 'st-pick') {
@@ -600,10 +691,10 @@ function socialChanged() {
   const news = frNews(frToasted);
   if (news.length) {
     frToasted = news[0].at;
-    if (!(tab === 'me' && meView === 'friends')) toast(news.length > 1 ? `${news[0].text}（還有 ${news.length - 1} 則）` : news[0].text);
+    if (tab !== 'friends') toast(news.length > 1 ? `${news[0].text}（還有 ${news.length - 1} 則）` : news[0].text);
   }
   updateFrDot();
-  if (tab !== 'me' || planEditing || meView === 'plan') return;
+  if (tab !== 'friends') return;
   const a = document.activeElement;
   const typed = $('#fr-code') && $('#fr-code').value; // 打到一半的好友碼不能被重畫清掉
   if (typed || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || $('#modal').open) { socialChanged.wait = true; return; }
@@ -699,3 +790,156 @@ async function nudgeFriend(to, k, s, seal) {
   } catch (e) { /* 沒送到就算了，對方打開 App 還是看得到 */ }
 }
 document.addEventListener('change', (e) => { if (e.target.id === 'fr-notify') setFrNotify(e.target); });
+
+/* =========================================================
+ * 好友分頁：列表、一個好友的詳細紀錄（訓練 / 進步 / 飲食）、分享設定
+ * ========================================================= */
+let frView = null;   // 正在看哪個好友（uid）
+let frSub = 'train'; // train | prog | diet
+
+function renderFriends() {
+  return frView ? friendDetailHtml(frView) : friendsPageHtml();
+}
+
+function shareSettingsHtml(s) {
+  return `
+    <div class="section-title">我分享給好友的</div>
+    <div class="card feat-card fr-share">
+      <div class="feat-row"><span class="feat-main"><b>訓練</b><small>每一組的重量和次數、進步曲線、每週訓練量（一定會分享）</small></span><span class="fr-share-on">✓</span></div>
+      <label class="feat-row">
+        <span class="feat-main"><b>飲食</b><small>最近 ${DIET_SHARE_DAYS} 天吃了什麼、熱量和蛋白質、碳水、脂肪</small></span>
+        <input type="checkbox" class="switch" id="fr-share-diet" role="switch"${s.mine.sd ? ' checked' : ''}${s.mineReady ? '' : ' disabled'}>
+      </label>
+      <label class="feat-row">
+        <span class="feat-main"><b>餐點照片</b><small>${s.mine.sd ? '你自己拍的餐點照片' : '要先打開飲食'}</small></span>
+        <input type="checkbox" class="switch" id="fr-share-photo" role="switch"${s.mine.sp && s.mine.sd ? ' checked' : ''}${s.mine.sd && s.mineReady ? '' : ' disabled'}>
+      </label>
+      ${s.bigDenied ? '<p class="small fr-warn">資料庫規則還沒更新：好友現在只看得到精簡版（哪天練、幾組、幾分鐘）。更新規則後重新打開 App 就會補上。</p>' : ''}
+      <p class="small muted" style="margin:8px 0 0">不會分享：體重、餐點和動作的備註。</p>
+    </div>`;
+}
+document.addEventListener('change', (e) => {
+  const id = e.target.id;
+  if (id !== 'fr-share-diet' && id !== 'fr-share-photo') return;
+  const S = window.cloud && window.cloud.social;
+  if (!S) return;
+  const on = e.target.checked;
+  const fields = id === 'fr-share-diet' ? { sd: on, ...(on ? {} : { sp: false }) } : { sp: on };
+  e.target.disabled = true;
+  S.setShare(fields).then(() => {
+    toast(id === 'fr-share-diet' ? (on ? '好友看得到你的飲食了' : '好友看不到你的飲食了') : (on ? '好友看得到餐點照片了' : '好友看不到餐點照片了'));
+    socialChanged();
+  }, (err) => { e.target.checked = !on; e.target.disabled = false; toast(err && err.say ? err.say : '沒有改成功，等一下再試一次'); });
+});
+
+const wkLabel = (key) => { const d = dateFromKey(key); return `${d.getMonth() + 1}/${d.getDate()}`; };
+const setsText = (sets, u) => sets.map(([w, r, d]) => `${w ? `${fmtW(w)}×` : ''}${r}${d && d.length ? `（${d.map(([dw, dr]) => `${dw ? `${fmtW(dw)}×` : ''}${dr}`).join('、')}）` : ''}`).join('、') + (sets.some(([w]) => w) ? ` ${u}` : '');
+
+function friendDetailHtml(uid) {
+  const S = window.cloud && window.cloud.social.get();
+  const l = S && S.links.find((x) => x.ok && x.uid === uid);
+  if (!l) { frView = null; return friendsPageHtml(); }
+  const sh = S.shared[uid];
+  const name = esc(l.name);
+  const back = '<button type="button" class="link-btn back-link" data-action="fr-back">‹ 所有好友</button>';
+  const note = sh && sh.note && Date.now() - sh.note.at < NOTE_TTL ? sh.note : null;
+  const head = `
+    ${note ? `<div class="fr-bubble"><p>${esc(note.t)}</p><div class="fr-bubble-foot"><small>${agoText(note.at)}</small>${stBtnHtml(uid, `n${note.at}`)}</div></div>` : ''}
+    <div class="frd-head"><span class="fr-ava" aria-hidden="true">${esc([...l.name][0] || '？')}</span><b>${name}</b><span class="spacer"></span>${stBtnHtml(uid, `p${ymd(Date.now())}`, '👉 戳一下')}</div>`;
+  if (sh === undefined) return `${back}${head}<div class="card empty"><b>載入中…</b></div>`;
+  if (!sh) return `${back}${head}<div class="card empty"><b>還沒有資料</b>對方下次打開 Fit App 就會有</div>`;
+  if (sh.ver !== 2) return `${back}${head}<div class="card empty"><b>還看不到${name}的詳細紀錄</b>${S.bigDenied ? '資料庫規則還沒更新，更新後兩邊都重新打開 App' : '請對方把 Fit App 完全關掉再打開一次'}</div>${friendCardHtml(l, sh)}`;
+  const subs = [['train', '訓練'], ['prog', '進步'], ...(sh.diet ? [['diet', '飲食']] : [])];
+  if (!subs.some(([k]) => k === frSub)) frSub = 'train';
+  const seg = `<div class="seg frd-seg" role="tablist">${subs.map(([k, t]) => `<button type="button" role="tab" aria-selected="${k === frSub}" class="${k === frSub ? 'active' : ''}" data-action="fr-sub" data-v="${k}">${t}</button>`).join('')}</div>`;
+  const body = frSub === 'prog' ? friendProgHtml(sh) : frSub === 'diet' ? friendDietHtml(uid, sh) : friendTrainHtml(uid, l, sh);
+  return `${back}${head}${seg}${body}${sh.diet ? '' : `<p class="small muted frd-foot">${name}沒有分享飲食。</p>`}`;
+}
+
+function friendTrainHtml(uid, l, sh) {
+  const w = sh.wk[sh.wk.length - 1] || { n: 0, sets: 0, vol: 0, g: {} };
+  const mon = ymd(startOfWeek(Date.now()));
+  const done = sh.list.filter((x) => (x.k === 's' || x.p) && x.d >= mon).length;
+  const maxSets = Math.max(1, ...sh.wk.map((x) => x.sets));
+  const weeks = sh.wk.map((x, i) => `<div class="frd-wk${i === sh.wk.length - 1 ? ' now' : ''}" title="${wkLabel(x.w)} 那週 ${x.sets} 組"><span class="num">${x.sets || ''}</span><i style="height:${Math.round((x.sets / maxSets) * 100)}%"></i><small>${i === sh.wk.length - 1 ? '本週' : wkLabel(x.w)}</small></div>`).join('');
+  const g4 = {};
+  for (const x of sh.wk.slice(-4)) for (const [k, v] of Object.entries(x.g)) g4[k] = (g4[k] || 0) + v;
+  const groups = Object.entries(g4).sort((a, b) => b[1] - a[1]);
+  const gmax = groups.length ? groups[0][1] : 1;
+  const bars = groups.map(([g, v]) => `<div class="bar-row"><span>${esc(g)}</span><div class="bar-track"><div class="bar" style="width:${(v / gmax) * 100}%"></div></div><span class="v">${v}</span></div>`).join('');
+  const seen = new Set();
+  const sessions = sh.list.slice(0, 20).map((x, i) => {
+    const st = seen.has(x.d) ? '' : (seen.add(x.d), stBtnHtml(uid, x.d));
+    if (x.k === 'a') return `<div class="card frd-ses frd-act"><div class="frd-ses-head"><b>${esc(x.n)}</b><span class="muted num">${md(dateFromKey(x.d))} · ${x.min} 分</span>${st}</div></div>`;
+    const ex = (sh.xs[i] || []).map(([n, u, sets]) => `<div class="frd-ex"><span>${esc(n)}</span><span class="num">${esc(setsText(sets, u))}</span></div>`).join('');
+    return `
+      <div class="card frd-ses ${dayCls({ color: x.c })}">
+        <div class="frd-ses-head"><b>${esc(x.n)}</b><span class="muted num">${md(dateFromKey(x.d))} · ${x.min} 分 · ${x.sets} 組</span>${st}</div>
+        ${x.pr.length ? `<div class="frd-pr">🏆 新紀錄：${x.pr.map(esc).join('、')}</div>` : ''}
+        ${ex}
+      </div>`;
+  }).join('');
+  return `
+    <div class="stats frd-stats">
+      <div class="stat"><div class="v num">${done}<span class="muted" style="font-size:calc(14px * var(--fs))"> / ${sh.goal}</span></div><div class="k">本週次數</div></div>
+      <div class="stat"><div class="v num">${w.sets}</div><div class="k">本週組數</div></div>
+      <div class="stat"><div class="v num">${w.vol >= 10000 ? `${r1(w.vol / 1000)}k` : w.vol}</div><div class="k">本週訓練量 ${sh.vu}</div></div>
+    </div>
+    <div class="section-title">最近 12 週的組數</div>
+    <div class="card frd-weeks">${weeks}</div>
+    ${bars ? `<div class="section-title">近 4 週各肌群組數</div><div class="card bars">${bars}</div>` : ''}
+    <div class="section-title">最近的訓練</div>
+    ${sessions || '<div class="card empty"><b>最近 35 天沒有紀錄</b></div>'}`;
+}
+
+function sparkSvg(p) {
+  if (p.length < 2) return '<svg class="frd-spark" viewBox="0 0 120 36"></svg>';
+  const ws = p.map((q) => q[1]), lo = Math.min(...ws), hi = Math.max(...ws), span = hi - lo || 1;
+  const pts = p.map((q, i) => `${(i / (p.length - 1)) * 116 + 2},${34 - ((q[1] - lo) / span) * 30}`).join(' ');
+  return `<svg class="frd-spark" viewBox="0 0 120 36" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+function friendProgHtml(sh) {
+  if (!sh.prog.length) return '<div class="card empty"><b>最近 12 週沒有重訓紀錄</b></div>';
+  const groups = GROUPS.filter((g) => sh.prog.some((e) => e.g === g));
+  return groups.map((g) => `
+    <div class="section-title">${esc(g)}</div>
+    <div class="card list-card">${sh.prog.filter((e) => e.g === g).map((e) => {
+      const last = e.p[e.p.length - 1], first = e.p[0];
+      const diff = last && first ? r1(last[1] - first[1]) : 0;
+      return `<div class="frd-prog">
+        <span class="frd-prog-name"><b>${esc(e.n)}</b><small class="muted">練了 ${e.p.length} 次</small></span>
+        ${sparkSvg(e.p)}
+        <span class="frd-prog-now num"><b>${last ? `${fmtW(last[1])} ${e.u}` : ''}</b><small class="${diff > 0 ? 'up' : 'muted'}">${last ? `× ${last[2]}` : ''}${diff ? ` · ${diff > 0 ? '+' : ''}${fmtW(diff)}` : ''}</small></span>
+      </div>`;
+    }).join('')}</div>`).join('') + '<p class="small muted frd-foot">曲線是每次訓練最重的那一組，最近 12 週。</p>';
+}
+
+function friendDietHtml(uid, sh) {
+  const d = sh.diet;
+  if (!d || !d.days.length) return `<div class="card empty"><b>最近 ${DIET_SHARE_DAYS} 天沒有飲食紀錄</b></div>`;
+  return d.days.map((day) => {
+    const pct = day.t ? Math.min(100, Math.round((day.k / day.t) * 100)) : 0;
+    const meals = day.m.map((m) => `
+      <div class="frd-meal">
+        ${d.ph && m.ph ? `<img class="frd-ph" data-fuid="${esc(uid)}" data-fpid="${esc(m.ph)}" alt="">` : ''}
+        <span class="frd-meal-main"><small class="muted">${esc(m.meal)}</small><b>${esc(m.name)}</b></span>
+        <span class="num frd-meal-k">${m.kcal}<small> kcal</small></span>
+      </div>`).join('');
+    return `
+      <div class="card frd-day">
+        <div class="frd-day-head"><b>${esc(dayLabel(day.d))}</b><span class="num"><b>${day.k}</b>${day.t ? ` / ${day.t}` : ''} kcal</span></div>
+        ${day.t ? `<div class="frd-kbar"><i style="width:${pct}%"></i></div>` : ''}
+        <div class="small muted num frd-macro">蛋白質 ${fmtW(day.p)} g · 碳水 ${fmtW(day.c)} g · 脂肪 ${fmtW(day.f)} g</div>
+        ${meals}
+      </div>`;
+  }).join('');
+}
+// 好友的餐點照片：用到才去拿（對方沒分享照片的話規則會擋）
+const frPhotoCache = new Map();
+function hydrateFriendPhotos(root = document) {
+  for (const img of root.querySelectorAll('img[data-fpid]:not([src])')) {
+    const key = `${img.dataset.fuid}/${img.dataset.fpid}`;
+    if (!frPhotoCache.has(key)) frPhotoCache.set(key, window.cloud.social.photo(img.dataset.fuid, img.dataset.fpid));
+    frPhotoCache.get(key).then((v) => { if (v) img.src = v; else { img.classList.add('missing'); frPhotoCache.delete(key); } });
+  }
+}

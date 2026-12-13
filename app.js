@@ -66,7 +66,7 @@ const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], activ
 
 let state = loadState();
 let planEditing = false;
-let meView = 'main';     // 我的：main | plan 看課表 | friends 好友
+let meView = 'main';     // 我的：main | plan 看課表
 let openCards = new Set();   // 訓練中手動展開的動作卡
 let tab = 'diet';
 let dataView = 'diet';   // 統計頁：diet 飲食體重 | train 訓練紀錄 | ex 動作進度
@@ -2052,7 +2052,6 @@ function bindChart() {
 function renderMe() {
   if (planEditing) return planEditorHtml();
   if (meView === 'plan') return planPageHtml();
-  if (meView === 'friends') return friendsPageHtml();
   const st = diet().settings;
   const today = dayTypeFor(todayKey()).type;
   return `
@@ -2064,7 +2063,6 @@ function renderMe() {
     <div class="section-title" style="margin-top:4px">帳號與同步</div>
     <div class="card" id="cloud-card">${window.cloud ? window.cloud.html() : '<p class="small muted">雲端同步載入中…（沒網路時只存在這支手機）</p>'}</div>
 
-    ${friendsLinkHtml()}
 
     <div class="section-title">運動</div>
     <button type="button" class="card plan-link me-link" data-action="me-view" data-v="plan">
@@ -3064,17 +3062,18 @@ const TABS = {
   diet: { title: '飲食', render: renderDiet },
   train: { title: '運動', render: renderTrain },
   data: { title: '統計', render: renderData },
+  friends: { title: '好友', render: renderFriends },
   me: { title: '我的', render: renderMe },
 };
 // 舊網址（#train、#diet…）導到新的分頁
-const OLD_TABS = { today: ['diet'], history: ['data', 'train'], progress: ['data', 'ex'], plan: ['me', 'plan'], friends: ['me', 'friends'] };
+const OLD_TABS = { today: ['diet'], history: ['data', 'train'], progress: ['data', 'ex'], plan: ['me', 'plan'] };
 
 function render() {
   // 飲食紀錄關掉了（或從雲端同步過來關掉）：離開飲食分頁
   if (!dietOn() && tab === 'diet') { tab = 'train'; history.replaceState(null, '', '#train'); }
   $('.tabbar [data-tab=diet]').hidden = !dietOn();
   $('#title').textContent = tab === 'train' && state.active ? sessionDay(state.active).name
-    : tab === 'me' && (planEditing || meView === 'plan') ? '課表' : tab === 'me' && meView === 'friends' ? '好友' : TABS[tab].title;
+    : tab === 'me' && (planEditing || meView === 'plan') ? '課表' : TABS[tab].title;
   $('#view').innerHTML = TABS[tab].render();
   document.body.dataset.page = tab; // 可愛動物：標題旁邊換 Mimi / Lulu
   $$('.tabbar button').forEach((b) => {
@@ -3086,6 +3085,7 @@ function render() {
   if (tab === 'data') bindChart();
   if (tab === 'data' && dataView === 'diet') bindBarTips();
   hydratePhotos($('#view'));
+  if (tab === 'friends' && window.cloud) hydrateFriendPhotos($('#view'));
   tickClock();
 }
 
@@ -3098,6 +3098,9 @@ function setTab(next) {
   }
   if (!TABS[next]) next = 'diet';
   if (next !== 'me') { planEditing = false; meView = 'main'; }
+  if (next === 'friends' && tab === 'friends') frView = null; // 再點一次「好友」：回到好友列表
+  if (next !== 'friends') { frView = null; frBase = null; }
+  if (next === 'friends' && tab !== 'friends' && window.cloud) setTimeout(() => window.cloud.social.open()); // 產生好友碼、重讀自己的便利貼
   const changed = tab !== next;
   tab = next;
   if (location.hash.slice(1) !== next) history.replaceState(null, '', `#${next}`);
@@ -3218,6 +3221,7 @@ document.addEventListener('click', async (e) => {
       openTrainShare(el.dataset.v);
       break;
     case 'fr-add': case 'fr-accept': case 'fr-decline': case 'fr-remove': case 'fr-newcode': case 'fr-copy': case 'fr-send':
+    case 'fr-open': case 'fr-back': case 'fr-sub':
     case 'st-open': case 'st-pick': case 'frnote-edit': case 'frnote-idea': case 'frnote-save': case 'frnote-del':
       socialAction(el.dataset.action, el);
       break;
@@ -3330,9 +3334,9 @@ document.addEventListener('click', async (e) => {
 
     /* ---- 課表編輯 ---- */
     case 'me-view':
-      meView = ['plan', 'friends'].includes(el.dataset.v) ? el.dataset.v : 'main';
+      if (el.dataset.v === 'friends') { setTab('friends'); break; } // 舊的連結
+      meView = el.dataset.v === 'plan' ? 'plan' : 'main';
       render();
-      if (meView === 'friends' && window.cloud) window.cloud.social.open();
       window.scrollTo(0, 0);
       break;
     case 'plan-import':
@@ -3702,6 +3706,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   // 點了好友的通知：App 已經開著的話，切到好友頁
   navigator.serviceWorker.addEventListener('message', (e) => {
     const go = e.data && e.data.go;
-    if (typeof go === 'string' && /^[a-z]{1,12}$/.test(go) && !state.active) { setTab(go); if (go === 'friends' && window.cloud) window.cloud.social.open(); }
+    if (typeof go === 'string' && /^[a-z]{1,12}$/.test(go) && !state.active) setTab(go);
   });
 }

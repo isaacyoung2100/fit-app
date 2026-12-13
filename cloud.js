@@ -589,7 +589,7 @@ function socialStop() {
 
 async function socialStart(u, name) {
   socialStop();
-  const me = soc = { uid: u.uid, code: '', nick: okName(name), links: [], shared: {}, denied: false, subs: {}, retry: {}, timers: {}, watching: false, mine: { note: null, st: {} }, mineReady: false, out: {}, outReady: {}, toMe: {}, stSubs: {}, stRetry: {}, stDenied: false };
+  const me = soc = { uid: u.uid, code: '', nick: okName(name), links: [], shared: {}, denied: false, subs: {}, retry: {}, timers: {}, watching: false, mine: { note: null, st: {} }, mineReady: false, out: {}, outReady: {}, toMe: {}, stSubs: {}, stRetry: {}, stDenied: false, bigDenied: false };
   try {
     const d = await fb.getDoc(fb.doc(db, 'users', u.uid));
     if (soc !== me) return;
@@ -627,7 +627,7 @@ async function socialLoadMine(me, n = 0) {
     try { if (d.exists()) o = JSON.parse(d.data().v); } catch (e) { /* 壞掉的當沒有 */ }
     me.mine = cleanMine(o);
     me.mineReady = true;
-    socSharedV = d.exists() ? d.data().v : null;
+    socSharedV = d.exists() ? sharedKey(d.data()) : null;
     socTell();
     socialShare();
   } catch (e) {
@@ -710,11 +710,28 @@ async function socialPublish(force = false) {
     if (force) throw sayErr('還在同步，等一下再試一次');
     return;
   }
-  const v = JSON.stringify({ ...sharedSummary(), ...mineOut(me.mine) });
-  if (v === socSharedV) return;
-  if (force) { await online(fb.setDoc(fb.doc(db, 'shared', me.uid), { v })); if (soc === me) socSharedV = v; return; }
-  try { await fb.setDoc(fb.doc(db, 'shared', me.uid), { v }); if (soc === me) socSharedV = v; } catch (e) { console.warn('social share', e); }
+  // 完整版（每一組、進步、飲食）要新規則；被擋的話改放精簡版，這次開著 App 期間都用精簡版
+  const write = async (big) => {
+    const doc = big ? { v: JSON.stringify(fullSummary(me.mine)), ph: !!(me.mine.sd && me.mine.sp) } : { v: JSON.stringify({ ...sharedSummary(), ...mineOut(me.mine) }) };
+    const key = sharedKey(doc);
+    if (key === socSharedV) return;
+    const p = fb.setDoc(fb.doc(db, 'shared', me.uid), doc);
+    await (force ? online(p) : p);
+    if (soc === me) socSharedV = key;
+  };
+  try {
+    await write(!me.bigDenied);
+  } catch (e) {
+    if (e.code === 'permission-denied' && !me.bigDenied && soc === me) {
+      me.bigDenied = true;
+      socTell();
+      return socialPublish(force);
+    }
+    if (force) throw e;
+    console.warn('social share', e);
+  }
 }
+const sharedKey = (d) => `${d.v}|${d.ph === true}`;
 function socialShare() {
   clearTimeout(socShareTimer);
   socShareTimer = setTimeout(() => socialPublish(), 800);
@@ -727,6 +744,21 @@ async function socialMine(fn) {
 }
 const setNote = (t) => socialMine((m) => ({ ...m, note: t ? { t: t.slice(0, FR_NOTE_MAX), at: Date.now() } : null }));
 const setPk = (pk) => socialMine((m) => ({ ...m, pk: cleanPk(pk) }));
+// 分享飲食 / 照片：只有完整版放得下，規則還沒更新就不能開
+async function setShare(f) {
+  if (soc.bigDenied) throw sayErr('資料庫規則還沒更新，更新後才能分享飲食');
+  await socialMine((m) => ({ ...m, ...f }));
+  if (soc.bigDenied) { soc.mine = { ...soc.mine, sd: false, sp: false }; throw sayErr('資料庫規則還沒更新，更新後才能分享飲食'); }
+}
+// 好友的餐點照片（對方有打開分享照片才讀得到）
+async function friendPhoto(uid, pid) {
+  if (!soc || !PID_RE.test(pid) || !/^[\w-]{1,128}$/.test(uid)) return null;
+  try {
+    const d = await fb.getDoc(fb.doc(db, 'users', uid, 'photos', pid));
+    const v = d.exists() ? d.data().v : null;
+    return typeof v === 'string' && PHOTO_RE.test(v) ? v : null;
+  } catch (e) { return null; }
+}
 
 /* 貼紙：A 貼給 B 的放在 stickers/{A}_{B}，只有 A 和 B 讀得到（其他好友看不到） */
 const stDoc = (from, to) => fb.doc(db, 'stickers', `${from}_${to}`);
@@ -819,7 +851,7 @@ function socialPoll(me, k, n = 0, wait = [3000, 10000, 30000][n]) {
 }
 
 const social = {
-  get: () => soc, open: socialOpen, newCode, request: socialRequest, accept: socialAccept, remove: socialRemove, setNick, setNote, setPk, sticker: giveSticker,
+  get: () => soc, open: socialOpen, newCode, request: socialRequest, accept: socialAccept, remove: socialRemove, setNick, setNote, setPk, setShare, photo: friendPhoto, sticker: giveSticker,
 };
 window.cloud = { social, html, changed, signedIn: () => !!user, idToken, putPhoto, getPhoto, delPhoto, setRest, getRestLog };
 

@@ -8,12 +8,21 @@ service cloud.firestore {
         && request.auth.token.email_verified == true;
     }
     function canUse(uid) { return (signedIn() && request.auth.uid == uid) || isAdmin(); }
+    function me() { return request.auth.uid; }
+    function friendId(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+    function isFriend(uid) {
+      return signedIn() && me() != uid
+        && get(/databases/$(database)/documents/links/$(friendId(me(), uid))).data.ok == true;
+    }
 
     match /users/{uid} {
       allow read, write: if canUse(uid);
 
       match /{col}/{id} {
         allow read: if canUse(uid);
+        // 餐點照片：好友在對方打開「分享餐點照片」時讀得到（一張一張讀，不能列出）
+        allow get: if col == 'photos' && isFriend(uid)
+          && get(/databases/$(database)/documents/shared/$(uid)).data.get('ph', false) == true;
         allow delete: if canUse(uid);
         allow create, update: if canUse(uid)
           && col in ['sessions', 'meals', 'data', 'photos']
@@ -24,9 +33,7 @@ service cloud.firestore {
     }
 
     // ---------- 好友 ----------
-    function me() { return request.auth.uid; }
     function okName(v) { return v is string && v.size() > 0 && v.size() <= 20; }
-    function friendId(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
 
     // 好友碼 → 是誰：知道碼才讀得到，不能列出全部
     match /codes/{code} {
@@ -60,13 +67,14 @@ service cloud.firestore {
       }
     }
 
-    // 給好友看的摘要：自己寫，接受過的好友能讀
+    // 給好友看的摘要（訓練每一組、進步、自己選要不要給的飲食）：自己寫，接受過的好友能讀
     match /shared/{uid} {
-      allow get: if signedIn() && (me() == uid
-        || get(/databases/$(database)/documents/links/$(friendId(me(), uid))).data.ok == true);
+      allow get: if signedIn() && (me() == uid || isFriend(uid));
+      // v：摘要（JSON）；ph：有沒有分享餐點照片
       allow create, update: if signedIn() && me() == uid
-        && request.resource.data.keys().hasOnly(['v'])
-        && request.resource.data.v is string && request.resource.data.v.size() < 20000;
+        && request.resource.data.keys().hasOnly(['v', 'ph'])
+        && request.resource.data.v is string && request.resource.data.v.size() < 100000
+        && request.resource.data.get('ph', false) is bool;
       allow delete: if signedIn() && me() == uid;
     }
 
