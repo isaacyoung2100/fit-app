@@ -1595,3 +1595,6 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 .fr-share .feat-row + .feat-row { margin-top: 14px; }
 .fr-share-on { color: var(--accent); font-weight: 800; font-size: calc(18px * var(--fs)); }
 .fr-warn { margin: 12px 0 0; color: var(--warn, #b5651d); font-weight: 700; }
+.fr-preview-btn { width: 100%; margin-top: 14px; font-weight: 800; color: var(--accent); }
+.frd-preview { padding: 12px 14px; margin: 4px 0 12px; background: var(--accent-soft); border-color: transparent; }
+.frd-preview p { margin: 4px 0 0; color: var(--ink-2); }

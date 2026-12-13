@@ -447,7 +447,7 @@ const myGiven = (uid, k) => { const s = window.cloud.social.get(); return ((s &&
 const toMeOf = (uid) => { const s = window.cloud && window.cloud.social.get(); return (s && s.toMe[uid]) || []; };
 // 貼紙按鈕：貼過就顯示那張，點了可以換
 function stBtnHtml(uid, k, label = '＋ 貼紙') {
-  if (window.cloud.social.get().stDenied) return '<span></span>'; // 規則還沒更新：先不給貼
+  if (frPreview || window.cloud.social.get().stDenied) return '<span></span>'; // 預覽自己 / 規則還沒更新：不給貼
   const g = myGiven(uid, k);
   return `<button type="button" class="st-btn${g ? ' has' : ''}" data-action="st-open" data-uid="${esc(uid)}" data-k="${k}" aria-label="${g ? `換貼紙（現在是 ${STICKERS[g.s][1]}）` : '貼一張貼紙'}">${g ? stChip(g.s) : label}</button>`;
 }
@@ -796,8 +796,11 @@ document.addEventListener('change', (e) => { if (e.target.id === 'fr-notify') se
  * ========================================================= */
 let frView = null;   // 正在看哪個好友（uid）
 let frSub = 'train'; // train | prog | diet
+const FR_ME = '@me';  // frView 是這個 = 預覽好友看到的我
+let frPreview = false;
 
 function renderFriends() {
+  frPreview = frView === FR_ME;
   return frView ? friendDetailHtml(frView) : friendsPageHtml();
 }
 
@@ -816,6 +819,7 @@ function shareSettingsHtml(s) {
       </label>
       ${s.bigDenied ? '<p class="small fr-warn">資料庫規則還沒更新：好友現在只看得到精簡版（哪天練、幾組、幾分鐘）。更新規則後重新打開 App 就會補上。</p>' : ''}
       <p class="small muted" style="margin:8px 0 0">不會分享：體重、餐點和動作的備註。</p>
+      <button type="button" class="btn btn-ghost fr-preview-btn" data-action="fr-open" data-uid="${FR_ME}"${s.mineReady ? '' : ' disabled'}>👀 預覽好友看到的我</button>
     </div>`;
 }
 document.addEventListener('change', (e) => {
@@ -837,23 +841,27 @@ const setsText = (sets, u) => sets.map(([w, r, d]) => `${w ? `${fmtW(w)}×` : ''
 
 function friendDetailHtml(uid) {
   const S = window.cloud && window.cloud.social.get();
-  const l = S && S.links.find((x) => x.ok && x.uid === uid);
-  if (!l) { frView = null; return friendsPageHtml(); }
-  const sh = S.shared[uid];
+  const me = uid === FR_ME;
+  // 預覽：用跟放上去的一模一樣的摘要，經過好友那邊同樣的清理
+  const l = !S ? null : me ? (S.mineReady ? { uid: S.uid, name: S.nick } : null) : S.links.find((x) => x.ok && x.uid === uid);
+  if (!l) { frView = null; frPreview = false; return friendsPageHtml(); }
+  const sh = me ? cleanShared(JSON.parse(JSON.stringify(S.bigDenied ? { ...sharedSummary(), ...mineOut(S.mine) } : fullSummary(S.mine)))) : S.shared[uid];
   const name = esc(l.name);
-  const back = '<button type="button" class="link-btn back-link" data-action="fr-back">‹ 所有好友</button>';
+  const back = `<button type="button" class="link-btn back-link" data-action="fr-back">‹ ${me ? '回到好友' : '所有好友'}</button>`
+    + (me ? `<div class="card frd-preview"><b>👀 這是好友看到的你</b><p class="small">所有好友看到的都一樣。看不到：體重、餐點和動作的備註${sh && sh.diet ? (sh.diet.ph ? '' : '、餐點照片') : '、飲食'}。要改分享什麼，回到好友頁最下面。</p></div>` : '');
   const note = sh && sh.note && Date.now() - sh.note.at < NOTE_TTL ? sh.note : null;
   const head = `
     ${note ? `<div class="fr-bubble"><p>${esc(note.t)}</p><div class="fr-bubble-foot"><small>${agoText(note.at)}</small>${stBtnHtml(uid, `n${note.at}`)}</div></div>` : ''}
     <div class="frd-head"><span class="fr-ava" aria-hidden="true">${esc([...l.name][0] || '？')}</span><b>${name}</b><span class="spacer"></span>${stBtnHtml(uid, `p${ymd(Date.now())}`, '👉 戳一下')}</div>`;
   if (sh === undefined) return `${back}${head}<div class="card empty"><b>載入中…</b></div>`;
   if (!sh) return `${back}${head}<div class="card empty"><b>還沒有資料</b>對方下次打開 Fit App 就會有</div>`;
+  if (sh.ver !== 2 && me) return `${back}${head}<div class="card empty"><b>好友現在只看得到精簡版</b>資料庫規則還沒更新：好友只看得到哪天練了什麼、幾組、幾分鐘</div>`;
   if (sh.ver !== 2) return `${back}${head}<div class="card empty"><b>還看不到${name}的詳細紀錄</b>${S.bigDenied ? '資料庫規則還沒更新，更新後兩邊都重新打開 App' : '請對方把 Fit App 完全關掉再打開一次'}</div>${friendCardHtml(l, sh)}`;
   const subs = [['train', '訓練'], ['prog', '進步'], ...(sh.diet ? [['diet', '飲食']] : [])];
   if (!subs.some(([k]) => k === frSub)) frSub = 'train';
   const seg = `<div class="seg frd-seg" role="tablist">${subs.map(([k, t]) => `<button type="button" role="tab" aria-selected="${k === frSub}" class="${k === frSub ? 'active' : ''}" data-action="fr-sub" data-v="${k}">${t}</button>`).join('')}</div>`;
-  const body = frSub === 'prog' ? friendProgHtml(sh) : frSub === 'diet' ? friendDietHtml(uid, sh) : friendTrainHtml(uid, l, sh);
-  return `${back}${head}${seg}${body}${sh.diet ? '' : `<p class="small muted frd-foot">${name}沒有分享飲食。</p>`}`;
+  const body = frSub === 'prog' ? friendProgHtml(sh) : frSub === 'diet' ? friendDietHtml(l.uid, sh) : friendTrainHtml(l.uid, l, sh);
+  return `${back}${head}${seg}${body}${sh.diet ? '' : `<p class="small muted frd-foot">${me ? '你' : name}沒有分享飲食。</p>`}`;
 }
 
 function friendTrainHtml(uid, l, sh) {
