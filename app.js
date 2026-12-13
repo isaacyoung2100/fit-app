@@ -3380,7 +3380,7 @@ document.addEventListener('click', async (e) => {
       if (el.dataset.all) shareAll = el.dataset.all === '1';
       openTrainShare(el.dataset.v);
       break;
-    case 'fr-add-open': case 'fr-copy-invite':
+    case 'fr-add-open': case 'fr-copy-invite': case 'fr-poke':
     case 'fr-add': case 'fr-accept': case 'fr-decline': case 'fr-remove': case 'fr-newcode': case 'fr-copy': case 'fr-send':
     case 'fr-open': case 'fr-back': case 'fr-sub':
     case 'st-open': case 'st-pick': case 'frnote-edit': case 'frnote-idea': case 'frnote-save': case 'frnote-del':

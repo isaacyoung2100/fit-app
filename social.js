@@ -502,6 +502,14 @@ function actBtnHtml(uid, k, label, sub) {
   return `<button type="button" class="fr-act-btn${g ? ' has' : ''}" data-action="st-open" data-uid="${esc(uid)}" data-k="${k}">
     <b>${label}</b><small>${g ? `${stChip(g.s)} 已貼，點一下換` : esc(sub)}</small></button>`;
 }
+// 戳一下：點了直接送（🏃 快去練！），不用挑貼紙；今天戳過了再點才是換一張
+function pokeBtnHtml(uid) {
+  const k = `p${ymd(Date.now())}`, g = myGiven(uid, k);
+  return g ? `<button type="button" class="fr-act-btn has" data-action="st-open" data-uid="${esc(uid)}" data-k="${k}">
+    <b>👉 今天戳過了</b><small>${stChip(g.s)} 點一下換貼紙</small></button>`
+    : `<button type="button" class="fr-act-btn fr-poke" data-action="fr-poke" data-uid="${esc(uid)}">
+    <b>👉 戳一下</b><small>點了就送出，提醒今天要去練</small></button>`;
+}
 function stWhere(k) {
   if (k[0] === 'p') return '戳了你一下';
   if (k[0] === 'n') { const n = cleanNote(window.cloud.social.get().mine.note); return n && `n${n.at}` === k ? `貼在你的便利貼「${esc(n.t)}」` : '貼在你之前的便利貼'; }
@@ -762,14 +770,15 @@ async function socialAction(action, el) {
       frSub = el.dataset.v; render();
     } else if (action === 'st-open') {
       openStickerPicker(el.dataset.uid, el.dataset.k);
-    } else if (action === 'st-pick') {
+    } else if (action === 'st-pick' || action === 'fr-poke') {
       const l = S.get().links.find((x) => x.uid === el.dataset.uid);
-      closeModal();
+      const poke = action === 'fr-poke';
+      if (poke) { el.disabled = true; el.dataset.k = `p${ymd(Date.now())}`; el.dataset.s = 'go'; } else closeModal();
       const s = STICKERS[el.dataset.s] ? el.dataset.s : null;
       await S.sticker(el.dataset.uid, el.dataset.k, s);
       const sh = S.get().shared[el.dataset.uid];
       if (s) nudgeFriend(el.dataset.uid, el.dataset.k, s, sh && sh.pk);
-      toast(s ? `貼給${l ? l.name : '好友'}了${sh && sh.pk ? '，已通知' : ''}` : '拿掉了');
+      toast(poke ? `戳了${l ? l.name : '好友'}一下${sh && sh.pk ? '，已通知' : ''}` : s ? `貼給${l ? l.name : '好友'}了${sh && sh.pk ? '，已通知' : ''}` : '拿掉了');
     } else if (action === 'frnote-edit') {
       openNoteEditor();
     } else if (action === 'frnote-idea') {
@@ -964,7 +973,7 @@ function friendDetailHtml(uid) {
     <div class="card frd-acts">
       <div class="frd-acts-t">跟${name}互動 <small class="muted">選一張貼紙${sh && sh.pk ? '，對方會收到通知' : ''}</small></div>
       <div class="frd-acts-btns">
-        ${actBtnHtml(l.uid, `p${ymd(Date.now())}`, '👉 戳一下', '提醒今天要去練')}
+        ${pokeBtnHtml(l.uid)}
         ${lastDay ? actBtnHtml(l.uid, lastDay.d, '💪 回應最近的訓練', `${daysAgo(dateFromKey(lastDay.d))} ${sh.list.filter((x) => x.d === lastDay.d).map((x) => x.n).join('、')}`) : ''}
         ${note ? actBtnHtml(l.uid, `n${note.at}`, '💬 回應便利貼', note.t) : ''}
       </div>
