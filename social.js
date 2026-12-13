@@ -964,9 +964,9 @@ function friendDetailHtml(uid) {
     <div class="card frd-acts">
       <div class="frd-acts-t">跟${name}互動 <small class="muted">選一張貼紙${sh && sh.pk ? '，對方會收到通知' : ''}</small></div>
       <div class="frd-acts-btns">
-        ${actBtnHtml(l.uid, `p${ymd(Date.now())}`, '👉 戳一下', '提醒他今天去練')}
-        ${lastDay ? actBtnHtml(l.uid, lastDay.d, '🏷️ 貼他的訓練', `${daysAgo(dateFromKey(lastDay.d))} ${sh.list.filter((x) => x.d === lastDay.d).map((x) => x.n).join('、')}`) : ''}
-        ${note ? actBtnHtml(l.uid, `n${note.at}`, '💬 貼他的便利貼', note.t) : ''}
+        ${actBtnHtml(l.uid, `p${ymd(Date.now())}`, '👉 戳一下', '提醒今天要去練')}
+        ${lastDay ? actBtnHtml(l.uid, lastDay.d, '💪 回應最近的訓練', `${daysAgo(dateFromKey(lastDay.d))} ${sh.list.filter((x) => x.d === lastDay.d).map((x) => x.n).join('、')}`) : ''}
+        ${note ? actBtnHtml(l.uid, `n${note.at}`, '💬 回應便利貼', note.t) : ''}
       </div>
     </div>`;
   const got = me ? [] : toMeOf(l.uid);
