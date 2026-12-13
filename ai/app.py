@@ -1,4 +1,4 @@
-"""Fit App「AI 估算」的後端（FastAPI，部署在 Vercel）
+"""Fit App「AI 估算」的後端（FastAPI，目前部署在 Vercel；已備妥 Dockerfile 可移往容器平台）
 
 手機上的 Fit App 拍完餐點按「✨ AI 估算」，會把壓縮過的照片送到這裡；
 這裡確認是登入 Fit App 的人，再用藏起來的金鑰請 Gemini 估熱量和三大營養素，
@@ -13,7 +13,7 @@
 加密後的字串放在給好友看的摘要裡（好友拿得到字串，但看不到真正的推播網址）。
 好友貼貼紙時把字串送回來，這裡解開、確認兩個人真的是好友，再送固定的幾句話（不能自己打字）。
 
-金鑰只放在 Vercel 的 Environment Variables（GEMINI_API_KEY、VAPID_PRIVATE_KEY），不進 GitHub、不進網頁。
+金鑰只放在部署平台的 Environment Variables（GEMINI_API_KEY、VAPID_PRIVATE_KEY），不進 GitHub、不進網頁。
 """
 
 import asyncio
@@ -32,7 +32,7 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-# ---------- 設定（都可以用 Vercel 的 Environment Variables 改） ----------
+# ---------- 設定（都可以用部署平台的 Environment Variables 改） ----------
 
 API_KEY = os.environ.get("GEMINI_API_KEY", "")
 # 依序試：前一個額度用完或不能用就換下一個。免費方案能用的模型會變，必要時在 Variables 改 MODELS
@@ -40,7 +40,7 @@ MODELS = [m.strip() for m in os.environ.get("MODELS", "gemini-flash-latest,gemin
 FIREBASE_PROJECT = os.environ.get("FIREBASE_PROJECT", "fit-app-58275")
 ALLOWED_ORIGINS = os.environ.get(
     "ALLOWED_ORIGINS",
-    "https://isaacyoung2100.github.io,http://localhost:8031,http://127.0.0.1:8031",
+    "https://fit-app-58275.web.app,https://fit-app-58275.firebaseapp.com,http://localhost:8031,http://127.0.0.1:8031",
 ).split(",")
 # 只讓名單上的帳號用（Fit App 開放註冊，不能「登入就給用」）。沒設名單 = 誰都不能用
 # ALLOWED_EMAILS：登入 Fit App 用的 email，逗號分隔；填 * 就是登入 Fit App 的人都可以
@@ -51,12 +51,12 @@ PER_USER = int(os.environ.get("PER_USER", "30"))         # 每個帳號每天最
 DAILY_LIMIT = int(os.environ.get("DAILY_LIMIT", "200"))  # 全站每天最多幾次
 TIMEOUT = float(os.environ.get("TIMEOUT", "25"))
 PROGRAM_TIMEOUT = float(os.environ.get("PROGRAM_TIMEOUT", "90"))  # 整理課表輸出比較長，多等一點
-# 本機測試用 Firebase 模擬器時，它發的登入憑證沒有簽章；Vercel 上不要設這個
+# 本機測試用 Firebase 模擬器時，它發的登入憑證沒有簽章；正式環境不要設這個
 EMULATOR = bool(os.environ.get("FIREBASE_AUTH_EMULATOR_HOST"))
 
-# 休息提醒推播：私密金鑰只放 Vercel；公開的那把也寫在 App 裡
+# 休息提醒推播：私密金鑰只放後端環境變數；公開的那把也寫在 App 裡
 VAPID_PRIVATE = os.environ.get("VAPID_PRIVATE_KEY", "").strip()
-VAPID_SUB = os.environ.get("VAPID_SUB", "https://isaacyoung2100.github.io")  # 推播服務要的聯絡方式：網址或 mailto
+VAPID_SUB = os.environ.get("VAPID_SUB", "https://fit-app-58275.web.app")  # 推播服務要的聯絡方式：網址或 mailto
 REST_MAX_WAIT = float(os.environ.get("REST_MAX_WAIT", "285"))  # Vercel 免費方案一次最多跑 300 秒
 REST_PER_USER = int(os.environ.get("REST_PER_USER", "400"))     # 每個帳號每天最多幾次
 REST_DAILY_LIMIT = int(os.environ.get("REST_DAILY_LIMIT", "3000"))  # 全站每天最多幾次
@@ -246,7 +246,7 @@ def verify_user(authorization: str) -> str:
     return uid
 
 
-# ---------- 防止被刷：每個帳號、全站每天的次數（Vercel 開好幾份程式時是大約的） ----------
+# ---------- 防止被刷：每個帳號、全站每天的次數（Serverless / 多執行個體時是大約的） ----------
 
 used: dict[str, int] = defaultdict(int)
 refunded: dict[str, int] = defaultdict(int)

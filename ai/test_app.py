@@ -105,7 +105,9 @@ def test_cors_only_app_origin(client):
     pre = lambda origin: client.options("/estimate", headers={
         "Origin": origin, "Access-Control-Request-Method": "POST",
         "Access-Control-Request-Headers": "authorization,content-type"})
-    assert pre("https://isaacyoung2100.github.io").headers.get("access-control-allow-origin") == "https://isaacyoung2100.github.io"
+    assert pre("https://fit-app-58275.web.app").headers.get("access-control-allow-origin") == "https://fit-app-58275.web.app"
+    assert pre("https://fit-app-58275.firebaseapp.com").headers.get("access-control-allow-origin") == "https://fit-app-58275.firebaseapp.com"
+    assert "access-control-allow-origin" not in pre("https://isaacyoung2100.github.io").headers
     assert "access-control-allow-origin" not in pre("https://evil.example").headers
 
 
