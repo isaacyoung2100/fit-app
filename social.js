@@ -100,7 +100,7 @@ async function trainCard(S) {
   // 四格數字
   const acts = S.acts.reduce((n, x) => n + x.min, 0);
   const tiles = S.sessions.length ? [
-    S.kind === 'day' ? [String(S.sessions.reduce((n, s) => n + s.items.length, 0)), '動作'] : [String(S.sessions.length), S.kind === 'week' ? `次（目標 ${perWeek()}）` : '次'],
+    S.kind === 'day' ? [String(S.sessions.reduce((n, s) => n + s.items.length, 0)), '動作'] : [String(S.sessions.length + S.acts.filter((a) => a.dayId && a.programId === prog().id).length), S.kind === 'week' ? `次（目標 ${perWeek()}）` : '次'],
     [String(S.sets), '組'],
     [S.min >= 600 ? fmtW(Math.round(S.min / 6) / 10) : String(S.min), S.min >= 600 ? '小時' : '分鐘'],
     [fmtVolume(S.vol), `訓練量 ${S.unit}`],
@@ -273,13 +273,58 @@ function sharedSummary() {
       t: s.startedAt, d: ymd(s.startedAt), k: 's', n: sessionDay(s).name, c: sessionDay(s).color,
       min: minutes(s.endedAt - s.startedAt), sets: sessionSetCount(s), pr: periodPrs([s], s.startedAt).map((p) => exById(p.id).name).slice(0, 5),
     })),
-    ...(state.activities || []).filter((a) => a.date >= ymd(from)).map((a) => ({ t: dateFromKey(a.date).getTime(), d: a.date, k: 'a', n: `${actType(a).ico} ${actName(a)}`, min: a.min })),
+    ...(state.activities || []).filter((a) => a.date >= ymd(from)).map((a) => ({ t: dateFromKey(a.date).getTime(), d: a.date, k: 'a', n: `${actType(a).ico} ${actName(a)}`, min: a.min, ...(a.dayId && a.programId === prog().id ? { p: 1 } : {}) })),
   ].sort((a, b) => b.t - a.t).slice(0, 60);
   return { goal: perWeek(), list };
 }
 
-// 好友的摘要是外部資料：只留認得的欄位
-function cleanShared(o) {
+/* ---------- 便利貼和貼紙：不是聊天，便利貼 24 小時就消失，貼紙只能選固定的幾張 ----------
+ * 都存在自己的摘要（shared/{uid}）裡：便利貼是 note，貼給好友的貼紙是 st[好友 uid]
+ * 貼紙貼在：某一天的訓練（k = 日期）、便利貼（k = n + 便利貼的時間）、戳一下（k = p + 日期） */
+const STICKERS = {
+  strong: ['💪', '太強了', 1], fire: ['🔥', '好猛', 1], clap: ['👏', '拍拍手', 1],
+  proud: ['🥹', '以你為榮', 1], king: ['👑', '健身之王', 1], love: ['❤️', '愛你', 1],
+  turtle: ['🐢', '就這？', 0], lazy: ['😴', '又偷懶', 0], leg: ['🦵', '腿呢？', 0],
+  chicken: ['🍗', '練完吃雞排？', 0], watch: ['👀', '我在看喔', 0], go: ['🏃', '快去練！', 0],
+};
+const FR_NOTE_MAX = 60, NOTE_TTL = 864e5, ST_KEEP = 14 * 864e5, ST_PER = 20;
+const ST_KEY = /^(\d{4}-\d{2}-\d{2}|n\d{1,15}|p\d{4}-\d{2}-\d{2})$/;
+const NOTE_IDEAS = ['今天練腿 🦵', '休息日 😴', '要去游泳 🏊', '好痠 🥲', '誰要一起練？', '今天不想動…'];
+
+function cleanNote(n, now = Date.now()) {
+  if (!n || typeof n.t !== 'string' || !n.t.trim() || !Number.isFinite(n.at) || now - n.at > NOTE_TTL || n.at > now + 36e5) return null;
+  return { t: n.t.trim().slice(0, FR_NOTE_MAX), at: Math.round(n.at) };
+}
+// 一個地方只留最新的一張；兩週前的不要
+function cleanStickers(arr, now = Date.now()) {
+  return (Array.isArray(arr) ? arr : [])
+    .filter((x) => x && STICKERS[x.s] && typeof x.k === 'string' && ST_KEY.test(x.k) && Number.isFinite(x.at) && now - x.at < ST_KEEP && x.at < now + 36e5)
+    .map((x) => ({ k: x.k, s: x.s, at: Math.round(x.at) }))
+    .sort((a, b) => b.at - a.at)
+    .filter((x, i, a) => a.findIndex((y) => y.k === x.k) === i)
+    .slice(0, ST_PER);
+}
+// 自己的：從自己的摘要讀回來
+function cleanMine(o) {
+  const st = {};
+  if (o && o.st && typeof o.st === 'object') {
+    for (const [uid, arr] of Object.entries(o.st).slice(0, 50)) {
+      const a = /^[\w-]{1,128}$/.test(uid) ? cleanStickers(arr) : [];
+      if (a.length) st[uid] = a;
+    }
+  }
+  return { note: cleanNote(o && o.note), st };
+}
+// 寫進摘要的：過期的、已經不是好友的拿掉
+function mineOut(mine, friends) {
+  const st = {};
+  for (const uid of friends) { const a = cleanStickers(mine.st[uid]); if (a.length) st[uid] = a; }
+  const note = cleanNote(mine.note);
+  return { ...(note ? { note } : {}), ...(Object.keys(st).length ? { st } : {}) };
+}
+
+// 好友的摘要是外部資料：只留認得的欄位（貼紙只留貼給我的）
+function cleanShared(o, myUid = '') {
   const n = (v, max) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max ? Math.round(v) : 0);
   const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
   if (!o || typeof o !== 'object' || !Array.isArray(o.list)) return null;
@@ -287,9 +332,83 @@ function cleanShared(o) {
     goal: n(o.goal, 14),
     list: o.list.filter((x) => x && /^\d{4}-\d{2}-\d{2}$/.test(x.d)).slice(0, 60).map((x) => ({
       d: x.d, k: x.k === 'a' ? 'a' : 's', n: str(x.n, 24) || '訓練', c: Number.isInteger(x.c) && x.c >= 0 && x.c < DAY_COLORS ? x.c : null,
-      min: n(x.min, 1440), sets: n(x.sets, 500), pr: Array.isArray(x.pr) ? x.pr.slice(0, 5).map((p) => str(p, 30)).filter(Boolean) : [],
+      p: x.p === 1, min: n(x.min, 1440), sets: n(x.sets, 500), pr: Array.isArray(x.pr) ? x.pr.slice(0, 5).map((p) => str(p, 30)).filter(Boolean) : [],
     })),
+    note: cleanNote(o.note),
+    toMe: myUid && o.st && typeof o.st === 'object' && Object.prototype.hasOwnProperty.call(o.st, myUid) ? cleanStickers(o.st[myUid]) : [],
   };
+}
+
+const agoText = (at) => {
+  const m = Math.floor((Date.now() - at) / 6e4);
+  return m < 1 ? '剛剛' : m < 60 ? `${m} 分鐘前` : m < 1440 ? `${Math.floor(m / 60)} 小時前` : daysAgo(at);
+};
+const stChip = (s) => { const x = STICKERS[s]; return `<span class="st-chip ${x[2] ? 'st-up' : 'st-tease'}"><i aria-hidden="true">${x[0]}</i>${x[1]}</span>`; };
+const myGiven = (uid, k) => { const s = window.cloud.social.get(); return ((s && s.mine.st[uid]) || []).find((x) => x.k === k); };
+// 貼紙按鈕：貼過就顯示那張，點了可以換
+function stBtnHtml(uid, k, label = '＋ 貼紙') {
+  const g = myGiven(uid, k);
+  return `<button type="button" class="st-btn${g ? ' has' : ''}" data-action="st-open" data-uid="${esc(uid)}" data-k="${k}" aria-label="${g ? `換貼紙（現在是 ${STICKERS[g.s][1]}）` : '貼一張貼紙'}">${g ? stChip(g.s) : label}</button>`;
+}
+// 好友貼的貼紙是貼在我的哪裡
+function stWhere(k) {
+  if (k[0] === 'p') return '戳了你一下';
+  if (k[0] === 'n') { const n = cleanNote(window.cloud.social.get().mine.note); return n && `n${n.at}` === k ? `貼在你的便利貼「${esc(n.t)}」` : '貼在你之前的便利貼'; }
+  const names = [...state.sessions.filter((s) => ymd(s.startedAt) === k).map((s) => sessionDay(s).name), ...(state.activities || []).filter((a) => a.date === k).map(actName)];
+  return `貼在你 ${md(dateFromKey(k))} 的${names.length ? esc(names.slice(0, 2).join('、')) : '訓練'}`;
+}
+
+// 新的貼紙和便利貼（since 之後的）
+const FR_SEEN = 'fitapp.frSeen';
+const frSeen = () => +localStorage.getItem(FR_SEEN) || 0;
+function frNews(since) {
+  const S = window.cloud && window.cloud.social.get();
+  const out = [];
+  if (S) {
+    for (const l of S.links.filter((x) => x.ok)) {
+      const sh = S.shared[l.uid];
+      if (!sh) continue;
+      for (const x of sh.toMe) if (x.at > since) out.push({ at: x.at, text: `${l.name} 貼了 ${STICKERS[x.s][0]} ${STICKERS[x.s][1]}` });
+      if (sh.note && sh.note.at > since) out.push({ at: sh.note.at, text: `${l.name} 的便利貼：${sh.note.t}` });
+    }
+  }
+  return out.sort((a, b) => b.at - a.at);
+}
+let frBase = null; // 打開好友頁時，上次看到哪裡（比它新的標「新」）
+let frToasted = frSeen();
+// 「我的」分頁上的紅點：有人加好友、有新的貼紙或便利貼
+function updateFrDot() {
+  const b = document.querySelector('.tabbar [data-tab=me]');
+  if (b) b.classList.toggle('has-dot', friendReqs() + frNews(frSeen()).length > 0 && !(tab === 'me' && meView === 'friends'));
+}
+function openStickerPicker(uid, k) {
+  const S = window.cloud.social.get();
+  const l = S && S.links.find((x) => x.uid === uid && x.ok);
+  if (!l || !ST_KEY.test(k)) return;
+  const cur = myGiven(uid, k);
+  const what = k[0] === 'p' ? `戳${esc(l.name)}一下` : k[0] === 'n' ? `貼在${esc(l.name)}的便利貼` : `貼在${esc(l.name)} ${md(dateFromKey(k))} 的訓練`;
+  const grid = (up) => Object.entries(STICKERS).filter(([, x]) => !!x[2] === up).map(([id, x]) => `
+    <button type="button" class="st-pick${cur && cur.s === id ? ' active' : ''}" data-action="st-pick" data-uid="${esc(uid)}" data-k="${k}" data-s="${id}" aria-pressed="${!!(cur && cur.s === id)}"><i aria-hidden="true">${x[0]}</i>${x[1]}</button>`).join('');
+  openModal(`
+    <div class="row"><h2 style="margin:0">${what}</h2><span class="spacer"></span>
+      <button type="button" class="icon-btn" data-action="close-modal" aria-label="關閉">✕</button></div>
+    <p class="small muted" style="margin:6px 0 0">對方會在好友頁看到。一個地方貼一張，再選一次會換掉。</p>
+    <div class="st-sec">加油</div><div class="st-grid">${grid(true)}</div>
+    <div class="st-sec">吐槽</div><div class="st-grid">${grid(false)}</div>
+    ${cur ? `<button type="button" class="btn btn-ghost btn-block" style="margin-top:14px" data-action="st-pick" data-uid="${esc(uid)}" data-k="${k}" data-s="">拿掉貼紙</button>` : ''}`);
+}
+function openNoteEditor() {
+  const n = cleanNote(window.cloud.social.get().mine.note);
+  openModal(`
+    <div class="row"><h2 style="margin:0">我的便利貼</h2><span class="spacer"></span>
+      <button type="button" class="icon-btn" data-action="close-modal" aria-label="關閉">✕</button></div>
+    <p class="small muted" style="margin:6px 0 10px">好友都看得到，24 小時後自動消失。好友只能回你貼紙，不能留言。</p>
+    <textarea id="fr-note-t" maxlength="${FR_NOTE_MAX}" placeholder="現在在想什麼？" style="min-height:72px">${n ? esc(n.t) : ''}</textarea>
+    <div class="note-ideas">${NOTE_IDEAS.map((t) => `<button type="button" class="opt-btn" data-action="frnote-idea">${esc(t)}</button>`).join('')}</div>
+    <div class="btn-row">
+      ${n ? '<button type="button" class="btn btn-danger" data-action="frnote-del">拿掉</button>' : ''}
+      <button type="button" class="btn btn-primary" data-action="frnote-save" style="flex:2">貼上</button>
+    </div>`);
 }
 
 const friendReqs = () => { const s = window.cloud && window.cloud.social.get(); return s ? s.links.filter((l) => !l.ok && !l.mine).length : 0; };
@@ -297,11 +416,13 @@ const friendReqs = () => { const s = window.cloud && window.cloud.social.get(); 
 function friendsLinkHtml() {
   const s = window.cloud && window.cloud.social.get();
   const reqs = friendReqs(), n = s ? s.links.filter((l) => l.ok).length : 0;
+  const news = frNews(frSeen());
+  frBase = null;
   return `
     <button type="button" class="card plan-link me-link" data-action="me-view" data-v="friends">
       <span class="plan-link-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M15.5 5.3a3.5 3.5 0 010 6.4M17.8 15c2 .8 3.3 2.500 3.700 5"/></svg></span>
-      <span class="plan-link-main"><b>好友</b><span>${reqs ? `${reqs} 個人想加你好友` : n ? `${n} 位好友 · 看看大家這週練了沒` : '互加好友，看到彼此的訓練'}</span></span>
-      ${reqs ? `<span class="fr-badge num">${reqs}</span>` : ''}
+      <span class="plan-link-main"><b>好友</b><span>${reqs ? `${reqs} 個人想加你好友` : news.length ? esc(news[0].text) : n ? `${n} 位好友 · 看看大家這週練了沒` : '互加好友，看到彼此的訓練'}</span></span>
+      ${reqs + news.length ? `<span class="fr-badge num">${reqs + news.length}</span>` : ''}
       <span class="chev" aria-hidden="true">›</span>
     </button>`;
 }
@@ -317,21 +438,32 @@ function friendCardHtml(l, shared) {
   const mon = startOfWeek(Date.now());
   const today = ymd(Date.now());
   const days = Array.from({ length: 7 }, (_, i) => ymd(addDays(mon, i)));
-  const done = shared.list.filter((x) => x.k === 's' && x.d >= days[0] && x.d <= days[6]).length;
+  const done = shared.list.filter((x) => (x.k === 's' || x.p) && x.d >= days[0] && x.d <= days[6]).length; // 課表裡的其他運動日也算
   const last = shared.list[0];
   const dots = days.map((d, i) => {
     const x = shared.list.find((y) => y.d === d && y.k === 's') || shared.list.find((y) => y.d === d);
     const cls = !x ? '' : x.k === 'a' ? 'on act' : `on ${dayCls({ color: x.c })}`;
     return `<li><i class="${cls}${d === today ? ' today' : ''}" title="${esc(x ? x.n : '沒練')}"></i><span>${'一二三四五六日'[i]}</span></li>`;
   }).join('');
-  const rows = shared.list.slice(0, SHARED_RECENT).map((x) => `
-    <div class="fr-row"><span class="muted num">${md(dateFromKey(x.d))}</span><b>${esc(x.n)}</b><span class="muted num">${x.k === 's' ? `${x.sets} 組 · ` : ''}${x.min} 分</span>${x.pr.length ? `<small>🏆 ${x.pr.map(esc).join('、')}</small>` : ''}</div>`).join('');
+  const seenDay = new Set(); // 貼紙一天一張：放在那天的第一列
+  const row = (x) => `
+    <div class="fr-row"><span class="muted num">${md(dateFromKey(x.d))}</span><b>${esc(x.n)}</b><span class="muted num">${x.k === 's' ? `${x.sets} 組 · ` : ''}${x.min} 分</span>${seenDay.has(x.d) ? '<span></span>' : (seenDay.add(x.d), stBtnHtml(l.uid, x.d))}${x.pr.length ? `<small>🏆 ${x.pr.map(esc).join('、')}</small>` : ''}</div>`;
+  const recent = shared.list.slice(0, SHARED_RECENT);
+  const top = recent.slice(0, 3).map(row).join(''), more = recent.slice(3).map(row).join('');
+  const note = shared.note && Date.now() - shared.note.at < NOTE_TTL ? shared.note : null;
+  const base = frBase == null ? frSeen() : frBase;
+  const got = shared.toMe.slice(0, 5).map((x) => `
+    <div class="fr-got-row${x.at > base ? ' new' : ''}">${stChip(x.s)}<small>${stWhere(x.k)} · ${agoText(x.at)}</small></div>`).join('');
   return `
     <div class="card fr-card">
+      ${note ? `<div class="fr-bubble${note.at > base ? ' new' : ''}"><p>${esc(note.t)}</p><div class="fr-bubble-foot"><small>${agoText(note.at)}</small>${stBtnHtml(l.uid, `n${note.at}`)}</div></div>` : ''}
       ${head(last ? `最近一次：${daysAgo(dateFromKey(last.d))} ${esc(last.n)}` : `最近 ${SHARED_DAYS} 天沒有紀錄`)}
+      ${got ? `<div class="fr-got"><div class="fr-got-t">${name} 給你的貼紙</div>${got}</div>` : ''}
       <div class="fr-week"><span>本週</span><b class="num">${done}</b><span class="num">/ ${shared.goal} 次</span>${shared.goal && done >= shared.goal ? '<em>達標 ✓</em>' : ''}</div>
       <ul class="fr-dots">${dots}</ul>
-      ${rows ? `<details class="fr-more"><summary>最近的訓練</summary>${rows}</details>` : ''}
+      ${top ? `<div class="fr-recent"><div class="fr-recent-t">最近的訓練</div>${top}</div>` : ''}
+      ${more ? `<details class="fr-more"><summary>更早的</summary>${more}</details>` : ''}
+      <div class="fr-acts">${stBtnHtml(l.uid, `p${ymd(Date.now())}`, '👉 戳一下')}</div>
     </div>`;
 }
 
@@ -341,8 +473,21 @@ function friendsPageHtml() {
   if (!s) return `${back}<div class="card empty"><b>登入後才能加好友</b>到「我的」用 Google 或 Email 登入，對方也要登入</div>`;
   if (s.denied) return `${back}<div class="card empty"><b>好友功能還沒開通</b>資料庫的規則（firestore.rules）還沒更新，更新後重新打開 App 就能用</div>`;
   const reqs = s.links.filter((l) => !l.ok && !l.mine), sent = s.links.filter((l) => !l.ok && l.mine), ok = s.links.filter((l) => l.ok);
+  if (frBase == null) frBase = frSeen();
+  localStorage.setItem(FR_SEEN, String(Date.now()));
+  const n = cleanNote(s.mine.note);
+  const onNote = n ? ok.map((l) => [l, ((s.shared[l.uid] || {}).toMe || []).find((x) => x.k === `n${n.at}`)]).filter(([, x]) => x) : [];
+  const mineCard = `
+    <div class="card fr-me">
+      <button type="button" class="fr-bubble fr-bubble-mine${n ? '' : ' empty'}" data-action="frnote-edit">
+        ${n ? `<p>${esc(n.t)}</p><div class="fr-bubble-foot"><small>${agoText(n.at)} · 還有 ${Math.max(1, Math.ceil((n.at + NOTE_TTL - Date.now()) / 36e5))} 小時消失 · 點一下修改</small></div>`
+    : '<p>＋ 寫一張便利貼</p><div class="fr-bubble-foot"><small>好友都看得到，24 小時後消失</small></div>'}
+      </button>
+      ${onNote.map(([l, x]) => `<div class="fr-got-row">${stChip(x.s)}<small>${esc(l.name)} · ${agoText(x.at)}</small></div>`).join('')}
+    </div>`;
   return `
     ${back}
+    ${ok.length ? `<div class="section-title">我的便利貼</div>${mineCard}` : ''}
     ${reqs.length ? `<div class="section-title">想加你好友</div>
     <div class="card">${reqs.map((l) => `
       <div class="fr-req"><b>${esc(l.name)}</b><span class="spacer"></span>
@@ -369,7 +514,7 @@ function friendsPageHtml() {
       <label class="setting fr-nick"><span>好友看到的名字</span><input class="inp" id="fr-nick" maxlength="20" value="${esc(s.nick)}"></label>
       <button type="button" class="link-btn small" data-action="fr-newcode">換一個好友碼</button>
     </div>
-    <p class="small muted fr-note">好友看得到：哪天練、練哪個課表、幾組、幾分鐘、破紀錄的動作名稱，還有其他運動。<br>看不到：飲食、體重、照片、備註、每組的重量。移除好友後，雙方馬上看不到對方。</p>`;
+    <p class="small muted fr-note">好友看得到：哪天練、練哪個課表、幾組、幾分鐘、破紀錄的動作名稱、其他運動，還有你的便利貼和你貼的貼紙。<br>看不到：飲食、體重、照片、備註、每組的重量。移除好友後，雙方馬上看不到對方。</p>`;
 }
 
 // 好友碼給人看的時候中間有空格；0/O、1/I 這種容易看錯的字本來就不會出現
@@ -407,6 +552,24 @@ async function socialAction(action, el) {
       toast('換好了');
     } else if (action === 'fr-copy') {
       try { await navigator.clipboard.writeText(codeText(S.get().code)); toast('已複製好友碼'); } catch (e) { toast('不能自動複製，長按好友碼來複製'); }
+    } else if (action === 'st-open') {
+      openStickerPicker(el.dataset.uid, el.dataset.k);
+    } else if (action === 'st-pick') {
+      const l = S.get().links.find((x) => x.uid === el.dataset.uid);
+      closeModal();
+      await S.sticker(el.dataset.uid, el.dataset.k, STICKERS[el.dataset.s] ? el.dataset.s : null);
+      toast(el.dataset.s ? `貼給${l ? l.name : '好友'}了` : '拿掉了');
+    } else if (action === 'frnote-edit') {
+      openNoteEditor();
+    } else if (action === 'frnote-idea') {
+      const t = $('#fr-note-t'); t.value = el.textContent; t.focus();
+    } else if (action === 'frnote-save' || action === 'frnote-del') {
+      const t = action === 'frnote-del' ? '' : $('#fr-note-t').value.trim();
+      if (action === 'frnote-save' && !t) { toast('寫點什麼再貼'); return; }
+      el.disabled = true;
+      await S.setNote(t);
+      closeModal();
+      toast(t ? '貼上了，好友都看得到' : '拿掉了');
     } else if (action === 'fr-send') {
       const text = `加我 Fit App 好友！\n好友碼：${codeText(S.get().code)}\n打開 Fit App →「我的」→「好友」→ 輸入好友碼\n${location.origin}${location.pathname}`;
       if (navigator.share) { try { await navigator.share({ text }); } catch (e) { /* 取消 */ } } else window.open(`https://line.me/R/share?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
@@ -427,6 +590,12 @@ document.addEventListener('change', (e) => {
 
 // cloud.js 的好友資料有變：在「我的」才需要重畫；正在打好友碼 / 名字、開著視窗時先不動
 function socialChanged() {
+  const news = frNews(frToasted);
+  if (news.length) {
+    frToasted = news[0].at;
+    if (!(tab === 'me' && meView === 'friends')) toast(news.length > 1 ? `${news[0].text}（還有 ${news.length - 1} 則）` : news[0].text);
+  }
+  updateFrDot();
   if (tab !== 'me' || planEditing || meView === 'plan') return;
   const a = document.activeElement;
   const typed = $('#fr-code') && $('#fr-code').value; // 打到一半的好友碼不能被重畫清掉

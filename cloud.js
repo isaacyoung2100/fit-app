@@ -589,7 +589,7 @@ function socialStop() {
 
 async function socialStart(u, name) {
   socialStop();
-  const me = soc = { uid: u.uid, code: '', nick: okName(name), links: [], shared: {}, denied: false, subs: {}, retry: {}, watching: false };
+  const me = soc = { uid: u.uid, code: '', nick: okName(name), links: [], shared: {}, denied: false, subs: {}, retry: {}, timers: {}, watching: false, mine: { note: null, st: {} }, mineReady: false };
   try {
     const d = await fb.getDoc(fb.doc(db, 'users', u.uid));
     if (soc !== me) return;
@@ -614,6 +614,26 @@ async function socialStart(u, name) {
     console.warn('social', e);
     if (e.code === 'permission-denied') { me.denied = true; socTell(); }
   });
+  socialLoadMine(me);
+}
+
+// 自己的便利貼、送出的貼紙：存在自己的摘要裡，從那裡讀回來（換手機也還在）。
+// 讀到之前不寫摘要，免得蓋掉。只讀一次（打開好友頁再讀），不要一邊聽一邊寫同一份
+async function socialLoadMine(me, n = 0) {
+  try {
+    const d = await fb.getDocFromServer(fb.doc(db, 'shared', me.uid));
+    if (soc !== me) return;
+    let o = null;
+    try { if (d.exists()) o = JSON.parse(d.data().v); } catch (e) { /* 壞掉的當沒有 */ }
+    me.mine = cleanMine(o);
+    me.mineReady = true;
+    socSharedV = d.exists() ? d.data().v : null;
+    socTell();
+    socialShare();
+  } catch (e) {
+    if (soc !== me || e.code === 'permission-denied') return;
+    setTimeout(() => socialLoadMine(me, n + 1), Math.min(60000, 3000 * 2 ** n)); // 沒網路：等一下再讀
+  }
 }
 
 // 產生好友碼：第一次打開好友頁才做
@@ -634,6 +654,8 @@ async function socialOpen() {
   const me = soc;
   if (!me || me.denied) return;
   me.watching = true;
+  if (me.mineReady) socialLoadMine(me); // 可能在別的手機改過便利貼
+  for (const k of Object.keys(me.subs)) if (!me.shared[k]) socialPoll(me, k, 2, 0); // 打開好友頁：還沒有資料的再問一次
   socialWatch();
   if (me.code || codeBusy) return;
   codeBusy = true;
@@ -675,31 +697,48 @@ async function setNick(v) {
 }
 
 // 有好友才把自己的摘要放上去；等三個集合都同步完，免得新手機拿空的蓋掉。看別人的紀錄時不動
+// force：按了貼紙、便利貼，要馬上寫，失敗要讓人知道
+async function socialPublish(force = false) {
+  const me = soc;
+  const friends = me ? me.links.filter((l) => l.ok).map((l) => l.uid) : [];
+  if (!me || me.denied || !me.mineReady || !space || !space.own || space.uid !== me.uid || firstSnaps < 3 || !friends.length) {
+    if (force) throw sayErr('還在同步，等一下再試一次');
+    return;
+  }
+  const v = JSON.stringify({ ...sharedSummary(), ...mineOut(me.mine, friends) });
+  if (v === socSharedV) return;
+  if (force) { await online(fb.setDoc(fb.doc(db, 'shared', me.uid), { v })); if (soc === me) socSharedV = v; return; }
+  try { await fb.setDoc(fb.doc(db, 'shared', me.uid), { v }); if (soc === me) socSharedV = v; } catch (e) { console.warn('social share', e); }
+}
 function socialShare() {
   clearTimeout(socShareTimer);
-  socShareTimer = setTimeout(async () => {
-    const me = soc;
-    if (!me || me.denied || !space || !space.own || space.uid !== me.uid || firstSnaps < 3 || !me.links.some((l) => l.ok)) return;
-    const v = JSON.stringify(sharedSummary());
-    if (v === socSharedV) return;
-    try { await fb.setDoc(fb.doc(db, 'shared', me.uid), { v }); if (soc === me) socSharedV = v; } catch (e) { console.warn('social share', e); }
-  }, 800);
+  socShareTimer = setTimeout(() => socialPublish(), 800);
 }
+// 改自己的便利貼 / 貼紙：先改，寫不上去就改回來
+async function socialMine(fn) {
+  const me = soc, old = me.mine;
+  me.mine = fn(old);
+  try { await socialPublish(true); } catch (e) { if (soc === me) me.mine = old; throw e; } finally { socTell(); }
+}
+const setNote = (t) => socialMine((m) => ({ ...m, note: t ? { t: t.slice(0, FR_NOTE_MAX), at: Date.now() } : null }));
+const giveSticker = (uid, k, s) => socialMine((m) => {
+  const list = (m.st[uid] || []).filter((x) => x.k !== k);
+  return { ...m, st: { ...m.st, [uid]: s ? [{ k, s, at: Date.now() }, ...list] : list } };
+});
 
-// 好友的摘要：打開好友頁之後即時更新（對方剛接受、剛練完都會自己出現）
+// 好友的摘要：即時更新（對方剛接受、剛練完、貼了貼紙都會自己出現）
 function socialWatch() {
   const me = soc;
   if (!me) return;
-  const want = new Set(me.watching ? me.links.filter((l) => l.ok).map((l) => l.uid) : []);
-  for (const [k, stop] of Object.entries(me.subs)) if (!want.has(k)) { stop(); delete me.subs[k]; delete me.shared[k]; }
+  const want = new Set(me.links.filter((l) => l.ok).map((l) => l.uid));
+  for (const [k, stop] of Object.entries(me.subs)) if (!want.has(k)) { stop(); delete me.subs[k]; delete me.shared[k]; clearTimeout(me.timers[k]); }
   for (const k of want) {
     if (me.subs[k]) continue;
+    socialPoll(me, k);
     me.subs[k] = fb.onSnapshot(fb.doc(db, 'shared', k), (d) => {
       if (soc !== me || !me.subs[k]) return;
       if (!d.exists() && d.metadata.fromCache) return; // 還沒連上，不是真的沒有
-      let v = null;
-      try { if (d.exists()) v = cleanShared(JSON.parse(d.data().v)); } catch (e) { /* 壞掉的當沒有 */ }
-      me.shared[k] = v;
+      me.shared[k] = parseShared(d, me);
       socTell();
     }, () => { // 被移除好友時會讀不到：拿掉，之後重新加會再訂閱
       if (soc !== me) return;
@@ -710,8 +749,27 @@ function socialWatch() {
   }
 }
 
+const parseShared = (d, me) => {
+  try { return d.exists() ? cleanShared(JSON.parse(d.data().v), me.uid) : null; } catch (e) { return null; } // 壞掉的當沒有
+};
+// 剛成為好友時，對方的摘要有時候放上去了這邊也收不到：還沒有的話，過一陣子直接去伺服器拿一次
+function socialPoll(me, k, n = 0, wait = [3000, 10000, 30000][n]) {
+  clearTimeout(me.timers[k]);
+  me.timers[k] = setTimeout(async () => {
+    if (soc !== me || !me.subs[k] || me.shared[k]) return;
+    try {
+      const d = await fb.getDocFromServer(fb.doc(db, 'shared', k));
+      if (soc !== me || !me.subs[k] || me.shared[k]) return;
+      const v = parseShared(d, me);
+      if (v || me.shared[k] === undefined) { me.shared[k] = v; socTell(); }
+      if (v) return;
+    } catch (e) { /* 下一次再試 */ }
+    if (n < 2) socialPoll(me, k, n + 1);
+  }, wait);
+}
+
 const social = {
-  get: () => soc, open: socialOpen, newCode, request: socialRequest, accept: socialAccept, remove: socialRemove, setNick,
+  get: () => soc, open: socialOpen, newCode, request: socialRequest, accept: socialAccept, remove: socialRemove, setNick, setNote, sticker: giveSticker,
 };
 window.cloud = { social, html, changed, signedIn: () => !!user, idToken, putPhoto, getPhoto, delPhoto, setRest, getRestLog };
 
