@@ -581,7 +581,7 @@ const socTell = () => { if (typeof socialChanged === 'function') socialChanged()
 
 function socialStop() {
   if (socUnsub) socUnsub();
-  if (soc) for (const stop of Object.values(soc.subs)) stop();
+  if (soc) for (const stop of [...Object.values(soc.subs), ...Object.values(soc.stSubs)]) stop();
   socUnsub = null;
   clearTimeout(socShareTimer);
   soc = null; socSharedV = null;
@@ -589,7 +589,7 @@ function socialStop() {
 
 async function socialStart(u, name) {
   socialStop();
-  const me = soc = { uid: u.uid, code: '', nick: okName(name), links: [], shared: {}, denied: false, subs: {}, retry: {}, timers: {}, watching: false, mine: { note: null, st: {} }, mineReady: false };
+  const me = soc = { uid: u.uid, code: '', nick: okName(name), links: [], shared: {}, denied: false, subs: {}, retry: {}, timers: {}, watching: false, mine: { note: null, st: {} }, mineReady: false, out: {}, outReady: {}, toMe: {}, stSubs: {}, stRetry: {}, stDenied: false };
   try {
     const d = await fb.getDoc(fb.doc(db, 'users', u.uid));
     if (soc !== me) return;
@@ -685,7 +685,12 @@ async function socialAccept(id) {
   const me = soc;
   await online(fb.updateDoc(fb.doc(db, 'links', id), new fb.FieldPath('ok'), true, new fb.FieldPath('names', me.uid), me.nick));
 }
-const socialRemove = (id) => online(fb.deleteDoc(fb.doc(db, 'links', id)));
+async function socialRemove(id) {
+  const me = soc, l = me.links.find((x) => x.id === id);
+  await online(fb.deleteDoc(fb.doc(db, 'links', id)));
+  // 彼此貼的貼紙也拿掉（拿不掉也沒關係，不是好友就讀不到）
+  if (l) for (const d of [`${me.uid}_${l.uid}`, `${l.uid}_${me.uid}`]) fb.deleteDoc(fb.doc(db, 'stickers', d)).catch(() => {});
+}
 
 async function setNick(v) {
   const me = soc;
@@ -705,7 +710,7 @@ async function socialPublish(force = false) {
     if (force) throw sayErr('還在同步，等一下再試一次');
     return;
   }
-  const v = JSON.stringify({ ...sharedSummary(), ...mineOut(me.mine, friends) });
+  const v = JSON.stringify({ ...sharedSummary(), ...mineOut(me.mine) });
   if (v === socSharedV) return;
   if (force) { await online(fb.setDoc(fb.doc(db, 'shared', me.uid), { v })); if (soc === me) socSharedV = v; return; }
   try { await fb.setDoc(fb.doc(db, 'shared', me.uid), { v }); if (soc === me) socSharedV = v; } catch (e) { console.warn('social share', e); }
@@ -721,16 +726,60 @@ async function socialMine(fn) {
   try { await socialPublish(true); } catch (e) { if (soc === me) me.mine = old; throw e; } finally { socTell(); }
 }
 const setNote = (t) => socialMine((m) => ({ ...m, note: t ? { t: t.slice(0, FR_NOTE_MAX), at: Date.now() } : null }));
-const giveSticker = (uid, k, s) => socialMine((m) => {
-  const list = (m.st[uid] || []).filter((x) => x.k !== k);
-  return { ...m, st: { ...m.st, [uid]: s ? [{ k, s, at: Date.now() }, ...list] : list } };
-});
+
+/* 貼紙：A 貼給 B 的放在 stickers/{A}_{B}，只有 A 和 B 讀得到（其他好友看不到） */
+const stDoc = (from, to) => fb.doc(db, 'stickers', `${from}_${to}`);
+const parseSt = (d) => { try { return d.exists() ? cleanStickers(JSON.parse(d.data().v)) : []; } catch (e) { return []; } };
+async function giveSticker(uid, k, s) {
+  const me = soc;
+  if (me.stDenied) throw sayErr('貼紙要先更新資料庫規則');
+  if (!me.outReady[uid]) throw sayErr('還在載入，等一下再試一次');
+  const old = me.out[uid] || [];
+  const list = cleanStickers([...(s ? [{ k, s, at: Date.now() }] : []), ...old.filter((x) => x.k !== k)]);
+  await online(fb.setDoc(stDoc(me.uid, uid), { v: JSON.stringify(list) }));
+  if (soc === me) { me.out[uid] = list; socTell(); }
+}
+// 我貼給他的：讀一次（自己寫的不要一邊聽一邊寫）。舊版存在摘要裡的搬過來
+async function loadOut(me, k, n = 0) {
+  try {
+    const d = await fb.getDocFromServer(stDoc(me.uid, k));
+    if (soc !== me) return;
+    me.out[k] = parseSt(d);
+    me.outReady[k] = true;
+    const old = d.exists() ? [] : cleanStickers(me.mine.st[k]);
+    if (old.length) { me.out[k] = old; fb.setDoc(stDoc(me.uid, k), { v: JSON.stringify(old) }).catch(() => {}); }
+    socTell();
+  } catch (e) {
+    if (soc !== me) return;
+    if (e.code === 'permission-denied') { me.stDenied = true; socTell(); return; } // 規則還沒更新
+    if (n < 4) setTimeout(() => loadOut(me, k, n + 1), 3000 * 2 ** n);
+  }
+}
+function stickerWatch(me, want) {
+  for (const [k, stop] of Object.entries(me.stSubs)) if (!want.has(k)) { stop(); delete me.stSubs[k]; delete me.toMe[k]; delete me.out[k]; delete me.outReady[k]; }
+  for (const k of want) {
+    if (me.stSubs[k] || me.stDenied) continue;
+    if (!me.outReady[k]) loadOut(me, k);
+    // 他貼給我的：即時
+    me.stSubs[k] = fb.onSnapshot(stDoc(k, me.uid), (d) => {
+      if (soc !== me || !me.stSubs[k]) return;
+      if (!d.exists() && d.metadata.fromCache) return;
+      me.toMe[k] = parseSt(d);
+      socTell();
+    }, () => {
+      if (soc !== me) return;
+      delete me.stSubs[k];
+      if ((me.stRetry[k] = (me.stRetry[k] || 0) + 1) <= 3) setTimeout(() => { if (soc === me) socialWatch(); }, 2000 * me.stRetry[k]);
+    });
+  }
+}
 
 // 好友的摘要：即時更新（對方剛接受、剛練完、貼了貼紙都會自己出現）
 function socialWatch() {
   const me = soc;
   if (!me) return;
   const want = new Set(me.links.filter((l) => l.ok).map((l) => l.uid));
+  stickerWatch(me, want);
   for (const [k, stop] of Object.entries(me.subs)) if (!want.has(k)) { stop(); delete me.subs[k]; delete me.shared[k]; clearTimeout(me.timers[k]); }
   for (const k of want) {
     if (me.subs[k]) continue;
@@ -750,7 +799,7 @@ function socialWatch() {
 }
 
 const parseShared = (d, me) => {
-  try { return d.exists() ? cleanShared(JSON.parse(d.data().v), me.uid) : null; } catch (e) { return null; } // 壞掉的當沒有
+  try { return d.exists() ? cleanShared(JSON.parse(d.data().v)) : null; } catch (e) { return null; } // 壞掉的當沒有
 };
 // 剛成為好友時，對方的摘要有時候放上去了這邊也收不到：還沒有的話，過一陣子直接去伺服器拿一次
 function socialPoll(me, k, n = 0, wait = [3000, 10000, 30000][n]) {
