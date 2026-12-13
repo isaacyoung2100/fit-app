@@ -42,8 +42,20 @@ function periodStats(period) {
     vol: sessions.reduce((n, s) => n + sessionVolume(s, unit), 0),
     groups: Object.entries(groups).sort((x, y) => y[1] - x[1]),
     prs: periodPrs(sessions, a),
+    changes: dayChanges(sessions),
   };
 }
+// 這些訓練裡每個動作跟上一次比（同一個動作只算一次）
+function dayChanges(sessions) {
+  const seen = new Set(), out = [];
+  for (const s of sessions) for (const it of s.items) {
+    if (seen.has(it.exId)) continue;
+    const c = exChange(s, it.exId);
+    if (c) { seen.add(it.exId); out.push(c); }
+  }
+  return out;
+}
+let shareAll = false; // 今天的分享圖：false 只放進步的、true 每個動作每一組
 
 const mdWeek = (t) => `${md(t)} 週${WEEKDAY[new Date(t).getDay()]}`;
 function periodTitle(S) {
@@ -149,8 +161,9 @@ async function trainCard(S) {
     y += (row + 1) * (size + cg) + 40;
   }
 
-  // 新紀錄
-  if (S.prs.length) {
+  // 新紀錄（今天的精簡版併進「比上次進步」）
+  const compact = S.kind === 'day' && !shareAll;
+  if (S.prs.length && !compact) {
     const list = S.prs.slice(0, 6);
     const h = 84 + list.length * 58 + (S.prs.length > 6 ? 50 : 0) + 14;
     box(IN, y, IW, h, 30, cssVar('--surface-2'));
@@ -167,7 +180,35 @@ async function trainCard(S) {
     y += h + 40;
   }
 
-  if (S.kind === 'day') {
+  if (compact) {
+    const prIds = new Set(S.prs.map((p) => p.id));
+    const up = S.changes.filter((c) => UP_KINDS.includes(c.kind));
+    const rest = S.changes.filter((c) => !UP_KINDS.includes(c.kind));
+    if (up.length) {
+      const list = up.slice(0, 10);
+      const h = 96 + list.length * 112 + (up.length > 10 ? 50 : 0);
+      box(IN, y, IW, h, 30, cssVar('--surface-2'));
+      text(`💪 比上次進步 ${up.length} 個`, IN + 32, y + 66, '--accent', 800, 40);
+      list.forEach((c, i) => {
+        const py = y + 140 + i * 112;
+        const g = (prIds.has(c.id) ? '🏆 ' : '') + gainText(c);
+        text(g, W - IN - 32, py, '--good', 800, 38, 'right');
+        const gw = ctx.measureText(g).width;
+        font(800, 40);
+        text(fitText(ctx, exById(c.id).name, IW - 64 - gw - 24), IN + 32, py, '--ink', 800, 40);
+        text(fitText(ctx, fromToText(c), IW - 64), IN + 32, py + 46, '--ink-2', 600, 32);
+      });
+      if (up.length > 10) text(`還有 ${up.length - 10} 個`, IN + 32, y + 140 + 10 * 112, '--ink-3', 600, 30);
+      y += h + 36;
+    } else {
+      text('今天跟上次一樣穩穩的 👍', IN, y + 44, '--ink', 800, 42);
+      y += 92;
+    }
+    if (rest.length) {
+      text(up.length ? '今天也練了' : '今天練了', IN, y + 30, '--ink-3', 700, 32);
+      y = wrap(rest.map((c) => exById(c.id).name), '、', IN, y + 82, IW, '--ink-2', 700, 36, 52) + 8;
+    }
+  } else if (S.kind === 'day') {
     for (const s of S.sessions) {
       const d = sessionDay(s);
       box(IN, y, 14, 56, 7, dayColor(d.color));
@@ -233,7 +274,9 @@ function trainShareText(S) {
   const head = `${periodTitle(S)} 訓練成果`;
   const sum = S.sessions.length ? `${S.sessions.length} 次 · ${S.sets} 組 · ${S.min} 分鐘 · 訓練量 ${fmtVolume(S.vol)} ${S.unit}` : '';
   const acts = S.acts.length ? `其他運動 ${S.acts.length} 次 · ${S.acts.reduce((n, a) => n + a.min, 0)} 分` : '';
-  const prs = S.prs.slice(0, 6).map((p) => `🏆 ${exById(p.id).name} ${fmtW(p.prev)} → ${fmtW(p.w)} ${exUnit(p.id)}`);
+  const prs = S.kind === 'day'
+    ? S.changes.filter((c) => UP_KINDS.includes(c.kind)).slice(0, 8).map((c) => `💪 ${exById(c.id).name} ${fromToText(c)}（${gainText(c)}）`)
+    : S.prs.slice(0, 6).map((p) => `🏆 ${exById(p.id).name} ${fmtW(p.prev)} → ${fmtW(p.w)} ${exUnit(p.id)}`);
   return [head, sum, acts, ...prs, '（Fit App）'].filter(Boolean).join('\n');
 }
 
@@ -254,9 +297,10 @@ async function openTrainShare(period) {
       <div class="empty"><b>${label}還沒有訓練紀錄</b>選別的期間看看</div>`);
     return;
   }
+  const mode = S.kind === 'day' && S.sessions.length ? `<div class="seg share-seg share-mode" role="group" aria-label="要放哪些動作">${[[0, '只放進步的'], [1, '全部動作']].map(([v, l]) => `<button type="button" class="${+shareAll === v ? 'active' : ''}" aria-pressed="${+shareAll === v}" data-action="train-share" data-v="${period}" data-all="${v}">${l}</button>`).join('')}</div>` : '';
   const canvas = await trainCard(S);
   if (seq !== shareSeq) return; // 已經點了別的期間
-  await openShare(canvas, trainShareText(S), `FitApp_訓練_${ymd(S.from)}${S.kind === 'day' ? '' : `_${S.kind}`}.jpg`, false, seg);
+  await openShare(canvas, trainShareText(S), `FitApp_訓練_${ymd(S.from)}${S.kind === 'day' ? '' : `_${S.kind}`}.jpg`, false, seg + mode);
 }
 
 /* =========================================================
@@ -452,6 +496,12 @@ function stBtnHtml(uid, k, label = '＋ 貼紙') {
   return `<button type="button" class="st-btn${g ? ' has' : ''}" data-action="st-open" data-uid="${esc(uid)}" data-k="${k}" aria-label="${g ? `換貼紙（現在是 ${STICKERS[g.s][1]}）` : '貼一張貼紙'}">${g ? stChip(g.s) : label}</button>`;
 }
 // 好友貼的貼紙是貼在我的哪裡
+// 詳細頁的互動按鈕：還沒貼顯示要做什麼，貼過顯示那張（點了可以換）
+function actBtnHtml(uid, k, label, sub) {
+  const g = myGiven(uid, k);
+  return `<button type="button" class="fr-act-btn${g ? ' has' : ''}" data-action="st-open" data-uid="${esc(uid)}" data-k="${k}">
+    <b>${label}</b><small>${g ? `${stChip(g.s)} 已貼，點一下換` : esc(sub)}</small></button>`;
+}
 function stWhere(k) {
   if (k[0] === 'p') return '戳了你一下';
   if (k[0] === 'n') { const n = cleanNote(window.cloud.social.get().mine.note); return n && `n${n.at}` === k ? `貼在你的便利貼「${esc(n.t)}」` : '貼在你之前的便利貼'; }
@@ -462,6 +512,16 @@ function stWhere(k) {
 // 新的貼紙和便利貼（since 之後的）
 const FR_SEEN = 'fitapp.frSeen';
 const frSeen = () => +localStorage.getItem(FR_SEEN) || 0;
+// 每個好友各自：點進去看過才算看過（列表上的「新」）
+const FR_SEEN_BY = 'fitapp.frSeenBy';
+const FR_SEEN0 = frSeen(); // 還沒記過的好友，從這版開始前看過的都算看過
+const seenBy = () => { try { return JSON.parse(localStorage.getItem(FR_SEEN_BY)) || {}; } catch (e) { return {}; } };
+const frSeenOf = (uid) => (typeof seenBy()[uid] === 'number' ? seenBy()[uid] : FR_SEEN0);
+let frDetailBase = 0;
+function markFrSeen(uid) {
+  const m = seenBy(); m[uid] = Date.now();
+  try { localStorage.setItem(FR_SEEN_BY, JSON.stringify(Object.fromEntries(Object.entries(m).slice(-100)))); } catch (e) { /* 空間不足 */ }
+}
 function frNews(since) {
   const S = window.cloud && window.cloud.social.get();
   const out = [];
@@ -515,48 +575,43 @@ const friendReqs = () => { const s = window.cloud && window.cloud.social.get(); 
 
 const codeText = (c) => `${c.slice(0, 4)} ${c.slice(4)}`;
 
-function friendCardHtml(l, shared) {
+// 好友有沒有新東西（新的便利貼、貼給我的貼紙）
+function frNewOf(uid, base) {
+  const sh = window.cloud.social.get().shared[uid];
+  const note = sh && sh.note && Date.now() - sh.note.at < NOTE_TTL && sh.note.at > base;
+  return { note, st: toMeOf(uid).filter((x) => x.at > base) };
+}
+function friendRowHtml(l, shared, base) {
   const name = esc(l.name);
   const ava = `<span class="fr-ava" aria-hidden="true">${esc([...l.name][0] || '？')}</span>`;
-  const simple = (sub) => `<div class="card fr-card"><div class="fr-head">${ava}<div class="fr-name"><b>${name}</b><small>${sub}</small></div>
-    <button type="button" class="link-btn small fr-del" data-action="fr-remove" data-id="${esc(l.id)}" aria-label="移除好友 ${name}">移除</button></div></div>`;
-  if (shared === undefined) return simple('載入中…');
-  if (!shared) return simple('還沒有資料，對方下次打開 Fit App 就會有');
-  const mon = startOfWeek(Date.now());
-  const today = ymd(Date.now());
-  const days = Array.from({ length: 7 }, (_, i) => ymd(addDays(mon, i)));
-  const done = shared.list.filter((x) => (x.k === 's' || x.p) && x.d >= days[0] && x.d <= days[6]).length; // 課表裡的其他運動日也算
-  const last = shared.list[0];
-  const lastDay = last ? shared.list.filter((x) => x.d === last.d) : [];
-  const dots = days.map((d, i) => {
-    const x = shared.list.find((y) => y.d === d && y.k === 's') || shared.list.find((y) => y.d === d);
-    const cls = !x ? '' : x.k === 'a' ? 'on act' : `on ${dayCls({ color: x.c })}`;
-    return `<li><i class="${cls}${d === today ? ' today' : ''}" title="${esc(x ? x.n : '沒練')}"></i><span>${'一二三四五六日'[i]}</span></li>`;
-  }).join('');
-  const note = shared.note && Date.now() - shared.note.at < NOTE_TTL ? shared.note : null;
-  const base = frBase == null ? frSeen() : frBase;
-  const got = toMeOf(l.uid).slice(0, 5);
-  const gotRow = (x) => `<div class="fr-got-row${x.at > base ? ' new' : ''}">${stChip(x.s)}<small>${stWhere(x.k)} · ${agoText(x.at)}</small></div>`;
-  const goal = shared.goal && done >= shared.goal;
+  let sub = '載入中…', wk = '';
+  if (shared === null) sub = '還沒有資料';
+  else if (shared) {
+    const mon = ymd(startOfWeek(Date.now()));
+    const done = shared.list.filter((x) => (x.k === 's' || x.p) && x.d >= mon).length;
+    const last = shared.list[0];
+    sub = last ? `${daysAgo(dateFromKey(last.d))} ${shared.list.filter((x) => x.d === last.d).map((x) => esc(x.n)).join('、')}` : `最近 ${SHARED_DAYS} 天沒練`;
+    wk = `<span class="fr-wk${shared.goal && done >= shared.goal ? ' ok' : ''}"><b class="num">${done}</b><small class="num">/${shared.goal}</small><em>本週</em></span>`;
+  }
+  const note = shared && shared.note && Date.now() - shared.note.at < NOTE_TTL ? shared.note : null;
+  const nw = frNewOf(l.uid, base);
+  const news = (nw.st.length ? 1 : 0) + (nw.note ? 1 : 0);
   return `
-    <div class="card fr-card">
-      ${note ? `<div class="fr-bubble${note.at > base ? ' new' : ''}"><p>${esc(note.t)}</p><div class="fr-bubble-foot"><small>${agoText(note.at)}</small>${stBtnHtml(l.uid, `n${note.at}`)}</div></div>` : ''}
-      <button type="button" class="fr-head fr-head-btn" data-action="fr-open" data-uid="${esc(l.uid)}" aria-label="看${name}的紀錄">
-        ${ava}<span class="fr-name"><b>${name}</b><small>${last ? `${daysAgo(dateFromKey(last.d))} ${lastDay.map((x) => esc(x.n)).join('、')}` : `最近 ${SHARED_DAYS} 天沒有紀錄`}</small></span>
-        <span class="fr-wk${goal ? ' ok' : ''}"><b class="num">${done}</b><small class="num">/ ${shared.goal}</small>${goal ? '<em>✓</em>' : ''}</span>
-        <span class="fr-chev" aria-hidden="true">›</span>
-      </button>
-      <ul class="fr-dots">${dots}</ul>
-      ${got.length ? `<div class="fr-got">${gotRow(got[0])}${got.length > 1 ? `<details class="fr-got-more"><summary>還有 ${got.length - 1} 張</summary>${got.slice(1).map(gotRow).join('')}</details>` : ''}</div>` : ''}
-      <div class="fr-acts">
-        ${last ? `<span class="fr-act-l">${stBtnHtml(l.uid, last.d, `＋ 貼${last.d === today ? '今天' : md(dateFromKey(last.d))}的訓練`)}</span>` : ''}
-        ${stBtnHtml(l.uid, `p${today}`, '👉 戳一下')}
-      </div>
-    </div>`;
+    <button type="button" class="card fr-row-btn" data-action="fr-open" data-uid="${esc(l.uid)}" aria-label="看${name}">
+      ${ava}
+      <span class="fr-name"><b>${name}${news ? '<i class="fr-new">新</i>' : ''}</b><small>${sub}</small>
+        ${nw.st.length ? `<small class="fr-row-news">${stChip(nw.st[0].s)} ${nw.st.length > 1 ? `等 ${nw.st.length} 張貼紙` : stWhere(nw.st[0].k)}</small>` : note ? `<small class="fr-row-note">💬 ${esc(note.t)}</small>` : ''}</span>
+      ${wk}<span class="fr-chev" aria-hidden="true">›</span>
+    </button>`;
 }
 
 function friendsPageHtml() {
   const s = window.cloud && window.cloud.social.get();
+  const inv = localStorage.getItem(FR_INVITE);
+  // 從邀請連結打開、但這裡沒登入（iPhone 的 Safari 跟主畫面的 App 是分開的）
+  if (!s && inv) return `<div class="card fr-invite"><b>你收到一個好友邀請 👋</b>
+    <p class="small">在這裡登入就能加好友（到「我的」登入）。<br>如果你平常用的是主畫面上的 Fit App：按下面複製邀請，打開主畫面的 Fit App →「好友」→「加好友」，貼上就好。</p>
+    <button type="button" class="btn btn-primary btn-block" data-action="fr-copy-invite">複製邀請</button></div>`;
   if (!s) return `<div class="card empty"><b>登入後才能加好友</b>到「我的」用 Google 或 Email 登入，對方也要登入</div>`;
   if (s.denied) return `<div class="card empty"><b>好友功能還沒開通</b>資料庫的規則（firestore.rules）還沒更新，更新後重新打開 App 就能用</div>`;
   const reqs = s.links.filter((l) => !l.ok && !l.mine), sent = s.links.filter((l) => !l.ok && l.mine), ok = s.links.filter((l) => l.ok);
@@ -566,31 +621,73 @@ function friendsPageHtml() {
   const onNote = n ? ok.map((l) => [l, toMeOf(l.uid).find((x) => x.k === `n${n.at}`)]).filter(([, x]) => x) : [];
   const mine = `
     <button type="button" class="fr-bubble fr-bubble-mine${n ? '' : ' empty'}" data-action="frnote-edit">
-      ${n ? `<p>${esc(n.t)}</p><div class="fr-bubble-foot"><small>我的便利貼 · 還有 ${Math.max(1, Math.ceil((n.at + NOTE_TTL - Date.now()) / 36e5))} 小時消失</small>${onNote.map(([l, x]) => `${stChip(x.s)}`).join('')}</div>`
-    : '<p>＋ 寫一張便利貼</p><div class="fr-bubble-foot"><small>好友都看得到，24 小時後消失</small></div>'}
+      ${n ? `<p>${esc(n.t)}</p><div class="fr-bubble-foot"><small>✏️ 我的便利貼 · 還有 ${Math.max(1, Math.ceil((n.at + NOTE_TTL - Date.now()) / 36e5))} 小時消失</small>${onNote.map(([, x]) => stChip(x.s)).join('')}</div>`
+    : '<p>✏️ 寫一張便利貼</p><div class="fr-bubble-foot"><small>好友都看得到，24 小時後消失</small></div>'}
     </button>`;
-  const addCard = `
-    <div class="card fr-add">
-      <div class="fr-add-mine"><span class="small muted">我的好友碼</span><b class="fr-code num">${s.code ? codeText(s.code) : '產生中…'}</b>
-        <button type="button" class="btn btn-primary fr-send" data-action="fr-send"${s.code ? '' : ' disabled'}>傳給朋友</button></div>
-      <div class="row">
-        <input class="inp" id="fr-code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="輸入朋友的好友碼">
-        <button type="button" class="btn" data-action="fr-add">加好友</button>
-      </div>
-      <p class="small fr-msg" id="fr-msg" role="status"></p>
-      ${sent.map((l) => `<div class="fr-req"><span><b>${esc(l.name)}</b> <small class="muted">等對方接受</small></span><span class="spacer"></span><button type="button" class="link-btn small" data-action="fr-decline" data-id="${esc(l.id)}">取消</button></div>`).join('')}
-    </div>`;
   return `
     ${reqs.length ? `<div class="card fr-reqs"><div class="fr-reqs-t">想加你好友</div>${reqs.map((l) => `
       <div class="fr-req"><b>${esc(l.name)}</b><span class="spacer"></span>
         <button type="button" class="btn btn-ghost" data-action="fr-decline" data-id="${esc(l.id)}">拒絕</button>
         <button type="button" class="btn btn-primary" data-action="fr-accept" data-id="${esc(l.id)}">接受</button></div>`).join('')}</div>` : ''}
     ${ok.length ? mine : ''}
-    ${ok.length ? ok.map((l) => friendCardHtml(l, s.shared[l.uid])).join('') : '<div class="card empty fr-empty"><b>還沒有好友</b>把你的好友碼傳給朋友，或輸入朋友的好友碼</div>'}
+    ${ok.length ? `<div class="section-title">好友 <small class="an-sub">點一下看紀錄、貼貼紙、戳一下</small></div>${ok.map((l) => friendRowHtml(l, s.shared[l.uid], frSeenOf(l.uid))).join('')}`
+    : '<div class="card empty fr-empty"><b>還沒有好友</b>按下面的「加好友」，把邀請連結傳給朋友</div>'}
+    ${sent.length ? `<div class="card fr-sent">${sent.map((l) => `<div class="fr-req"><span><b>${esc(l.name)}</b> <small class="muted">等對方接受</small></span><span class="spacer"></span><button type="button" class="link-btn small" data-action="fr-decline" data-id="${esc(l.id)}">取消</button></div>`).join('')}</div>` : ''}
     ${ok.length && s.stDenied ? '<p class="small muted fr-note">貼紙要先更新資料庫規則（firestore.rules）才能用，便利貼可以先用。</p>' : ''}
-    <div class="section-title">加好友</div>
-    ${addCard}
-    ${ok.length ? '<p class="small muted fr-note">分享什麼、好友通知、好友看到的名字：在「我的」→ 好友設定。</p>' : ''}`;
+    <button type="button" class="btn btn-primary btn-block fr-add-btn" data-action="fr-add-open">＋ 加好友</button>
+    ${ok.length ? '<p class="small muted fr-note">分享什麼、通知、好友看到的名字：在「我的」→ 好友設定。</p>' : ''}`;
+}
+
+// 加好友：邀請連結、好友碼、輸入
+function inviteUrl(code) { return `${location.origin}${location.pathname}?add=${code}`; }
+function openAddFriend() {
+  const s = window.cloud.social.get();
+  openModal(`
+    <div class="row"><h2 style="margin:0">加好友</h2><span class="spacer"></span>
+      <button type="button" class="icon-btn" data-action="close-modal" aria-label="關閉">✕</button></div>
+    <div class="fr-add">
+      <p class="small muted" style="margin:6px 0 10px">把邀請連結傳給朋友，對方點開、按「加好友」，你這邊按接受就好了。</p>
+      <button type="button" class="btn btn-primary btn-block" data-action="fr-send"${s.code ? '' : ' disabled'}>📨 傳邀請連結給朋友</button>
+      <div class="fr-add-mine"><span class="small muted">或給他看你的好友碼</span><b class="fr-code num">${s.code ? codeText(s.code) : '產生中…'}</b>
+        <button type="button" class="btn btn-ghost" data-action="fr-copy"${s.code ? '' : ' disabled'}>複製</button></div>
+      <label class="small muted" for="fr-code" style="display:block;margin-top:14px">朋友傳來的好友碼或連結</label>
+      <div class="row">
+        <input class="inp" id="fr-code" maxlength="400" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如 ABCD 2345">
+        <button type="button" class="btn" data-action="fr-add">加好友</button>
+      </div>
+      <p class="small fr-msg" id="fr-msg" role="status"></p>
+    </div>`);
+}
+
+// 點了邀請連結（?add=好友碼）：先記下來，登入、好友功能好了再問要不要加
+const FR_INVITE = 'fitapp.invite';
+(() => {
+  const q = new URLSearchParams(location.search);
+  const c = (q.get('add') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (c.length === 8) {
+    localStorage.setItem(FR_INVITE, c);
+    q.delete('add');
+    history.replaceState(null, '', `${location.pathname}${q.toString() ? `?${q}` : ''}#friends`);
+  }
+})();
+let inviteAsked = false;
+async function checkInvite() {
+  const code = localStorage.getItem(FR_INVITE);
+  const S = window.cloud && window.cloud.social;
+  if (!code || inviteAsked || !S || !S.get() || S.get().denied || !S.get().mineReady || $('#modal').open) return;
+  inviteAsked = true;
+  localStorage.removeItem(FR_INVITE);
+  if (code === S.get().code) return;
+  let who = null;
+  try { who = await S.lookup(code); } catch (e) { /* 下面處理 */ }
+  if (!who) { toast('邀請連結的好友碼找不到了，請朋友再傳一次'); return; }
+  if (S.get().links.some((l) => l.uid === who.uid && l.ok)) { toast(`你和${who.name}已經是好友了`); return; }
+  if (!(await confirmDialog(`加「${who.name}」為好友？`, '加了之後，你們看得到彼此的訓練紀錄。', '加好友'))) return;
+  try {
+    const r = await S.request(code);
+    toast(r.ok ? `你和${r.name}是好友了` : `已送出，等${r.name}接受`);
+    if (tab !== 'friends') setTab('friends'); else render();
+  } catch (e) { toast((e && e.say) || '沒有成功，等一下再試一次'); }
 }
 
 // 「我的」裡的好友設定：通知、分享什麼、預覽、名字、好友碼
@@ -614,10 +711,14 @@ function friendSettingsHtml() {
 }
 
 // 好友碼給人看的時候中間有空格；0/O、1/I 這種容易看錯的字本來就不會出現
-const normCode = (v) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const normCode = (v) => { const m = String(v || '').match(/[?&]add=([A-Za-z0-9]{8})/); return (m ? m[1] : String(v || '')).toUpperCase().replace(/[^A-Z0-9]/g, ''); };
 
 async function socialAction(action, el) {
   const S = window.cloud && window.cloud.social;
+  if (action === 'fr-copy-invite') { // 還沒登入也能按
+    try { await navigator.clipboard.writeText(inviteUrl(localStorage.getItem(FR_INVITE) || '')); toast('複製好了，到主畫面的 Fit App 貼上'); } catch (e) { toast('不能自動複製：好友碼是 ' + codeText(localStorage.getItem(FR_INVITE) || '')); }
+    return;
+  }
   if (!S || !S.get()) { toast('先登入雲端同步'); return; }
   const say = (m) => { const e = $('#fr-msg'); if (e) e.textContent = m; else toast(m); };
   const fail = (e) => (e && e.say) || (navigator.onLine ? '沒有成功，等一下再試一次' : '沒有網路，連上再試');
@@ -629,7 +730,7 @@ async function socialAction(action, el) {
       el.disabled = true;
       const r = await S.request(code);
       toast(r.ok ? `你和${r.name}是好友了` : `已送出，等${r.name}接受`);
-      const box = $('#fr-code'); if (box) { box.value = ''; box.blur(); }
+      if ($('#modal').open) closeModal();
       socialChanged();
     } else if (action === 'fr-accept' && link) {
       el.disabled = true;
@@ -648,8 +749,11 @@ async function socialAction(action, el) {
       toast('換好了');
     } else if (action === 'fr-copy') {
       try { await navigator.clipboard.writeText(codeText(S.get().code)); toast('已複製好友碼'); } catch (e) { toast('不能自動複製，長按好友碼來複製'); }
+    } else if (action === 'fr-add-open') {
+      openAddFriend();
     } else if (action === 'fr-open') {
       frView = el.dataset.uid; frSub = 'train';
+      if (frView !== FR_ME) { frDetailBase = frSeenOf(frView); markFrSeen(frView); }
       if (tab !== 'friends') setTab('friends'); else render(); // 從「我的」按預覽
       window.scrollTo(0, 0);
     } else if (action === 'fr-back') {
@@ -678,7 +782,7 @@ async function socialAction(action, el) {
       closeModal();
       toast(t ? '貼上了，好友都看得到' : '拿掉了');
     } else if (action === 'fr-send') {
-      const text = `加我 Fit App 好友！\n好友碼：${codeText(S.get().code)}\n打開 Fit App →「我的」→「好友」→ 輸入好友碼\n${location.origin}${location.pathname}`;
+      const text = `加我 Fit App 好友！點這個連結就能加：\n${inviteUrl(S.get().code)}\n\n（iPhone 已經把 Fit App 加到主畫面的話：打開 Fit App →「好友」→「加好友」，貼上這段訊息也可以）`;
       if (navigator.share) { try { await navigator.share({ text }); } catch (e) { /* 取消 */ } } else window.open(`https://line.me/R/share?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
     }
   } catch (e) {
@@ -697,6 +801,7 @@ document.addEventListener('change', (e) => {
 
 // cloud.js 的好友資料有變：在「我的」才需要重畫；正在打好友碼 / 名字、開著視窗時先不動
 function socialChanged() {
+  checkInvite();
   const news = frNews(frToasted);
   if (news.length) {
     frToasted = news[0].at;
@@ -705,8 +810,8 @@ function socialChanged() {
   updateFrDot();
   if (tab !== 'friends' && !(tab === 'me' && !planEditing && meView === 'main')) return;
   const a = document.activeElement;
-  const typed = $('#fr-code') && $('#fr-code').value; // 打到一半的好友碼不能被重畫清掉
-  if (typed || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || $('#modal').open) { socialChanged.wait = true; return; }
+  // 打字中、開著視窗（加好友的輸入框在視窗裡）就先不重畫
+  if ((a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || $('#modal').open) { socialChanged.wait = true; return; }
   render();
 }
 const socialRetry = () => setTimeout(() => { if (socialChanged.wait) { socialChanged.wait = false; socialChanged(); } }, 400); // 等點擊先做完再重畫
@@ -853,13 +958,27 @@ function friendDetailHtml(uid) {
   const back = `<button type="button" class="link-btn back-link" data-action="fr-back">‹ ${me ? '回到好友' : '所有好友'}</button>`
     + (me ? `<div class="card frd-preview"><b>👀 這是好友看到的你</b><p class="small">所有好友看到的都一樣。看不到：體重、餐點和動作的備註${sh && sh.diet ? (sh.diet.ph ? '' : '、餐點照片') : '、飲食'}。要改分享什麼：「我的」→ 好友設定。</p></div>` : '');
   const note = sh && sh.note && Date.now() - sh.note.at < NOTE_TTL ? sh.note : null;
+  const base = frDetailBase;
+  const lastDay = sh && sh.list && sh.list.find((x) => x.k === 's' || x.k === 'a');
+  const acts = me || frPreview || S.stDenied ? '' : `
+    <div class="card frd-acts">
+      <div class="frd-acts-t">跟${name}互動 <small class="muted">選一張貼紙${sh && sh.pk ? '，對方會收到通知' : ''}</small></div>
+      <div class="frd-acts-btns">
+        ${actBtnHtml(l.uid, `p${ymd(Date.now())}`, '👉 戳一下', '提醒他今天去練')}
+        ${lastDay ? actBtnHtml(l.uid, lastDay.d, '🏷️ 貼他的訓練', `${daysAgo(dateFromKey(lastDay.d))} ${sh.list.filter((x) => x.d === lastDay.d).map((x) => x.n).join('、')}`) : ''}
+        ${note ? actBtnHtml(l.uid, `n${note.at}`, '💬 貼他的便利貼', note.t) : ''}
+      </div>
+    </div>`;
+  const got = me ? [] : toMeOf(l.uid);
   const head = `
-    ${note ? `<div class="fr-bubble"><p>${esc(note.t)}</p><div class="fr-bubble-foot"><small>${agoText(note.at)}</small>${stBtnHtml(uid, `n${note.at}`)}</div></div>` : ''}
-    <div class="frd-head"><span class="fr-ava" aria-hidden="true">${esc([...l.name][0] || '？')}</span><b>${name}</b><span class="spacer"></span>${stBtnHtml(uid, `p${ymd(Date.now())}`, '👉 戳一下')}</div>`;
+    <div class="frd-head"><span class="fr-ava" aria-hidden="true">${esc([...l.name][0] || '？')}</span><b>${name}</b></div>
+    ${note ? `<div class="fr-bubble${note.at > base ? ' new' : ''}"><p>${esc(note.t)}</p><div class="fr-bubble-foot"><small>${me ? '我的便利貼' : '便利貼'} · ${agoText(note.at)}</small></div></div>` : ''}
+    ${acts}
+    ${got.length ? `<div class="card fr-got"><div class="fr-got-t">${name}給你的貼紙</div>${got.slice(0, 3).map((x) => `<div class="fr-got-row${x.at > base ? ' new' : ''}">${stChip(x.s)}<small>${stWhere(x.k)} · ${agoText(x.at)}</small></div>`).join('')}${got.length > 3 ? `<details class="fr-got-more"><summary>還有 ${got.length - 3} 張</summary>${got.slice(3).map((x) => `<div class="fr-got-row${x.at > base ? ' new' : ''}">${stChip(x.s)}<small>${stWhere(x.k)} · ${agoText(x.at)}</small></div>`).join('')}</details>` : ''}</div>` : ''}`;
   if (sh === undefined) return `${back}${head}<div class="card empty"><b>載入中…</b></div>${me ? '' : delBtn(l)}`;
   if (!sh) return `${back}${head}<div class="card empty"><b>還沒有資料</b>對方下次打開 Fit App 就會有</div>${me ? '' : delBtn(l)}`;
   if (sh.ver !== 2 && me) return `${back}${head}<div class="card empty"><b>好友現在只看得到精簡版</b>資料庫規則還沒更新：好友只看得到哪天練了什麼、幾組、幾分鐘</div>`;
-  if (sh.ver !== 2) return `${back}${head}<div class="card empty"><b>還看不到${name}的詳細紀錄</b>${S.bigDenied ? '資料庫規則還沒更新，更新後兩邊都重新打開 App' : '請對方把 Fit App 完全關掉再打開一次'}</div>${friendCardHtml(l, sh)}${delBtn(l)}`;
+  if (sh.ver !== 2) return `${back}${head}<div class="card empty"><b>還看不到${name}的詳細紀錄</b>${S.bigDenied ? '資料庫規則還沒更新，更新後兩邊都重新打開 App' : '請對方把 Fit App 完全關掉再打開一次'}</div>${delBtn(l)}`;
   const subs = [['train', '訓練'], ['prog', '進步'], ...(sh.diet ? [['diet', '飲食']] : [])];
   if (!subs.some(([k]) => k === frSub)) frSub = 'train';
   const seg = `<div class="seg frd-seg" role="tablist">${subs.map(([k, t]) => `<button type="button" role="tab" aria-selected="${k === frSub}" class="${k === frSub ? 'active' : ''}" data-action="fr-sub" data-v="${k}">${t}</button>`).join('')}</div>`;

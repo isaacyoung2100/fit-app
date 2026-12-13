@@ -681,6 +681,14 @@ async function socialRequest(code) {
   return { ok: false, name: okName(name) };
 }
 
+// 好友碼是誰（邀請連結用）
+async function lookupCode(code) {
+  const d = await online(fb.getDocFromServer(fb.doc(db, 'codes', code)));
+  if (!d.exists()) return null;
+  const { uid, name } = d.data();
+  return { uid: String(uid), name: okName(name) };
+}
+
 async function socialAccept(id) {
   const me = soc;
   await online(fb.updateDoc(fb.doc(db, 'links', id), new fb.FieldPath('ok'), true, new fb.FieldPath('names', me.uid), me.nick));
@@ -851,7 +859,7 @@ function socialPoll(me, k, n = 0, wait = [3000, 10000, 30000][n]) {
 }
 
 const social = {
-  get: () => soc, open: socialOpen, newCode, request: socialRequest, accept: socialAccept, remove: socialRemove, setNick, setNote, setPk, setShare, photo: friendPhoto, sticker: giveSticker,
+  get: () => soc, open: socialOpen, newCode, request: socialRequest, accept: socialAccept, remove: socialRemove, setNick, setNote, setPk, setShare, lookup: lookupCode, photo: friendPhoto, sticker: giveSticker,
 };
 window.cloud = { social, html, changed, signedIn: () => !!user, idToken, putPhoto, getPhoto, delPhoto, setRest, getRestLog };
 

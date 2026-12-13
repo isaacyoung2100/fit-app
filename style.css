@@ -1630,3 +1630,51 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 .m-sugar { display: block; font-size: calc(11px * var(--fs)); color: var(--ink-3); font-weight: 600; }
 .mf-sub { margin-left: 14px; padding-left: 12px; border-left: 3px solid var(--surface-2); }
 .mf-sub label small { font-size: calc(11px * var(--fs)); margin-left: 4px; }
+
+/* ---------- 動作進度 → 總覽 ---------- */
+.grp-ov { font-weight: 800; }
+.ov-stats .k small { display: block; font-size: calc(11px * var(--fs)); font-weight: 800; }
+.ov-up { color: var(--good); }
+.ov-down { color: var(--danger); }
+.ov-vs { margin: 6px 4px 0; }
+.ov-up-list .an-ex-w b { color: var(--good); }
+.ov-empty { margin-top: 14px; }
+.ov-groups { display: grid; gap: 10px; padding: 14px 16px; }
+.ov-g { display: grid; grid-template-columns: 4.5em 1fr 2.2em; align-items: center; gap: 10px; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.ov-g > span:first-child { font-weight: 700; }
+.ov-g-track { position: relative; height: 12px; border-radius: 6px; background: var(--surface-2); }
+.ov-g-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: var(--accent); }
+.ov-g-track u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink-2); border-radius: 1px; }
+.ov-g b { text-align: right; }
+.share-mode { margin-top: 8px; }
+
+/* ---------- 好友：列表一列一個人，互動都在點進去之後 ---------- */
+.fr-row-btn { display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 10px; padding: 14px 14px 14px 16px; text-align: left; font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--line); }
+.fr-row-btn:active { transform: scale(.99); }
+.fr-row-btn .fr-name small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fr-new { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--danger); color: #fff; font-style: normal; font-size: calc(11px * var(--fs)); font-weight: 800; vertical-align: 2px; }
+.fr-row-news, .fr-row-note { color: var(--ink-2) !important; margin-top: 2px; }
+.fr-row-news .st-chip { font-size: calc(11px * var(--fs)); padding: 1px 6px 1px 4px; }
+.fr-wk { flex-direction: column; align-items: flex-end; gap: 0; }
+.fr-wk em { display: block; margin: 0; font-style: normal; font-size: calc(11px * var(--fs)); font-weight: 700; color: var(--ink-3); }
+.fr-wk.ok em { color: var(--good); }
+.fr-wk > b + small { margin-left: 1px; }
+.fr-wk { display: grid; grid-template-columns: auto auto; align-items: baseline; justify-items: end; }
+.fr-wk em { grid-column: 1 / -1; }
+.fr-add-btn { margin-top: 16px; }
+.fr-sent { margin-top: 4px; padding: 6px 16px; }
+.fr-add .fr-add-mine { margin-top: 14px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 0; }
+.fr-invite { padding: 18px; }
+.fr-invite p { margin: 8px 0 14px; line-height: 1.6; color: var(--ink-2); }
+.frd-head { margin-bottom: 12px; }
+.frd-acts { padding: 14px 16px; margin-bottom: 12px; }
+.frd-acts-t { font-weight: 800; margin-bottom: 10px; }
+.frd-acts-t small { font-weight: 600; font-size: calc(12px * var(--fs)); margin-left: 4px; }
+.frd-acts-btns { display: grid; gap: 8px; }
+.fr-act-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.fr-act-btn b { color: var(--accent); font-size: calc(16px * var(--fs)); }
+.fr-act-btn small { color: var(--ink-2); font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fr-act-btn.has { border-style: dashed; background: var(--surface); }
+.fr-act-btn .st-chip { font-size: calc(12px * var(--fs)); padding: 1px 7px 1px 5px; }
+.card.fr-got { margin: 0 0 12px; padding: 12px 16px; background: var(--surface); }
+.ov-more summary { cursor: pointer; padding: 12px 8px; font-weight: 700; color: var(--accent); }

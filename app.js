@@ -1202,6 +1202,12 @@ function dataSayHtml() {
         : '這週還沒練，今天來動一動吧～';
   } else if (dataView === 'ex') {
     who = 'lulu';
+    if (progressGroup === OV || (!progressGroup && !progressEx)) {
+      const O = overviewData();
+      line = O.up.length ? `本週有 ${O.up.length} 個動作變強了，${exById(O.up[0].id).name} ${gainText(O.up[0])}！`
+        : O.week.n ? '本週還沒有變重的動作，下次挑一個加點重量吧～' : '這週還沒練，練完我幫你看哪裡進步～';
+      return `<div class="mascot mascot-say data-say" aria-hidden="true"><img src="mascots/lulu-avatar.png" alt=""><span>${esc(line)}</span></div>`;
+    }
     if (progressEx === AN) {
       const A = groupAnalysis(progressGroup, anWeeks);
       line = !A.sets ? `${periodName(anWeeks)}還沒練到${progressGroup}喔`
@@ -1771,6 +1777,152 @@ function progressPoints(exId) {
   return pts;
 }
 
+/* ---------- 跟上次比：進步了沒 ---------- */
+// 一次訓練裡這個動作的每一組（換成動作的單位）
+function exSetsIn(s, exId) {
+  const it = s.items.find((x) => x.exId === exId && x.sets.length);
+  if (!it) return null;
+  const u = exUnit(exId);
+  return it.sets.map((x) => ({ w: convert(x.w || 0, itUnit(s, it), u) ?? 0, r: x.r || 0 }));
+}
+const topSet = (sets) => sets.reduce((m, x) => (x.w > m.w + 1e-9 || (Math.abs(x.w - m.w) < 1e-9 && x.r > m.r) ? x : m));
+const setsVol = (sets) => sets.reduce((n, x) => n + x.w * x.r, 0);
+// now / prev：兩次的每一組。回傳 kind：w 變重、r 同重量多做幾下、v 總量變多、same、down、new
+function compareSets(now, prev) {
+  const T = topSet(now);
+  if (!prev) return { kind: 'new', top: T };
+  const P = topSet(prev);
+  const kind = T.w > P.w + 1e-9 ? 'w'
+    : Math.abs(T.w - P.w) < 1e-9 && T.r > P.r ? 'r'
+      : T.w >= P.w - 1e-9 && setsVol(now) > setsVol(prev) * 1.04 ? 'v'
+        : T.w < P.w - 1e-9 || (Math.abs(T.w - P.w) < 1e-9 && T.r < P.r) ? 'down' : 'same';
+  return { kind, top: T, prevTop: P, vol: setsVol(now), prevVol: setsVol(prev) };
+}
+const UP_KINDS = ['w', 'r', 'v'];
+// 這一次（s）的這個動作，跟上一次練它比
+function exChange(s, exId) {
+  const now = exSetsIn(s, exId);
+  if (!now) return null;
+  let prev = null;
+  for (const x of state.sessions) if (x.startedAt < s.startedAt && (!prev || x.startedAt > prev.startedAt) && exSetsIn(x, exId)) prev = x;
+  return { id: exId, u: exUnit(exId), prevAt: prev && prev.startedAt, ...compareSets(now, prev && exSetsIn(prev, exId)) };
+}
+// 進步了多少（短字）：+2.5 kg、+2 下、總量 +8%
+function gainText(c) {
+  if (c.kind === 'w') return `+${fmtW(Math.round((c.top.w - c.prevTop.w) * 100) / 100)} ${c.u}`;
+  if (c.kind === 'r') return `+${c.top.r - c.prevTop.r} 下`;
+  if (c.kind === 'v') return `總量 +${Math.round((c.vol / c.prevVol - 1) * 100)}%`;
+  return '';
+}
+// 從多少到多少
+function fromToText(c) {
+  const t = (x) => (x.w ? `${fmtW(x.w)}${c.u === 'kg' || c.u === 'lb' ? '' : ''} × ${x.r}` : `${x.r} 下`);
+  if (c.kind === 'w') return c.top.w && c.prevTop.w ? `${fmtW(c.prevTop.w)} → ${fmtW(c.top.w)} ${c.u}` : `${t(c.prevTop)} → ${t(c.top)}`;
+  if (c.kind === 'r') return c.top.w ? `${fmtW(c.top.w)} ${c.u}：${c.prevTop.r} → ${c.top.r} 下` : `${c.prevTop.r} → ${c.top.r} 下`;
+  if (c.kind === 'v') return `${fmtVolume(c.prevVol)} → ${fmtVolume(c.vol)} ${c.u}`;
+  return c.top.w ? `${fmtW(c.top.w)} ${c.u} × ${c.top.r}` : `${c.top.r} 下`;
+}
+
+/* ---------- 動作進度 → 總覽 ---------- */
+const OV = '總覽';
+function overviewData(now = Date.now()) {
+  const mon = startOfWeek(now).getTime(), lastMon = addDays(mon, -7).getTime();
+  const all = state.sessions.filter((s) => s.items.length);
+  const week = all.filter((s) => s.startedAt >= mon);
+  const lastWeek = all.filter((s) => s.startedAt >= lastMon && s.startedAt < mon);
+  const sum = (ss) => ({ n: ss.length, sets: ss.reduce((n, s) => n + sessionSetCount(s), 0), vol: ss.reduce((n, s) => n + sessionVolume(s, state.unit), 0) });
+  // 本週練過的每個動作：本週最好的一次 vs 本週以前最後一次
+  const ids = [...new Set(week.flatMap((s) => s.items.filter((it) => it.sets.length).map((it) => it.exId)))];
+  const before = all.filter((s) => s.startedAt < mon);
+  const prs = new Set(periodPrs(week, mon).map((p) => p.id));
+  const changes = ids.map((id) => {
+    const nowSets = week.map((s) => exSetsIn(s, id)).filter(Boolean).flat();
+    let prev = null;
+    for (const s of before) if (exSetsIn(s, id) && (!prev || s.startedAt > prev.startedAt)) prev = s;
+    return { id, u: exUnit(id), pr: prs.has(id), ...compareSets(nowSets, prev && exSetsIn(prev, id)) };
+  });
+  const order = { w: 0, r: 1, v: 2 };
+  const up = changes.filter((c) => UP_KINDS.includes(c.kind)).sort((a, b) => order[a.kind] - order[b.kind]);
+  const down = changes.filter((c) => c.kind === 'down');
+  // 每個動作最近幾次
+  const hist = (id) => all.filter((s) => exSetsIn(s, id)).sort((a, b) => a.startedAt - b.startedAt);
+  const planIds = [...new Set(prog().days.flatMap((d) => d.items.map(([id]) => id)))];
+  // 該加重了：最近一次每組都做到課表的次數
+  const ready = [], stuck = [], idle = [];
+  for (const id of planIds) {
+    const h = hist(id);
+    if (!h.length) continue;
+    const last = h[h.length - 1];
+    const day = prog().days.find((d) => d.items.some(([x]) => x === id));
+    const target = day && (day.items.find(([x]) => x === id) || [])[2];
+    const sets = exSetsIn(last, id);
+    if (target && sets.length >= 2 && sets.every((x) => x.r >= target) && sets[0].w) ready.push({ id, u: exUnit(id), top: topSet(sets), target });
+    // 卡關：最近 4 次最重那組都沒變重、也沒多做
+    if (h.length >= 4) {
+      const tops = h.slice(-4).map((s) => topSet(exSetsIn(s, id)));
+      if (tops.every((t) => t.w <= tops[0].w + 1e-9 && (t.w < tops[0].w - 1e-9 || t.r <= tops[0].r))) stuck.push({ id, u: exUnit(id), top: tops[3], n: 4 });
+    }
+    const days = Math.floor((now - last.startedAt) / 864e5);
+    if (days >= 14) idle.push({ id, days });
+  }
+  // 近 4 週進步最多（最重那組，照百分比）
+  const from4 = addDays(mon, -21).getTime();
+  const best4 = planIds.concat(ids).filter((v, i, a) => a.indexOf(v) === i).map((id) => {
+    const h = hist(id).filter((s) => s.startedAt >= from4);
+    if (h.length < 2) return null;
+    const a = topSet(exSetsIn(h[0], id)), b = topSet(exSetsIn(h[h.length - 1], id));
+    return a.w && b.w > a.w ? { id, u: exUnit(id), from: a.w, to: b.w, pct: (b.w / a.w - 1) * 100 } : null;
+  }).filter(Boolean).sort((a, b) => b.pct - a.pct).slice(0, 3);
+  // 肌群：本週組數 vs 前 4 週平均
+  const grp = (ss) => { const g = {}; for (const s of ss) for (const it of s.items) { const k = exById(it.exId).group; g[k] = (g[k] || 0) + it.sets.length; } return g; };
+  const gw = grp(week), g4 = grp(all.filter((s) => s.startedAt >= addDays(mon, -28).getTime() && s.startedAt < mon));
+  const groups = GROUPS.filter((g) => gw[g] || g4[g]).map((g) => ({ g, now: gw[g] || 0, avg: (g4[g] || 0) / 4 }));
+  return { week: sum(week), lastWeek: sum(lastWeek), up, down, ready: ready.filter((r) => !up.some((u) => u.id === r.id && u.kind === 'w')), stuck, idle, best4, groups, goal: perWeek(), acts: (state.activities || []).filter((a) => a.date >= ymd(mon)).length };
+}
+
+function overviewHtml() {
+  const O = overviewData();
+  const exBtn = (id, right, sub = '') => `
+    <button type="button" class="an-ex" data-action="pick-ex" data-id="${esc(id)}">
+      <span class="an-ex-name">${esc(exById(id).name)}${sub ? `<small>${sub}</small>` : ''}</span>
+      <span class="an-ex-w num">${right}</span><span class="chev" aria-hidden="true">›</span>
+    </button>`;
+  const delta = (a, b, fmt = (v) => v) => (b ? (a > b ? `<small class="ov-up">▲ ${fmt(a - b)}</small>` : a < b ? `<small class="ov-down">▼ ${fmt(b - a)}</small>` : '<small class="muted">持平</small>') : '');
+  const W = O.week, L = O.lastWeek;
+  const head = `
+    <div class="an-stats ov-stats">
+      <div class="stat"><div class="v num">${W.n}<small> / ${O.goal} 次</small></div><div class="k">本週訓練 ${delta(W.n, L.n)}</div></div>
+      <div class="stat"><div class="v num">${W.sets}<small> 組</small></div><div class="k">本週組數 ${delta(W.sets, L.sets)}</div></div>
+      <div class="stat"><div class="v num">${fmtVolume(W.vol)}<small> ${state.unit}</small></div><div class="k">本週訓練量 ${delta(W.vol, L.vol, fmtVolume)}</div></div>
+    </div>
+    <p class="small muted ov-vs">▲▼ 跟上週整週比${L.n ? `（上週 ${L.n} 次、${L.sets} 組）` : ''}</p>`;
+  const up = O.up.length ? `
+    <div class="section-title">本週變強的動作 <small class="an-sub">跟本週以前最後一次比</small></div>
+    <div class="card list-card an-exs ov-up-list">${(() => {
+      const row = (c) => exBtn(c.id, `<b>${gainText(c)}</b>`, `${c.pr ? '🏆 新紀錄 · ' : ''}${fromToText(c)}`);
+      return O.up.slice(0, 6).map(row).join('') + (O.up.length > 6 ? `<details class="ov-more"><summary>還有 ${O.up.length - 6} 個</summary>${O.up.slice(6).map(row).join('')}</details>` : '');
+    })()}</div>`
+    : W.n ? '<div class="card empty ov-empty"><b>本週還沒有變重的動作</b>上次全組做滿的，這次試著加一點重量</div>' : '';
+  const sec = (title, sub, list) => (list.length ? `<div class="section-title">${title}${sub ? ` <small class="an-sub">${sub}</small>` : ''}</div><div class="card list-card an-exs">${list.join('')}</div>` : '');
+  const gmax = Math.max(1, ...O.groups.map((x) => Math.max(x.now, x.avg)));
+  const groups = O.groups.length ? `
+    <div class="section-title">各肌群 <small class="an-sub">本週組數 · 直線是前 4 週平均</small></div>
+    <div class="card ov-groups">${O.groups.map((x) => `
+      <button type="button" class="ov-g" data-action="pick-grp" data-v="${esc(x.g)}">
+        <span>${esc(x.g)}</span>
+        <span class="ov-g-track"><i style="width:${(x.now / gmax) * 100}%"></i>${x.avg ? `<u style="left:${(x.avg / gmax) * 100}%"></u>` : ''}</span>
+        <b class="num">${x.now}</b>
+      </button>`).join('')}</div>` : '';
+  if (!state.sessions.some((s) => s.items.length)) return '<div class="card empty"><b>還沒有訓練紀錄</b>練過之後，這裡會整理每週的進步</div>';
+  return head + up
+    + sec('下次可以加重', '上次每組都做到課表的次數', O.ready.slice(0, 6).map((r) => exBtn(r.id, `${fmtW(r.top.w)} ${r.u} × ${r.top.r}`, `目標 ${r.target} 下都做到了 → 試試加重`)))
+    + sec('近 4 週進步最多', '最重那組', O.best4.map((b) => exBtn(b.id, `<b>+${Math.round(b.pct)}%</b>`, `${fmtW(b.from)} → ${fmtW(b.to)} ${b.u}`)))
+    + groups
+    + sec('卡關了', '最近 4 次都沒變重', O.stuck.slice(0, 5).map((x) => exBtn(x.id, `${fmtW(x.top.w)} ${x.u} × ${x.top.r}`, '試試多做 1 下、加 1 組，或換個變化式')))
+    + sec('好一陣子沒練', '課表裡有、14 天以上沒練', O.idle.slice(0, 5).map((x) => exBtn(x.id, `${x.days} 天`)))
+    + sec('本週退步的', '可能是累了，注意休息', O.down.map((c) => exBtn(c.id, fromToText(c))));
+}
+
 function renderProgress() {
   // 目前課表裡的動作 + 有紀錄的動作
   const inPlan = new Set(prog().days.flatMap((d) => d.items.map(([id]) => id)));
@@ -1780,6 +1932,12 @@ function renderProgress() {
   // 肌群：照 GROUPS 的順序，只列有動作的
   const groupOf = (id) => exById(id).group;
   const groups = GROUPS.filter((g) => ids.some((id) => groupOf(id) === g));
+  if (!progressGroup && !progressEx) progressGroup = OV; // 預設先看總覽
+  const ovTab = `<button type="button" role="tab" aria-selected="${progressGroup === OV}" class="grp grp-ov${progressGroup === OV ? ' active' : ''}" data-action="pick-grp" data-v="${OV}">📈 總覽</button>`;
+  if (progressGroup === OV) {
+    const tabsOv = groups.map((g) => `<button type="button" role="tab" aria-selected="false" class="grp" data-action="pick-grp" data-v="${esc(g)}">${esc(g)}<small class="num">${ids.filter((id) => groupOf(id) === g).length}</small></button>`).join('');
+    return `<div class="grp-tabs" role="tablist" aria-label="肌群">${ovTab}${tabsOv}</div>${overviewHtml()}`;
+  }
   if (progressEx && progressEx !== AN && progressGroup && groupOf(progressEx) !== progressGroup) progressEx = null;
   if (!progressGroup || !groups.includes(progressGroup)) {
     progressGroup = progressEx && progressEx !== AN ? groupOf(progressEx) : groupOf(ids.find((id) => progressPoints(id).length) || ids[0]);
@@ -1789,7 +1947,7 @@ function renderProgress() {
   const tabs = groups.map((g) => `<button type="button" role="tab" aria-selected="${g === progressGroup}" class="grp${g === progressGroup ? ' active' : ''}" data-action="pick-grp" data-v="${esc(g)}">${esc(g)}<small class="num">${ids.filter((id) => groupOf(id) === g).length}</small></button>`).join('');
   const chips = `<button type="button" class="pick pick-an${progressEx === AN ? ' active' : ''}" data-action="pick-ex" data-id="${AN}">📊 分析</button>`
     + inGroup.map((id) => `<button type="button" class="pick${id === progressEx ? ' active' : ''}${progressPoints(id).length ? '' : ' no-data'}" data-action="pick-ex" data-id="${id}">${esc(exById(id).name)}</button>`).join('');
-  const head = `<div class="grp-tabs" role="tablist" aria-label="肌群">${tabs}</div><div class="chips chips-wrap">${chips}</div>`;
+  const head = `<div class="grp-tabs" role="tablist" aria-label="肌群">${ovTab}${tabs}</div><div class="chips chips-wrap">${chips}</div>`;
   if (progressEx === AN) return head + groupAnalysisHtml(progressGroup);
   const pts = progressPoints(progressEx);
   const unit = exUnit(progressEx);
@@ -3219,8 +3377,10 @@ document.addEventListener('click', async (e) => {
       stopRest();
       break;
     case 'train-share':
+      if (el.dataset.all) shareAll = el.dataset.all === '1';
       openTrainShare(el.dataset.v);
       break;
+    case 'fr-add-open': case 'fr-copy-invite':
     case 'fr-add': case 'fr-accept': case 'fr-decline': case 'fr-remove': case 'fr-newcode': case 'fr-copy': case 'fr-send':
     case 'fr-open': case 'fr-back': case 'fr-sub':
     case 'st-open': case 'st-pick': case 'frnote-edit': case 'frnote-idea': case 'frnote-save': case 'frnote-del':
