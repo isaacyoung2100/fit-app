@@ -1,0 +1,52 @@
+# Fit App
+
+## 這個專案在做什麼
+Fit App 是一個面向手機、可離線使用的重訓與飲食追蹤 PWA。以「推拉二分化」為預設課表，支援即時組間計時、遞減組與超級組、其他運動消耗估算、飲食與體重追蹤、統計分析，以及好友互動（邀請連結、便利貼、貼紙、戳一下與背景推播）。目前功能已完整上線，前端已由 GitHub Pages 全面遷移至 Firebase Hosting，後端 AI 與推播服務目前部署於 Vercel（並備妥 `ai/Dockerfile` 供日後商用遷移）。
+
+## 技術堆疊
+- **前端**：原生 HTML / CSS / ES6+ JavaScript（零框架、無 npm 建置鏈）、PWA + Service Worker（`sw.js`）、`localStorage` + `IndexedDB`。
+- **建置與部署**：`build.py` 打包成單檔 `dist/index.html`；Firebase Hosting（專案 `fit-app-58275`，正式網址 `https://fit-app-58275.web.app`）。
+- **認證與資料庫**：Firebase Auth（Google / Email）＋ Cloud Firestore（動態載入官方 CDN ESM 13.4.0 SDK）。
+- **AI 與 Web Push 後端**：Python FastAPI（`ai/app.py`）、`google-genai`（Gemini API）、`pywebpush`、`cryptography`（AES-GCM）；目前部署在 Vercel，可經由 `ai/Dockerfile` 移往容器平台。
+
+## 模組地圖
+| 模組 | 職責 | 文件 |
+|---|---|---|
+| 核心、訓練與 PWA | 全域狀態、重訓流程、課表編輯/封存/匯入、統計分析、多主題、打包與離線快取 | [docs/modules/workout-and-core.md](modules/workout-and-core.md) |
+| 飲食與 AI 估營養 | 餐點與體重紀錄、日子類型目標、IndexedDB 照片壓縮、AI 估營養與分享圖 | [docs/modules/diet.md](modules/diet.md) |
+| 好友社交與訓練分享 | 好友頁、邀請連結、便利貼/貼紙/戳一下、好友紀錄明細、訓練分享圖 | [docs/modules/social.md](modules/social.md) |
+| 雲端同步與安全規則 | Firestore 雙向同步、本機快取秒開機制、照片佇列與 `firestore.rules` 權限邊界 | [docs/modules/cloud-sync.md](modules/cloud-sync.md) |
+| AI 與推播後端 | Firebase Token 驗證、白名單與限流、Gemini 餐點/課表解析、休息與好友 Web Push | [docs/modules/ai-backend.md](modules/ai-backend.md) |
+
+## 資料流
+1. **本機優先儲存**：所有訓練與飲食異動先寫入 `state` → `localStorage`（`gymlog.v1` 或依帳號隔離 `gymlog.v1.u.<uid>`）；餐點照片則壓縮後存於 `IndexedDB`（`fitapp-photos`）。
+2. **雲端雙向同步**：狀態變更時觸發 `window.cloud.changed()`（1.2 秒節流），將各文件序列化為 `{ v: JSON }` 批次寫入 `users/{uid}/{sessions,meals,data}`，同時重算給好友看的 `shared/{uid}` 摘要；另一端登入時透過 Firestore `onSnapshot` 即時合併。
+3. **AI 與推播呼叫**：前端夾帶 Firebase `Bearer` Token 直接呼叫 `AI_URL`（預設 `https://fit-app-ai.vercel.app`，不走 Hosting rewrite）；後端驗證身分與 `ALLOWED_EMAILS`/`ALLOWED_UIDS` 後呼叫 Gemini 或透過 `pywebpush` 發送 Web Push。
+
+## 如何跑起來
+- **本機預覽前端**：
+  ```powershell
+  python -m http.server 8031
+  ```
+  開啟 `http://localhost:8031`（如需連本機後端，在瀏覽器執行 `localStorage.setItem('fitapp.aiurl', 'http://127.0.0.1:8790')`）。
+- **打包與部署前端**：
+  ```powershell
+  python build.py
+  npx -y firebase-tools@latest deploy --only hosting
+  ```
+- **後端開發與測試（Python 3.11+）**：
+  ```powershell
+  cd ai
+  pip install -r requirements.txt pytest httpx
+  pytest test_app.py
+  ```
+  必要的後端環境變數：`GEMINI_API_KEY`、`ALLOWED_EMAILS`（或 `ALLOWED_UIDS`）、`VAPID_PRIVATE_KEY`（選填，開啟 Web Push 用）、`ALLOWED_ORIGINS`、`VAPID_SUB`。
+
+## 目前狀態
+- **已完成**：完整重訓/飲食/統計/雲端同步/好友互動與推播功能；前端已切換並部署至 Firebase Hosting（`https://fit-app-58275.web.app`）；後端備妥 `ai/Dockerfile` 與 Firebase Hosting CORS 設定。
+- **進行中**：待將本次變更推上 `main` 讓 Vercel 更新 `ALLOWED_ORIGINS`、依需要設定 GitHub Actions 的 `FIREBASE_SERVICE_ACCOUNT_FIT_APP_58275` secret，並在手機端完成新網址切換與重新加入主畫面。
+- **已知限制**：
+  - 前端約 7,400 行 JS 目前無自動化單元或 E2E 測試（後端 `ai/test_app.py` 有 34 項 pytest 覆蓋）。
+  - 前端採用全域共享作用域，依賴 `index.html` 的 `<script>` 載入順序，且 `app.js` 單檔規模較大。
+  - `firestore.rules` 含 `__ADMIN_EMAIL__` 佔位符，需手動貼至 Firebase Console 發布。
+  - 後端每日限流使用記憶體計數器，多實例 Serverless 環境下為近似值。

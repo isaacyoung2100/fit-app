@@ -1,0 +1,30 @@
+# 雲端同步與安全規則（`cloud.js`、`firestore.rules`）
+
+## 職責
+以 IIFE 封裝並掛出 `window.cloud`，動態載入 Firebase 13.4.0 ESM SDK（Auth + Firestore），負責個人紀錄雙向同步（`users/{uid}/{sessions,meals,data,photos}`）、管理者切換檢視其他帳號、本機拍照上傳佇列、好友集合監聽（`codes`、`links`、`shared`、`stickers`）、好友頁本機快取秒開（`fitapp.socCache`），以及休息推播取消標記（`users/{uid}.rest` / `restLog`）。安全邊界由 `firestore.rules` 強制執行。
+
+## 對外介面
+透過 `window.cloud` 暴露給 `app.js`、`diet.js`、`social.js`：
+- `social`（`get`、`open`、`photo`、`newCode`、`request`、`accept`、`remove`、`setNick`、`setNote`、`setPk`、`setShare`、`lookup`、`sticker`）
+- `html()`、`changed()`、`signedIn()`、`idToken()`
+- `putPhoto(pid)`、`getPhoto(pid)`、`delPhoto(pid)`
+- `setRest(id)`、`getRestLog()`
+
+## 依賴
+- 依賴：`app.js`（`state`、`saveState`、`render`、`openSpace` 切換 `storeKey`）、`diet.js`（`cleanDiet`、`photoIdb`、`PHOTO_RE`）、`social.js`（`sharedSummary`、`fullSummary`、`cleanShared`、`cleanMine`、`socialChanged`、`checkInvite`、`updateFrDot`）。
+- 被依賴：`app.js`、`diet.js`、`social.js` 均透過 `window.cloud` 與雲端互動。
+
+## 關鍵設計
+- **單一 `{ v: JSON }` 字串文件與遠端清理**：每筆訓練、餐點與設定檔（`d/main`、`d/diet`、`d/active`、`d/acts`、`d/progs`）都序列化為 `{ v: string }`（規則限制 `< 500000` 字元），搭配 `gymlog.sync.<uid>` 紀錄上次同步版本來區分「本地刪除」與「遠端新增」，且所有遠端讀取進來都要經過本地的 `clean*` 函式驗證。
+- **三個集合收到初始快照前不上傳**：`firstSnaps < 3` 時禁止 `push()`，若為全新裝置（`freshLocal === true`）則以雲端為準，防止新手機一登入就把雲端舊紀錄清空。
+- **好友頁本機快取秒開（`fitapp.socCache`）**：開啟 App 時在 Firebase SDK 載入前就先從 `localStorage` 載入上次登入帳號的好友列表、摘要、貼紙與好友碼（標記 `cached: true`），讓列表瞬間呈現；直到連線完成才解除唯讀並以即時監聽覆蓋，登出時清除快取。
+- **`firestore.rules` 隱私設計**：
+  - `codes/{code}` 只允許 `get`（知道 8 碼才能查，不能 `list` 全部人）。
+  - `links/{uidA_uidB}` 強制文件 ID 為字典序拼接，只允許接收方把 `ok` 改為 `true`。
+  - `shared/{uid}` 允許最多 100,000 字元與 `ph` 布林旗標；只有當 `ph == true` 且雙方為好友時，好友才可單張 `get` `users/{uid}/photos/{pid}`（同樣不可 `list`）。
+  - `stickers/{fromUid}_{toUid}` 僅雙向本人（且收件人需仍為好友）可讀，僅發送方在好友關係有效時可寫。
+
+## 注意事項
+- **模擬器測試接點**：`FIREBASE_CONFIG` 優先讀取 `window.FIREBASE_EMULATOR`（如注入），可供本機 Emulator E2E 測試使用。
+- **`firestore.rules` 需手動發布**：檔案頂端的 `__ADMIN_EMAIL__` 需替換為真實管理者 Google 信箱後貼進 Firebase Console 發布，本 repo 未設定自動部署 Firestore Rules。
+- **避免並發改動遺失**：因資料包在整包 JSON 字串裡，若舊版分頁未自動重整就寫回雲端，可能覆寫新版欄位（見 `workout-and-core.md` 的 `__BUILD__` 機制）。
