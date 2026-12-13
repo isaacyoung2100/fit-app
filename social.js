@@ -728,6 +728,8 @@ async function socialAction(action, el) {
     return;
   }
   if (!S || !S.get()) { toast('先登入雲端同步'); return; }
+  // 剛打開、還在用手機裡存的資料：可以看，要改的等連上
+  if (S.get().cached && !['fr-open', 'fr-back', 'fr-sub', 'fr-copy'].includes(action)) { toast('還在連線，等一下再試一次'); return; }
   const say = (m) => { const e = $('#fr-msg'); if (e) e.textContent = m; else toast(m); };
   const fail = (e) => (e && e.say) || (navigator.onLine ? '沒有成功，等一下再試一次' : '沒有網路，連上再試');
   const link = S.get().links.find((l) => l.id === el.dataset.id);

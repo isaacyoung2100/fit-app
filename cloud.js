@@ -309,7 +309,7 @@ function closeSpace() {
 async function onUser(u) {
   user = u;
   others = null;
-  if (!u) { socialStop(); closeSpace(); return; }
+  if (!u) { const had = !!soc; socialStop(); socCacheClear(); closeSpace(); if (had) socTell(); return; }
   const name = u.displayName || (u.email || '').split('@')[0] || '我';
   fb.setDoc(fb.doc(db, 'users', u.uid), { name, email: u.email || '', seen: Date.now() }, { merge: true }).catch(() => {});
   const want = localStorage.getItem(VIEW_KEY);
@@ -571,13 +571,48 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 個，沒有 0/O、
 let soc = null;       // { uid, code, nick, links, shared, denied }
 let socUnsub = null, socShareTimer = null, socSharedV = null;
 
+/* 好友頁秒開：上次看到的好友資料存在這支手機，打開 App 先拿來顯示，連上之後再換成最新的。
+   登出就刪掉；換帳號不會用到別人的 */
+const SOC_CACHE = 'fitapp.socCache', SOC_CACHE_V = 1;
+let socCacheTimer = null;
+function socCacheSave() {
+  clearTimeout(socCacheTimer);
+  socCacheTimer = setTimeout(() => {
+    const me = soc;
+    if (!me || me.cached || me.denied || !me.linksReady) return;
+    const pick = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v));
+    const c = { cv: SOC_CACHE_V, uid: me.uid, code: me.code, nick: me.nick, links: me.links, shared: pick(me.shared), toMe: me.toMe, out: me.out, mine: me.mine, stDenied: me.stDenied, bigDenied: me.bigDenied };
+    let s = JSON.stringify(c);
+    if (s.length > 1500000) { // 太大：飲食先不存
+      c.shared = Object.fromEntries(Object.entries(c.shared).map(([k, v]) => [k, { ...v, diet: undefined }]));
+      s = JSON.stringify(c);
+    }
+    try { localStorage.setItem(SOC_CACHE, s); } catch (e) { localStorage.removeItem(SOC_CACHE); }
+  }, 600);
+}
+function socCacheLoad(uid) {
+  try {
+    const c = JSON.parse(localStorage.getItem(SOC_CACHE));
+    if (!c || c.cv !== SOC_CACHE_V || typeof c.uid !== 'string' || (uid && c.uid !== uid) || !Array.isArray(c.links)) return null;
+    return c;
+  } catch (e) { return null; }
+}
+const socCacheClear = () => { clearTimeout(socCacheTimer); localStorage.removeItem(SOC_CACHE); };
+// 連上之前先用的：只能看，不能改（cached = true）
+function socFromCache(c, base = {}) {
+  const o = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+  return { ...base, uid: c.uid, code: typeof c.code === 'string' ? c.code : '', nick: okName(c.nick), links: c.links, shared: o(c.shared), toMe: o(c.toMe), out: o(c.out), mine: c.mine && typeof c.mine === 'object' ? { note: null, st: {}, ...c.mine } : { note: null, st: {} }, stDenied: !!c.stDenied, bigDenied: !!c.bigDenied };
+}
+let socReadyResolve;
+const socReady = new Promise((r) => { socReadyResolve = r; });
+
 const sayErr = (say) => Object.assign(new Error(say), { say });
 // Firestore 離線時寫入會一直等：先擋掉，並設上限
 const online = (p) => (navigator.onLine === false ? Promise.reject(sayErr('沒有網路，連上再試'))
   : Promise.race([p, new Promise((ok, no) => setTimeout(() => no(sayErr('連線太慢，等一下再試一次')), 12000))]));
 const linkId = (a, b) => (a < b ? `${a}_${b}` : `${b}_${a}`);
 const okName = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 20) : '朋友');
-const socTell = () => { if (typeof socialChanged === 'function') socialChanged(); };
+const socTell = () => { socCacheSave(); if (typeof socialChanged === 'function') socialChanged(); };
 
 function socialStop() {
   if (socUnsub) socUnsub();
@@ -588,15 +623,26 @@ function socialStop() {
 }
 
 async function socialStart(u, name) {
+  const watching = !!(soc && soc.watching);
   socialStop();
-  const me = soc = { uid: u.uid, code: '', nick: okName(name), links: [], shared: {}, denied: false, subs: {}, retry: {}, timers: {}, watching: false, mine: { note: null, st: {} }, mineReady: false, out: {}, outReady: {}, toMe: {}, stSubs: {}, stRetry: {}, stDenied: false, bigDenied: false };
-  try {
-    const d = await fb.getDoc(fb.doc(db, 'users', u.uid));
+  let me = { uid: u.uid, code: '', nick: okName(name), links: [], shared: {}, denied: false, subs: {}, retry: {}, timers: {}, watching, mine: { note: null, st: {} }, mineReady: false, out: {}, outReady: {}, toMe: {}, stSubs: {}, stRetry: {}, stDenied: false, bigDenied: false, userRead: false, linksReady: false };
+  // 上次的資料先放進來（同一個帳號才用），下面連上之後一樣樣換成最新的
+  const c = socCacheLoad(u.uid);
+  if (c) me = socFromCache(c, me);
+  soc = me;
+  socReadyResolve();
+  // 名字、好友碼、好友名單、自己的摘要：同時去拿，不要一個等一個
+  fb.getDoc(fb.doc(db, 'users', u.uid)).then((d) => {
     if (soc !== me) return;
     const x = d.exists() ? d.data() : {};
     if (typeof x.nick === 'string' && x.nick.trim()) me.nick = okName(x.nick);
-    if (/^[A-Z0-9]{8}$/.test(x.fcode || '')) me.code = x.fcode;
-  } catch (e) { if (soc !== me) return; }
+    me.code = /^[A-Z0-9]{8}$/.test(x.fcode || '') ? x.fcode : '';
+  }).catch(() => {}).finally(() => {
+    if (soc !== me) return;
+    me.userRead = true;
+    socTell();
+    if (me.watching && !me.code) socialOpen(); // 好友頁開著、還沒有好友碼：現在可以產生了
+  });
   const q = fb.query(fb.collection(db, 'links'), fb.where('members', 'array-contains', u.uid));
   // 自己剛按的接受要等伺服器確認才算數，不然馬上去讀對方的摘要會被規則擋下來
   socUnsub = fb.onSnapshot(q, { includeMetadataChanges: true }, (snap) => {
@@ -606,6 +652,7 @@ async function socialStart(u, name) {
       const other = (Array.isArray(x.members) ? x.members : []).find((m) => m !== me.uid);
       return { id: d.id, uid: String(other || ''), ok: x.ok === true && !d.metadata.hasPendingWrites, mine: x.from === me.uid, name: okName(x.names && x.names[other]) };
     }).filter((l) => l.uid).sort((a, b) => a.name.localeCompare(b.name));
+    if (!snap.metadata.fromCache) me.linksReady = true;
     socialWatch();
     socTell();
     socialShare();
@@ -654,10 +701,11 @@ async function socialOpen() {
   const me = soc;
   if (!me || me.denied) return;
   me.watching = true;
+  if (me.cached) return; // 還沒連上：連上後 socialStart 會接著做
   if (me.mineReady) socialLoadMine(me).then(() => { if (typeof frNotifyRefresh === 'function') frNotifyRefresh(); }); // 可能在別的手機改過便利貼
   for (const k of Object.keys(me.subs)) if (!me.shared[k]) socialPoll(me, k, 2, 0); // 打開好友頁：還沒有資料的再問一次
   socialWatch();
-  if (me.code || codeBusy) return;
+  if (me.code || codeBusy || !me.userRead) return; // 還沒讀到原本的好友碼前不要產生新的
   codeBusy = true;
   try { await newCode(); } catch (e) {
     if (e.code === 'permission-denied') { me.denied = true; socTell(); } else console.warn('social code', e);
@@ -760,6 +808,7 @@ async function setShare(f) {
 }
 // 好友的餐點照片（對方有打開分享照片才讀得到）
 async function friendPhoto(uid, pid) {
+  await socReady; // 剛打開、還沒連上：等連上再拿
   if (!soc || !PID_RE.test(pid) || !/^[\w-]{1,128}$/.test(uid)) return null;
   try {
     const d = await fb.getDoc(fb.doc(db, 'users', uid, 'photos', pid));
@@ -818,9 +867,11 @@ function stickerWatch(me, want) {
 // 好友的摘要：即時更新（對方剛接受、剛練完、貼了貼紙都會自己出現）
 function socialWatch() {
   const me = soc;
-  if (!me) return;
+  if (!me || me.cached) return;
   const want = new Set(me.links.filter((l) => l.ok).map((l) => l.uid));
   stickerWatch(me, want);
+  // 手機裡存的、已經不是好友的：拿掉
+  if (me.linksReady) for (const o of [me.shared, me.toMe, me.out]) for (const k of Object.keys(o)) if (!want.has(k)) delete o[k];
   for (const [k, stop] of Object.entries(me.subs)) if (!want.has(k)) { stop(); delete me.subs[k]; delete me.shared[k]; clearTimeout(me.timers[k]); }
   for (const k of want) {
     if (me.subs[k]) continue;
@@ -859,11 +910,19 @@ function socialPoll(me, k, n = 0, wait = [3000, 10000, 30000][n]) {
 }
 
 const social = {
-  get: () => soc, open: socialOpen, newCode, request: socialRequest, accept: socialAccept, remove: socialRemove, setNick, setNote, setPk, setShare, lookup: lookupCode, photo: friendPhoto, sticker: giveSticker,
+  get: () => soc, open: socialOpen, photo: friendPhoto,
+  // 要寫資料的：還在用手機裡存的資料（還沒連上）時先不做
+  ...Object.fromEntries(Object.entries({ newCode, request: socialRequest, accept: socialAccept, remove: socialRemove, setNick, setNote, setPk, setShare, lookup: lookupCode, sticker: giveSticker })
+    .map(([k, fn]) => [k, (...a) => (soc && soc.cached ? Promise.reject(sayErr('還在連線，等一下再試一次')) : fn(...a))])),
 };
 window.cloud = { social, html, changed, signedIn: () => !!user, idToken, putPhoto, getPhoto, delPhoto, setRest, getRestLog };
 
 /* ---------- 啟動 ---------- */
+// 上次登入過：好友資料先用這支手機存的，不用等 Firebase 載入、登入、連線
+if (FIREBASE_CONFIG && !soc) {
+  const c = socCacheLoad();
+  if (c) { soc = { ...socFromCache(c), cached: true, links: c.links, subs: {}, stSubs: {}, timers: {}, retry: {}, stRetry: {}, outReady: {}, mineReady: false, denied: false }; socTell(); }
+}
 (async () => {
   if (!FIREBASE_CONFIG) { refreshCard(); return; }
   try {
