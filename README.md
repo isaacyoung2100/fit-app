@@ -56,7 +56,7 @@ Then open http://localhost:8031.
 python build.py
 ```
 
-This writes `dist/index.html`, a single self-contained file. You can put it on GitHub Pages, Netlify or Cloudflare Pages, open it in the phone's browser and tap **加入主畫面**.
+This writes `dist/index.html`, a single self-contained file (along with `sw.js`, `manifest.webmanifest`, `icons/`, and `mascots/`). Deploy `dist/` to Firebase Hosting (`https://fit-app-58275.web.app`) with `npx -y firebase-tools@latest deploy --only hosting` (or push to `main` to deploy automatically via GitHub Actions), open it in the phone's browser and tap **加入主畫面**.
 
 ## 換課表
 
