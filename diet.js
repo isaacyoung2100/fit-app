@@ -29,7 +29,7 @@ const DEFAULT_DIET = {
     autoType: 'train', // 有運動紀錄的日子自動變成這個類型（'' = 不自動改）
   },
   dayTypes: {}, // 'YYYY-MM-DD' → 手動指定的類型
-  meals: [],    // { id, date, meal, name, kcal, p, c, f, note, at }
+  meals: [],    // { id, date, meal, name, kcal, p, c, f, s?（其中糖，含在碳水裡）, note, at }
   weights: {},  // 'YYYY-MM-DD' → kg
 };
 
@@ -264,6 +264,10 @@ function macroTiles(ctx, vals, x, y, w) {
     ctx.fillStyle = cssVar('--ink-3');
     ctx.font = `600 30px ${SHARE_FONT}`;
     ctx.fillText('g', tx + 36 + measureW(ctx, v, 52), y + 122);
+    if (k === 'c' && vals.s) { // 碳水裡面的糖
+      ctx.font = `700 26px ${SHARE_FONT}`;
+      ctx.fillText(`糖 ${fmtW(r1(vals.s))}`, tx + 36 + measureW(ctx, v, 52) + 34, y + 122);
+    }
   });
 }
 function footer(ctx, W, y) {
@@ -376,7 +380,7 @@ async function dayCard(key) {
 }
 
 function mealShareText(m) {
-  return `${m.meal}｜${m.name}\n${fmtW(m.kcal)} kcal · 蛋白質 ${fmtW(m.p)}g · 碳水 ${fmtW(m.c)}g · 油脂 ${fmtW(m.f)}g\n${mdw(m.date)}（Fit App）`;
+  return `${m.meal}｜${m.name}\n${fmtW(m.kcal)} kcal · 蛋白質 ${fmtW(m.p)}g · 碳水 ${fmtW(m.c)}g${m.s ? `（糖 ${fmtW(m.s)}g）` : ''} · 油脂 ${fmtW(m.f)}g\n${mdw(m.date)}（Fit App）`;
 }
 function dayShareText(key) {
   const tot = totalsOn(key), tg = targetsFor(key);
@@ -457,10 +461,11 @@ async function runAi() {
     const num = (x, max) => Math.max(0, Math.min(max, Math.round((+x || 0) * 10) / 10));
     if (!$('#mf-name').value.trim() && r.name) $('#mf-name').value = String(r.name).slice(0, 40);
     setField('kcal', Math.round(num(r.kcal, 9999)));
-    setField('p', num(r.p, 999)); setField('c', num(r.c, 999)); setField('f', num(r.f, 999));
+    setField('p', num(r.p, 999)); setField('c', num(r.c, 999)); setField('f', num(r.f, 999)); setField('s', Math.min(num(r.s, 999), num(r.c, 999)));
     updateCalc();
     const note = $('#mf-note');
-    if (r.note && note && !note.value.trim()) note.value = 'AI：' + String(r.note).slice(0, 200);
+    // 備註放 AI 拆開估的每一樣（再估一次就換新的；自己寫的不蓋掉）
+    if (r.note && note && (!note.value.trim() || note.value.startsWith('AI：'))) note.value = 'AI：' + String(r.note).slice(0, 400);
     toast('AI 估好了，數字可以自己改');
   } catch (e) {
     toast(e.status === 429 ? '今天的 AI 次數用完了，明天再試，或先自己填'
@@ -571,6 +576,7 @@ function cleanDiet(d) {
         p: num(m.p, 999) ?? 0,
         c: num(m.c, 999) ?? 0,
         f: num(m.f, 999) ?? 0,
+        ...(num(m.s, 999) ? { s: num(m.s, 999) } : {}),
         note: str(m.note, 500),
         at: num(m.at, 1e14) ?? 0,
         // 只收 https 圖片網址（從食光日記匯入的照片）
@@ -624,10 +630,10 @@ const targetsFor = (key) => diet().settings.types[dayTypeFor(key).type];
 const mealsOn = (key) => diet().meals.filter((m) => m.date === key).sort((a, b) => MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal) || a.at - b.at);
 
 function totalsOn(key) {
-  const t = { kcal: 0, p: 0, c: 0, f: 0, n: 0 };
+  const t = { kcal: 0, p: 0, c: 0, f: 0, s: 0, n: 0 };
   for (const m of diet().meals) {
     if (m.date !== key) continue;
-    t.kcal += m.kcal; t.p += m.p; t.c += m.c; t.f += m.f; t.n += 1;
+    t.kcal += m.kcal; t.p += m.p; t.c += m.c; t.f += m.f; t.s += m.s || 0; t.n += 1;
   }
   return t;
 }
@@ -677,7 +683,7 @@ function renderDiet() {
             <circle class="mr-arc" cx="36" cy="36" r="30" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - frac)}"/></svg>
           <span><b class="num">${fmtW(r1(tot[k]))}</b><small>/ ${tg[k]}g</small></span>
         </div>
-        <div class="m-ring-label">${label}</div>
+        <div class="m-ring-label">${label}${k === 'c' && tot.s ? `<small class="m-sugar num">其中糖 ${fmtW(r1(tot.s))}g</small>` : ''}</div>
       </div>`;
   }).join('');
 
@@ -955,6 +961,7 @@ const MF_FIELDS = [
   { k: 'p', label: '蛋白質', unit: 'g', max: 200, step: 5 },
   { k: 'c', label: '碳水', unit: 'g', max: 200, step: 5 },
   { k: 'f', label: '油脂', unit: 'g', max: 200, step: 5 },
+  { k: 's', label: '其中糖', unit: 'g', max: 100, step: 1, sub: true }, // 含在碳水裡，不另外算熱量
 ];
 
 function guessMeal() {
@@ -982,14 +989,14 @@ function openMealForm(id) {
   mfPhoto = null;
   mfPhotoPending = null;
   const fields = MF_FIELDS.map((f) => `
-    <div class="mf-field">
+    <div class="mf-field${f.sub ? ' mf-sub' : ''}">
       <div class="row">
-        <label for="mf-${f.k}">${f.label}</label>
+        <label for="mf-${f.k}">${f.label}${f.sub ? '<small class="muted">（含在碳水裡）</small>' : ''}</label>
         <span class="spacer"></span>
-        <input class="inp mf-num" id="mf-${f.k}" data-sync="${f.k}" type="text" inputmode="decimal" value="${fmtW(v[f.k])}">
+        <input class="inp mf-num" id="mf-${f.k}" data-sync="${f.k}" type="text" inputmode="decimal" value="${fmtW(v[f.k] || 0)}">
         <span class="mf-unit">${f.unit}</span>
       </div>
-      <input type="range" class="mf-range" id="mf-${f.k}-r" data-sync="${f.k}" min="0" max="${Math.max(f.max, v[f.k])}" step="${f.step}" value="${v[f.k]}" aria-label="${f.label}">
+      <input type="range" class="mf-range" id="mf-${f.k}-r" data-sync="${f.k}" min="0" max="${Math.max(f.max, v[f.k] || 0)}" step="${f.step}" value="${v[f.k] || 0}" aria-label="${f.label}">
     </div>`).join('');
 
   openModal(`
@@ -1049,11 +1056,14 @@ async function saveMeal(id) {
   const vals = {};
   for (const f of MF_FIELDS) vals[f.k] = Math.min(f.k === 'kcal' ? 9999 : 999, parseNum($(`#mf-${f.k}`).value) || 0);
   if (!name && !vals.kcal) { $('#mf-name').focus(); toast('填一下餐點名稱或大卡'); return; }
+  if (vals.s > vals.c) vals.s = vals.c; // 糖是碳水的一部分
+  if (!vals.s) delete vals.s;
   const data = { meal: $('#mf-meal').value, name: name || '未命名', ...vals, note: $('#mf-note').value.trim() };
   let tm;
   if (id) {
     tm = diet().meals.find((x) => x.id === id);
     if (!tm) return;
+    delete tm.s;
     Object.assign(tm, data);
   } else {
     tm = { id: 'm' + uid(), date: curDate(), at: Date.now(), ...data };

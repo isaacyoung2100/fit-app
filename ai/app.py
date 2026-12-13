@@ -75,13 +75,20 @@ class EstimateIn(BaseModel):
     hint: str = Field("", max_length=40)      # 使用者已經填的餐點名稱
 
 
-class Estimate(BaseModel):
-    name: str = Field(description="餐點名稱，繁體中文，15 字內")
-    kcal: float = Field(description="總熱量 kcal")
+class Item(BaseModel):
+    name: str = Field(description="這一樣東西，例如：冰淇淋 1 球、粉圓、黑糖糖水")
+    g: float = Field(description="估計重量 g（飲料、湯用 ml）")
+    kcal: float = Field(description="這一樣的熱量 kcal")
     p: float = Field(description="蛋白質 g")
-    c: float = Field(description="碳水化合物 g")
+    c: float = Field(description="碳水 g")
     f: float = Field(description="脂肪 g")
-    note: str = Field(description="一句話說明看到什麼、估了多少份量，繁體中文")
+    s: float = Field(description="其中的糖 g（含在碳水裡；加的糖、糖漿、煉乳、甜點的糖都算）")
+
+
+class Estimate(BaseModel):
+    items: list[Item] = Field(description="照片裡每一樣分開估，配料、醬料、湯汁、糖水、飲料都要列")
+    name: str = Field(description="餐點名稱，繁體中文，15 字內")
+    note: str = Field(description="一句話說明份量的判斷，繁體中文")
 
 
 # ---------- 匯入課表 ----------
@@ -197,8 +204,12 @@ def tidy_program(out: ProgramOut) -> dict:
     }
 
 
-PROMPT = """你是台灣的營養師。估算照片中「這一份」食物（整張照片看到的全部，飲料也算）的熱量和三大營養素。
-依台灣常見份量與做法估計，看不清楚就用最常見的情況，不要拒答。"""
+PROMPT = """你是台灣的營養師。估算照片中「這一份」食物（整張照片看到的全部，飲料也算）的熱量、三大營養素和糖。
+做法：
+1. 把看得到的每一樣分開列在 items：主食、每一種配料、醬料、湯汁或糖水、飲料。甜點和飲料特別注意糖漿、煉乳、奶精、冰淇淋、餅乾這些高熱量的東西，一樣都不要漏。
+2. 依碗盤、餐具的大小判斷每一樣的重量，再用台灣常見做法估這一樣的熱量和營養素。寧可照實際偏多估，不要保守。
+3. 每一樣的熱量要跟營養素對得上（約等於 蛋白質×4 + 碳水×4 + 脂肪×9）。
+看不清楚就用最常見的情況，不要拒答。"""
 
 
 # ---------- 確認是登入 Fit App 的人 ----------
@@ -318,9 +329,9 @@ def ask(contents, schema, max_tokens: int, timeout: float):
 
 
 def generate(jpeg: bytes, hint: str) -> Estimate:
-    text = PROMPT + (f"\n使用者說這是：{hint}" if hint else "")
+    text = PROMPT + (f"\n使用者說這是：{hint}（如果有說吃多少，例如半碗、一半，每一樣都照那個份量估）" if hint else "")
     return ask(lambda types: [types.Part.from_bytes(data=jpeg, mime_type="image/jpeg"), text],
-               Estimate, 1024, TIMEOUT)
+               Estimate, 4096, TIMEOUT)
 
 
 def generate_program(text: str) -> ProgramOut:
@@ -329,14 +340,23 @@ def generate_program(text: str) -> ProgramOut:
 
 
 def tidy(out: Estimate) -> dict:
-    num = lambda x, top: max(0.0, min(top, round(float(x or 0), 1)))
+    """把每一樣加起來；備註列出每一樣，讓人看得出是怎麼算的"""
+    num = lambda x, top: max(0.0, min(top, float(x or 0)))
+    items = [i for i in out.items[:20] if (i.name or "").strip()]
+    tot = {k: sum(num(getattr(i, k), 5000) for i in items) for k in ("kcal", "p", "c", "f", "s")}
+    # 模型的熱量跟營養素對不上時，用營養素換算的（比較不會漏）
+    est = tot["p"] * 4 + tot["c"] * 4 + tot["f"] * 9
+    kcal = max(tot["kcal"], est) if est else tot["kcal"]
+    parts = "、".join(f"{i.name.strip()[:16]} {round(num(i.kcal, 5000))}" for i in items)
+    note = ((out.note or "").strip()[:80] + ("｜" if out.note and parts else "") + parts)[:300]
     return {
         "name": (out.name or "").strip()[:40],
-        "kcal": round(num(out.kcal, 9999)),
-        "p": num(out.p, 999),
-        "c": num(out.c, 999),
-        "f": num(out.f, 999),
-        "note": (out.note or "").strip()[:200],
+        "kcal": round(min(kcal, 9999)),
+        "p": round(min(tot["p"], 999), 1),
+        "c": round(min(tot["c"], 999), 1),
+        "f": round(min(tot["f"], 999), 1),
+        "s": round(min(tot["s"], tot["c"], 999), 1),
+        "note": note,
     }
 
 

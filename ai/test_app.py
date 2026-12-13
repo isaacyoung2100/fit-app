@@ -9,7 +9,10 @@ from fastapi.testclient import TestClient
 import app as server
 
 JPEG = base64.b64encode(b"\xff\xd8\xff\xe0" + b"0" * 100).decode()
-GOOD = server.Estimate(name="總匯三明治", kcal=512.44, p=22.53, c=48, f=25, note="一份約三片吐司")
+GOOD = server.Estimate(name="總匯三明治", note="一份約三片吐司", items=[
+    server.Item(name="吐司 3 片", g=90, kcal=240, p=8, c=44, f=3, s=4),
+    server.Item(name="火腿蛋", g=80, kcal=272.44, p=14.53, c=4, f=22, s=1),
+])
 AUTH = {"Authorization": "Bearer good"}
 
 
@@ -43,7 +46,7 @@ def client(monkeypatch):
 def test_estimate_ok(client):
     r = client.post("/estimate", json={"image": JPEG, "hint": " 早餐 "}, headers=AUTH)
     assert r.status_code == 200
-    assert r.json() == {"name": "總匯三明治", "kcal": 512, "p": 22.5, "c": 48.0, "f": 25.0, "note": "一份約三片吐司"}
+    assert r.json() == {"name": "總匯三明治", "kcal": 512, "p": 22.5, "c": 48.0, "f": 25.0, "s": 5.0, "note": "一份約三片吐司｜吐司 3 片 240、火腿蛋 272"}
     assert client.seen[-1][1] == "早餐" and client.seen[-1][0].startswith(b"\xff\xd8")
 
 
@@ -539,3 +542,17 @@ def test_friend_seal_needs_server_key(friend, monkeypatch):
     s = seal_of(friend, "u2tok")
     monkeypatch.setattr(server, "VAPID_PRIVATE", "other-key")
     assert server.unseal(s) is None  # 別的金鑰解不開
+
+
+def test_tidy_adds_items_and_fixes_low_kcal():
+    # 冰淇淋豆花：模型寫的熱量比營養素換算的少，用換算的；糖不會比碳水多
+    out = server.Estimate(name="打鐵豆花", note="一碗", items=[
+        server.Item(name="豆花", g=150, kcal=80, p=6, c=6, f=3, s=0),
+        server.Item(name="黑糖糖水", g=80, kcal=150, p=0, c=38, f=0, s=38),
+        server.Item(name="冰淇淋 1 球", g=70, kcal=100, p=3, c=17, f=8, s=15),
+        server.Item(name="", g=0, kcal=999, p=0, c=0, f=0, s=0),
+    ])
+    r = server.tidy(out)
+    assert r["kcal"] == round(max(330, 9 * 4 + 61 * 4 + 11 * 9))
+    assert r["c"] == 61 and r["s"] == 53 and r["s"] <= r["c"]
+    assert "冰淇淋 1 球 100" in r["note"] and "999" not in r["note"]

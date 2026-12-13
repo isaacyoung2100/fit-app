@@ -2062,6 +2062,7 @@ function renderMe() {
     </div>
     <div class="section-title" style="margin-top:4px">帳號與同步</div>
     <div class="card" id="cloud-card">${window.cloud ? window.cloud.html() : '<p class="small muted">雲端同步載入中…（沒網路時只存在這支手機）</p>'}</div>
+    ${friendSettingsHtml()}
 
 
     <div class="section-title">運動</div>
