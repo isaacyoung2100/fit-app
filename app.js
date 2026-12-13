@@ -956,7 +956,7 @@ async function setRestNotify(input) {
   if (!input.checked) {
     localStorage.removeItem(NOTIFY_KEY);
     cancelRestPush();
-    try { const reg = await swReg(); const sub = reg && await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) { /* 沒訂閱 */ }
+    if (!frNotifyOn()) { try { const reg = await swReg(); const sub = reg && await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) { /* 沒訂閱 */ } }
     return;
   }
   let perm = Notification.permission;
@@ -3067,7 +3067,7 @@ const TABS = {
   me: { title: '我的', render: renderMe },
 };
 // 舊網址（#train、#diet…）導到新的分頁
-const OLD_TABS = { today: ['diet'], history: ['data', 'train'], progress: ['data', 'ex'], plan: ['me', 'plan'] };
+const OLD_TABS = { today: ['diet'], history: ['data', 'train'], progress: ['data', 'ex'], plan: ['me', 'plan'], friends: ['me', 'friends'] };
 
 function render() {
   // 飲食紀錄關掉了（或從雲端同步過來關掉）：離開飲食分頁
@@ -3699,4 +3699,9 @@ setInterval(checkUpdate, 10 * 60 * 1000);
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  // 點了好友的通知：App 已經開著的話，切到好友頁
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    const go = e.data && e.data.go;
+    if (typeof go === 'string' && /^[a-z]{1,12}$/.test(go) && !state.active) { setTab(go); if (go === 'friends' && window.cloud) window.cloud.social.open(); }
+  });
 }

@@ -314,12 +314,14 @@ function cleanMine(o) {
       if (a.length) st[uid] = a;
     }
   }
-  return { note: cleanNote(o && o.note), st };
+  return { note: cleanNote(o && o.note), st, pk: cleanPk(o && o.pk) };
 }
+// 好友通知：後端加密過的推播訂閱（只有後端解得開）
+const cleanPk = (v) => (typeof v === 'string' && v.length >= 20 && v.length < 4000 && /^[\w-]+$/.test(v) ? v : null);
 // 寫進摘要的：只有便利貼（過期的拿掉）。貼紙不放這裡，免得其他好友看到
 function mineOut(mine) {
-  const note = cleanNote(mine.note);
-  return note ? { note } : {};
+  const note = cleanNote(mine.note), pk = cleanPk(mine.pk);
+  return { ...(note ? { note } : {}), ...(pk ? { pk } : {}) };
 }
 
 // 好友的摘要是外部資料：只留認得的欄位
@@ -334,6 +336,7 @@ function cleanShared(o) {
       p: x.p === 1, min: n(x.min, 1440), sets: n(x.sets, 500), pr: Array.isArray(x.pr) ? x.pr.slice(0, 5).map((p) => str(p, 30)).filter(Boolean) : [],
     })),
     note: cleanNote(o.note),
+    pk: cleanPk(o.pk),
   };
 }
 
@@ -493,6 +496,7 @@ function friendsPageHtml() {
         <button type="button" class="btn btn-ghost" data-action="fr-decline" data-id="${esc(l.id)}">拒絕</button>
         <button type="button" class="btn btn-primary" data-action="fr-accept" data-id="${esc(l.id)}">接受</button></div>`).join('')}</div>` : ''}
     ${ok.length ? `<div class="section-title">好友</div>${ok.map((l) => friendCardHtml(l, s.shared[l.uid])).join('')}` : ''}
+    ${ok.length ? frNotifyHtml() : ''}
     ${ok.length && s.stDenied ? '<p class="small muted fr-note">貼紙要先更新資料庫規則（firestore.rules）才能用，便利貼可以先用。</p>' : ''}
     <div class="section-title">加好友</div>
     <div class="card fr-add">
@@ -557,8 +561,11 @@ async function socialAction(action, el) {
     } else if (action === 'st-pick') {
       const l = S.get().links.find((x) => x.uid === el.dataset.uid);
       closeModal();
-      await S.sticker(el.dataset.uid, el.dataset.k, STICKERS[el.dataset.s] ? el.dataset.s : null);
-      toast(el.dataset.s ? `貼給${l ? l.name : '好友'}了` : '拿掉了');
+      const s = STICKERS[el.dataset.s] ? el.dataset.s : null;
+      await S.sticker(el.dataset.uid, el.dataset.k, s);
+      const sh = S.get().shared[el.dataset.uid];
+      if (s) nudgeFriend(el.dataset.uid, el.dataset.k, s, sh && sh.pk);
+      toast(s ? `貼給${l ? l.name : '好友'}了${sh && sh.pk ? '，已通知' : ''}` : '拿掉了');
     } else if (action === 'frnote-edit') {
       openNoteEditor();
     } else if (action === 'frnote-idea') {
@@ -605,3 +612,90 @@ function socialChanged() {
 const socialRetry = () => setTimeout(() => { if (socialChanged.wait) { socialChanged.wait = false; socialChanged(); } }, 400); // 等點擊先做完再重畫
 document.addEventListener('focusout', socialRetry);
 document.addEventListener('close', socialRetry, true); // 視窗關掉
+
+/* ---------- 好友通知：好友貼貼紙、戳我時，鎖螢幕也跳通知 ----------
+ * 推播訂閱交給後端加密（/friend/seal），加密後的字串（pk）放在我的摘要裡；
+ * 好友貼貼紙時把 pk 送到後端（/friend/nudge），後端確認是好友才送。好友看不到真正的推播網址 */
+const FR_NOTIFY = 'fitapp.frNotify';
+const frNotifyOn = () => localStorage.getItem(FR_NOTIFY) === '1' && 'Notification' in window && Notification.permission === 'granted';
+function frNotifyHtml() {
+  if (!canNotify()) return '';
+  const blocked = !pushPossible();
+  const hint = blocked ? (isIos() && !isStandalone() ? '要從主畫面的 Fit App 打開才能開' : '連不上通知伺服器，等一下再試')
+    : frNotifyOn() ? '好友貼貼紙、戳你一下時，鎖螢幕也會跳通知' : '打開後，好友貼貼紙、戳你一下時會跳通知';
+  return `
+    <div class="card feat-card fr-notify">
+      <label class="feat-row">
+        <span class="feat-main"><b>好友互動通知</b><small>${hint}</small></span>
+        <input type="checkbox" class="switch" id="fr-notify" role="switch"${frNotifyOn() && !blocked ? ' checked' : ''}${blocked ? ' disabled' : ''}>
+      </label>
+    </div>`;
+}
+async function pushSub() {
+  const reg = await swReg();
+  if (!reg) throw new Error('no service worker');
+  return (await reg.pushManager.getSubscription())
+    || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(VAPID_PUBLIC) });
+}
+// 把這支手機的推播訂閱交給後端加密，放進摘要
+async function frSeal() {
+  const sub = await pushSub();
+  const token = await window.cloud.idToken();
+  const r = await fetch(`${AI_URL}/friend/seal`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ sub: sub.toJSON() }),
+  });
+  if (!r.ok) throw new Error(`seal ${r.status}`);
+  const { seal } = await r.json();
+  await window.cloud.social.setPk(seal);
+  localStorage.setItem(FR_NOTIFY + '.ep', sub.endpoint);
+}
+async function setFrNotify(input) {
+  if (!input.checked) {
+    localStorage.removeItem(FR_NOTIFY);
+    try { await window.cloud.social.setPk(null); } catch (e) { /* 下次發布時就會拿掉 */ }
+    if (!restNotifyOn()) { try { const sub = await (await swReg()).pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) { /* 沒訂閱 */ } }
+    toast('好友互動通知關掉了');
+    return;
+  }
+  let perm = Notification.permission;
+  if (perm === 'default') { try { perm = await Notification.requestPermission(); } catch (e) { perm = 'denied'; } }
+  if (perm !== 'granted') {
+    input.checked = false;
+    toast(perm === 'denied' ? '通知被關掉了，要到手機設定 → 通知 → Fit App 打開' : '沒有允許通知');
+    return;
+  }
+  input.disabled = true;
+  try {
+    await frSeal();
+    localStorage.setItem(FR_NOTIFY, '1');
+    toast('好了，好友貼貼紙、戳你時會通知你');
+  } catch (e) {
+    console.warn('friend notify', e);
+    input.checked = false;
+    toast(e && e.say ? e.say : '開不起來，等一下再試一次');
+  }
+  input.disabled = false;
+  socialChanged();
+}
+// 打開好友頁時：通知開著但訂閱換了（或摘要裡沒有），重新交一次
+async function frNotifyRefresh() {
+  const S = window.cloud && window.cloud.social.get();
+  if (!frNotifyOn() || !S || !S.mineReady || !pushPossible()) return;
+  try {
+    const sub = await (await swReg()).pushManager.getSubscription();
+    if (!sub) { localStorage.removeItem(FR_NOTIFY); return; }
+    if (S.mine.pk && localStorage.getItem(FR_NOTIFY + '.ep') === sub.endpoint) return;
+    await frSeal();
+  } catch (e) { /* 下次再試 */ }
+}
+// 貼了貼紙：請後端通知對方（對方沒開通知就不送）
+async function nudgeFriend(to, k, s, seal) {
+  if (!seal || !window.cloud) return;
+  try {
+    const token = await window.cloud.idToken();
+    await fetch(`${AI_URL}/friend/nudge`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ to, seal, s, k }),
+    });
+  } catch (e) { /* 沒送到就算了，對方打開 App 還是看得到 */ }
+}
+document.addEventListener('change', (e) => { if (e.target.id === 'fr-notify') setFrNotify(e.target); });

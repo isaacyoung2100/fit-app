@@ -39,20 +39,25 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
 });
 
-// 休息結束的推播（後端在休息結束時送來）：一定要跳通知，iPhone 才會一直讓我們推
+// 後端送來的推播：休息結束、好友貼了貼紙。一定要跳通知，iPhone 才會一直讓我們推
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = {}; }
+  const friend = d.tag === 'friend';
   e.waitUntil(self.registration.showNotification(d.title || '休息結束，該上了！', {
-    body: d.body || '', tag: 'rest', renotify: true, icon: 'icon-192.png', badge: 'icon-192.png', vibrate: [300, 120, 300], data: { url: './#train' },
+    body: d.body || '', tag: friend ? 'friend' : 'rest', renotify: true, icon: 'icon-192.png', badge: 'icon-192.png',
+    vibrate: friend ? [120, 80, 120] : [300, 120, 300], data: { url: friend ? './#friends' : './#train' },
   }));
 });
 
-// 休息結束的通知：點了回到 App
+// 點了通知：回到 App（好友的通知打開好友頁）
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || './#train';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
     const c = list[0];
-    return c ? c.focus() : self.clients.openWindow('./#train');
+    if (!c) return self.clients.openWindow(url);
+    c.postMessage({ go: url.split('#')[1] || '' });
+    return c.focus();
   }));
 });

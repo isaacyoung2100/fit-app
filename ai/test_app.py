@@ -453,3 +453,89 @@ def test_send_push_real_encryption(monkeypatch):
     assert seen["url"] == "https://web.push.apple.com/abc"
     assert seen["headers"]["Authorization"].startswith("vapid t=") and seen["headers"]["Urgency"] == "high"
     assert seen["n"] > 0
+
+
+# ---------- 好友的貼紙通知 ----------
+
+@pytest.fixture
+def friend(client, monkeypatch):
+    monkeypatch.setattr(server, "VAPID_PRIVATE", "test-key")
+    server.friend_used.clear()
+    server.friend_day.update(date="", count=0)
+    state = {"sent": [], "status": 201, "friends": {("u1", "u2"): "小明"}, "asked": []}
+
+    def fake_token(authorization):
+        tok = authorization[7:] if authorization.startswith("Bearer ") else ""
+        if tok not in ("good", "u2tok", "u3tok"):
+            raise HTTPException(401, "login required")
+        return {"good": "u1", "u2tok": "u2", "u3tok": "u3"}[tok], "", tok
+
+    def fake_name(me, other, token):
+        state["asked"].append((me, other, token))
+        return state["friends"].get((me, other)) or state["friends"].get((other, me)) and None
+
+    def fake_send(sub, payload, topic="rest"):
+        state["sent"].append((sub.endpoint, payload, topic))
+        return state["status"]
+
+    monkeypatch.setattr(server, "verify_token", fake_token)
+    monkeypatch.setattr(server, "friend_name", fake_name)
+    monkeypatch.setattr(server, "send_push", fake_send)
+    client.friend = state
+    return client
+
+
+def seal_of(c, tok):
+    r = c.post("/friend/seal", json={"sub": SUB}, headers={"Authorization": f"Bearer {tok}"})
+    assert r.status_code == 200
+    return r.json()["seal"]
+
+
+def test_friend_seal_hides_the_endpoint(friend):
+    s = seal_of(friend, "u2tok")
+    assert "push.apple.com" not in s and "QGuQ" not in s
+    assert server.unseal(s)[0] == "u2" and server.unseal(s)[1].endpoint == SUB["endpoint"]
+    assert seal_of(friend, "u2tok") != s  # 每次都不一樣
+
+
+def test_friend_nudge_sent(friend):
+    s = seal_of(friend, "u2tok")
+    r = friend.post("/friend/nudge", json={"to": "u2", "seal": s, "s": "turtle", "k": "2026-12-13"}, headers=AUTH)
+    assert r.json() == {"sent": True, "gone": False}
+    assert friend.friend["sent"] == [(SUB["endpoint"], {"title": "小明", "body": "在你 12/13 的訓練貼了 🐢 就這？", "tag": "friend", "url": "./#friends"}, "friend")]
+    assert friend.friend["asked"][-1] == ("u1", "u2", "good")  # 用送的人自己的登入確認是好友
+    friend.post("/friend/nudge", json={"to": "u2", "seal": s, "s": "go", "k": "p2026-12-13"}, headers=AUTH)
+    friend.post("/friend/nudge", json={"to": "u2", "seal": s, "s": "love", "k": "n1797000000000"}, headers=AUTH)
+    assert [x[1]["body"] for x in friend.friend["sent"][1:]] == ["戳了你一下：🏃 快去練！", "在你的便利貼貼了 ❤️ 愛你"]
+
+
+def test_friend_nudge_guards(friend, monkeypatch):
+    s = seal_of(friend, "u2tok")
+    post = lambda body, tok="good": friend.post("/friend/nudge", json=body, headers={"Authorization": f"Bearer {tok}"})
+    ok = {"to": "u2", "seal": s, "s": "turtle", "k": "p2026-12-13"}
+    assert friend.post("/friend/nudge", json=ok).status_code == 401
+    assert post({**ok, "s": "hello"}).status_code == 422            # 不能自己打字
+    assert post({**ok, "k": "<b>"}).status_code == 422
+    assert post({**ok, "to": "u3"}).status_code == 422              # 字串是 u2 的，不能拿去送別人
+    assert post({**ok, "seal": s[:-4] + "AAAA"}).status_code == 422  # 被改過
+    assert post({**ok, "to": "u1", "seal": seal_of(friend, "good")}).status_code == 422  # 送給自己
+    assert post({**ok, "to": "u2"}, "u3tok").status_code == 403      # u3 不是 u2 的好友
+    assert friend.friend["sent"] == []
+    friend.friend["status"] = 410
+    assert post(ok).json() == {"sent": False, "gone": True}
+    monkeypatch.setattr(server, "FRIEND_PER_USER", 1)
+    assert post(ok).status_code == 429
+    monkeypatch.setattr(server, "VAPID_PRIVATE", "")
+    assert post(ok).status_code == 503
+    assert friend.post("/friend/seal", json={"sub": {**SUB, "endpoint": "https://evil.example.com/x"}}, headers=AUTH).status_code == 503
+
+
+def test_friend_seal_bad_endpoint(friend):
+    r = friend.post("/friend/seal", json={"sub": {**SUB, "endpoint": "https://evil.example.com/push.apple.com"}}, headers=AUTH)
+    assert r.status_code == 422
+
+
+def test_friend_seal_needs_server_key(friend, monkeypatch):
+    s = seal_of(friend, "u2tok")
+    monkeypatch.setattr(server, "VAPID_PRIVATE", "other-key")
+    assert server.unseal(s) is None  # 別的金鑰解不開

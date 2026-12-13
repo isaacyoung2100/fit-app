@@ -654,7 +654,7 @@ async function socialOpen() {
   const me = soc;
   if (!me || me.denied) return;
   me.watching = true;
-  if (me.mineReady) socialLoadMine(me); // 可能在別的手機改過便利貼
+  if (me.mineReady) socialLoadMine(me).then(() => { if (typeof frNotifyRefresh === 'function') frNotifyRefresh(); }); // 可能在別的手機改過便利貼
   for (const k of Object.keys(me.subs)) if (!me.shared[k]) socialPoll(me, k, 2, 0); // 打開好友頁：還沒有資料的再問一次
   socialWatch();
   if (me.code || codeBusy) return;
@@ -726,6 +726,7 @@ async function socialMine(fn) {
   try { await socialPublish(true); } catch (e) { if (soc === me) me.mine = old; throw e; } finally { socTell(); }
 }
 const setNote = (t) => socialMine((m) => ({ ...m, note: t ? { t: t.slice(0, FR_NOTE_MAX), at: Date.now() } : null }));
+const setPk = (pk) => socialMine((m) => ({ ...m, pk: cleanPk(pk) }));
 
 /* 貼紙：A 貼給 B 的放在 stickers/{A}_{B}，只有 A 和 B 讀得到（其他好友看不到） */
 const stDoc = (from, to) => fb.doc(db, 'stickers', `${from}_${to}`);
@@ -818,7 +819,7 @@ function socialPoll(me, k, n = 0, wait = [3000, 10000, 30000][n]) {
 }
 
 const social = {
-  get: () => soc, open: socialOpen, newCode, request: socialRequest, accept: socialAccept, remove: socialRemove, setNick, setNote, sticker: giveSticker,
+  get: () => soc, open: socialOpen, newCode, request: socialRequest, accept: socialAccept, remove: socialRemove, setNick, setNote, setPk, sticker: giveSticker,
 };
 window.cloud = { social, html, changed, signedIn: () => !!user, idToken, putPhoto, getPhoto, delPhoto, setRest, getRestLog };
 

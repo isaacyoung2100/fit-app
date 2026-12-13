@@ -9,11 +9,17 @@
 休息提醒的推播也走這裡（POST /rest）：iPhone 把切到背景的 App 暫停，App 自己沒辦法在休息結束時跳通知，
 所以打勾時把「幾秒後提醒」送來，這裡等到時間再用 Web Push 送通知。
 
+好友貼貼紙、戳一下的通知（POST /friend/seal、/friend/nudge）：收的人把推播訂閱交給這裡加密，
+加密後的字串放在給好友看的摘要裡（好友拿得到字串，但看不到真正的推播網址）。
+好友貼貼紙時把字串送回來，這裡解開、確認兩個人真的是好友，再送固定的幾句話（不能自己打字）。
+
 金鑰只放在 Vercel 的 Environment Variables（GEMINI_API_KEY、VAPID_PRIVATE_KEY），不進 GitHub、不進網頁。
 """
 
 import asyncio
 import base64
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -57,6 +63,8 @@ REST_DAILY_LIMIT = int(os.environ.get("REST_DAILY_LIMIT", "3000"))  # 全站每�
 REST_MAX_PENDING = int(os.environ.get("REST_MAX_PENDING", "40"))    # 同時在等的最多幾個（每份程式）
 REST_TITLE = "休息結束，該上了！"
 FIRESTORE = os.environ.get("FIRESTORE_EMULATOR_HOST", "")
+FRIEND_PER_USER = int(os.environ.get("FRIEND_PER_USER", "100"))         # 好友通知：每個帳號每天最多送幾次
+FRIEND_DAILY_LIMIT = int(os.environ.get("FRIEND_DAILY_LIMIT", "3000"))  # 全站每天最多幾次
 PUSH_HOSTS = ("push.apple.com", "fcm.googleapis.com", "push.services.mozilla.com", "notify.windows.com")
 
 PHOTO_MAX = 400_000  # base64 字數；App 送來的照片壓到 28 萬字以內
@@ -430,7 +438,7 @@ def rest_log(uid: str, token: str, step: str, rid: str, status: int = 0):
         pass
 
 
-def send_push(sub: PushSub, payload: dict) -> int:
+def send_push(sub: PushSub, payload: dict, topic: str = "rest") -> int:
     """送出去；回傳推播服務的狀態碼（訂閱失效是 404 / 410）"""
     from pywebpush import WebPushException, webpush
     from py_vapid import Vapid
@@ -441,7 +449,7 @@ def send_push(sub: PushSub, payload: dict) -> int:
             vapid_private_key=Vapid.from_raw(VAPID_PRIVATE.encode()),
             vapid_claims={"sub": VAPID_SUB},
             ttl=60,
-            headers={"Urgency": "high", "Topic": "rest"},
+            headers={"Urgency": "high", "Topic": topic},
             timeout=10,
         )
         return r.status_code
@@ -475,6 +483,119 @@ async def rest_push(body: RestIn, authorization: str = Header("")):
     if status in (404, 410):
         raise HTTPException(410, "subscription gone")
     return {"sent": 200 <= status < 300, "status": status}
+
+
+# ---------- 好友的貼紙、戳一下 ----------
+# 跟 App 的 STICKERS 一樣；只能送這幾句
+FRIEND_STICKERS = {
+    "strong": "💪 太強了", "fire": "🔥 好猛", "clap": "👏 拍拍手", "proud": "🥹 以你為榮", "king": "👑 健身之王", "love": "❤️ 愛你",
+    "turtle": "🐢 就這？", "lazy": "😴 又偷懶", "leg": "🦵 腿呢？", "chicken": "🍗 練完吃雞排？", "watch": "👀 我在看喔", "go": "🏃 快去練！",
+}
+UID_RE = r"^[A-Za-z0-9_-]{1,128}$"
+
+
+class SealIn(BaseModel):
+    sub: PushSub
+
+
+class NudgeIn(BaseModel):
+    to: str = Field(pattern=UID_RE)
+    seal: str = Field(min_length=20, max_length=4000)
+    s: str = Field(max_length=20)
+    k: str = Field(pattern=r"^(\d{4}-\d{2}-\d{2}|n\d{1,15}|p\d{4}-\d{2}-\d{2})$")
+
+
+friend_used: dict[str, int] = defaultdict(int)
+friend_day = {"date": "", "count": 0}
+
+
+def friend_allow(uid: str) -> bool:
+    date = time.strftime("%Y-%m-%d", time.gmtime())
+    if friend_day["date"] != date:
+        friend_day.update(date=date, count=0)
+        friend_used.clear()
+    if friend_used[uid] >= FRIEND_PER_USER or friend_day["count"] >= FRIEND_DAILY_LIMIT:
+        return False
+    friend_used[uid] += 1
+    friend_day["count"] += 1
+    return True
+
+
+def seal_key() -> bytes:
+    # 從推播私鑰衍生，不用另外設金鑰；換掉私鑰的話，大家重開一次通知就好
+    return hmac.new(VAPID_PRIVATE.encode(), b"fit-app friend push v1", hashlib.sha256).digest()
+
+
+def seal(uid: str, sub: PushSub) -> str:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    nonce = os.urandom(12)
+    data = json.dumps({"u": uid, "s": sub.model_dump()}, separators=(",", ":")).encode()
+    return base64.urlsafe_b64encode(nonce + AESGCM(seal_key()).encrypt(nonce, data, b"friend")).decode().rstrip("=")
+
+
+def unseal(text: str) -> tuple[str, PushSub] | None:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    try:
+        raw = base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+        d = json.loads(AESGCM(seal_key()).decrypt(raw[:12], raw[12:], b"friend"))
+        return str(d["u"]), PushSub(**d["s"])
+    except Exception:
+        return None
+
+
+def friend_name(me: str, other: str, token: str) -> str | None:
+    """用送的人自己的登入讀好友關係 links/{a_b}：是好友就回傳送的人在那裡的名字，不是回傳 None"""
+    lid = "_".join(sorted([me, other]))
+    base = f"http://{FIRESTORE}" if FIRESTORE else "https://firestore.googleapis.com"
+    url = f"{base}/v1/projects/{FIREBASE_PROJECT}/databases/(default)/documents/links/{quote(lid)}"
+    try:
+        with urlopen(Request(url, headers={"Authorization": f"Bearer {token}"}), timeout=8) as r:
+            f = json.load(r).get("fields", {})
+    except Exception:
+        return None
+    members = [v.get("stringValue") for v in f.get("members", {}).get("arrayValue", {}).get("values", [])]
+    if f.get("ok", {}).get("booleanValue") is not True or sorted(members) != sorted([me, other]):
+        return None
+    name = f.get("names", {}).get("mapValue", {}).get("fields", {}).get(me, {}).get("stringValue", "")
+    return (name.strip() or "好友")[:20]
+
+
+def nudge_text(k: str, s: str) -> str:
+    if k.startswith("p"):
+        return f"戳了你一下：{FRIEND_STICKERS[s]}"
+    if k.startswith("n"):
+        return f"在你的便利貼貼了 {FRIEND_STICKERS[s]}"
+    return f"在你 {int(k[5:7])}/{int(k[8:10])} 的訓練貼了 {FRIEND_STICKERS[s]}"
+
+
+@app.post("/friend/seal")
+def friend_seal(body: SealIn, authorization: str = Header("")):
+    """收的人打開「好友通知」：把推播訂閱加密起來交回去（只有這裡解得開）"""
+    uid, _, _ = verify_token(authorization)  # 好友通知不用在名單上：送之前會確認是好友，而且很便宜
+    if not VAPID_PRIVATE:
+        raise HTTPException(503, "push not configured")
+    if not push_host_ok(body.sub.endpoint):
+        raise HTTPException(422, "bad endpoint")
+    return {"seal": seal(uid, body.sub)}
+
+
+@app.post("/friend/nudge")
+def friend_nudge(body: NudgeIn, authorization: str = Header("")):
+    uid, _, token = verify_token(authorization)
+    if not VAPID_PRIVATE:
+        raise HTTPException(503, "push not configured")
+    if body.s not in FRIEND_STICKERS or body.to == uid:
+        raise HTTPException(422, "bad sticker")
+    opened = unseal(body.seal)
+    if not opened or opened[0] != body.to or not push_host_ok(opened[1].endpoint):
+        raise HTTPException(422, "bad seal")
+    name = friend_name(uid, body.to, token)
+    if name is None:
+        raise HTTPException(403, "not friends")
+    if not friend_allow(uid):
+        raise HTTPException(429, "limit")
+    status = send_push(opened[1], {"title": name, "body": nudge_text(body.k, body.s), "tag": "friend", "url": "./#friends"}, "friend")
+    return {"sent": 200 <= status < 300, "gone": status in (404, 410)}
 
 
 @app.post("/estimate")
