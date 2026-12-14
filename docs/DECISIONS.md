@@ -16,3 +16,24 @@
 - **放棄的選項**：
   - 立即遷移至 Google Cloud Run（`asia-east1`）：需要開通 GCP Blaze 綁信用卡。
   - 改寫為 Cloudflare Workers：雖免綁卡且可商用，但需將 Python FastAPI + `pywebpush` 整套重寫為 JS/TS，且請求內 `sleep` 等待數分鐘的休息推播架構不適用於 Workers 免費版限制。
+
+## 2026-12-14 Android 上架框架採用 TWA（Bubblewrap）
+- **決定**：先以 TWA（Trusted Web Activity，使用 Google 官方 Bubblewrap 工具）包裝 `https://fit-app-58275.web.app` 產出 `.aab` 上架 Google Play，並於 TWA 層補上原生離線提示／重試頁以改善首次開啟無網路時的體驗。
+- **原因**：
+  - 前端已遷移至專屬 Firebase Hosting 網域 `fit-app-58275.web.app`，可直接於網域根目錄放置 `/.well-known/assetlinks.json` 驗證，沒有寄宿子路徑（如 GitHub Pages）的網域權限問題。
+  - TWA 底層為系統 Chrome，現有的 Google OAuth 登入、相機拍照、IndexedDB 照片儲存與 `sw.js` 離線快取可直接沿用、零改寫。
+  - 網頁功能更新或修錯只需執行 `firebase deploy`，Android 端即可同步取得新版，無須每次重新打包送 Google Play 審核，且 APK/AAB 體積僅約 1–2 MB，能最快進入 14 天封閉測試驗證市場。
+- **放棄的選項**：
+  - Capacitor：雖可將 `dist/` 打進本機解決「首次安裝即斷網」白屏問題並使用 `@capacitor/local-notifications`，但 Google 禁止於 WebView 內執行網頁版 Google OAuth 登入，必須額外串接原生 Google Sign-In 外掛，且每次更新皆需重包 `.aab` 送審。
+  - 借鑑同工作區 `clinic_app`（Flutter）改為 Flutter 薄殼或全原生重寫：Flutter WebView 薄殼同樣有 Google OAuth 橋接成本；全原生重寫工期過長，留待市場驗證後或日後需接 Google Play 原生內購／訂閱時再評估。
+
+## 2026-12-14 前期免費開放的零月費成本控管與上架合規策略
+- **決定**：早期免費公開期間嚴格將雲端與 API 營運成本壓在每月 $0（僅支付一次性 Google Play 開發者註冊費 US$25），實作重點包括：
+  1. **免費版餐點照片改為純本機（IndexedDB）**：停止上傳或同步至 Firestore `users/{uid}/photos`，僅保留文字、熱量與三大營養素紀錄同步於 `users/{uid}/meals`；本機檢視與 AI 拍照估熱量（`/estimate`）照常運作（取捨為換機不跨裝置同步照片，且好友無法查看餐點照片）。
+  2. **補齊 Google Play 上架合規頁與刪帳號流程**：於 Firebase Hosting 新增靜態隱私權政策頁 `privacy.html` 與獨立網頁刪除帳號頁 `delete-account.html`，並於 `cloud.js` 加入 App 內刪除帳號流程（清除 Firestore 個人及社交資料並刪除 Firebase Auth 帳號）。
+  3. **收緊 AI 免費限額與準備後端搬遷**：對外開放前調降 `ai/app.py` 每日配額（`PER_USER`、`DAILY_LIMIT`），並於正式商用前將 `ai/` 從 Vercel Hobby 遷往免綁信用卡的 Render 免費版。
+  4. **隔離個人信箱**：另建一組不含私人識別資訊的工作室／開發者專用免費 Gmail，供多個 App 共用於 Google Play 聯絡信箱與 `privacy.html`。
+- **原因**：餐點照片最容易耗盡 Firebase Spark 免費額度（1 GiB 儲存空間與每月 10 GiB 輸出流量），停用雲端照片同步可避免免費開放後快速觸頂；同時符合 Google Play 強制要求的資料安全與雙軌帳號刪除規範。
+- **放棄的選項**：
+  - 免費版保留全量或「近 7 天滾動」餐點照片上雲：使用者明確選擇純本機存放，進一步歸零 Firestore 照片儲存與流量消耗。
+  - 直接於 Google Play 商店與隱私權政策頁公開主要私人 Gmail：容易暴露個人帳號識別並收到大量垃圾郵件／釣魚信。

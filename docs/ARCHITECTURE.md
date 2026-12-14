@@ -44,7 +44,9 @@ Fit App 是一個面向手機、可離線使用的重訓與飲食追蹤 PWA。�
 
 ## 目前狀態
 - **已完成**：完整重訓/飲食/統計/雲端同步/好友互動與推播功能；前端已切換並部署至 Firebase Hosting（`https://fit-app-58275.web.app`）；後端備妥 `ai/Dockerfile` 與 Firebase Hosting CORS 設定。
-- **進行中**：待將本次變更推上 `main` 讓 Vercel 更新 `ALLOWED_ORIGINS`、依需要設定 GitHub Actions 的 `FIREBASE_SERVICE_ACCOUNT_FIT_APP_58275` secret，並在手機端完成新網址切換與重新加入主畫面。
+- **進行中**：
+  - 待處理 Firebase Hosting 遷移後續設定：視需要設定 GitHub Actions 的 `FIREBASE_SERVICE_ACCOUNT_FIT_APP_58275` secret、確認 Vercel 線上 `ALLOWED_ORIGINS` 環境變數與手機端切換至 `https://fit-app-58275.web.app`。
+  - 籌備 Android TWA 上架與前期免費版控管：餐點照片改純本機 IndexedDB、補齊 `privacy.html`／`delete-account.html`／App 內刪除帳號流程、確認工作室公開聯絡 Gmail、以 Bubblewrap 打包 TWA 並完成 Google Play 12 位測試者 × 14 天封閉測試。
 - **已知限制**：
   - 前端約 7,400 行 JS 目前無自動化單元或 E2E 測試（後端 `ai/test_app.py` 有 34 項 pytest 覆蓋）。
   - 前端採用全域共享作用域，依賴 `index.html` 的 `<script>` 載入順序，且 `app.js` 單檔規模較大。
