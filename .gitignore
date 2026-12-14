@@ -1,3 +1,10 @@
 dist/
 __pycache__/
 .firebase/
+
+# 本機設定與密鑰，不要進版控
+.env
+.env.*
+!.env.example
+*.local
+serviceAccount*.json

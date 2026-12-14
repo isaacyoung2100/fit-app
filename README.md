@@ -1,5 +1,7 @@
 # Fit App
 
+**▶︎ <https://fit-app-58275.web.app>** — open it on a phone and tap 加入主畫面 to install it.
+
 A web page for logging workouts against the 推拉二分化 program (三天 · 40 min · 每天 10 組) and daily diet. It's built for phones and works offline. Signing in (Google or email) syncs records to Firebase so they survive a phone change.
 
 Four tabs: **飲食** (today's meals and weight), **運動** (next workout and the live session), **統計** (訓練紀錄 / 動作進度 / 飲食體重) and **我的** (account, program, diet goals, settings, backup).
