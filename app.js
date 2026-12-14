@@ -2724,6 +2724,15 @@ function settingsHtml() {
         <button type="button" class="btn" data-action="import">匯入備份</button>
       </div>
       <button type="button" class="btn btn-danger btn-block" data-action="wipe" style="margin-top:10px">清除所有紀錄</button>
+    </div>
+
+    <div class="section-title">關於與隱私</div>
+    <div class="card">
+      <div class="btn-row">
+        <a class="btn" href="privacy.html" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">隱私權政策</a>
+        <a class="btn" href="delete-account.html" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">刪除帳號說明</a>
+      </div>
+      <p class="small muted" style="margin:10px 0 0">Isaac Lab · <a href="mailto:isaaclab.dev@gmail.com" style="color:inherit">isaaclab.dev@gmail.com</a></p>
     </div>`;
 }
 

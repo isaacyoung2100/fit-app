@@ -375,7 +375,7 @@ function sharedExtra({ diet: withDiet = false, photos = false } = {}) {
 // 規則允許的完整版（太大的話依序縮小）
 const SHARED_MAX = 90000;
 function fullSummary(mine) {
-  const o = { ...sharedSummary(true), ...sharedExtra({ diet: mine.sd, photos: mine.sp }), ...mineOut(mine) };
+  const o = { ...sharedSummary(true), ...sharedExtra({ diet: mine.sd, photos: false }), ...mineOut(mine) }; // 餐點照片只存本機，不分享
   const len = () => JSON.stringify(o).length;
   if (len() > SHARED_MAX) o.prog = o.prog.map((e) => ({ ...e, p: e.p.slice(-12) }));
   if (len() > SHARED_MAX && o.diet) o.diet.days = o.diet.days.slice(0, 7);
@@ -933,11 +933,7 @@ function shareSettingsHtml(s) {
       <span class="feat-main"><b>分享飲食</b><small>最近 ${DIET_SHARE_DAYS} 天吃了什麼、熱量和三大營養素</small></span>
       <input type="checkbox" class="switch" id="fr-share-diet" role="switch"${s.mine.sd ? ' checked' : ''}${s.mineReady ? '' : ' disabled'}>
     </label>
-    <label class="feat-row fr-set-row">
-      <span class="feat-main"><b>分享餐點照片</b><small>${s.mine.sd ? '你自己拍的餐點照片' : '要先打開分享飲食'}</small></span>
-      <input type="checkbox" class="switch" id="fr-share-photo" role="switch"${s.mine.sp && s.mine.sd ? ' checked' : ''}${s.mine.sd && s.mineReady ? '' : ' disabled'}>
-    </label>
-    <p class="small muted fr-set-note">訓練一定會分享（每一組、進步、每週訓練量）。體重和備註不會分享。</p>
+    <p class="small muted fr-set-note">訓練一定會分享（每一組、進步、每週訓練量）。體重、備註和餐點照片不會分享（照片只存在你的手機）。</p>
     ${s.bigDenied ? '<p class="small fr-warn">資料庫規則還沒更新：好友現在只看得到精簡版（哪天練、幾組、幾分鐘）。更新規則後重新打開 App 就會補上。</p>' : ''}`;
 }
 

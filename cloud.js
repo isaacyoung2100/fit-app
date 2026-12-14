@@ -36,9 +36,7 @@ let status = 'off';   // off | loading | synced | syncing | offline | error
 let others = null;    // 管理者才有：[{ uid, name }]
 let pushTimer = null, pushing = false, dirty = false;
 let pendingRender = false;
-const PHOTOQ_KEY = 'gymlog.photoq'; // 還沒傳上雲端的照片 pid
-let photoFlushing = false, photoAgain = false;
-let photoDenied = false; // 雲端規則還不允許 photos（規則沒更新）
+localStorage.removeItem('gymlog.photoq'); // 舊版的「待上傳照片」佇列：照片改成只存本機，用不到了
 
 /* ---------- 本機資料 ↔ 雲端文件 ---------- */
 function localDocs() {
@@ -214,7 +212,7 @@ function listen() {
       }
       saveSynced();
       if (changed) { saveState(true); softRender(); }
-      if (firstSnaps === 3) { push(); flushPhotos(); }
+      if (firstSnaps === 3) push();
     }, (err) => {
       console.warn('sync listen', err);
       setStatus(err.code === 'permission-denied' ? 'error' : 'offline');
@@ -384,17 +382,8 @@ function html() {
       <button type="button" class="btn btn-ghost" data-action="cloud-out">登出</button>
     </div>
     <p class="small cloud-status" id="cloud-status" data-s="${status}">${STATUS_TEXT[status]}</p>
-    ${photoNote()}
-    ${pick}`;
-}
-
-// 還有照片沒傳上去時，在帳號卡片上說明
-function photoNote() {
-  const n = space ? photoQueue().filter((pid) => state.diet.meals.some((m) => m.pid === pid)).length : 0;
-  if (!n) return '';
-  return `<p class="small photo-note">📷 還有 ${n} 張照片沒傳上雲端${photoDenied
-    ? '：Firebase 的 Firestore 規則還沒更新（要允許 photos），更新後重新打開就會補傳。'
-    : '，連上網路後會自動補傳。'}</p>`;
+    ${pick}
+    <button type="button" class="link-btn small" data-action="cloud-del" style="margin-top:8px;color:var(--danger, #c0392b)">刪除帳號…</button>`;
 }
 
 function openEmailForm() {
@@ -428,6 +417,8 @@ const AUTH_ERR = {
   'auth/configuration-not-found': 'Firebase 的登入功能還沒開（Authentication → 開始使用）',
   'auth/operation-not-allowed': '這個登入方式還沒在 Firebase 開啟',
   'auth/unauthorized-domain': '這個網址還沒加進 Firebase 的授權網域',
+  'auth/user-mismatch': '要用目前登入的這個帳號確認',
+  'auth/requires-recent-login': '請登出再登入一次後再刪除',
 };
 
 document.addEventListener('click', async (e) => {
@@ -469,8 +460,139 @@ document.addEventListener('click', async (e) => {
     case 'cloud-view':
       setView(el.dataset.v);
       break;
+    case 'cloud-del':
+      openDeleteForm();
+      break;
+    case 'cloud-del-cancel':
+      closeModal();
+      break;
+    case 'cloud-del-go': {
+      if (!user || deleting) return;
+      if ($('#cd-confirm').value.trim() !== '刪除') { msg('請在上面輸入「刪除」'); return; }
+      const passEl = $('#cd-pass');
+      if (passEl && !passEl.value) { msg('請輸入密碼確認身分'); return; }
+      if (navigator.onLine === false) { msg('沒有網路，連上再試'); return; }
+      el.disabled = true;
+      msg('刪除中…請不要關掉 App');
+      try {
+        await deleteAccount(passEl ? passEl.value : null);
+        closeModal();
+        toast('帳號和雲端資料已永久刪除');
+      } catch (x) {
+        el.disabled = false;
+        if (x.code === 'auth/popup-closed-by-user' || x.code === 'auth/cancelled-popup-request') { msg('已取消'); return; }
+        if (x.say) { msg(x.say); return; }
+        if (String(x.code || '').startsWith('auth/')) { err(x); return; }
+        console.warn('delete account', x);
+        msg(`刪除失敗（${x.code || x.message}），檢查網路後再試一次`);
+      }
+      break;
+    }
   }
 });
+
+/* ---------- 刪除帳號（Google Play 規定：App 內要能刪帳號和資料） ----------
+ * 網址帶 ?delete-account（delete-account.html 連過來）：登入後直接跳出刪除確認。 */
+let deleting = false;
+let wantDelete = false;
+(() => {
+  const q = new URLSearchParams(location.search);
+  if (!q.has('delete-account')) return;
+  wantDelete = true;
+  q.delete('delete-account');
+  history.replaceState(null, '', `${location.pathname}${q.toString() ? `?${q}` : ''}#me`);
+})();
+function checkDeleteLink() {
+  if (!wantDelete || !fb) return;
+  if (typeof setTab === 'function' && tab !== 'me') setTab('me');
+  if (!user) { toast('先登入要刪除的帳號，登入後會跳出刪除確認'); return; }
+  wantDelete = false;
+  openDeleteForm();
+}
+
+function openDeleteForm() {
+  if (!user) return;
+  const ids = user.providerData.map((p) => p.providerId);
+  const usePass = ids.includes('password') && !ids.includes('google.com');
+  openModal(`
+    <h2>刪除帳號</h2>
+    <p class="small">會永久刪除 <b>${esc(user.email || user.displayName || '這個帳號')}</b> 和它在雲端的所有資料，<b>無法復原</b>：</p>
+    <ul class="small muted" style="margin:0 0 10px;padding-left:20px">
+      <li>訓練、飲食、體重、課表與設定</li>
+      <li>好友關係、好友碼、給好友看的摘要、便利貼與貼紙</li>
+      <li>以前上傳過的餐點照片</li>
+      <li>這支手機上這個帳號的紀錄與餐點照片</li>
+    </ul>
+    <p class="small muted">想留一份紀錄，先取消並到「我的」→ 備份與資料 → 匯出備份。</p>
+    ${usePass
+    ? '<label class="small muted" for="cd-pass">密碼（確認是你本人）</label><input class="inp" id="cd-pass" type="password" autocomplete="current-password">'
+    : '<p class="small muted">按下刪除後會請你再用 Google 登入一次，確認是你本人。</p>'}
+    <label class="small muted" for="cd-confirm" style="display:block;margin-top:10px">輸入「刪除」確認</label>
+    <input class="inp" id="cd-confirm" autocomplete="off">
+    <p class="small" id="ce-msg" style="color:var(--danger, #c0392b);min-height:1.2em"></p>
+    <div class="btn-row">
+      <button type="button" class="btn btn-ghost" data-action="cloud-del-cancel">取消</button>
+      <button type="button" class="btn btn-danger" data-action="cloud-del-go" style="flex:2">永久刪除</button>
+    </div>`);
+}
+
+// pass：Email 帳號的密碼；null = 用 Google 重新登入確認
+async function deleteAccount(pass) {
+  const u = user, uid = u.uid;
+  // 1. 先確認身分（Firebase 要求最近登入過才能刪帳號）。確認完才動資料，免得資料刪了、帳號卻刪不掉
+  if (pass != null) await fb.reauthenticateWithCredential(u, fb.EmailAuthProvider.credential(u.email, pass));
+  else await fb.reauthenticateWithPopup(u, new fb.GoogleAuthProvider());
+  deleting = true;
+  try {
+    // 2. 停止同步：刪的時候不能又被傳回去
+    const local = loadState(`${STORE_KEY}.u.${uid}`);
+    const pids = ((local && local.diet && local.diet.meals) || []).map((m) => m.pid).filter(Boolean);
+    socialStop();
+    socCacheClear();
+    for (const s of unsubs) s();
+    unsubs = [];
+    clearTimeout(pushTimer);
+    space = null;
+    // 3. 雲端資料（都是 firestore.rules 本人就能刪的）
+    const refs = [];
+    const links = await online(fb.getDocs(fb.query(fb.collection(db, 'links'), fb.where('members', 'array-contains', uid))));
+    for (const d of links.docs) {
+      const other = (Array.isArray(d.data().members) ? d.data().members : []).find((m) => m !== uid);
+      if (other) refs.push(fb.doc(db, 'stickers', `${uid}_${other}`), fb.doc(db, 'stickers', `${other}_${uid}`));
+      refs.push(d.ref);
+    }
+    const ud = await online(fb.getDoc(fb.doc(db, 'users', uid)));
+    const code = ud.exists() ? ud.data().fcode : '';
+    if (/^[A-Z0-9]{8}$/.test(code || '')) {
+      const cd = await online(fb.getDoc(fb.doc(db, 'codes', code)));
+      if (cd.exists() && cd.data().uid === uid) refs.push(cd.ref);
+    }
+    refs.push(fb.doc(db, 'shared', uid));
+    for (const col of [...Object.values(COLS), 'photos']) {
+      const snap = await online(fb.getDocs(fb.collection(db, 'users', uid, col)));
+      refs.push(...snap.docs.map((d) => d.ref));
+    }
+    refs.push(fb.doc(db, 'users', uid));
+    for (let i = 0; i < refs.length; i += 400) {
+      const batch = fb.writeBatch(db);
+      for (const r of refs.slice(i, i + 400)) batch.delete(r);
+      await online(batch.commit());
+    }
+    // 4. 這支手機上這個帳號的資料
+    closeSpace();
+    localStorage.removeItem(`${STORE_KEY}.u.${uid}`);
+    localStorage.removeItem(SYNC_KEY(uid));
+    localStorage.removeItem(VIEW_KEY);
+    for (const pid of pids) photoDelLocal(pid);
+    // 5. 帳號本身
+    try { await fb.deleteUser(u); } catch (x) {
+      await fb.signOut(auth).catch(() => {});
+      throw sayErr('雲端資料已刪除，但帳號本身沒刪掉：請重新登入再刪一次，或寄信到 isaaclab.dev@gmail.com');
+    }
+  } finally {
+    deleting = false;
+  }
+}
 
 function setView(uid) {
   if (!user) return;
@@ -487,51 +609,11 @@ function setView(uid) {
 document.addEventListener('change', (e) => {
   if (e.target.id === 'cloud-view') setView(e.target.value);
 });
-window.addEventListener('online', () => { if (space) { push(); flushPhotos(); } });
+window.addEventListener('online', () => { if (space) push(); });
 
-/* ---------- 照片：users/{uid}/photos/{pid} = { v: data URL } ---------- */
-function photoQueue() {
-  try { const q = JSON.parse(localStorage.getItem(PHOTOQ_KEY)); return Array.isArray(q) ? q : []; } catch (e) { return []; }
-}
-function setPhotoQueue(q) {
-  try { localStorage.setItem(PHOTOQ_KEY, JSON.stringify([...new Set(q)].slice(-500))); } catch (e) { /* 空間不足 */ }
-}
+/* ---------- 照片：餐點照片只存本機（diet.js 的 IndexedDB），不再上傳 ----------
+ * 這裡只處理以前版本傳上 users/{uid}/photos/{pid} 的舊照片：讀得到、刪得掉。 */
 const photoRef = (pid) => fb.doc(db, 'users', space.uid, 'photos', pid);
-
-// 照片先排隊，有登入、有網路就上傳（沒登入時拍的，登入後會補傳）
-function putPhoto(pid) {
-  setPhotoQueue([...photoQueue(), pid]);
-  flushPhotos();
-}
-
-async function flushPhotos() {
-  if (!space || !fb || firstSnaps < 3) return;
-  if (photoFlushing) { photoAgain = true; return; }
-  photoFlushing = true;
-  const mine = space;
-  try {
-    for (const pid of photoQueue()) {
-      if (space !== mine) break;
-      // 只傳目前這份資料裡用到的照片（切換查看別人時，別份的先留著）
-      if (!state.diet.meals.some((m) => m.pid === pid)) continue;
-      const data = await photoGetLocal(pid);
-      if (typeof data !== 'string' || !PHOTO_RE.test(data)) { setPhotoQueue(photoQueue().filter((x) => x !== pid)); continue; }
-      await fb.setDoc(photoRef(pid), { v: data }); // 離線時會等到連上線
-      setPhotoQueue(photoQueue().filter((x) => x !== pid));
-      if (photoDenied) { photoDenied = false; refreshCard(); }
-    }
-  } catch (e) {
-    console.warn('photo push', e);
-    if (e.code === 'permission-denied' && !photoDenied) {
-      photoDenied = true;
-      toast('照片傳不上雲端：Firebase 規則還沒更新');
-    }
-  } finally {
-    refreshCard();
-    photoFlushing = false;
-    if (photoAgain && space === mine) { photoAgain = false; flushPhotos(); }
-  }
-}
 
 // 回傳 data URL；null = 雲端沒有；undefined = 雲端還沒連上
 async function getPhoto(pid) {
@@ -544,7 +626,6 @@ async function getPhoto(pid) {
 }
 
 function delPhoto(pid) {
-  setPhotoQueue(photoQueue().filter((x) => x !== pid));
   if (space && fb) fb.deleteDoc(photoRef(pid)).catch(() => {});
 }
 
@@ -768,7 +849,8 @@ async function socialPublish(force = false) {
   }
   // 完整版（每一組、進步、飲食）要新規則；被擋的話改放精簡版，這次開著 App 期間都用精簡版
   const write = async (big) => {
-    const doc = big ? { v: JSON.stringify(fullSummary(me.mine)), ph: !!(me.mine.sd && me.mine.sp) } : { v: JSON.stringify({ ...sharedSummary(), ...mineOut(me.mine) }) };
+    // ph：餐點照片只存本機，不分享給好友
+    const doc = big ? { v: JSON.stringify(fullSummary(me.mine)), ph: false } : { v: JSON.stringify({ ...sharedSummary(), ...mineOut(me.mine) }) };
     const key = sharedKey(doc);
     if (key === socSharedV) return;
     const p = fb.setDoc(fb.doc(db, 'shared', me.uid), doc);
@@ -915,7 +997,7 @@ const social = {
   ...Object.fromEntries(Object.entries({ newCode, request: socialRequest, accept: socialAccept, remove: socialRemove, setNick, setNote, setPk, setShare, lookup: lookupCode, sticker: giveSticker })
     .map(([k, fn]) => [k, (...a) => (soc && soc.cached ? Promise.reject(sayErr('還在連線，等一下再試一次')) : fn(...a))])),
 };
-window.cloud = { social, html, changed, signedIn: () => !!user, idToken, putPhoto, getPhoto, delPhoto, setRest, getRestLog };
+window.cloud = { social, html, changed, signedIn: () => !!user, idToken, getPhoto, delPhoto, setRest, getRestLog };
 
 /* ---------- 啟動 ---------- */
 // 上次登入過：好友資料先用這支手機存的，不用等 Firebase 載入、登入、連線
@@ -944,7 +1026,7 @@ if (FIREBASE_CONFIG && !soc) {
       f.connectFirestoreEmulator(db, h, +p);
     }
     refreshCard();
-    a.onAuthStateChanged(auth, (u) => { onUser(u).catch((x) => console.warn('sync user', x)); refreshCard(); });
+    a.onAuthStateChanged(auth, (u) => { onUser(u).catch((x) => console.warn('sync user', x)); refreshCard(); checkDeleteLink(); });
   } catch (e) {
     console.warn('cloud load', e);
     const card = $('#cloud-card');

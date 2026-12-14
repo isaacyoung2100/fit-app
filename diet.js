@@ -40,8 +40,8 @@ let dietRange = 'week';   // 攝取總覽：week | month
 
 /* ---------- 資料清理（手機儲存或備份檔都會經過這裡） ---------- */
 /* ---------- 餐點照片 ----------
- * 手機上先壓縮成 JPEG（長邊 1024px，約 50–150KB），存在這支手機的 IndexedDB；
- * 登入時另存一份到雲端 users/{uid}/photos/{pid}，換手機或管理者查看時從雲端拿。
+ * 手機上先壓縮成 JPEG（長邊 1024px，約 50–150KB），只存在這支手機的 IndexedDB，不上傳雲端
+ * （控管 Firebase 免費額度）。以前版本傳上雲端 users/{uid}/photos/{pid} 的舊照片仍讀得到。
  * 餐點紀錄只存照片代號 pid。 */
 const PID_RE = /^p[\w-]{6,40}$/;
 const PHOTO_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
@@ -92,9 +92,9 @@ function hydratePhotos(root = document) {
     loadPhoto(img.dataset.pid).then((d) => {
       if (d) { img.src = d; img.classList.remove('missing'); return; }
       img.classList.add('missing');
-      // 找不到照片：通常是在別支手機拍的、還沒傳上雲端
+      // 找不到照片：在別支手機拍的（照片只存在拍照的那支手機）
       if (img.classList.contains('mf-photo') && !img.nextElementSibling?.classList.contains('photo-miss')) {
-        img.insertAdjacentHTML('afterend', '<p class="photo-miss small">📷 這張照片不在這支手機上，也還沒傳到雲端。到拍照的那支手機打開 Fit App，連上網就會自動補傳。</p>');
+        img.insertAdjacentHTML('afterend', '<p class="photo-miss small">📷 這張照片只存在拍照的那支手機上（餐點照片不會上傳雲端），文字和營養紀錄都已同步。</p>');
       }
     });
   }
@@ -1078,7 +1078,7 @@ async function saveMeal(id) {
       const { pid, data: img } = mfPhoto;
       tm.pid = pid;
       photoMem.set(pid, img);
-      photoPutLocal(pid, img).then(() => { if (window.cloud && cloud.putPhoto) cloud.putPhoto(pid); });
+      photoPutLocal(pid, img);
     }
     if (old && old !== tm.pid) dropPhoto(old);
     mfPhoto = null;

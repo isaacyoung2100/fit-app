@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>隱私權政策 — Fit App</title>
+<style>
+  :root {
+    --bg: #f6f3ee;
+    --card: #ffffff;
+    --text: #1f1d1a;
+    --muted: #6b655d;
+    --line: #e4ddd3;
+    --accent: #a65d37;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12110f;
+      --card: #1c1a17;
+      --text: #f2ede6;
+      --muted: #a69f95;
+      --line: #312d27;
+      --accent: #d99a6c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px 48px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+  }
+  main {
+    max-width: 720px;
+    margin: 0 auto;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 28px 24px;
+  }
+  h1 { margin: 0 0 6px; font-size: 1.55rem; }
+  .meta { color: var(--muted); font-size: 0.92rem; margin: 0 0 24px; }
+  h2 { margin: 26px 0 10px; font-size: 1.12rem; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+  p, ul { margin: 0 0 12px; }
+  ul { padding-left: 20px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--accent); }
+  .nav { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.95rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fit App 隱私權政策</h1>
+  <p class="meta">應用程式名稱：Fit App ｜ 開發者：Isaac Lab ｜ 生效日期：2026-12-14</p>
+
+  <p>感謝您使用 <strong>Fit App</strong>（以下簡稱「本應用程式」）。我們重視您的個人隱私，本政策說明本應用程式如何收集、使用、保存與刪除您的資料。</p>
+
+  <h2>1. 我們收集與儲存的資料</h2>
+  <ul>
+    <li><strong>不登入即可本機使用</strong>：若您未登入雲端帳號，所有訓練課表、組數紀錄、飲食文字、體重與個人設定僅儲存於您裝置瀏覽器的 <code>localStorage</code>，餐點照片僅儲存於裝置本機的 <code>IndexedDB</code>，不會傳送至我們的伺服器。</li>
+    <li><strong>選擇性雲端帳號（Firebase Authentication）</strong>：當您選擇以 Google 或 Email 登入以啟用跨裝置同步或好友功能時，我們會透過 Firebase Authentication 取得您的電子郵件地址、顯示名稱（若有）與帳號識別碼（UID）。</li>
+    <li><strong>雲端同步資料（Cloud Firestore）</strong>：登入後，您的訓練紀錄、飲食文字與營養素數值、體重、課表、活動紀錄與個人設定會同步儲存於 Cloud Firestore（<code>users/{uid}</code>），以便跨裝置使用。</li>
+    <li><strong>好友互動資料</strong>：若您使用好友功能，系統會建立 8 碼好友代碼（<code>codes</code>）、好友關係（<code>links</code>）、給好友查看的訓練與飲食文字摘要（<code>shared</code>，不含體重、備註與餐點照片）、24 小時便利貼、貼紙紀錄（<code>stickers</code>），以及您主動開啟好友推播時經伺服器端加密的推播訂閱字串。</li>
+  </ul>
+
+  <h2>2. 相機、餐點照片與 AI 功能資料流向</h2>
+  <ul>
+    <li><strong>餐點照片只存本機</strong>：您拍攝或選取的餐點照片經壓縮後<strong>僅儲存於您手機本機的 <code>IndexedDB</code></strong>，不會上傳或同步至 Cloud Firestore，也不會分享給好友。</li>
+    <li><strong>AI 拍照估熱量與課表匯入</strong>：僅在您主動點擊 AI 估算或課表匯入時，本應用程式會將該次所需的圖片或課表文字連同 Firebase 登入憑證傳送至我們的後端服務，並轉送 <strong>Google Gemini API</strong> 進行辨識或整理後回傳結果；<strong>後端伺服器不會永久留存您上傳的餐點照片或文字</strong>。</li>
+  </ul>
+
+  <h2>3. 推播通知</h2>
+  <p>若您授權通知權限並開啟休息結束提醒或好友互動通知，瀏覽器會產生推播訂閱資訊（PushSubscription）供後端於指定時間或好友互動時發送 Web Push 通知。您可隨時於應用程式內或裝置系統設定中關閉通知。</p>
+
+  <h2>4. 第三方服務</h2>
+  <p>本應用程式依賴以下第三方雲端服務提供功能：</p>
+  <ul>
+    <li><strong>Google Firebase（Authentication、Cloud Firestore、Hosting）</strong>：用於帳號驗證、雲端資料庫同步與網站託管。</li>
+    <li><strong>Google Gemini API</strong>：用於您主動觸發之餐點圖片營養估算與文字課表解析。</li>
+  </ul>
+
+  <h2>5. 資料保存期間與帳號刪除</h2>
+  <p>我們僅於您使用帳號服務期間保留您的雲端資料。當您刪除帳號時，系統會<strong>立即且永久刪除</strong>您的 Firebase Auth 帳號與 Cloud Firestore 中的所有個人與好友資料，不會保留備份副本。</p>
+  <p>詳細刪除步驟與線上自助刪除入口，請參閱：<a href="./delete-account.html">Fit App 帳號與資料刪除說明</a>。</p>
+
+  <h2>6. 聯絡我們</h2>
+  <p>若您對本隱私權政策或個人資料處理有任何疑問，請寄信至：<a href="mailto:isaaclab.dev@gmail.com">isaaclab.dev@gmail.com</a>。</p>
+
+  <nav class="nav" aria-label="頁面導覽">
+    <a href="./">返回 Fit App</a>
+    <a href="./delete-account.html">刪除帳號說明</a>
+  </nav>
+</main>
+</body>
+</html>
