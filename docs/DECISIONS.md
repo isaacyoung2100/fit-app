@@ -37,3 +37,9 @@
 - **放棄的選項**：
   - 免費版保留全量或「近 7 天滾動」餐點照片上雲：使用者明確選擇純本機存放，進一步歸零 Firestore 照片儲存與流量消耗。
   - 直接於 Google Play 商店與隱私權政策頁公開主要私人 Gmail：容易暴露個人帳號識別並收到大量垃圾郵件／釣魚信。
+
+## 2026-12-14 暫緩 Google Play 上架，轉向寒假自建後端實戰（Home Server + PostgreSQL + Redis）
+- **決定**：暫緩 Android TWA 打包、Google Play 14 天封閉測試與 Render 遷移，維持 `fit-app` 以 Firebase Hosting PWA（`https://fit-app-58275.web.app`）日常使用；寒假工程重心改為在舊 Acer Linux Home Server 上自建企業級後端（FastAPI + PostgreSQL + Redis + Docker Compose + CI + k6/Locust 壓測，詳見 `../寒假實習與後端實戰規劃.md`）。
+- **原因**：相較於花費數週處理商店素材與 12 人封閉測試，為目標實習（LINE TECH FRESH、外商與一線科技廠）補齊關聯式資料庫設計、快取、同步衝突處理、Linux 維運、自動化測試與量化壓測數據的投資報酬率明顯更高；現有 Firebase Hosting PWA 已可免費且穩定供日常健身房使用。
+- **暫緩／放棄的選項**：
+  - 立即完成 Bubblewrap TWA 打包、AI 公開限流與 Google Play 送審：保留現已完成的前置合規頁（`privacy.html`、`delete-account.html`、純本機照片與刪帳號流程），待日後有需要時再重啟上架。

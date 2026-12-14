@@ -45,8 +45,8 @@ Fit App 是一個面向手機、可離線使用的重訓與飲食追蹤 PWA。�
 ## 目前狀態
 - **已完成**：完整重訓/飲食/統計/雲端同步/好友互動與推播功能；前端已切換至 Firebase Hosting（`https://fit-app-58275.web.app`）且完成 GitHub Actions 自動部署（`.github/workflows/firebase-hosting.yml`）與 Vercel 新網域 CORS 驗證；免費版餐點照片已改純本機 `IndexedDB`；補齊 Google Play 合規用的 `privacy.html`、`delete-account.html` 與 App 內刪除帳號流程（聯絡信箱 `isaaclab.dev@gmail.com`）；後端備妥 `ai/Dockerfile`。
 - **進行中**：
-  - 手機端切換至 `https://fit-app-58275.web.app` 並重新加入主畫面。
-  - 對外免費開放與 Android 上架準備：調緊 `ai/app.py` 每日免費配額、以 Bubblewrap 打包 TWA（產出 `.aab`、`/.well-known/assetlinks.json` 與原生離線重試提示頁）、跑完 Google Play 12 位測試者 × 14 天封閉測試，以及正式商用前將 `ai/` 遷至 Render 免費版。
+  - 手機端切換至 `https://fit-app-58275.web.app` 並重新加入主畫面日常使用。
+  - **已調整方向（暫緩 Google Play TWA 上架與 Render 遷移）**：下一階段（寒假實習準備）將以自建後端為主軸——於 Linux Home Server 建置 FastAPI + PostgreSQL + Redis + Docker Compose、離線同步衝突處理、自動化測試 CI 與壓測。
 - **已知限制**：
   - 前端約 7,400 行 JS 目前無自動化單元或 E2E 測試（後端 `ai/test_app.py` 有 34 項 pytest 覆蓋）。
   - 前端採用全域共享作用域，依賴 `index.html` 的 `<script>` 載入順序，且 `app.js` 單檔規模較大。
