@@ -1,13 +1,13 @@
 # 雲端同步與安全規則（`cloud.js`、`firestore.rules`）
 
 ## 職責
-以 IIFE 封裝並掛出 `window.cloud`，動態載入 Firebase 13.4.0 ESM SDK（Auth + Firestore），負責個人紀錄雙向同步（`users/{uid}/{sessions,meals,data,photos}`）、管理者切換檢視其他帳號、本機拍照上傳佇列、好友集合監聽（`codes`、`links`、`shared`、`stickers`）、好友頁本機快取秒開（`fitapp.socCache`），以及休息推播取消標記（`users/{uid}.rest` / `restLog`）。安全邊界由 `firestore.rules` 強制執行。
+以 IIFE 封裝並掛出 `window.cloud`，動態載入 Firebase 13.4.0 ESM SDK（Auth + Firestore），負責個人紀錄雙向同步（`users/{uid}/{sessions,meals,data}`）、管理者切換檢視其他帳號、帳號與全量雲端資料刪除（含 `?delete-account` 網頁入口）、舊版雲端照片讀取／清理（`photos`）、好友集合監聽（`codes`、`links`、`shared`、`stickers`）、好友頁本機快取秒開（`fitapp.socCache`），以及休息推播取消標記（`users/{uid}.rest` / `restLog`）。安全邊界由 `firestore.rules` 強制執行。
 
 ## 對外介面
 透過 `window.cloud` 暴露給 `app.js`、`diet.js`、`social.js`：
 - `social`（`get`、`open`、`photo`、`newCode`、`request`、`accept`、`remove`、`setNick`、`setNote`、`setPk`、`setShare`、`lookup`、`sticker`）
 - `html()`、`changed()`、`signedIn()`、`idToken()`
-- `putPhoto(pid)`、`getPhoto(pid)`、`delPhoto(pid)`
+- `getPhoto(pid)`、`delPhoto(pid)`（餐點照片已改為純本機存放，僅供讀取或刪除舊版曾上傳至 Firestore 的遺留照片）
 - `setRest(id)`、`getRestLog()`
 
 ## 依賴
@@ -21,8 +21,9 @@
 - **`firestore.rules` 隱私設計**：
   - `codes/{code}` 只允許 `get`（知道 8 碼才能查，不能 `list` 全部人）。
   - `links/{uidA_uidB}` 強制文件 ID 為字典序拼接，只允許接收方把 `ok` 改為 `true`。
-  - `shared/{uid}` 允許最多 100,000 字元與 `ph` 布林旗標；只有當 `ph == true` 且雙方為好友時，好友才可單張 `get` `users/{uid}/photos/{pid}`（同樣不可 `list`）。
+  - `shared/{uid}` 允許最多 100,000 字元與 `ph` 布林旗標；目前 `cloud.js` 寫入時固定將 `ph` 設為 `false`（餐點照片只存本機、不分享給好友）。
   - `stickers/{fromUid}_{toUid}` 僅雙向本人（且收件人需仍為好友）可讀，僅發送方在好友關係有效時可寫。
+- **帳號與資料刪除流程（`deleteAccount`）**：支援由「我的 → 帳號與同步 → 刪除帳號…」或外部 `?delete-account` 連結觸發；先執行 Firebase Auth 最近登入驗證（Email 密碼或 Google 彈窗重新登入）確認權限，才依序刪除 `links`、雙向 `stickers`、`codes`、`shared`、`users/{uid}/{sessions,meals,data,photos}`、`users/{uid}`、該帳號的本機 `localStorage` 與 `IndexedDB` 照片，最後呼叫 `deleteUser(u)`，避免資料先被清空卻因憑證過期刪不掉帳號。
 
 ## 注意事項
 - **模擬器測試接點**：`FIREBASE_CONFIG` 優先讀取 `window.FIREBASE_EMULATOR`（如注入），可供本機 Emulator E2E 測試使用。

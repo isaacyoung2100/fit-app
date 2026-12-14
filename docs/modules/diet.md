@@ -1,7 +1,7 @@
 # 飲食與 AI 估營養（`diet.js`）
 
 ## 職責
-管理每日餐點紀錄（含碳水中的糖 `s`）、體重紀錄、可自訂的日子類型目標（最多 8 種）、餐點照片壓縮與 `IndexedDB` 儲存、Canvas 單餐與單日分享圖卡、飲食統計圖表，以及透過後端進行照片 AI 營養估算。不負責飲食資料的雲端同步傳輸（僅產出 `state.diet` 由 `cloud.js` 同步，並呼叫 `cloud.putPhoto` / `getPhoto` / `delPhoto`）。
+管理每日餐點紀錄（含碳水中的糖 `s`）、體重紀錄、可自訂的日子類型目標（最多 8 種）、餐點照片壓縮與 `IndexedDB` 儲存、Canvas 單餐與單日分享圖卡、飲食統計圖表，以及透過後端進行照片 AI 營養估算。不負責飲食資料的雲端同步傳輸（僅產出 `state.diet` 由 `cloud.js` 同步；照片已改為純本機儲存，僅呼叫 `cloud.getPhoto` / `delPhoto` 讀取或清理舊版雲端遺留照片）。
 
 ## 對外介面
 - `DEFAULT_DIET`、`cleanDiet(d)`、`renderDiet()`、`overviewHtml()`、`dayTypeFor(key)`、`totalsOn(key)`、`targetsFor(key)`、`mealsOn(key)`、`shiftDate(key, days)`、`dayLabel(key)`、`typeStyle(t)`、`typeName(t)`
@@ -9,12 +9,12 @@
 - `dietAction(...)`（在 `app.js` 事件分派中處理 `diet-*` 動作，與全域 `input`/`change`/`keydown` 監聽器配合）
 
 ## 依賴
-- 依賴：`app.js` 的全域狀態 `state`、`$()`、`esc()`、`fmtW()`、`parseNum()`、`saveState()`、`render()`、`openModal()`、`toast()`；以及 `window.cloud`（`idToken`、`signedIn`、`putPhoto`、`getPhoto`、`delPhoto`）。
+- 依賴：`app.js` 的全域狀態 `state`、`$()`、`esc()`、`fmtW()`、`parseNum()`、`saveState()`、`render()`、`openModal()`、`toast()`；以及 `window.cloud`（`idToken`、`signedIn`、`getPhoto`、`delPhoto`）。
 - 被依賴：`app.js`（`loadState`、飲食分頁、`統計 · 飲食體重`、`我的 → 目標與日子類型`）與 `social.js`（組裝分享給好友的近 21 天飲食摘要）。
 
 ## 關鍵設計
 - **目標優先序**：單日目標採用 `手動指定 (dayTypes[date]) > 運動自動判定 (autoType，只要當天有重訓或其他運動) > 星期預設 (week[0..6])`，讓未規劃日子的使用者仍可依訓練自動切換熱量目標。
-- **照片與主紀錄分離儲存**：餐點照片壓縮為長邊 1024px 的 JPEG Data URL（限制 `PHOTO_MAX = 280000` 字元，低於 Firestore 500KB 上限），只把 `pid` 存進 `state.diet.meals`，影像本體存本機 `IndexedDB`（`fitapp-photos`）與雲端 `users/{uid}/photos/{pid}`，避免 `gymlog.v1` 與 Firestore 文件膨脹。
+- **照片與主紀錄分離儲存（純本機）**：餐點照片壓縮為長邊 1024px 的 JPEG Data URL（限制 `PHOTO_MAX = 280000` 字元），只把 `pid` 存進 `state.diet.meals`，影像本體僅存在裝置本機的 `IndexedDB`（`fitapp-photos`），不再上傳至雲端 Firestore `users/{uid}/photos/{pid}`，避免 `gymlog.v1` 膨脹並控管 Firebase Spark 免費額度（僅先前版本曾上傳的舊照片仍可透過 `cloud.getPhoto` / `delPhoto` 讀取或刪除）。
 - **AI 端點設定與本機除錯**：`AI_URL` 預設為 `https://fit-app-ai.vercel.app`，可透過 `localStorage['fitapp.aiurl']` 覆蓋以指向本機 FastAPI；在 `localhost`/`127.0.0.1` 未設定 `fitapp.aiurl` 時會跳過 `/health` 檢查。
 
 ## 注意事項

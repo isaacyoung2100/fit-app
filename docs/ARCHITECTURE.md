@@ -15,7 +15,7 @@ Fit App 是一個面向手機、可離線使用的重訓與飲食追蹤 PWA。�
 | 核心、訓練與 PWA | 全域狀態、重訓流程、課表編輯/封存/匯入、統計分析、多主題、打包與離線快取 | [docs/modules/workout-and-core.md](modules/workout-and-core.md) |
 | 飲食與 AI 估營養 | 餐點與體重紀錄、日子類型目標、IndexedDB 照片壓縮、AI 估營養與分享圖 | [docs/modules/diet.md](modules/diet.md) |
 | 好友社交與訓練分享 | 好友頁、邀請連結、便利貼/貼紙/戳一下、好友紀錄明細、訓練分享圖 | [docs/modules/social.md](modules/social.md) |
-| 雲端同步與安全規則 | Firestore 雙向同步、本機快取秒開機制、照片佇列與 `firestore.rules` 權限邊界 | [docs/modules/cloud-sync.md](modules/cloud-sync.md) |
+| 雲端同步與安全規則 | Firestore 雙向同步、本機快取秒開機制、帳號刪除流程與 `firestore.rules` 權限邊界 | [docs/modules/cloud-sync.md](modules/cloud-sync.md) |
 | AI 與推播後端 | Firebase Token 驗證、白名單與限流、Gemini 餐點/課表解析、休息與好友 Web Push | [docs/modules/ai-backend.md](modules/ai-backend.md) |
 
 ## 資料流
@@ -43,10 +43,10 @@ Fit App 是一個面向手機、可離線使用的重訓與飲食追蹤 PWA。�
   必要的後端環境變數：`GEMINI_API_KEY`、`ALLOWED_EMAILS`（或 `ALLOWED_UIDS`）、`VAPID_PRIVATE_KEY`（選填，開啟 Web Push 用）、`ALLOWED_ORIGINS`、`VAPID_SUB`。
 
 ## 目前狀態
-- **已完成**：完整重訓/飲食/統計/雲端同步/好友互動與推播功能；前端已切換並部署至 Firebase Hosting（`https://fit-app-58275.web.app`）；後端備妥 `ai/Dockerfile` 與 Firebase Hosting CORS 設定。
+- **已完成**：完整重訓/飲食/統計/雲端同步/好友互動與推播功能；前端已切換至 Firebase Hosting（`https://fit-app-58275.web.app`）且完成 GitHub Actions 自動部署（`.github/workflows/firebase-hosting.yml`）與 Vercel 新網域 CORS 驗證；免費版餐點照片已改純本機 `IndexedDB`；補齊 Google Play 合規用的 `privacy.html`、`delete-account.html` 與 App 內刪除帳號流程（聯絡信箱 `isaaclab.dev@gmail.com`）；後端備妥 `ai/Dockerfile`。
 - **進行中**：
-  - 待處理 Firebase Hosting 遷移後續設定：視需要設定 GitHub Actions 的 `FIREBASE_SERVICE_ACCOUNT_FIT_APP_58275` secret、確認 Vercel 線上 `ALLOWED_ORIGINS` 環境變數與手機端切換至 `https://fit-app-58275.web.app`。
-  - 籌備 Android TWA 上架與前期免費版控管：餐點照片改純本機 IndexedDB、補齊 `privacy.html`／`delete-account.html`／App 內刪除帳號流程、確認工作室公開聯絡 Gmail、以 Bubblewrap 打包 TWA 並完成 Google Play 12 位測試者 × 14 天封閉測試。
+  - 手機端切換至 `https://fit-app-58275.web.app` 並重新加入主畫面。
+  - 對外免費開放與 Android 上架準備：調緊 `ai/app.py` 每日免費配額、以 Bubblewrap 打包 TWA（產出 `.aab`、`/.well-known/assetlinks.json` 與原生離線重試提示頁）、跑完 Google Play 12 位測試者 × 14 天封閉測試，以及正式商用前將 `ai/` 遷至 Render 免費版。
 - **已知限制**：
   - 前端約 7,400 行 JS 目前無自動化單元或 E2E 測試（後端 `ai/test_app.py` 有 34 項 pytest 覆蓋）。
   - 前端採用全域共享作用域，依賴 `index.html` 的 `<script>` 載入順序，且 `app.js` 單檔規模較大。
