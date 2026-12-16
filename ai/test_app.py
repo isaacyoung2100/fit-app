@@ -2,6 +2,7 @@
 
 import asyncio
 import base64
+import json
 import time
 from types import SimpleNamespace
 
@@ -54,7 +55,7 @@ def test_estimate_ok(client):
 
 
 def test_health(client, monkeypatch):
-    assert client.get("/health").json() == {"ok": True, "ai": True, "push": False}
+    assert {k: v for k, v in client.get("/health").json().items() if k != "key"} == {"ok": True, "ai": True, "push": False}
     monkeypatch.setattr(server, "API_KEY", "")
     assert client.get("/health").json()["ai"] is False
     monkeypatch.setattr(server, "API_KEY", "test")
@@ -353,6 +354,13 @@ SUB = {"endpoint": "https://web.push.apple.com/QGuQyavXutnMH", "keys": {"p256dh"
 def push(client, monkeypatch):
     monkeypatch.setattr(server, "VAPID_PRIVATE", "test")
     monkeypatch.setattr(server, "REST_MAX_WAIT", 0.05)
+
+    def fake_token(authorization):
+        if not server.bearer(authorization):
+            raise HTTPException(401, "login required")
+        return "u1", "", server.bearer(authorization)
+    monkeypatch.setattr(server, "verify_token", fake_token)
+    server.rest_waiting.clear()
     server.rest_used.clear()
     server.rest_day.update(date="", count=0)
     server.rest_pending["n"] = 0
@@ -415,11 +423,14 @@ def test_rest_push_guards(push, monkeypatch):
     server.rest_pending["n"] = server.REST_MAX_PENDING
     assert push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 1}, headers=AUTH).status_code == 429  # 同時在等太多
     server.rest_pending["n"] = 0
-    # 不在名單上的帳號不能用
+    server.rest_waiting["u1"] = server.REST_USER_PENDING
+    assert push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 1}, headers=AUTH).status_code == 429  # 同一個人同時在等太多
+    server.rest_waiting.clear()
+    # 休息提醒登入就能用，不看 AI 名單
+    push.push["status"] = 201
     monkeypatch.setattr(server, "ALLOWED_UIDS", {"someone-else"})
-    assert push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 1}, headers=AUTH).status_code == 403
-    assert push.post("/rest/check", headers=AUTH).status_code == 403
-    monkeypatch.setattr(server, "ALLOWED_UIDS", {"u1"})
+    assert push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 1}, headers=AUTH).status_code == 200
+    assert not server.rest_waiting
     assert push.post("/rest/check", headers=AUTH).json() == {"ok": True}
     assert push.post("/rest/check").status_code == 401
     monkeypatch.setattr(server, "VAPID_PRIVATE", "")
@@ -630,3 +641,25 @@ def test_rest_counts_time_spent_waking(push, monkeypatch):
     monkeypatch.setattr(server, "STARTED", now - 3600)
     push.post("/rest", json=body, headers=AUTH)
     assert slept[-1] == 90  # 主機一直醒著：手機時鐘慢了也不影響
+
+
+def test_parse_emails_forgiving():
+    p = server.parse_emails
+    assert p("A@x.com, b@y.tw") == {"a@x.com", "b@y.tw"}
+    assert p('"a@x.com"，b@y.tw\n c@z.io;') == {"a@x.com", "b@y.tw", "c@z.io"}
+    assert p("ALLOWED_EMAILS") == set() and p("") == set()  # 貼成名稱：當作沒設定，誰都不能用
+    assert p("*") == {"*"}
+
+
+def test_health_shows_public_key(client, monkeypatch):
+    from cryptography.hazmat.primitives import serialization as S
+    from cryptography.hazmat.primitives.asymmetric import ec
+    enc = lambda x: base64.urlsafe_b64encode(x).rstrip(b"=").decode()
+    k = ec.generate_private_key(ec.SECP256R1())
+    private = enc(k.private_numbers().private_value.to_bytes(32, "big"))
+    monkeypatch.setattr(server, "VAPID_PRIVATE", private)
+    h = client.get("/health").json()
+    assert h["key"] == enc(k.public_key().public_bytes(S.Encoding.X962, S.PublicFormat.UncompressedPoint))
+    assert private not in json.dumps(h)
+    monkeypatch.setattr(server, "VAPID_PRIVATE", "VAPID_PRIVATE_KEY")
+    assert client.get("/health").json()["key"] == ""

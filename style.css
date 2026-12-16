@@ -543,6 +543,7 @@ dialog > :not(.confetti) { position: relative; z-index: 1; }
   transform: translate(-50%, calc(-100% - var(--safe-t) - 24px)); transition: transform .3s var(--ease);
   background: var(--ink); color: var(--bg); padding: 11px 18px; border-radius: 14px; font-size: calc(14px * var(--fs)); font-weight: 700;
   width: max-content; max-width: calc(100% - 32px); box-shadow: var(--shadow-lift);
+  right: auto; bottom: auto; margin: 0; border: 0; overflow: visible; /* 蓋掉 popover 的預設：用 popover 才能疊在視窗上面 */
 }
 .toast.show { transform: translate(-50%, 0); }
 

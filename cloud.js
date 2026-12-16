@@ -466,6 +466,7 @@ function html() {
       <p class="small muted" style="margin:0 0 16px">登入後紀錄會存到雲端，換手機、清瀏覽器都不會不見。這支手機上現有的紀錄會一起帶上去。</p>
       <button type="button" class="btn btn-primary btn-block" data-action="cloud-google">用 Google 登入</button>
       <button type="button" class="btn btn-block" data-action="cloud-email" style="margin-top:10px">用 Email 登入</button>
+      ${isIos() && !isStandalone() ? '<p class="small muted" style="margin:12px 0 0">想放到 iPhone 主畫面：先按分享 →「加入主畫面」，再從主畫面的圖示打開登入。在 Safari 登入不會帶過去，要再登入一次。</p>' : ''}
       ${navigator.standalone ? '<p class="small muted" style="margin:12px 0 0">從主畫面開的 App 如果 Google 登入沒反應，改用 Email 登入。</p>' : ''}`;
   }
   const pick = others && others.length > 1 ? `

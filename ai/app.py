@@ -48,7 +48,13 @@ ALLOWED_ORIGINS = os.environ.get(
 # 只讓名單上的帳號用（Fit App 開放註冊，不能「登入就給用」）。沒設名單 = 誰都不能用
 # ALLOWED_EMAILS：登入 Fit App 用的 email，逗號分隔；填 * 就是登入 Fit App 的人都可以
 # ALLOWED_UIDS：Firebase 的 uid，逗號分隔
-ALLOWED_EMAILS = {e.strip().lower() for e in os.environ.get("ALLOWED_EMAILS", "").split(",") if e.strip()}
+def parse_emails(text: str) -> set[str]:
+    """名單是手動貼的：逗號、全形逗號、分號、空白、換行都可以分隔，多包的引號拿掉；不是 email 的不算"""
+    items = (e.strip("\"'<>「」").lower() for e in re.split(r"[\s,，、;；]+", text))
+    return {e for e in items if e == "*" or re.fullmatch(r"[^@]+@[^@]+\.[^@]+", e)}
+
+
+ALLOWED_EMAILS = parse_emails(os.environ.get("ALLOWED_EMAILS", ""))
 ALLOWED_UIDS = {u.strip() for u in os.environ.get("ALLOWED_UIDS", "").split(",") if u.strip()}
 PER_USER = int(os.environ.get("PER_USER", "30"))         # 每個帳號每天最多幾次
 DAILY_LIMIT = int(os.environ.get("DAILY_LIMIT", "200"))  # 全站每天最多幾次
@@ -63,7 +69,8 @@ VAPID_SUB = os.environ.get("VAPID_SUB", "https://fit-app-58275.web.app")  # 推�
 REST_MAX_WAIT = float(os.environ.get("REST_MAX_WAIT", "285"))  # 一個請求最多等這麼久
 REST_PER_USER = int(os.environ.get("REST_PER_USER", "400"))     # 每個帳號每天最多幾次
 REST_DAILY_LIMIT = int(os.environ.get("REST_DAILY_LIMIT", "3000"))  # 全站每天最多幾次
-REST_MAX_PENDING = int(os.environ.get("REST_MAX_PENDING", "40"))    # 同時在等的最多幾個（每份程式）
+REST_MAX_PENDING = int(os.environ.get("REST_MAX_PENDING", "200"))   # 同時在等的最多幾個（全站）
+REST_USER_PENDING = int(os.environ.get("REST_USER_PENDING", "5"))   # 同時在等的最多幾個（每個帳號）
 REST_TITLE = "休息結束，該上了！"
 FIRESTORE = os.environ.get("FIRESTORE_EMULATOR_HOST", "")
 FRIEND_PER_USER = int(os.environ.get("FRIEND_PER_USER", "100"))         # 好友通知：每個帳號每天最多送幾次
@@ -486,10 +493,23 @@ app.add_middleware(
 )
 
 
+def vapid_public() -> str:
+    """推播私鑰對應的公開金鑰：要跟 App 的 VAPID_PUBLIC 一樣，不一樣就是貼錯了。格式不對回傳空字串"""
+    if not VAPID_PRIVATE:
+        return ""
+    try:
+        from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+        from py_vapid import Vapid
+        raw = Vapid.from_raw(VAPID_PRIVATE.encode()).public_key.public_bytes(Encoding.X962, PublicFormat.UncompressedPoint)
+        return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+    except Exception:
+        return ""
+
+
 @app.get("/health")
 def health():
     # App 打開時會先問這裡：ai 是 true 才顯示「AI 估算」按鈕；push 是 true 才能開背景的休息提醒
-    return {"ok": True, "ai": bool(API_KEY and (ALLOWED_EMAILS or ALLOWED_UIDS)), "push": bool(VAPID_PRIVATE)}
+    return {"ok": True, "ai": bool(API_KEY and (ALLOWED_EMAILS or ALLOWED_UIDS)), "push": bool(VAPID_PRIVATE), "key": vapid_public()}
 
 
 # ---------- 休息提醒推播 ----------
@@ -515,6 +535,7 @@ class RestIn(BaseModel):
 rest_used: dict[str, int] = defaultdict(int)
 rest_day = {"date": "", "count": 0}
 rest_pending = {"n": 0}
+rest_waiting: dict[str, int] = defaultdict(int)  # 每個帳號同時在等幾個
 
 
 def rest_allow(uid: str) -> bool:
@@ -522,7 +543,8 @@ def rest_allow(uid: str) -> bool:
     if rest_day["date"] != date:
         rest_day.update(date=date, count=0)
         rest_used.clear()
-    if rest_used[uid] >= REST_PER_USER or rest_day["count"] >= REST_DAILY_LIMIT or rest_pending["n"] >= REST_MAX_PENDING:
+    if rest_used[uid] >= REST_PER_USER or rest_day["count"] >= REST_DAILY_LIMIT or rest_pending["n"] >= REST_MAX_PENDING \
+            or rest_waiting[uid] >= REST_USER_PENDING:
         return False
     rest_used[uid] += 1
     rest_day["count"] += 1
@@ -535,8 +557,8 @@ def bearer(authorization: str) -> str:
 
 @app.post("/rest/check")
 def rest_check(authorization: str = Header("")):
-    """App 打開開關時先問：這個帳號能不能用推播（跟 AI 一樣只給名單上的人）"""
-    verify_user(authorization)
+    """App 打開開關時先問：這個帳號能不能用推播（登入就可以，有次數上限）"""
+    verify_token(authorization)
     if not VAPID_PRIVATE:
         raise HTTPException(503, "push not configured")
     return {"ok": True}
@@ -595,8 +617,8 @@ def send_push(sub: PushSub, payload: dict, topic: str = "rest") -> int:
 
 @app.post("/rest")
 async def rest_push(body: RestIn, authorization: str = Header("")):
-    uid = verify_user(authorization)  # 只給名單上的帳號：Fit App 開放註冊，不然誰都能讓這裡一直等
-    token = bearer(authorization)
+    # 登入就能用：只能推給推播服務、標題固定、每人和全站都有上限。驗證會連網，不能卡住其他人在等的提醒
+    uid, _, token = await asyncio.to_thread(verify_token, authorization)
     if not VAPID_PRIVATE:
         raise HTTPException(503, "push not configured")
     if not push_host_ok(body.sub.endpoint):
@@ -607,10 +629,14 @@ async def rest_push(body: RestIn, authorization: str = Header("")):
     await asyncio.to_thread(rest_log, uid, token, "waiting", body.id)
     # 等到休息結束（App 切到背景也沒關係，這裡照樣在等）
     rest_pending["n"] += 1
+    rest_waiting[uid] += 1
     try:
         await asyncio.sleep(min(delay, REST_MAX_WAIT))
     finally:
         rest_pending["n"] -= 1
+        rest_waiting[uid] -= 1
+        if rest_waiting[uid] <= 0:
+            rest_waiting.pop(uid, None)
     now = await asyncio.to_thread(current_rest, uid, token)
     if now is not None and now != body.id:
         await asyncio.to_thread(rest_log, uid, token, "cancelled", body.id)

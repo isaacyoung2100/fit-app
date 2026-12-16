@@ -1,6 +1,6 @@
 # 「AI 估算」後端
 
-也負責「匯入課表」（`POST /program`）、休息提醒推播（`POST /rest`：等到休息結束用 Web Push 送通知，iPhone 背景只能靠這個；跟 AI 一樣只給 `ALLOWED_EMAILS` 名單上的帳號，全站每天、同時在等的數量也有上限），以及好友互動推播（`POST /friend/seal`、`/friend/nudge`）：把使用者貼上的課表文字整理成 App 的課表格式，跟 AI 估算共用登入檢查和每天次數。
+也負責「匯入課表」（`POST /program`）、休息提醒推播（`POST /rest`：等到休息結束用 Web Push 送通知，iPhone 背景只能靠這個；登入就能用，不看 AI 名單；每人和全站的每天次數、同時在等的數量都有上限），以及好友互動推播（`POST /friend/seal`、`/friend/nudge`）：把使用者貼上的課表文字整理成 App 的課表格式，跟 AI 估算共用登入檢查和每天次數。
 
 Fit App 新增餐點拍完照，照片下方有「✨ AI 估算」：手機把壓縮過的照片送到這裡，
 這裡確認是登入 Fit App 的帳號，再用藏起來的金鑰請 Gemini 估熱量和三大營養素，送回去填進表單。
@@ -24,7 +24,7 @@ Fit App（Firebase Hosting，https://fit-app-58275.web.app，手機瀏覽器）
 3. 填三個值（只填在 Render，不要寫進 repo 或聊天）：`GEMINI_API_KEY`、`ALLOWED_EMAILS`、`VAPID_PRIVATE_KEY`。
    **`VAPID_PRIVATE_KEY` 要跟原本的一樣**，換掉的話大家的通知都要重新打開。
    **名單上的 email 都要已經在 Fit App 註冊過**：用 email 註冊時不會寄驗證信，還沒註冊的 email 可能被別人搶先註冊來冒用（Google 登入沒有這個問題）。
-4. 打開 `https://<服務網址>/health`，看到 `{"ok":true,"ai":true,"push":true}` 就是正常，再把 `diet.js` 的 `AI_URL` 換成這個網址。
+4. 打開 `https://<服務網址>/health`，看到 `ai`、`push` 都是 `true`，而且 `key` 跟 `app.js` 的 `VAPID_PUBLIC` 一樣就是正常（`ai` 是 `false` = 名單裡沒有有效的 email 或沒有 Gemini 金鑰；`key` 是空的 = 推播私鑰格式不對），再把 `diet.js` 的 `AI_URL` 換成這個網址。
 
 ### 免費版的限制
 - 閒置 15 分鐘會休眠，醒來約 1 分鐘；Render 也可能隨時重新啟動。0.1 顆 CPU、512 MB 記憶體，每月 750 小時。官方不建議正式服務用免費版，人多了要升級付費版。
@@ -45,7 +45,8 @@ Fit App（Firebase Hosting，https://fit-app-58275.web.app，手機瀏覽器）
 | `REST_MAX_WAIT` | `285` | 休息提醒最多等幾秒 |
 | `REST_PER_USER` | `400` | 每個帳號每天最多排幾次休息提醒 |
 | `REST_DAILY_LIMIT` | `3000` | 全站每天最多幾次休息提醒 |
-| `REST_MAX_PENDING` | `40` | 同時在等的休息提醒最多幾個（每份程式） |
+| `REST_MAX_PENDING` | `200` | 同時在等的休息提醒最多幾個（全站） |
+| `REST_USER_PENDING` | `5` | 每個帳號同時在等的休息提醒最多幾個 |
 | `FRIEND_PER_USER` | `100` | 好友互動推播：每個帳號每天最多送幾次 |
 | `FRIEND_DAILY_LIMIT` | `3000` | 好友互動推播：全站每天最多送幾次 |
 | `MODELS` | `gemini-flash-latest,gemini-flash-lite-latest` | 依序試的模型；前一個額度用完就換下一個 |

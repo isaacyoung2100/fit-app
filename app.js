@@ -379,9 +379,21 @@ function daysAgo(t) {
 function toast(msg) {
   const el = $('#toast');
   el.textContent = msg;
+  toastOnTop();
   el.classList.add('show');
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => el.classList.remove('show'), 2200);
+  toast.timer = setTimeout(() => {
+    el.classList.remove('show');
+    toast.timer = setTimeout(() => { if (el.matches(':popover-open')) el.hidePopover(); }, 350);
+  }, Math.max(2200, msg.length * 130)); // 字多的留久一點才看得完
+}
+// 疊到最上面：開著的視窗（dialog）會蓋住一般元素，重新打開 popover 才會在它上面。舊瀏覽器沒有 popover 就照原本的
+function toastOnTop() {
+  const el = $('#toast');
+  if (!el.showPopover) return;
+  if (el.matches(':popover-open')) el.hidePopover();
+  el.showPopover();
+  void el.offsetHeight; // 先排好位置，滑進來的動畫才會跑
 }
 
 /* =========================================================
@@ -953,9 +965,15 @@ function closeRestPop() {
   pop.classList.remove('show');
   pop.hidden = true;
 }
-async function setRestNotify(input) {
+// 預設開啟：瀏覽器規定要使用者按了才能問，所以第一次按「開始訓練」時問；不要的就記下來，不再問
+function autoRestNotify() {
+  if (localStorage.getItem(NOTIFY_KEY) || !canNotify() || Notification.permission === 'denied' || (isIos() && !pushPossible())) return;
+  setRestNotify({ checked: true }, true);
+}
+async function setRestNotify(input, auto = false) {
+  const say = (m) => { if (!auto) toast(m); };
   if (!input.checked) {
-    localStorage.removeItem(NOTIFY_KEY);
+    localStorage.setItem(NOTIFY_KEY, 'off');
     cancelRestPush();
     if (!frNotifyOn()) { try { const reg = await swReg(); const sub = reg && await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) { /* 沒訂閱 */ } }
     return;
@@ -964,12 +982,13 @@ async function setRestNotify(input) {
   if (perm === 'default') { try { perm = await Notification.requestPermission(); } catch (e) { perm = 'denied'; } }
   if (perm !== 'granted') {
     input.checked = false;
-    toast(perm === 'denied' ? '通知被關掉了，要到手機設定 → 通知 → Fit App 打開' : '沒有允許通知');
+    if (auto) localStorage.setItem(NOTIFY_KEY, 'off');
+    say(perm === 'denied' ? '通知被關掉了，要到手機設定 → 通知 → Fit App 打開' : '沒有允許通知');
     return;
   }
   // 能用伺服器推播就用（iPhone 只能這樣）；不行的話 Android 還是可以 App 自己跳
   if (pushPossible()) {
-    // 先問後端這個帳號能不能用（跟 AI 一樣只給名單上的人）
+    // 先問後端能不能用
     let st = 0;
     try {
       const token = await window.cloud.idToken();
@@ -977,7 +996,7 @@ async function setRestNotify(input) {
     } catch (e) { st = 0; }
     if (st !== 200) {
       input.checked = false;
-      toast(st === 403 ? '這個帳號還沒開通推播：要把 email 加進後端的名單（ALLOWED_EMAILS）' : '連不上伺服器，等一下再試一次');
+      say(st === 401 ? '登入過期了，到「我的」重新登入' : '連不上伺服器，等一下再試一次');
       return;
     }
     try {
@@ -987,7 +1006,7 @@ async function setRestNotify(input) {
       if (!sub) throw new Error('no sub');
     } catch (e) {
       input.checked = false;
-      toast('開不了推播，等一下再試一次');
+      say('開不了推播，等一下再試一次');
       return;
     }
   } else if (isIos()) {
@@ -996,8 +1015,8 @@ async function setRestNotify(input) {
     return;
   }
   localStorage.setItem(NOTIFY_KEY, '1');
-  toast('休息結束時會跳通知，切到別的 App 也會');
-  render();
+  toast(auto ? '休息結束時會跳通知；不想要可以到「我的」關掉' : '休息結束時會跳通知，切到別的 App 也會');
+  if (!auto) render();
 }
 
 /* ---------- 休息提醒推播：iPhone 會暫停背景的 App，改由後端在休息結束時推通知 ---------- */
@@ -3204,7 +3223,7 @@ async function importText(text) {
 function openModal(html) {
   const m = $('#modal');
   m.innerHTML = html;
-  if (!m.open) m.showModal();
+  if (!m.open) { m.showModal(); if ($('#toast').classList.contains('show')) toastOnTop(); }
   hydratePhotos(m);
 }
 function closeModal() { $('#modal').close(); }
@@ -3345,7 +3364,7 @@ document.addEventListener('click', async (e) => {
       break;
     case 'start':
       if (isActDay(dayById(el.dataset.day))) openActivityForm(null, el.dataset.day);
-      else startSession(el.dataset.day);
+      else { startSession(el.dataset.day); if (state.active) autoRestNotify(); }
       break;
     case 'tick': {
       const row = el.closest('.set');
