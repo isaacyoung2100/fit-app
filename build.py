@@ -14,6 +14,7 @@ STATIC = ["manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png", "appl
 # 主畫面圖示的其他顏色（我的 → 外觀）
 STATIC += [f"icons/{p.name}" for p in sorted((ROOT / "icons").glob("*.png"))]
 STATIC += [f"mascots/{p.name}" for p in sorted((ROOT / "mascots").iterdir()) if p.suffix in (".png", ".svg")]  # 可愛動物主題的 Mimi、Lulu
+STATIC += [f"landing/{p.name}" for p in sorted((ROOT / "landing").glob("*.webp"))]  # 介紹頁的畫面
 
 
 def read(name: str) -> str:
@@ -34,6 +35,7 @@ def build() -> Path:
         '<script src="body.js"></script>': inline_script("body.js"),
         '<script src="social.js"></script>': inline_script("social.js"),
         '<script src="app.js"></script>': inline_script("app.js"),
+        '<script src="welcome.js"></script>': inline_script("welcome.js"),
         '<script src="cloud.js"></script>': inline_script("cloud.js"),
     }
     for old, new in replacements.items():

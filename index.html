@@ -12,6 +12,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c2577a'/%3E%3Crect x='10' y='24' width='8' height='16' rx='2' fill='%23fff'/%3E%3Crect x='46' y='24' width='8' height='16' rx='2' fill='%23fff'/%3E%3Crect x='18' y='29' width='28' height='6' rx='2' fill='%23fff'/%3E%3C/svg%3E">
   <title>Fit App</title>
+  <meta name="description" content="記錄每次訓練的重量和次數，看得到自己變強。飲食也能一起記。免費，打開網頁就能用。">
   <meta name="fitapp-build" content="__BUILD__">
   <script>
     // 主題在畫面出來前就套上，免得深色模式先閃一下亮色
@@ -50,10 +51,49 @@
         if (k && k !== 'caramel') applyIcon(k);
       } catch (e) { /* 用預設圖示 */ }
     })();
+    // 第一次來（這支手機沒有任何紀錄）：畫面出來前就決定顯示介紹頁，才不會先閃一下 App
+    (function () {
+      try {
+        var seen = !!localStorage.getItem('fitapp.welcome');
+        for (var i = 0; i < localStorage.length && !seen; i++) seen = localStorage.key(i).indexOf('gymlog.') === 0;
+        if (!seen || location.hash === '#welcome') document.documentElement.classList.add('is-new');
+      } catch (e) { /* 讀不到就直接進 App */ }
+    })();
   </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- 介紹頁：只有第一次來的人看得到（welcome.js） -->
+  <section id="welcome" aria-label="Fit App 介紹">
+    <header class="wl-nav"><b><img src="icon-192.png" alt="" width="30" height="30">Fit App</b><button type="button" class="link-btn" data-action="wl-login">登入</button></header>
+    <p id="wl-invite" class="wl-invite" hidden>朋友邀請你一起練。按「立即開始」，設定好就可以加好友。</p>
+    <div class="wl-hero">
+      <div>
+        <h1>每次訓練都記下來，<br>看得到自己變強</h1>
+        <p>重量、次數、飲食都記在同一個地方。不用下載，打開網頁就能用。</p>
+        <button type="button" class="btn btn-primary btn-lg wl-cta" data-action="wl-start">立即開始</button>
+        <small>免費，不用註冊</small>
+      </div>
+      <div class="wl-phone"><img src="landing/train.webp" width="780" height="1560" alt="訓練中的畫面：每一組的重量和次數，做完打勾" loading="lazy"></div>
+    </div>
+    <div class="wl-row">
+      <div class="wl-phone"><img src="landing/progress.webp" width="780" height="1560" alt="動作進度：重量一路往上的折線圖" loading="lazy"></div>
+      <div><h2>哪個動作變強了，一眼就知道</h2><p>每個動作都有進步曲線。這週誰變重了、下次哪個可以加重、哪個卡關了，都幫你整理好。</p></div>
+    </div>
+    <div class="wl-row wl-flip">
+      <div class="wl-phone"><img src="landing/diet.webp" width="780" height="1560" alt="今天的飲食：吃了多少熱量和蛋白質、還可以吃多少" loading="lazy"></div>
+      <div><h2>今天還能吃多少，不用自己算</h2><p>依你的身高體重和目標估算熱量。有練的日子，目標會自動調高。不想記飲食也可以整個關掉。</p></div>
+    </div>
+    <div class="wl-more">
+      <div><h3>上次做多重，自動帶出來</h3><p>做完一組打個勾，休息時間自動倒數。</p></div>
+      <div><h3>跟朋友一起練</h3><p>看彼此的訓練，貼張貼紙、戳他一下。體重不會給朋友看。</p></div>
+      <div><h3>健身房沒訊號也能記</h3><p>紀錄先存在手機裡，登入後會同步到你的其他裝置。</p></div>
+    </div>
+    <div class="wl-end"><h2>下次訓練就開始記</h2><button type="button" class="btn btn-primary btn-lg wl-cta" data-action="wl-start">立即開始</button></div>
+    <footer class="wl-foot"><a href="privacy.html">隱私權政策</a><a href="delete-account.html">刪除帳號</a><a href="mailto:isaaclab.dev@gmail.com">聯絡我們</a></footer>
+  </section>
+  <section id="setup" aria-label="開始設定"></section>
+
   <header class="topbar">
     <h1 id="title">Fit App</h1>
     <span id="topbar-sub" class="topbar-sub"></span>
@@ -111,6 +151,7 @@
   <script src="body.js"></script>
   <script src="social.js"></script>
   <script src="app.js"></script>
+  <script src="welcome.js"></script>
   <script src="cloud.js"></script>
 </body>
 </html>

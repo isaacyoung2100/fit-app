@@ -14,6 +14,7 @@ Fit App 是一個面向手機、可離線使用的重訓與飲食追蹤 PWA。�
 |---|---|---|
 | 核心、訓練與 PWA | 全域狀態、重訓流程、課表編輯/封存/匯入、統計分析、多主題、打包與離線快取 | [docs/modules/workout-and-core.md](modules/workout-and-core.md) |
 | 飲食與 AI 估營養 | 餐點與體重紀錄、日子類型目標、IndexedDB 照片壓縮、AI 估營養與分享圖 | [docs/modules/diet.md](modules/diet.md) |
+| 介紹頁與新手引導 | 第一次來的人看到的介紹頁、選課表、算熱量目標 | [docs/modules/welcome.md](modules/welcome.md) |
 | 身體組成 | 拍 InBody 報告讓 AI 讀數字、核對、儲存與趨勢 | [docs/modules/body.md](modules/body.md) |
 | 好友社交與訓練分享 | 好友頁、邀請連結、便利貼/貼紙/戳一下、好友紀錄明細、訓練分享圖 | [docs/modules/social.md](modules/social.md) |
 | 雲端同步與安全規則 | Firestore 雙向同步、本機快取秒開機制、帳號刪除流程與 `firestore.rules` 權限邊界 | [docs/modules/cloud-sync.md](modules/cloud-sync.md) |

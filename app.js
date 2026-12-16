@@ -2740,6 +2740,7 @@ function settingsHtml() {
         <a class="btn" href="privacy.html" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">隱私權政策</a>
         <a class="btn" href="delete-account.html" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">刪除帳號說明</a>
       </div>
+      <a class="btn btn-ghost btn-block" href="#welcome" style="margin-top:8px;text-align:center;text-decoration:none">看介紹頁</a>
       <p class="small muted" style="margin:10px 0 0">Isaac Lab · <a href="mailto:isaaclab.dev@gmail.com" style="color:inherit">isaaclab.dev@gmail.com</a></p>
     </div>`;
 }
@@ -3833,6 +3834,7 @@ document.addEventListener('change', (e) => {
     state.features.diet = input.checked;
     saveState();
     render();
+    if (input.checked && dietNeverSet()) { openSetup('diet'); return; }
     toast(input.checked ? '已開啟飲食紀錄' : '已關閉飲食紀錄，資料都還留著');
     return;
   }
@@ -3856,7 +3858,7 @@ $('#modal').addEventListener('click', (e) => {
 });
 $('#rest-pop').addEventListener('click', closeRestPop);
 
-window.addEventListener('hashchange', () => setTab(location.hash.slice(1)));
+window.addEventListener('hashchange', () => (location.hash === '#welcome' ? showWelcome() : setTab(location.hash.slice(1))));
 $('#topbar-sub').addEventListener('click', () => { if (state.active && tab !== 'train') setTab('train'); });
 
 /* ---------- 啟動 ---------- */
@@ -3877,7 +3879,7 @@ async function checkUpdate() {
     if (!m || m[1] === BUILD) return;
     if (sessionStorage.getItem('fitapp.reloaded') === m[1]) return; // 重新整理過還是舊的（快取），別一直重來
     const a = document.activeElement;
-    if ($('#modal').open || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return; // 下次再試
+    if ($('#modal').open || setup || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return; // 下次再試
     sessionStorage.setItem('fitapp.reloaded', m[1]);
     location.reload();
   } catch (e) { /* 沒網路就算了 */ }

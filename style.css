@@ -1718,3 +1718,68 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 .body-w input { width: 20px; height: 20px; accent-color: var(--accent); }
 .body-ai-note { margin: 10px 2px 0; line-height: 1.5; }
 .body-msg { margin: 8px 2px 10px; }
+
+/* ---------- 介紹頁、新手引導（welcome.js） ---------- */
+#welcome, #setup { display: none; }
+html.is-new body > :not(#welcome):not(dialog):not(#toast),
+html.is-setup:not(.is-new) body > :not(#setup):not(dialog):not(#toast) { display: none !important; }
+html.is-new #welcome, html.is-setup:not(.is-new) #setup { display: block; }
+html.is-new body, html.is-setup body { padding-bottom: 0; }
+#welcome { max-width: 1080px; margin: 0 auto; padding: calc(var(--safe-t) + 12px) 22px calc(var(--safe-b) + 24px); }
+#welcome h1, #welcome h2 { text-wrap: balance; }
+#welcome h1 { font-size: clamp(29px, 8vw, 50px); line-height: 1.28; margin: 0; font-weight: 800; }
+#welcome h2 { font-size: clamp(24px, 6vw, 34px); line-height: 1.32; font-weight: 800; }
+#welcome p { text-wrap: pretty; color: var(--ink-2); line-height: 1.7; margin-top: 14px; max-width: 32em; }
+.wl-nav { display: flex; justify-content: space-between; align-items: center; min-height: 48px; }
+.wl-nav b { display: flex; align-items: center; gap: 10px; font-size: 18px; }
+.wl-nav img { border-radius: 8px; }
+.wl-nav .link-btn { min-height: 44px; padding: 0 6px; }
+#welcome .wl-invite { margin: 10px 0 0; padding: 12px 16px; border-radius: 14px; background: var(--accent-soft); color: var(--ink); max-width: none; }
+#welcome [hidden] { display: none; }
+.wl-hero { padding: 36px 0 24px; display: grid; gap: 40px; }
+.wl-cta { margin: 26px 0 0; min-width: 190px; }
+.wl-hero small { display: block; margin-top: 12px; color: var(--ink-3); }
+.wl-phone { justify-self: center; width: min(270px, 74vw); border-radius: 38px; padding: 9px; background: #1d1916; box-shadow: 0 24px 60px rgba(60, 40, 24, .24); }
+.wl-phone img { display: block; width: 100%; height: auto; border-radius: 30px; background: var(--surface-2); }
+.wl-row { display: grid; gap: 30px; padding: 52px 0; }
+.wl-row > div:last-child { order: -1; }
+.wl-more { display: grid; gap: 28px; padding: 44px 0; border-top: 1px solid var(--line); }
+.wl-more h3 { font-size: 19px; font-weight: 800; }
+#welcome .wl-more p { margin-top: 6px; }
+.wl-end { text-align: center; padding: 48px 0 64px; border-top: 1px solid var(--line); }
+.wl-foot { display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: center; font-size: 14px; }
+.wl-foot a { color: var(--ink-3); padding: 10px 0; }
+@media (min-width: 800px) {
+  .wl-hero { grid-template-columns: 1.15fr 1fr; align-items: center; padding: 48px 0 72px; }
+  .wl-phone { width: 290px; }
+  .wl-row { grid-template-columns: 1fr 1fr; align-items: center; gap: 72px; padding: 72px 0; }
+  .wl-row > div:last-child { order: 0; }
+  .wl-row.wl-flip > div:last-child { order: -1; }
+  .wl-more { grid-template-columns: repeat(3, 1fr); gap: 40px; padding: 56px 0; }
+}
+.su-in { max-width: 480px; margin: 0 auto; padding: calc(var(--safe-t) + 14px) 20px calc(var(--safe-b) + 28px); }
+.su-top { display: flex; align-items: center; gap: 14px; min-height: 44px; margin-bottom: 26px; }
+.su-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.su-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.su-in h2 { font-size: calc(25px * var(--fs)); font-weight: 800; line-height: 1.3; }
+.su-in h2 + .muted { margin: 8px 0 22px; }
+.su-choice { display: block; width: 100%; text-align: left; padding: 16px 18px; margin-top: 10px; border-radius: 18px; border: 1.5px solid var(--line); background: var(--surface); }
+.su-choice b { display: block; font-size: calc(17px * var(--fs)); }
+.su-choice small { color: var(--ink-2); }
+.su-choice.on, .su-sex button.on { border-color: var(--accent); background: var(--accent-soft); }
+.su-sex { display: flex; gap: 8px; margin-bottom: 16px; }
+.su-sex button { flex: 1; min-height: 48px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 700; }
+.su-num { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.su-num span { flex: 1; font-weight: 700; }
+.su-num .inp { width: 120px; text-align: right; font-weight: 700; }
+.su-num i { width: 40px; font-style: normal; color: var(--ink-3); }
+.su-msg { color: var(--danger); min-height: 1.6em; margin: 12px 0 8px; }
+.su-sum { margin-top: 16px; }
+.su-sum small { color: var(--ink-3); font-weight: 600; }
+.su-sum b { display: block; font-size: calc(22px * var(--fs)); }
+.su-sum p { margin-top: 6px; color: var(--ink-2); }
+.su-sum .su-held { color: var(--warn); font-weight: 600; }
+.su-in .btn-lg { margin-top: 20px; }
+.su-foot { margin-top: 12px; text-align: center; }
+.su-login { display: block; margin: 22px auto 0; min-height: 44px; }
+.su-wait { text-align: center; padding-top: 40vh; color: var(--ink-2); }

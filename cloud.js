@@ -135,11 +135,12 @@ function cleanActive(a) {
   };
 }
 
-function mergeDiet(v) {
+function mergeDiet(v, cloudGoals) {
   let o;
   try { o = cleanDiet({ ...JSON.parse(v), meals: [] }); } catch (e) { return; }
   state.diet.weights = { ...o.weights, ...state.diet.weights };
   state.diet.dayTypes = { ...o.dayTypes, ...state.diet.dayTypes };
+  if (cloudGoals) state.diet.settings = o.settings; // 只是新手引導算的目標：用帳號裡原本的
 }
 
 // 兩邊都新增過其他運動：用 id 合併（同一筆以本機為準）
@@ -196,9 +197,14 @@ function listen() {
         const remoteSame = v === synced[key];
         synced[key] = v;
         if (localEdited && remoteSame) continue;
+        if (localEdited && !freshLocal && space.own && key === 'd/main' && setupUntouched('main')) {
+          applyRemote(key, v); // 只是新手引導給的課表：用帳號裡原本的
+          changed = true;
+          continue;
+        }
         if (localEdited && !freshLocal) {
           // 兩邊都改過：本機為準，飲食的體重 / 日子類型兩邊合併，等一下上傳
-          if (key === 'd/diet') { mergeDiet(v); changed = true; }
+          if (key === 'd/diet') { mergeDiet(v, space.own && setupUntouched('diet')); changed = true; }
           if (key === 'd/acts') { mergeActs(v); changed = true; }
           continue;
         }
@@ -214,6 +220,10 @@ function listen() {
       if (first) {
         first = false;
         firstSnaps += 1;
+        if (firstSnaps === 3 && space.own) {
+          localStorage.removeItem(SETUP_SNAP);
+          setupCloudReady(freshLocal && !Object.keys(synced).length);
+        }
         if (firstSnaps === 3) hydratePhotos(); // 雲端連上了：補載入剛才找不到的照片
       }
       saveSynced();
@@ -318,6 +328,7 @@ async function onUser(u) {
   fb.setDoc(fb.doc(db, 'users', u.uid), { name, email: u.email || '', seen: Date.now() }, { merge: true }).catch(() => {});
   const want = localStorage.getItem(VIEW_KEY);
   openSpace(u.uid, true, name);
+  welcomeSignedIn();
   socialStart(u, name);
   // 管理者才讀得到使用者列表；其他人讀不到就算了
   try {
