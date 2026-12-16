@@ -410,32 +410,69 @@ async function openShare(canvas, text, name, afterSave = false, top = '') {
 }
 
 // 網頁不能直接寫進相簿：iPhone / Android 用分享選單的「儲存影像」，電腦直接下載
-// ---------- AI 看照片估營養：照片送到我們的後端（ai/，Vercel），金鑰藏在那裡 ----------
+// ---------- AI 看照片估營養：照片送到我們的後端（ai/），金鑰藏在那裡 ----------
 // 後端網址；測試時可以用 localStorage 的 fitapp.aiurl 換掉
 const AI_URL = (localStorage.getItem('fitapp.aiurl') || 'https://fit-app-ai.vercel.app').replace(/\/$/, '');
-let aiReady = false; // 後端有開、而且有金鑰才顯示按鈕
-let pushReady = false; // 後端設好推播金鑰：休息結束可以從伺服器推通知（iPhone 背景唯一的辦法）
+// 後端閒置 15 分鐘會休眠，醒來約一分鐘：先用上次問到的結果，按鈕才不會晚一分鐘才出現
+const AI_HEALTH = 'fitapp.aihealth';
+const AI_AWAKE = 10 * 60e3; // 這麼久以內回應過就當作還醒著
+const aiLast = (() => { try { return JSON.parse(localStorage.getItem(AI_HEALTH)) || {}; } catch (e) { return {}; } })();
+let aiReady = aiLast.url === AI_URL && aiLast.ai === true; // 後端有開、而且有金鑰才顯示按鈕
+let pushReady = aiLast.url === AI_URL && aiLast.push === true; // 後端設好推播金鑰：休息結束可以從伺服器推通知（iPhone 背景唯一的辦法）
+let aiSeen = 0;      // 後端上次回應的時間
+let aiWaking = null; // 正在叫醒後端
 
-async function aiCheck() {
+// 問後端醒了沒；沒醒就一直問到醒（最多兩分鐘）。回傳有沒有醒
+function aiWake() {
+  if (Date.now() - aiSeen < AI_AWAKE) return Promise.resolve(true);
+  if (!aiWaking) aiWaking = aiWakeLoop().finally(() => { aiWaking = null; });
+  return aiWaking;
+}
+async function aiWakeLoop() {
+  const end = Date.now() + 120e3;
+  for (let wait = 2000; ; wait = Math.min(wait * 1.5, 8000)) {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 75e3);
+    try {
+      const r = await fetch(`${AI_URL}/health`, { cache: 'no-store', signal: stop.signal });
+      const h = r.ok ? await r.json() : null; // 休眠中也可能回「載入中」的網頁，不是我們的回應就再問
+      if (h && h.ok === true) {
+        aiSeen = Date.now();
+        localStorage.setItem(AI_HEALTH, JSON.stringify({ url: AI_URL, ai: h.ai === true, push: h.push === true }));
+        if ((h.ai === true) !== aiReady) { aiReady = h.ai === true; if ($('#mf-photo-box')) refreshPhotoBox(); }
+        if ((h.push === true) !== pushReady) { pushReady = h.push === true; if ($('#rest-notify')) render(); }
+        return true;
+      }
+    } catch (e) { /* 還沒醒或沒網路 */ } finally { clearTimeout(timer); }
+    if (!navigator.onLine || Date.now() + wait > end) return false;
+    await new Promise((ok) => setTimeout(ok, wait));
+  }
+}
+// 呼叫後端一律走這裡（休息提醒除外：要馬上送出去）：先確定醒了再送；等比較久就說一聲
+async function aiFetch(path, opts, quiet) {
+  const hint = quiet ? 0 : setTimeout(() => toast('伺服器剛醒來，大約要等 1 分鐘'), 4000);
+  try { if (!(await aiWake())) throw Object.assign(new Error('asleep'), { net: true }); } finally { clearTimeout(hint); }
+  const res = await fetch(AI_URL + path, opts);
+  aiSeen = Date.now();
+  return res;
+}
+function aiCheck() {
   // 本機開發（模擬器登入）連不上正式後端：要測就用 fitapp.aiurl 指到本機後端
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !localStorage.getItem('fitapp.aiurl')) return;
-  try {
-    const r = await fetch(`${AI_URL}/health`, { cache: 'no-store' });
-    const h = r.ok ? await r.json() : {};
-    const ok = h.ai === true;
-    if (ok !== aiReady) { aiReady = ok; if ($('#mf-photo-box')) refreshPhotoBox(); }
-    if ((h.push === true) !== pushReady) { pushReady = h.push === true; if ($('#rest-notify')) render(); }
-  } catch (e) { /* 沒網路或後端還沒開：不顯示按鈕 */ }
+  aiWake();
 }
 aiCheck();
 window.addEventListener('online', aiCheck);
+// 回到 App、或訓練中太久沒用到後端：先叫醒，休息提醒才會準時
+document.addEventListener('visibilitychange', () => { if (!document.hidden) aiCheck(); });
+setInterval(() => { if (!document.hidden && state.active && pushOn()) aiCheck(); }, 60e3);
 
 const aiOn = () => aiReady && !!(window.cloud && window.cloud.signedIn());
 
 async function aiEstimate(dataUrl, hint) {
   const token = window.cloud && (await window.cloud.idToken());
   if (!token) throw Object.assign(new Error('login'), { status: 401 });
-  const res = await fetch(`${AI_URL}/estimate`, {
+  const res = await aiFetch('/estimate', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
     body: JSON.stringify({ image: dataUrl.split(',')[1], hint: hint.slice(0, 40) }),

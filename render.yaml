@@ -1,0 +1,21 @@
+# Render Blueprint：後端 ai/ 的部署設定（Render 主控台 → New → Blueprint → 選這個 repo）
+# 三個 sync: false 的值只在 Render 主控台填，不要寫進這裡
+services:
+  - type: web
+    name: fit-app-ai
+    runtime: docker
+    rootDir: ai
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - ai/**
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ALLOWED_EMAILS
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false

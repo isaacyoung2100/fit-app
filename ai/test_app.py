@@ -1,6 +1,9 @@
 """後端的檢查：cd ai && pytest test_app.py（不會真的呼叫 Gemini 或 Google）"""
 
+import asyncio
 import base64
+import time
+from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
@@ -602,3 +605,28 @@ def test_inbody_errors(client, monkeypatch):
     assert server.today["count"] == n  # 失敗不扣次數
     monkeypatch.setattr(server, "generate_body", quota)
     assert client.post("/inbody", json={"image": JPEG}, headers=AUTH).status_code == 429
+
+
+# ---------- 免費主機休眠後醒來 ----------
+
+def test_rest_counts_time_spent_waking(push, monkeypatch):
+    """主機剛醒：請求在門外等了 40 秒，90 秒的休息只剩 50 秒"""
+    slept = []
+
+    async def fake_sleep(s):
+        slept.append(s)
+    # 只換後端用的那個，測試框架自己也會用 asyncio.sleep
+    monkeypatch.setattr(server, "asyncio", SimpleNamespace(sleep=fake_sleep, to_thread=asyncio.to_thread))
+    monkeypatch.setattr(server, "REST_MAX_WAIT", 285)
+    now = time.time()
+    body = {"sub": SUB, "id": "r1", "delay": 90, "ts": (now - 40) * 1000}
+    monkeypatch.setattr(server, "STARTED", now - 5)
+    assert push.post("/rest", json=body, headers=AUTH).json()["sent"] is True
+    assert 48 < slept[-1] <= 50
+    push.post("/rest", json={**body, "delay": 30}, headers=AUTH)
+    assert slept[-1] == 0  # 等太久、休息已經結束：馬上提醒
+    push.post("/rest", json={**body, "ts": (now + 600) * 1000}, headers=AUTH)
+    assert slept[-1] == 90  # 手機時鐘快了：不會變長
+    monkeypatch.setattr(server, "STARTED", now - 3600)
+    push.post("/rest", json=body, headers=AUTH)
+    assert slept[-1] == 90  # 主機一直醒著：手機時鐘慢了也不影響

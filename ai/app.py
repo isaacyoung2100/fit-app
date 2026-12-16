@@ -1,4 +1,4 @@
-"""Fit App「AI 估算」的後端（FastAPI，目前部署在 Vercel；已備妥 Dockerfile 可移往容器平台）
+"""Fit App「AI 估算」的後端（FastAPI，用 Dockerfile 跑在 Render；設定在根目錄的 render.yaml）
 
 手機上的 Fit App 拍完餐點按「✨ AI 估算」，會把壓縮過的照片送到這裡；
 這裡確認是登入 Fit App 的人，再用藏起來的金鑰請 Gemini 估熱量和三大營養素，
@@ -25,6 +25,7 @@ import hmac
 import json
 import os
 import re
+import threading
 import time
 from collections import defaultdict
 from urllib.parse import quote, urlparse
@@ -59,7 +60,7 @@ EMULATOR = bool(os.environ.get("FIREBASE_AUTH_EMULATOR_HOST"))
 # 休息提醒推播：私密金鑰只放後端環境變數；公開的那把也寫在 App 裡
 VAPID_PRIVATE = os.environ.get("VAPID_PRIVATE_KEY", "").strip()
 VAPID_SUB = os.environ.get("VAPID_SUB", "https://fit-app-58275.web.app")  # 推播服務要的聯絡方式：網址或 mailto
-REST_MAX_WAIT = float(os.environ.get("REST_MAX_WAIT", "285"))  # Vercel 免費方案一次最多跑 300 秒
+REST_MAX_WAIT = float(os.environ.get("REST_MAX_WAIT", "285"))  # 一個請求最多等這麼久
 REST_PER_USER = int(os.environ.get("REST_PER_USER", "400"))     # 每個帳號每天最多幾次
 REST_DAILY_LIMIT = int(os.environ.get("REST_DAILY_LIMIT", "3000"))  # 全站每天最多幾次
 REST_MAX_PENDING = int(os.environ.get("REST_MAX_PENDING", "40"))    # 同時在等的最多幾個（每份程式）
@@ -291,6 +292,36 @@ def tidy_body(out: BodyOut) -> dict:
     return {"date": date, "v": v}
 
 
+# ---------- 休眠後剛醒來 ----------
+# 免費主機閒置 15 分鐘會休眠，醒來約一分鐘；這段時間送來的請求會等到醒了才進得來
+
+STARTED = time.time()
+JUST_WOKE = 180  # 啟動後這幾秒內收到的請求，可能在門外等過
+
+
+def waited(ts: float) -> float:
+    """請求在門外等了幾秒：ts 是手機送出的時間（毫秒）。主機醒著時一律 0，手機時鐘不準才不會影響提醒"""
+    now = time.time()
+    if not ts or now - STARTED > JUST_WOKE:
+        return 0.0
+    return max(0.0, min(now - ts / 1000, float(JUST_WOKE)))
+
+
+def warm():
+    """先載入比較慢的套件，第一個人按 AI 才不用多等"""
+    try:
+        import google.auth.transport.requests  # noqa: F401
+        from google.oauth2 import id_token  # noqa: F401
+        import pywebpush  # noqa: F401
+        from google import genai  # noqa: F401
+    except Exception as e:
+        print("warm failed:", type(e).__name__)
+
+
+if os.environ.get("WARM") == "1":
+    threading.Thread(target=warm, daemon=True).start()
+
+
 # ---------- 確認是登入 Fit App 的人 ----------
 
 def verify_token(authorization: str) -> tuple[str, str, str]:
@@ -325,7 +356,7 @@ def verify_user(authorization: str) -> str:
     return uid
 
 
-# ---------- 防止被刷：每個帳號、全站每天的次數（Serverless / 多執行個體時是大約的） ----------
+# ---------- 防止被刷：每個帳號、全站每天的次數（記在記憶體，重新啟動會歸零） ----------
 
 used: dict[str, int] = defaultdict(int)
 refunded: dict[str, int] = defaultdict(int)
@@ -478,6 +509,7 @@ class RestIn(BaseModel):
     id: str = Field(min_length=1, max_length=40)  # 這次休息的代號；App 跳過休息就把代號清掉，這裡就不送
     delay: float = Field(ge=0, le=600)            # 幾秒後提醒
     body: str = Field("", max_length=120)  # 下一組是什麼
+    ts: float = Field(0, ge=0)                    # 手機送出的時間（毫秒）：主機剛醒來時扣掉等的時間
 
 
 rest_used: dict[str, int] = defaultdict(int)
@@ -571,11 +603,12 @@ async def rest_push(body: RestIn, authorization: str = Header("")):
         raise HTTPException(422, "bad endpoint")
     if not rest_allow(uid):
         raise HTTPException(429, "limit")
+    delay = max(0.0, body.delay - waited(body.ts))
     await asyncio.to_thread(rest_log, uid, token, "waiting", body.id)
     # 等到休息結束（App 切到背景也沒關係，這裡照樣在等）
     rest_pending["n"] += 1
     try:
-        await asyncio.sleep(min(body.delay, REST_MAX_WAIT))
+        await asyncio.sleep(min(delay, REST_MAX_WAIT))
     finally:
         rest_pending["n"] -= 1
     now = await asyncio.to_thread(current_rest, uid, token)

@@ -7,7 +7,7 @@ Fit App 新增餐點拍完照，照片下方有「✨ AI 估算」：手機把�
 
 ```
 Fit App（Firebase Hosting，https://fit-app-58275.web.app，手機瀏覽器）
-  → 這個後端（FastAPI，目前部署在 Vercel：藏金鑰、確認登入、限制次數）
+  → 這個後端（FastAPI，Render：藏金鑰、確認登入、限制次數）
   → Gemini（免費方案）
 ```
 
@@ -15,24 +15,22 @@ Fit App（Firebase Hosting，https://fit-app-58275.web.app，手機瀏覽器）
 - 只有名單上的 Fit App 帳號能用；其他帳號、沒登入或後端沒開，App 不會顯示按鈕或會說沒開通。
 - 照片不保存，也不寫進紀錄檔。
 
-## 目前部署：Vercel（Hobby 方案，非商業使用）
+## 部署：Render 免費版
 
-目前的網址：https://fit-app-ai.vercel.app （`/health` 回傳 `{"ok":true,"ai":true,"push":true}` 就是正常）
+設定都在根目錄的 `render.yaml`（Docker、新加坡、`/health` 檢查、`ai/` 有變動才重新部署）。
 
-1. 到 [Google AI Studio](https://aistudio.google.com/apikey) 建立一把 API 金鑰（Free tier）。
-2. 到 [Vercel](https://vercel.com/new) → Import `fit-app`：
-   - **Project Name** 填 `fit-app-ai`
-   - **Root Directory** 選 `ai`
-   - **Environment Variables** 新增 `GEMINI_API_KEY`、`ALLOWED_EMAILS`（以及選填 `VAPID_PRIVATE_KEY`）。
-     **名單上的 email 都要已經在 Fit App 註冊過**：用 email 註冊時 Fit App 不會寄驗證信，還沒註冊的 email 可能被別人搶先註冊來冒用（Google 登入的帳號沒有這個問題）。
-3. 改了 Environment Variables 之後，要到 Deployments 按 Redeploy 才會生效。推到 GitHub `main` 時 Vercel 會自動重新部署。
+1. [Google AI Studio](https://aistudio.google.com/apikey) 的 Gemini 金鑰（Free tier）。
+2. 到 [Render](https://dashboard.render.com/) 用 GitHub 登入 → **New → Blueprint** → 選 `fit-app`。
+3. 填三個值（只填在 Render，不要寫進 repo 或聊天）：`GEMINI_API_KEY`、`ALLOWED_EMAILS`、`VAPID_PRIVATE_KEY`。
+   **`VAPID_PRIVATE_KEY` 要跟原本的一樣**，換掉的話大家的通知都要重新打開。
+   **名單上的 email 都要已經在 Fit App 註冊過**：用 email 註冊時不會寄驗證信，還沒註冊的 email 可能被別人搶先註冊來冒用（Google 登入沒有這個問題）。
+4. 打開 `https://<服務網址>/health`，看到 `{"ok":true,"ai":true,"push":true}` 就是正常，再把 `diet.js` 的 `AI_URL` 換成這個網址。
 
-## 日後商用遷移選項（已備妥 `ai/Dockerfile`）
-
-Vercel Hobby 僅限非商業用途。日後若需正式商用，可直接以 `ai/Dockerfile` 改部署到容器平台：
-- **Render 免費版（不綁信用卡、可商用）**：直接連結 GitHub 使用 `ai/Dockerfile`（15 分鐘無流量會休眠，冷啟動約 30–50 秒）。
-- **Google Cloud Run（需開通 GCP Blaze 綁卡，`asia-east1` 台灣機房）**：含每月免費額度與極低冷啟動，請求逾時設 `360` 秒並可調高 `REST_MAX_WAIT` 至 `300`。
-- **注意**：不要透過 Firebase Hosting `rewrites` 轉發後端請求——Hosting rewrite 有 **60 秒**硬性逾時，會切斷最長 285–300 秒的 `POST /rest` 與 90 秒的 `POST /program`；應讓前端 `diet.js` 的 `AI_URL` 直接指向後端網址。
+### 免費版的限制
+- 閒置 15 分鐘會休眠，醒來約 1 分鐘；Render 也可能隨時重新啟動。0.1 顆 CPU、512 MB 記憶體，每月 750 小時。官方不建議正式服務用免費版，人多了要升級付費版。
+- App 的處理：按鈕先照上次的結果顯示，呼叫前先用 `/health` 叫醒（`diet.js` 的 `aiFetch`）。休息提醒會帶送出的時間，剛醒來時扣掉在門外等的秒數（`waited()`）。
+- 重新啟動時，正在等的休息提醒會不見，當天次數也會歸零。
+- 不要用 Firebase Hosting `rewrites` 轉發：有 60 秒逾時，會切斷 `POST /rest` 和 `POST /program`。
 
 ## 環境變數一覽
 
@@ -44,7 +42,7 @@ Vercel Hobby 僅限非商業用途。日後若需正式商用，可直接以 `ai
 | `VAPID_PRIVATE_KEY` | （選填） | 休息提醒與好友推播的私密金鑰（P-256，base64url）。公開的那把寫在 App 的 `VAPID_PUBLIC`，兩把要成對；沒設就不能開背景推播 |
 | `VAPID_SUB` | `https://fit-app-58275.web.app` | Web Push 聯絡網址或 `mailto:` |
 | `ALLOWED_ORIGINS` | `https://fit-app-58275.web.app,https://fit-app-58275.firebaseapp.com,http://localhost:8031,http://127.0.0.1:8031` | 允許呼叫的瀏覽器來源（CORS） |
-| `REST_MAX_WAIT` | `285` | 休息提醒最多等幾秒（Vercel 免費方案一個請求最多跑 300 秒） |
+| `REST_MAX_WAIT` | `285` | 休息提醒最多等幾秒 |
 | `REST_PER_USER` | `400` | 每個帳號每天最多排幾次休息提醒 |
 | `REST_DAILY_LIMIT` | `3000` | 全站每天最多幾次休息提醒 |
 | `REST_MAX_PENDING` | `40` | 同時在等的休息提醒最多幾個（每份程式） |

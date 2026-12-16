@@ -973,7 +973,7 @@ async function setRestNotify(input) {
     let st = 0;
     try {
       const token = await window.cloud.idToken();
-      st = (await fetch(`${AI_URL}/rest/check`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } })).status;
+      st = (await aiFetch('/rest/check', { method: 'POST', headers: { Authorization: `Bearer ${token}` } })).status;
     } catch (e) { st = 0; }
     if (st !== 200) {
       input.checked = false;
@@ -1033,8 +1033,8 @@ async function scheduleRestPush() {
     fetch(`${AI_URL}/rest`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ sub: sub.toJSON(), id, delay: Math.max(0, (rest.endsAt - Date.now()) / 1000), body: (next ? `下一組：${next}` : '').slice(0, 120) }),
-    }).then((r) => { if (r.status === 410 || r.status === 403) restNotifyLost(); }).catch(() => { /* 沒網路：回到 App 時畫面上還是會提醒 */ });
+      body: JSON.stringify({ sub: sub.toJSON(), id, ts: Date.now(), delay: Math.max(0, (rest.endsAt - Date.now()) / 1000), body: (next ? `下一組：${next}` : '').slice(0, 120) }),
+    }).then((r) => { aiSeen = Date.now(); if (r.status === 410 || r.status === 403) restNotifyLost(); }).catch(() => { /* 沒網路：回到 App 時畫面上還是會提醒 */ });
   } catch (e) { restPushId = null; }
 }
 // 測試通知：10 秒後推一則，回到 App 時看伺服器記下的結果，找出哪一步沒過
@@ -1049,7 +1049,7 @@ async function startPushTest() {
   add(!!sub, sub ? `推播訂閱：${new URL(sub.endpoint).hostname}` : '沒有推播訂閱：把開關關掉再打開');
   const token = await window.cloud.idToken();
   let st = 0;
-  try { st = (await fetch(`${AI_URL}/rest/check`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } })).status; } catch (e) { st = 0; }
+  try { st = (await aiFetch('/rest/check', { method: 'POST', headers: { Authorization: `Bearer ${token}` } })).status; } catch (e) { st = 0; }
   add(st === 200, st === 200 ? '伺服器：這個帳號可以用推播' : st === 403 ? '伺服器：這個帳號不在名單上' : `伺服器連不上（${st || '沒網路'}）`);
   if (!sub || st !== 200) {
     openModal(`<h2>測試通知</h2><ul class="push-test">${lines.join('')}</ul><div class="btn-row"><button type="button" class="btn btn-primary" data-action="close-modal">好</button></div>`);
@@ -2985,7 +2985,7 @@ async function aiProgram(text) {
   if (!token) throw Object.assign(new Error('login'), { status: 401 });
   let res;
   try {
-    res = await fetch(`${AI_URL}/program`, {
+    res = await aiFetch('/program', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
       body: JSON.stringify({ text }),

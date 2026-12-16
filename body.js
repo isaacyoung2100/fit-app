@@ -197,7 +197,7 @@ async function bodyScan(file) {
   try {
     const token = await window.cloud.idToken();
     if (!token) throw Object.assign(new Error('login'), { status: 401 });
-    const res = await fetch(`${AI_URL}/inbody`, {
+    const res = await aiFetch('/inbody', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
       body: JSON.stringify({ image: img.split(',')[1] }),

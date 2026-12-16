@@ -855,7 +855,7 @@ async function pushSub() {
 async function frSeal() {
   const sub = await pushSub();
   const token = await window.cloud.idToken();
-  const r = await fetch(`${AI_URL}/friend/seal`, {
+  const r = await aiFetch('/friend/seal', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ sub: sub.toJSON() }),
   });
   if (!r.ok) throw new Error(`seal ${r.status}`);
@@ -907,9 +907,9 @@ async function nudgeFriend(to, k, s, seal) {
   if (!seal || !window.cloud) return;
   try {
     const token = await window.cloud.idToken();
-    await fetch(`${AI_URL}/friend/nudge`, {
+    await aiFetch('/friend/nudge', {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ to, seal, s, k }),
-    });
+    }, true);
   } catch (e) { /* 沒送到就算了，對方打開 App 還是看得到 */ }
 }
 document.addEventListener('change', (e) => { if (e.target.id === 'fr-notify') setFrNotify(e.target); });
