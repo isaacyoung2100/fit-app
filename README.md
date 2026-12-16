@@ -84,7 +84,7 @@ Each exercise has its own weight unit (kg / lb). Pick it next to the exercise in
 
 ## AI 估算後端
 
-`ai/` is a small FastAPI backend on Vercel that holds the Gemini key and checks the Firebase login. Deployment steps and settings are in [ai/README.md](ai/README.md). Its tests: `cd ai && pytest test_app.py`.
+`ai/` is a small FastAPI backend on Render that holds the Gemini key and checks the Firebase login. Deployment steps and settings are in [ai/README.md](ai/README.md). Its tests: `cd ai && pytest test_app.py`.
 
 ## 資料
 

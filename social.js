@@ -848,8 +848,7 @@ function frNotifyHtml() {
 async function pushSub() {
   const reg = await swReg();
   if (!reg) throw new Error('no service worker');
-  return (await reg.pushManager.getSubscription())
-    || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(VAPID_PUBLIC) });
+  return (await pushCurrent(reg)) || pushSubscribe(reg);
 }
 // 把這支手機的推播訂閱交給後端加密，放進摘要
 async function frSeal() {
@@ -896,8 +895,8 @@ async function frNotifyRefresh() {
   const S = window.cloud && window.cloud.social.get();
   if (!frNotifyOn() || !S || !S.mineReady || !pushPossible()) return;
   try {
-    const sub = await (await swReg()).pushManager.getSubscription();
-    if (!sub) { localStorage.removeItem(FR_NOTIFY); return; }
+    const sub = await pushCurrent(await swReg());
+    if (!sub) { localStorage.removeItem(FR_NOTIFY); toast('好友通知失效了，到「我的」重新打開'); return; }
     if (S.mine.pk && localStorage.getItem(FR_NOTIFY + '.ep') === sub.endpoint) return;
     await frSeal();
   } catch (e) { /* 下次再試 */ }

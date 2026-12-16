@@ -15,7 +15,7 @@
 ## 關鍵設計
 - **目標優先序**：單日目標採用 `手動指定 (dayTypes[date]) > 運動自動判定 (autoType，只要當天有重訓或其他運動) > 星期預設 (week[0..6])`，讓未規劃日子的使用者仍可依訓練自動切換熱量目標。
 - **照片與主紀錄分離儲存（純本機）**：餐點照片壓縮為長邊 1024px 的 JPEG Data URL（限制 `PHOTO_MAX = 280000` 字元），只把 `pid` 存進 `state.diet.meals`，影像本體僅存在裝置本機的 `IndexedDB`（`fitapp-photos`），不再上傳至雲端 Firestore `users/{uid}/photos/{pid}`，避免 `gymlog.v1` 膨脹並控管 Firebase Spark 免費額度（僅先前版本曾上傳的舊照片仍可透過 `cloud.getPhoto` / `delPhoto` 讀取或刪除）。
-- **AI 端點設定與本機除錯**：`AI_URL` 預設為 `https://fit-app-ai.vercel.app`，可透過 `localStorage['fitapp.aiurl']` 覆蓋以指向本機 FastAPI；在 `localhost`/`127.0.0.1` 未設定 `fitapp.aiurl` 時會跳過 `/health` 檢查。
+- **AI 端點設定與本機除錯**：`AI_URL` 預設為 `https://fit-app-ai.onrender.com`，可透過 `localStorage['fitapp.aiurl']` 覆蓋以指向本機 FastAPI；在 `localhost`/`127.0.0.1` 未設定 `fitapp.aiurl` 時會跳過 `/health` 檢查。
 
 ## 注意事項
 - **多處共用 `AI_URL`**：`AI_URL` 雖宣告於 `diet.js`，但 `app.js`（課表匯入、休息推播）與 `social.js`（好友推播封裝與發送）都直接共用它；日後搬遷後端網址時只需改 `diet.js` 這一處。

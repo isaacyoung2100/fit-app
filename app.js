@@ -983,8 +983,7 @@ async function setRestNotify(input) {
     try {
       const reg = await swReg();
       if (!reg) throw new Error('no service worker');
-      const sub = (await reg.pushManager.getSubscription())
-        || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(VAPID_PUBLIC) });
+      const sub = (await pushCurrent(reg)) || await pushSubscribe(reg);
       if (!sub) throw new Error('no sub');
     } catch (e) {
       input.checked = false;
@@ -1002,9 +1001,19 @@ async function setRestNotify(input) {
 }
 
 /* ---------- 休息提醒推播：iPhone 會暫停背景的 App，改由後端在休息結束時推通知 ---------- */
-const VAPID_PUBLIC = 'BDvnMxu_JBI9IetvuC4HNIas6Iz5oCCQ8C4_TI3VFzndK_q66GxF39rhgAEURJKcw3tuk83etmh8Dvtb93zz2Yk';
+const VAPID_PUBLIC = 'BKyA7krPARd10hN-Cgxj_N0q3PzrsSgNxCYcnBqWV29LuKSqRO8CdnnArqCoA6MUI8PMpxR7GwblBq4EHZ7m5S0';
 const b64uBytes = (s) => Uint8Array.from(atob((s + '==='.slice((s.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 const canPush = () => 'PushManager' in window && 'serviceWorker' in navigator && 'Notification' in window;
+const pushSubscribe = (reg) => reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(VAPID_PUBLIC) });
+// 這支手機現在的推播訂閱；是用換掉之前的金鑰訂的就重新訂（舊的新後端送不出去），訂不了回傳 null
+async function pushCurrent(reg) {
+  const sub = await reg.pushManager.getSubscription();
+  const key = sub && sub.options && sub.options.applicationServerKey;
+  if (!key) return sub;
+  const a = new Uint8Array(key), b = b64uBytes(VAPID_PUBLIC);
+  if (a.length === b.length && a.every((x, i) => x === b[i])) return sub;
+  try { await sub.unsubscribe(); return await pushSubscribe(reg); } catch (e) { console.warn('push renew', e); return null; }
+}
 // 現在開得起來嗎：後端有設好、有登入、iPhone 要從主畫面打開
 const pushPossible = () => canPush() && pushReady && !!(window.cloud && window.cloud.signedIn()) && (!isIos() || isStandalone());
 const pushOn = () => restNotifyOn() && pushPossible();
@@ -1024,7 +1033,7 @@ async function scheduleRestPush() {
   restPushId = id;
   try {
     const reg = await swReg();
-    const sub = reg && await reg.pushManager.getSubscription();
+    const sub = reg && await pushCurrent(reg);
     if (!sub) { if (reg) restNotifyLost(); restPushId = null; return; }
     const token = await window.cloud.idToken();
     await window.cloud.setRest(id);
@@ -1045,7 +1054,7 @@ async function startPushTest() {
   add(Notification.permission === 'granted', `通知權限：${Notification.permission === 'granted' ? '已允許' : '沒有允許（設定 → 通知 → Fit App）'}`);
   const reg = await swReg();
   add(!!reg, reg ? 'App 的背景程式已裝好' : 'App 的背景程式沒裝好：把 App 完全關掉再打開');
-  const sub = reg && await reg.pushManager.getSubscription().catch(() => null);
+  const sub = reg && await pushCurrent(reg).catch(() => null);
   add(!!sub, sub ? `推播訂閱：${new URL(sub.endpoint).hostname}` : '沒有推播訂閱：把開關關掉再打開');
   const token = await window.cloud.idToken();
   let st = 0;

@@ -412,7 +412,7 @@ async function openShare(canvas, text, name, afterSave = false, top = '') {
 // 網頁不能直接寫進相簿：iPhone / Android 用分享選單的「儲存影像」，電腦直接下載
 // ---------- AI 看照片估營養：照片送到我們的後端（ai/），金鑰藏在那裡 ----------
 // 後端網址；測試時可以用 localStorage 的 fitapp.aiurl 換掉
-const AI_URL = (localStorage.getItem('fitapp.aiurl') || 'https://fit-app-ai.vercel.app').replace(/\/$/, '');
+const AI_URL = (localStorage.getItem('fitapp.aiurl') || 'https://fit-app-ai.onrender.com').replace(/\/$/, '');
 // 後端閒置 15 分鐘會休眠，醒來約一分鐘：先用上次問到的結果，按鈕才不會晚一分鐘才出現
 const AI_HEALTH = 'fitapp.aihealth';
 const AI_AWAKE = 10 * 60e3; // 這麼久以內回應過就當作還醒著

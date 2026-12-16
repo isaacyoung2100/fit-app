@@ -7,7 +7,7 @@ Fit App 是一個面向手機、可離線使用的重訓與飲食追蹤 PWA。�
 - **前端**：原生 HTML / CSS / ES6+ JavaScript（零框架、無 npm 建置鏈）、PWA + Service Worker（`sw.js`）、`localStorage` + `IndexedDB`。
 - **建置與部署**：`build.py` 打包成單檔 `dist/index.html`；Firebase Hosting（專案 `fit-app-58275`，正式網址 `https://fit-app-58275.web.app`）。
 - **認證與資料庫**：Firebase Auth（Google / Email）＋ Cloud Firestore（動態載入官方 CDN ESM 13.4.0 SDK）。
-- **AI 與 Web Push 後端**：Python FastAPI（`ai/app.py`）、`google-genai`（Gemini API）、`pywebpush`、`cryptography`（AES-GCM）；目前部署在 Vercel，可經由 `ai/Dockerfile` 移往容器平台。
+- **AI 與 Web Push 後端**：Python FastAPI（`ai/app.py`）、`google-genai`（Gemini API）、`pywebpush`、`cryptography`（AES-GCM）；部署在 Render 免費版（`render.yaml`＋`ai/Dockerfile`，閒置會休眠，見 `ai/README.md`）。
 
 ## 模組地圖
 | 模組 | 職責 | 文件 |
@@ -24,7 +24,7 @@ Fit App 是一個面向手機、可離線使用的重訓與飲食追蹤 PWA。�
 ## 資料流
 1. **本機優先儲存**：所有訓練與飲食異動先寫入 `state` → `localStorage`（`gymlog.v1` 或依帳號隔離 `gymlog.v1.u.<uid>`）；餐點照片則壓縮後存於 `IndexedDB`（`fitapp-photos`）。
 2. **雲端雙向同步**：狀態變更時觸發 `window.cloud.changed()`（1.2 秒節流），將各文件序列化為 `{ v: JSON }` 批次寫入 `users/{uid}/{sessions,meals,data}`，同時重算給好友看的 `shared/{uid}` 摘要；另一端登入時透過 Firestore `onSnapshot` 即時合併。
-3. **AI 與推播呼叫**：前端夾帶 Firebase `Bearer` Token 直接呼叫 `AI_URL`（預設 `https://fit-app-ai.vercel.app`，不走 Hosting rewrite）；後端驗證身分與 `ALLOWED_EMAILS`/`ALLOWED_UIDS` 後呼叫 Gemini 或透過 `pywebpush` 發送 Web Push。
+3. **AI 與推播呼叫**：前端夾帶 Firebase `Bearer` Token 直接呼叫 `AI_URL`（預設 `https://fit-app-ai.onrender.com`，不走 Hosting rewrite）；後端驗證身分與 `ALLOWED_EMAILS`/`ALLOWED_UIDS` 後呼叫 Gemini 或透過 `pywebpush` 發送 Web Push。
 
 ## 如何跑起來
 - **本機預覽前端**：
