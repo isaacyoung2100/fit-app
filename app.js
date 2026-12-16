@@ -69,7 +69,7 @@ let planEditing = false;
 let meView = 'main';     // 我的：main | plan 看課表
 let openCards = new Set();   // 訓練中手動展開的動作卡
 let tab = 'diet';
-let dataView = 'diet';   // 統計頁：diet 飲食體重 | train 訓練紀錄 | ex 動作進度
+let dataView = 'train';  // 統計頁：diet 飲食體重 | train 訓練紀錄 | ex 動作進度
 let anWeeks = 1;         // 動作進度 → 分析看最近幾週：1（本週，預設）、4 或 12
 const periodName = (w) => (w === 1 ? '本週' : `近 ${w} 週`);
 const AN = 'an';         // progressEx 是這個值 = 這個肌群的分析
@@ -1011,6 +1011,11 @@ let restPushId = null; // 這次休息排的推播代號
 // service worker 沒裝好（例如不是 https）就不要一直等
 const swReg = () => Promise.race([navigator.serviceWorker.ready, new Promise((ok) => setTimeout(() => ok(null), 3000))]);
 
+// 這支手機的推播失效了：關掉開關，也要講，不然會以為還開著
+function restNotifyLost() {
+  localStorage.removeItem(NOTIFY_KEY);
+  toast('休息通知失效了，到「我的」重新打開');
+}
 async function scheduleRestPush() {
   restPushId = null;
   if (!rest || !pushOn()) return;
@@ -1019,7 +1024,7 @@ async function scheduleRestPush() {
   try {
     const reg = await swReg();
     const sub = reg && await reg.pushManager.getSubscription();
-    if (!sub) { if (reg) localStorage.removeItem(NOTIFY_KEY); restPushId = null; return; }
+    if (!sub) { if (reg) restNotifyLost(); restPushId = null; return; }
     const token = await window.cloud.idToken();
     await window.cloud.setRest(id);
     if (restPushId !== id || !rest || !token) return; // 已經跳過、又開始下一次，或沒登入
@@ -1028,7 +1033,7 @@ async function scheduleRestPush() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ sub: sub.toJSON(), id, delay: Math.max(0, (rest.endsAt - Date.now()) / 1000), body: (next ? `下一組：${next}` : '').slice(0, 120) }),
-    }).then((r) => { if (r.status === 410 || r.status === 403) localStorage.removeItem(NOTIFY_KEY); }).catch(() => { /* 沒網路：回到 App 時畫面上還是會提醒 */ });
+    }).then((r) => { if (r.status === 410 || r.status === 403) restNotifyLost(); }).catch(() => { /* 沒網路：回到 App 時畫面上還是會提醒 */ });
   } catch (e) { restPushId = null; }
 }
 // 測試通知：10 秒後推一則，回到 App 時看伺服器記下的結果，找出哪一步沒過
@@ -1151,6 +1156,7 @@ const NOTIFY_KEY = 'fitapp.restNotify'; // 這支手機：休息結束時 App �
 const canNotify = () => 'Notification' in window && 'serviceWorker' in navigator;
 const restNotifyOn = () => canNotify() && localStorage.getItem(NOTIFY_KEY) === '1' && Notification.permission === 'granted';
 function restNotifyHint() {
+  if (!canNotify() && !isIos()) return '這個瀏覽器不支援通知';
   const signed = !!(window.cloud && window.cloud.signedIn());
   if (isIos()) {
     if (!canPush() || !isStandalone()) return 'iPhone 要從主畫面的 Fit App 圖示打開，才能開這個（iOS 16.4 以上）';
@@ -1169,10 +1175,10 @@ function restCardHtml() {
         <label class="feat-main" for="rest-sec"><b>組間休息</b><small>打勾完成一組後開始倒數，時間到會跳提醒</small></label>
         <select id="rest-sec" class="btn btn-ghost rest-sel">${opts}</select>
       </div>
-      ${canNotify() ? `<label class="feat-row">
-        <span class="feat-main"><b>在背景也通知</b><small>${restNotifyHint()}</small></span>
-        <input type="checkbox" class="switch" id="rest-notify" role="switch"${restNotifyOn() && (!isIos() || pushPossible()) ? ' checked' : ''}${isIos() && !pushPossible() ? ' disabled' : ''}>
-      </label>` : ''}
+      <label class="feat-row">
+        <span class="feat-main"><b>切換 App 也通知</b><small>${restNotifyHint()}</small></span>
+        <input type="checkbox" class="switch" id="rest-notify" role="switch"${restNotifyOn() && (!isIos() || pushPossible()) ? ' checked' : ''}${!canNotify() || (isIos() && !pushPossible()) ? ' disabled' : ''}>
+      </label>
       ${pushOn() ? '<button type="button" class="btn btn-ghost btn-block push-test-btn" data-action="push-test">傳一則測試通知（10 秒後）</button>' : ''}
     </div>`;
 }
@@ -1880,7 +1886,7 @@ function overviewData(now = Date.now()) {
   return { week: sum(week), lastWeek: sum(lastWeek), up, down, ready: ready.filter((r) => !up.some((u) => u.id === r.id && u.kind === 'w')), stuck, idle, best4, groups, goal: perWeek(), acts: (state.activities || []).filter((a) => a.date >= ymd(mon)).length };
 }
 
-function overviewHtml() {
+function exOverviewHtml() { // 不能叫 overviewHtml：diet.js 的飲食體重頁已經用了（共用全域）
   const O = overviewData();
   const exBtn = (id, right, sub = '') => `
     <button type="button" class="an-ex" data-action="pick-ex" data-id="${esc(id)}">
@@ -1936,7 +1942,7 @@ function renderProgress() {
   const ovTab = `<button type="button" role="tab" aria-selected="${progressGroup === OV}" class="grp grp-ov${progressGroup === OV ? ' active' : ''}" data-action="pick-grp" data-v="${OV}">📈 總覽</button>`;
   if (progressGroup === OV) {
     const tabsOv = groups.map((g) => `<button type="button" role="tab" aria-selected="false" class="grp" data-action="pick-grp" data-v="${esc(g)}">${esc(g)}<small class="num">${ids.filter((id) => groupOf(id) === g).length}</small></button>`).join('');
-    return `<div class="grp-tabs" role="tablist" aria-label="肌群">${ovTab}${tabsOv}</div>${overviewHtml()}`;
+    return `<div class="grp-tabs" role="tablist" aria-label="肌群">${ovTab}${tabsOv}</div>${exOverviewHtml()}`;
   }
   if (progressEx && progressEx !== AN && progressGroup && groupOf(progressEx) !== progressGroup) progressEx = null;
   if (!progressGroup || !groups.includes(progressGroup)) {
