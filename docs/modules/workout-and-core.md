@@ -14,7 +14,7 @@
 - 被依賴：`diet.js`、`social.js`、`cloud.js` 均在執行期呼叫本模組的全域工具與 `state`。
 
 ## 關鍵設計
-- **嚴格的 `<script>` 載入順序**：`index.html` 依序載入 `program.js` → `diet.js` → `social.js` → `app.js` → `cloud.js`。`diet.js` 與 `social.js` 頂層只放常數與函式宣告，確保在 `app.js` 執行 `loadState()` 與 `setTab()` 時所有函式已就緒。
+- **嚴格的 `<script>` 載入順序**：`index.html` 依序載入 `program.js` → `diet.js` → `body.js` → `social.js` → `app.js` → `cloud.js`。`diet.js` 與 `social.js` 頂層只放常數與函式宣告，確保在 `app.js` 執行 `loadState()` 與 `setTab()` 時所有函式已就緒。
 - **帳號隔離與無閃爍啟動**：未登入用 `gymlog.v1`，登入後改用 `gymlog.v1.u.<uid>`，並以 `gymlog.store` 記住上次開啟的儲存空間，讓重開 App 不需等 Firebase 回應就能立刻顯示畫面；主題（`fitapp.theme`）、字體（`fitapp.fs`）與主畫面圖示（`fitapp.icon` / `?icon=`）在 `index.html` `<head>` 內先套用，避免深色模式閃爍。
 - **版本自動更新檢查**：`build.py` 在打包時把 `<meta name="fitapp-build" content="__BUILD__">` 替換為 UNIX 時間戳；`app.js` 的 `checkUpdate()` 於頁面切回前景與每 10 分鐘以 `cache: 'no-store'` 抓首頁比對，若版本不同且使用者沒有正在輸入或開啟對話框，即自動 reload（避免舊分頁把新版欄位覆寫遺失）。
 - **Service Worker（`sw.js`）與 iOS 限制**：快取名稱 `gymlog-v6`，HTML 導航僅對 `/` 與 `/index.html` 採 `cache: 'no-cache'` network-first 並寫回 `./` 快取（離線時退回 `./`），避免 `/privacy.html`、`/delete-account.html` 等獨立靜態頁覆蓋主程式快取；固定版本（13.4.0）的 Firebase CDN 模組亦會快取。因 iOS 會暫停背景網頁，組間休息推播交由後端 `POST /rest` 計時發送，App 回到前景或取消休息時透過寫入 Firestore `users/{uid}.rest` 中止推播。
@@ -22,5 +22,5 @@
 
 ## 注意事項
 - **單檔內嵌要求**：任何新增的 JS/CSS 檔案若沒在 `index.html` 與 `build.py` 的 `replacements` 同步加入，正式打包出的 `dist/index.html` 會缺少該檔案。
-- **全域命名衝突風險**：`program.js`、`diet.js`、`social.js`、`app.js` 共享頂層作用域（僅 `cloud.js` 使用 IIFE），新增頂層變數或函式時需避免跨檔撞名。
+- **全域命名衝突風險**：`program.js`、`diet.js`、`body.js`、`social.js`、`app.js` 共享頂層作用域（僅 `cloud.js` 使用 IIFE），新增頂層變數或函式時需避免跨檔撞名。
 - **靜態資源與 Hosting 設定**：`firebase.json` 對 `/`、`/index.html`、`/sw.js`、`/manifest.webmanifest` 設 `Cache-Control: no-cache`，切勿加入全域 `"**" -> "/index.html"` rewrite，以免影響靜態資源 404 與 `?icon=`/`?add=` 行為。

@@ -62,7 +62,7 @@ const ACT_TYPES = {
   other: { name: '其他', ico: '✨', met: [3.5, 5, 8] },
 };
 const ACT_LEVELS = ['輕鬆', '中等', '激烈'];
-const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], activities: [], active: null, program: null, archived: [], diet: null, features: null, fixes: [] };
+const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], activities: [], active: null, program: null, archived: [], diet: null, body: {}, features: null, fixes: [] };
 
 let state = loadState();
 let planEditing = false;
@@ -109,6 +109,7 @@ function loadState(key = storeKey) {
     s.fixes.push('notes-back');
   }
   s.diet = cleanDiet(s.diet);
+  s.body = cleanBody(s.body);
   s.activities = cleanActivities(s.activities);
   s.features = cleanFeatures(s.features);
   for (const x of s.sessions) {
@@ -1184,11 +1185,11 @@ function restCardHtml() {
 }
 
 /* 統計：訓練紀錄 / 動作進度 / 飲食體重 */
-const DATA_VIEWS = [['diet', '飲食體重'], ['train', '訓練紀錄'], ['ex', '動作進度']];
+const DATA_VIEWS = [['diet', '飲食體重'], ['train', '訓練紀錄'], ['ex', '動作進度'], ['body', '身體組成']];
 function renderData() {
   const views = DATA_VIEWS.filter(([v]) => v !== 'diet' || dietOn());
   if (!views.some(([v]) => v === dataView)) dataView = 'train';
-  const body = dataView === 'ex' ? renderProgress() : dataView === 'diet' ? overviewHtml() : renderHistory();
+  const body = dataView === 'ex' ? renderProgress() : dataView === 'diet' ? overviewHtml() : dataView === 'body' ? bodyHtml() : renderHistory();
   return `
     <div class="seg data-seg" role="tablist">
       ${views.map(([v, label]) => `<button type="button" role="tab" aria-selected="${dataView === v}" class="${dataView === v ? 'active' : ''}" data-action="data-view" data-v="${v}">${label}</button>`).join('')}
@@ -1199,6 +1200,7 @@ function renderData() {
 
 // 可愛動物：訓練紀錄是 Mimi、動作進度是 Lulu、飲食體重是 Mimi，依資料說一句話（其他主題不顯示）
 function dataSayHtml() {
+  if (dataView === 'body') return '';
   let who = 'mimi', line = '';
   if (dataView === 'train') {
     if (!state.sessions.length && !(state.activities || []).length) return '';
@@ -3141,9 +3143,10 @@ async function importText(text) {
   const knownMeals = new Set(state.diet.meals.map((m) => m.id));
   const newMeals = inDiet.meals.filter((m) => !knownMeals.has(m.id));
   const newWeights = Object.entries(inDiet.weights).filter(([k]) => !(k in state.diet.weights));
+  const newBody = Object.entries(cleanBody(data.body)).filter(([k]) => !state.body[k]);
   const goalsDiffer = !!(data.diet && data.diet.settings) && JSON.stringify(inDiet.settings) !== JSON.stringify(state.diet.settings);
   const hasNewArch = cleanArchived(data.archived).some((p) => !(state.archived || []).some((x) => x.id === p.id) && p.id !== prog().id);
-  if (!added.length && !addedActs.length && !programDiffers && !newMeals.length && !newWeights.length && !goalsDiffer && !hasNewArch) { toast('沒有新的資料可以匯入'); return; }
+  if (!added.length && !addedActs.length && !programDiffers && !newMeals.length && !newWeights.length && !newBody.length && !goalsDiffer && !hasNewArch) { toast('沒有新的資料可以匯入'); return; }
 
   if (added.length || addedActs.length) {
     if (!(await confirmDialog('匯入紀錄', `會新增 ${added.length + addedActs.length} 筆運動紀錄（已存在的不會重複）。`, '匯入'))) return;
@@ -3156,6 +3159,10 @@ async function importText(text) {
     state.diet.meals.push(...newMeals);
     for (const [k, v] of newWeights) state.diet.weights[k] = v;
     for (const [k, v] of Object.entries(inDiet.dayTypes)) if (!(k in state.diet.dayTypes)) state.diet.dayTypes[k] = v;
+    saveState();
+  }
+  if (newBody.length && (await confirmDialog('匯入身體組成', `會新增 ${newBody.length} 筆 InBody 紀錄（已存在的不會重複）。`, '匯入'))) {
+    state.body = cleanBody({ ...Object.fromEntries(newBody), ...state.body });
     saveState();
   }
   if (goalsDiffer) {
@@ -3751,10 +3758,11 @@ document.addEventListener('click', async (e) => {
       break;
     }
     case 'wipe':
-      if (!state.sessions.length && !state.diet.meals.length && !Object.keys(state.diet.weights).length) { toast('目前沒有紀錄'); return; }
-      if (!(await confirmDialog('清除所有紀錄？', `會刪掉 ${state.sessions.length} 筆訓練、${state.diet.meals.length} 筆飲食和所有體重紀錄，無法復原。建議先匯出備份。`, '全部清除', true))) return;
+      if (!state.sessions.length && !state.diet.meals.length && !Object.keys(state.diet.weights).length && !bodyList().length) { toast('目前沒有紀錄'); return; }
+      if (!(await confirmDialog('清除所有紀錄？', `會刪掉 ${state.sessions.length} 筆訓練、${state.diet.meals.length} 筆飲食、所有體重和身體組成紀錄，無法復原。建議先匯出備份。`, '全部清除', true))) return;
       state.sessions = [];
       state.activities = [];
+      state.body = {};
       state.diet = { ...cleanDiet(null), settings: state.diet.settings };
       saveState();
       render();

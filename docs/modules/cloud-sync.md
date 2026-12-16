@@ -15,7 +15,7 @@
 - 被依賴：`app.js`、`diet.js`、`social.js` 均透過 `window.cloud` 與雲端互動。
 
 ## 關鍵設計
-- **單一 `{ v: JSON }` 字串文件與遠端清理**：每筆訓練、餐點與設定檔（`d/main`、`d/diet`、`d/active`、`d/acts`、`d/progs`）都序列化為 `{ v: string }`（規則限制 `< 500000` 字元），搭配 `gymlog.sync.<uid>` 紀錄上次同步版本來區分「本地刪除」與「遠端新增」，且所有遠端讀取進來都要經過本地的 `clean*` 函式驗證。
+- **單一 `{ v: JSON }` 字串文件與遠端清理**：每筆訓練、餐點與設定檔（`d/main`、`d/diet`、`d/active`、`d/acts`、`d/progs`，以及身體組成一天一份的 `d/body-YYYY-MM-DD`，避免兩台離線新增時整份互蓋）都序列化為 `{ v: string }`（規則限制 `< 500000` 字元），搭配 `gymlog.sync.<uid>` 紀錄上次同步版本來區分「本地刪除」與「遠端新增」，且所有遠端讀取進來都要經過本地的 `clean*` 函式驗證。
 - **三個集合收到初始快照前不上傳**：`firstSnaps < 3` 時禁止 `push()`，若為全新裝置（`freshLocal === true`）則以雲端為準，防止新手機一登入就把雲端舊紀錄清空。
 - **好友頁本機快取秒開（`fitapp.socCache`）**：開啟 App 時在 Firebase SDK 載入前就先從 `localStorage` 載入上次登入帳號的好友列表、摘要、貼紙與好友碼（標記 `cached: true`），讓列表瞬間呈現；直到連線完成才解除唯讀並以即時監聽覆蓋，登出時清除快取。
 - **`firestore.rules` 隱私設計**：

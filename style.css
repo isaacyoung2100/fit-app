@@ -1678,3 +1678,43 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 .fr-act-btn .st-chip { font-size: calc(12px * var(--fs)); padding: 1px 7px 1px 5px; }
 .card.fr-got { margin: 0 0 12px; padding: 12px 16px; background: var(--surface); }
 .ov-more summary { cursor: pointer; padding: 12px 8px; font-weight: 700; color: var(--accent); }
+
+/* ---------- 身體組成（InBody） ---------- */
+.data-seg button { padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+.body-empty { padding: 20px 16px; }
+.body-empty p { margin: 8px 0 4px; line-height: 1.6; }
+.body-manual { display: block; margin: 12px auto 0; }
+.body-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.body-vs { margin: 8px 2px 0; }
+.body-seg { display: flex; margin-bottom: 10px; }
+.body-seg button { flex: 1; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+.body-more > div { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+.body-more > div:last-child { border-bottom: 0; }
+.body-more span { color: var(--ink-2); }
+.body-more small { color: var(--ink-3); font-weight: 600; }
+.body-seg-t { width: 100%; border-collapse: collapse; }
+.body-seg-t th, .body-seg-t td { padding: 8px 2px; border-bottom: 1px solid var(--line); text-align: right; }
+.body-seg-t th:first-child { text-align: left; font-weight: 600; color: var(--ink-2); }
+.body-seg-t td { font-weight: 700; }
+.body-seg-t thead th { font-size: calc(12px * var(--fs)); color: var(--ink-3); }
+.body-seg-t tbody tr:last-child > * { border-bottom: 0; }
+.body-img { display: block; width: 100%; max-height: 240px; overflow: auto; margin-top: 12px; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); cursor: zoom-in; }
+.body-img img { display: block; width: 100%; }
+.body-img.zoom { max-height: 46vh; cursor: zoom-out; }
+.body-img.zoom img { width: 230%; max-width: none; }
+.body-busy { text-align: center; font-weight: 700; padding: 26px 0; }
+.body-msg:empty { display: none; }
+.body-grid { display: grid; gap: 8px; margin-top: 8px; }
+.body-f { display: flex; align-items: center; gap: 8px; }
+.body-f > span { flex: 1; font-weight: 700; }
+.body-f .inp { width: 108px; text-align: right; font-weight: 700; }
+.body-f .inp[type=date] { width: 168px; }
+.body-f i { width: 44px; font-style: normal; font-size: calc(12px * var(--fs)); color: var(--ink-3); }
+.body-f.bad .inp { border-color: var(--danger); }
+.body-warn { color: var(--danger); margin: 8px 0 0; }
+.body-d { margin-top: 14px; }
+.body-d summary { cursor: pointer; font-weight: 700; color: var(--accent); padding: 4px 0; }
+.body-w { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; }
+.body-w input { width: 20px; height: 20px; accent-color: var(--accent); }
+.body-ai-note { margin: 10px 2px 0; line-height: 1.5; }
+.body-msg { margin: 8px 2px 10px; }

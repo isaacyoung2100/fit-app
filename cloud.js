@@ -39,6 +39,8 @@ let pendingRender = false;
 localStorage.removeItem('gymlog.photoq'); // 舊版的「待上傳照片」佇列：照片改成只存本機，用不到了
 
 /* ---------- 本機資料 ↔ 雲端文件 ---------- */
+const BODY_DOC = 'body-'; // data/body-2026-03-05
+const bodyKey = (key) => key.startsWith(`d/${BODY_DOC}`);
 function localDocs() {
   const out = {};
   for (const s of state.sessions) out[`s/${s.id}`] = JSON.stringify(s);
@@ -47,6 +49,7 @@ function localDocs() {
   out['d/diet'] = JSON.stringify({ settings: state.diet.settings, dayTypes: state.diet.dayTypes, weights: state.diet.weights });
   out['d/active'] = JSON.stringify({ active: state.active });
   out['d/acts'] = JSON.stringify({ list: state.activities || [] });
+  for (const [k, r] of Object.entries(state.body)) out[`d/${BODY_DOC}${k}`] = JSON.stringify(r); // 身體組成：一天一份，兩台手機各自新增不會互相蓋掉
   out['d/progs'] = JSON.stringify({ list: state.archived || [] }); // 以前的課表
   return out;
 }
@@ -90,6 +93,8 @@ function applyRemote(key, v) {
     state.active = cleanActive(o.active);
   } else if (id === 'acts') {
     state.activities = cleanActivities(o.list);
+  } else if (bodyKey(key)) {
+    state.body = cleanBody({ ...state.body, [id.slice(BODY_DOC.length)]: o });
   } else if (id === 'progs') {
     state.archived = cleanArchived(o.list);
   }
@@ -149,6 +154,7 @@ function removeLocal(key) {
   const id = key.slice(2);
   if (key[0] === 's') state.sessions = state.sessions.filter((x) => x.id !== id);
   else if (key[0] === 'm') state.diet.meals = state.diet.meals.filter((x) => x.id !== id);
+  else if (bodyKey(key)) delete state.body[id.slice(BODY_DOC.length)];
 }
 
 function saveSynced() {
@@ -250,7 +256,7 @@ async function push() {
   const local = localDocs();
   const writes = [];
   for (const [key, v] of Object.entries(local)) if (synced[key] !== v) writes.push([key, v]);
-  for (const key of Object.keys(synced)) if (!(key in local) && key[0] !== 'd') writes.push([key, null]);
+  for (const key of Object.keys(synced)) if (!(key in local) && (key[0] !== 'd' || bodyKey(key))) writes.push([key, null]);
   socialShare(); // 好友看的摘要跟著更新
   if (!writes.length) { setStatus(navigator.onLine ? 'synced' : 'offline'); return; }
   pushing = true;

@@ -3,6 +3,7 @@
 ## 職責
 提供無狀態（限流計數除外）的 FastAPI HTTP API，代為保管 `GEMINI_API_KEY` 與 `VAPID_PRIVATE_KEY`：
 - `GET /health`：回報 `{ ok, ai, push }` 供前端決定是否顯示 AI 與背景推播入口。
+- `POST /inbody`：接收 InBody 報告 JPEG（上限比餐點大，字小），回傳 `{date, v}`；超出合理範圍或看不清楚的欄位不回傳，不是報告回 422。照片不保存，提示詞要求不輸出姓名、ID、電話。跟 `/estimate` 共用每日次數。
 - `POST /estimate`：接收壓縮後的餐點 JPEG Base64，呼叫 Gemini 進行逐項熱量／營養素／糖量估算並校驗熱量公式。
 - `POST /program`：將任意文字課表轉為 `fit-app` 結構化 JSON（含遞減組與超級組）。
 - `POST /rest/check`、`POST /rest`：檢查推播權限與等候指定秒數，確認 Firestore `users/{uid}.rest` 未被取消後以 Web Push 送出休息結束通知。
@@ -13,7 +14,7 @@
 
 ## 依賴
 - 依賴：Firebase Auth（JWT 驗證）、Google Gemini API（`google-genai` v1beta）、Firestore REST API（讀寫 `users/{uid}.rest` / `restLog`、驗證 `links/{a_b}`）、Web Push 服務（`pywebpush`，白名單限 `push.apple.com`、`fcm.googleapis.com`、`push.services.mozilla.com`、`notify.windows.com`）。
-- 被依賴：`diet.js`（`/health`、`/estimate`）、`app.js`（`/rest/check`、`/rest`、`/program`）、`social.js`（`/friend/seal`、`/friend/nudge`）。
+- 被依賴：`diet.js`（`/health`、`/estimate`）、`body.js`（`/inbody`）、`app.js`（`/rest/check`、`/rest`、`/program`）、`social.js`（`/friend/seal`、`/friend/nudge`）。
 
 ## 關鍵設計
 - **雙層認證模式（Fail-Closed）**：`verify_token` 驗證任何已登入 Fit App 的 Firebase 帳號（供 `/friend/seal`、`/friend/nudge` 使用，因推播便宜且發送前會查好友關係）；`verify_user` 額外檢查 `ALLOWED_EMAILS` / `ALLOWED_UIDS` 白名單（沒設就全部拒絕，供 `/estimate`、`/program`、`/rest*` 使用）。

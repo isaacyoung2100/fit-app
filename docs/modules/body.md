@@ -1,0 +1,22 @@
+# 身體組成（`body.js`）
+
+## 職責
+統計 → 身體組成：拍 InBody 報告、AI 讀數字、使用者核對後儲存，看最近一次、跟上次的差異與趨勢；也能手動輸入、修改、刪除。
+
+## 對外介面
+- `cleanBody(b)`、`bodyList()`、`bodyHtml()`、`bodyIssues(v)`，資料在 `state.body`：`{ 'YYYY-MM-DD': { kg, smm, fat, pbf, … } }`，一天一筆。
+- `body-*` 動作由本檔自己的監聽器處理。
+
+## 依賴
+- `diet.js`（`AI_URL`、`aiOn`、`diet`、`todayKey`）、`app.js`（`state`、`lineChartHtml`、`openModal` 等）、後端 `POST /inbody`。
+- 被依賴：`app.js`（統計分頁、備份匯入、清除）、`cloud.js`（同步）。
+
+## 關鍵設計
+- **AI 的結果一定要核對才存**：`bodyIssues()` 用報告數字彼此的關係（脂肪重÷體重＝體脂率、體重−脂肪＝除脂體重、四項加總＝體重）找出讀錯的欄位並標紅。
+- **照片不存**：只在核對視窗裡顯示，不進 IndexedDB、localStorage 或雲端。報告上的 ID 常是電話。
+- **一天一份雲端文件**：整包存一份時，兩台離線新增後會互相蓋掉。
+- **不分享給好友**：`social.js` 的摘要不含 `state.body`。
+
+## 注意事項
+- 欄位的合理範圍在 `body.js` 的 `BODY_FIELDS` 和 `ai/app.py` 的 `BODY_RANGE` 各有一份，要一起改。
+- repo 是公開的：測試與文件不要放真實的報告數字。

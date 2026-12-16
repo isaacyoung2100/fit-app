@@ -558,3 +558,47 @@ def test_tidy_adds_items_and_fixes_low_kcal():
     assert r["kcal"] == round(max(330, 9 * 4 + 61 * 4 + 11 * 9))
     assert r["c"] == 61 and r["s"] == 53 and r["s"] <= r["c"]
     assert "冰淇淋 1 球 100" in r["note"] and "999" not in r["note"]
+
+
+# ---------- 讀 InBody 報告 ----------
+
+BODY = server.BodyOut(is_report=True, date="2026-03-05", kg=70, smm=32.5, fat=12.6, pbf=18, bmi=23, score=78, bmr=1610,
+                      vfl=5, whr=0.85, ffm=57.4, mla=3.12, fla=0.6, waist=8000)
+
+
+def test_inbody_ok(client, monkeypatch):
+    monkeypatch.setattr(server, "generate_body", lambda jpeg: BODY)
+    r = client.post("/inbody", json={"image": JPEG}, headers=AUTH)
+    assert r.status_code == 200
+    out = r.json()
+    assert out["date"] == "2026-03-05"
+    assert out["v"]["kg"] == 70 and out["v"]["smm"] == 32.5 and out["v"]["mla"] == 3.12
+    assert "waist" not in out["v"]  # 超出合理範圍：當沒讀到
+    assert "smi" not in out["v"]  # 0 = 沒有
+
+
+def test_inbody_bad_date(client, monkeypatch):
+    monkeypatch.setattr(server, "generate_body", lambda jpeg: BODY.model_copy(update={"date": "2026-13-40"}))
+    assert client.post("/inbody", json={"image": JPEG}, headers=AUTH).json()["date"] == ""
+
+
+def test_inbody_errors(client, monkeypatch):
+    monkeypatch.setattr(server, "generate_body", lambda jpeg: BODY)
+    assert client.post("/inbody", json={"image": JPEG}).status_code == 401
+    assert client.post("/inbody", json={"image": base64.b64encode(b"not a jpeg").decode()}, headers=AUTH).status_code == 422
+    assert client.post("/inbody", json={"image": "A" * (server.BODY_PHOTO_MAX + 1)}, headers=AUTH).status_code == 422
+    monkeypatch.setattr(server, "generate_body", lambda jpeg: BODY.model_copy(update={"is_report": False}))
+    assert client.post("/inbody", json={"image": JPEG}, headers=AUTH).status_code == 422
+
+    def boom(jpeg):
+        raise RuntimeError("x")
+
+    def quota(jpeg):
+        raise server.Quota()
+
+    n = server.today["count"]
+    monkeypatch.setattr(server, "generate_body", boom)
+    assert client.post("/inbody", json={"image": JPEG}, headers=AUTH).status_code == 503
+    assert server.today["count"] == n  # 失敗不扣次數
+    monkeypatch.setattr(server, "generate_body", quota)
+    assert client.post("/inbody", json={"image": JPEG}, headers=AUTH).status_code == 429

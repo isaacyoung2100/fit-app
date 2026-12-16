@@ -4,6 +4,8 @@
 這裡確認是登入 Fit App 的人，再用藏起來的金鑰請 Gemini 估熱量和三大營養素，
 整理成數字送回去。照片不保存，也不寫進紀錄檔。
 
+「身體組成」也走這裡（POST /inbody）：讀 InBody 報告照片上的數字，照片一樣不保存。
+
 「匯入課表」也走這裡：使用者貼上任何格式的課表文字，請 Gemini 整理成 App 的課表格式。
 
 休息提醒的推播也走這裡（POST /rest）：iPhone 把切到背景的 App 暫停，App 自己沒辦法在休息結束時跳通知，
@@ -212,6 +214,83 @@ PROMPT = """你是台灣的營養師。估算照片中「這一份」食物（�
 看不清楚就用最常見的情況，不要拒答。"""
 
 
+# ---------- 讀 InBody 報告 ----------
+
+BODY_PHOTO_MAX = 1_200_000  # 報告的字小，照片比餐點大
+BODY_TIMEOUT = float(os.environ.get("BODY_TIMEOUT", "45"))
+
+
+class BodyIn(BaseModel):
+    image: str = Field(max_length=BODY_PHOTO_MAX)  # JPEG 的 base64
+
+
+def _n(desc: str):
+    return Field(default=0, description=desc + "；沒有或看不清楚填 0")
+
+
+class BodyOut(BaseModel):
+    is_report: bool = Field(description="照片是 InBody 或類似的身體組成分析報告才填 true")
+    date: str = Field(default="", description="檢測日期，格式 YYYY-MM-DD；沒有就空字串")
+    kg: float = _n("體重 kg")
+    smm: float = _n("骨骼肌重 SMM kg")
+    fat: float = _n("體脂肪重 kg")
+    pbf: float = _n("體脂肪率 PBF %")
+    bmi: float = _n("身體質量指數 BMI")
+    score: float = _n("InBody 評分（幾分）")
+    bmr: float = _n("基礎代謝率 kcal")
+    vfl: float = _n("內臟脂肪級別")
+    waist: float = _n("腰圍 cm")
+    whr: float = _n("腰臀圍比")
+    ffm: float = _n("除脂體重 kg")
+    smi: float = _n("SMI kg/m²")
+    water: float = _n("身體總水重 kg")
+    protein: float = _n("蛋白質重 kg")
+    mineral: float = _n("礦物質重 kg")
+    mla: float = _n("部位別肌肉：左手臂 kg（不是 %）")
+    mra: float = _n("部位別肌肉：右手臂 kg")
+    mtr: float = _n("部位別肌肉：軀幹 kg")
+    mll: float = _n("部位別肌肉：左腿 kg")
+    mrl: float = _n("部位別肌肉：右腿 kg")
+    fla: float = _n("部位別脂肪：左手臂 kg（不是 %）")
+    fra: float = _n("部位別脂肪：右手臂 kg")
+    ftr: float = _n("部位別脂肪：軀幹 kg")
+    fll: float = _n("部位別脂肪：左腿 kg")
+    frl: float = _n("部位別脂肪：右腿 kg")
+
+
+BODY_PROMPT = """這是一張身體組成分析報告（通常是 InBody）的照片。把報告上印刷的測量結果抄進指定的欄位。
+- 只抄印刷的數字，一個字都不要猜、不要自己算。報告上可能有教練手寫的字、圈圈、箭頭和目標數字，全部忽略
+- 括號裡的是標準範圍（例如 30.0~36.7），長條圖上的刻度也不是測量結果，不要抄
+- 同一個數字常常印在好幾個地方（例如骨骼肌重在「肌肉脂肪分析」和「研究參數」都有）：一個地方被筆跡蓋住就看另一個地方，並互相核對小數點
+- 部位別分析抄 kg，不要抄 %；左右照報告上標的「左」「右」
+- 歷程紀錄有好幾次時，只抄這次（最新）的
+- 看不清楚或報告沒有的填 0
+- 不要輸出姓名、ID、電話"""
+
+# 合理範圍（跟 App 的 body.js 一樣）；超出就當沒讀到
+BODY_RANGE = {
+    "kg": (20, 300), "smm": (5, 100), "fat": (0.5, 200), "pbf": (1, 75), "bmi": (8, 80), "score": (1, 150),
+    "bmr": (500, 5000), "vfl": (1, 40), "waist": (30, 250), "whr": (0.4, 2), "ffm": (10, 200), "smi": (2, 20),
+    "water": (5, 150), "protein": (1, 50), "mineral": (0.5, 15),
+    **{f"m{k}": (0.2, 80) for k in ("la", "ra", "tr", "ll", "rl")},
+    **{f"f{k}": (0.05, 80) for k in ("la", "ra", "tr", "ll", "rl")},
+}
+
+
+def tidy_body(out: BodyOut) -> dict:
+    v = {}
+    for k, (lo, hi) in BODY_RANGE.items():
+        x = float(getattr(out, k) or 0)
+        if lo <= x <= hi:
+            v[k] = round(x, 2)
+    date = (out.date or "").strip()
+    try:
+        time.strptime(date, "%Y-%m-%d")
+    except ValueError:
+        date = ""
+    return {"date": date, "v": v}
+
+
 # ---------- 確認是登入 Fit App 的人 ----------
 
 def verify_token(authorization: str) -> tuple[str, str, str]:
@@ -332,6 +411,11 @@ def generate(jpeg: bytes, hint: str) -> Estimate:
     text = PROMPT + (f"\n使用者說這是：{hint}（如果有說吃多少，例如半碗、一半，每一樣都照那個份量估）" if hint else "")
     return ask(lambda types: [types.Part.from_bytes(data=jpeg, mime_type="image/jpeg"), text],
                Estimate, 4096, TIMEOUT)
+
+
+def generate_body(jpeg: bytes) -> BodyOut:
+    return ask(lambda types: [types.Part.from_bytes(data=jpeg, mime_type="image/jpeg"), BODY_PROMPT],
+               BodyOut, 8192, BODY_TIMEOUT)
 
 
 def generate_program(text: str) -> ProgramOut:
@@ -639,6 +723,33 @@ def estimate(body: EstimateIn, authorization: str = Header("")):
         refund(uid)
         raise HTTPException(503, "ai failed")
     return tidy(out)
+
+
+@app.post("/inbody")
+def inbody(body: BodyIn, authorization: str = Header("")):
+    """InBody 報告的照片 → 數字。照片不保存、不寫進紀錄檔"""
+    uid = verify_user(authorization)
+    if not API_KEY or not (ALLOWED_EMAILS or ALLOWED_UIDS):
+        raise HTTPException(503, "ai not configured")
+    try:
+        jpeg = base64.b64decode(body.image, validate=True)
+    except Exception:
+        raise HTTPException(422, "bad image")
+    if not jpeg.startswith(b"\xff\xd8"):
+        raise HTTPException(422, "bad image")
+    if not allow(uid):
+        raise HTTPException(429, "daily limit")
+    try:
+        out = generate_body(jpeg)
+    except Quota:
+        raise HTTPException(429, "quota")
+    except Exception:
+        refund(uid)
+        raise HTTPException(503, "ai failed")
+    res = tidy_body(out)
+    if not out.is_report or not res["v"]:
+        raise HTTPException(422, "not a report")
+    return res
 
 
 @app.post("/program")
