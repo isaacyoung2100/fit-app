@@ -22,13 +22,25 @@ const FIREBASE_CONFIG = (window.FIREBASE_EMULATOR && window.FIREBASE_EMULATOR.co
 const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
 const VIEW_KEY = 'gymlog.view';         // 管理者目前查看的 uid
 const SYNC_KEY = (uid) => `gymlog.sync.${uid}`; // 上次同步時雲端的樣子（用來判斷誰刪了什麼）
+const MARK_KEY = (uid) => `gymlog.mark.${uid}`; // 上次同步到哪一刻（只抓之後有變動的）
 const COLS = { s: 'sessions', m: 'meals', d: 'data' };
+// 只抓有變動的：每份文件多存一個 u（伺服器寫入時間），開 App 時只問 u 比上次新的那些。
+// 刪除沒有 u 可問，所以刪掉誰另外記在 data/del 這份名單裡（留 TOMB_KEEP 天）。
+const DEL_KEY = 'd/del';
+const TOMB_KEEP = 90 * 864e5;  // 刪除名單留這麼久：裝置離線超過這段時間就改成整包重讀
+const FULL_EVERY = 30 * 864e5; // 保險：每隔這麼久整包重讀一次，修掉任何對不起來的地方
 
 let fb = null;        // Firebase 模組
 let auth = null, db = null;
 let user = null;      // 登入的人
 let space = null;     // { uid, own, name }：目前同步的那一份資料
 let synced = {};      // key → 雲端上的 v
+let since = 0;        // 上次同步到哪一刻（伺服器時間，毫秒）；0 = 這次整包重讀
+let full = true;      // 這次是整包重讀（第一次登入、離線太久、或還沒補完 u）
+let stamped = false;  // 本機這份資料的每份文件都補過 u 了
+let tombs = {};       // 刪除名單：key → 刪掉的時間
+let tombsFrom = 0;    // 刪除名單只從這一刻起算（更早的已經清掉了）
+let needStamp = false; // 整包重讀完要把每份文件補上 u
 let firstSnaps = 0;   // 三個集合都收到第一批資料後才開始上傳
 let freshLocal = false; // 這台裝置第一次打開這份資料（本機沒東西）→ 雲端為準
 let unsubs = [];
@@ -160,6 +172,41 @@ function removeLocal(key) {
 
 function saveSynced() {
   try { localStorage.setItem(SYNC_KEY(space.uid), JSON.stringify(synced)); } catch (e) { /* 空間不足就下次全部重比 */ }
+  // 同步到哪一刻：下次打開只問這之後有變動的。stamped 還沒成立就不記，下次照樣整包重讀
+  try {
+    localStorage.setItem(MARK_KEY(space.uid), JSON.stringify(
+      stamped && since ? { since, at: Date.now(), tombs, tombsFrom } : {}));
+  } catch (e) { /* 空間不足就下次整包重讀 */ }
+}
+
+// 伺服器寫入時間 → 毫秒（還沒寫進伺服器時是 null）
+function uAt(d) {
+  const u = d && d.u;
+  if (u && typeof u.toMillis === 'function') return u.toMillis();
+  return typeof u === 'number' && Number.isFinite(u) ? u : 0;
+}
+
+// 刪除名單：雲端那份套進本機（別的裝置刪掉的，這裡也要跟著刪）
+function applyTombs(v) {
+  let o;
+  try { o = JSON.parse(v); } catch (e) { return false; }
+  if (!o || typeof o !== 'object' || !o.ids || typeof o.ids !== 'object') return false;
+  tombsFrom = Math.max(tombsFrom, typeof o.from === 'number' ? o.from : 0);
+  let changed = false;
+  for (const [key, ts] of Object.entries(o.ids)) {
+    if (typeof ts !== 'number' || !/^[smd]\/.+/.test(key)) continue;
+    tombs[key] = Math.max(tombs[key] || 0, ts);
+    if (key in synced) { delete synced[key]; removeLocal(key); changed = true; }
+  }
+  return changed;
+}
+
+// 刪除名單寫回雲端的樣子（太舊的清掉，免得越長越大）
+function tombDoc() {
+  const cut = Date.now() - TOMB_KEEP;
+  for (const [key, ts] of Object.entries(tombs)) if (ts < cut) delete tombs[key];
+  tombsFrom = Math.max(tombsFrom, cut);
+  return JSON.stringify({ ids: tombs, from: tombsFrom });
 }
 
 /* ---------- 收：雲端 → 本機 ---------- */
@@ -168,14 +215,20 @@ function listen() {
   for (const k of Object.keys(COLS)) {
     let first = true;
     const col = fb.collection(db, 'users', space.uid, COLS[k]);
-    unsubs.push(fb.onSnapshot(col, { includeMetadataChanges: true }, (snap) => {
+    // 整包重讀問全部；平常只問 u 比上次新的那些（Firestore 只算真的傳回來的那幾份）
+    // 問「比上次那一刻更新的」。剛好同一毫秒的那幾份已經拿到了，所以用 > 不用 >=：
+    // 用 >= 的話，整包補 u 時最後一批（最多 400 份）會每次打開都重抓一遍。
+    // 代價是兩台裝置剛好在同一毫秒各寫一筆時，可能漏掉其中一筆；由 FULL_EVERY 的整包重讀補回來。
+    const src = full ? col : fb.query(col, fb.where('u', '>', new Date(since)));
+    unsubs.push(fb.onSnapshot(src, { includeMetadataChanges: true }, (snap) => {
       // 只信伺服器來的資料：離線時的空快取不能拿來判斷「雲端被刪光了」
       if (space !== mine || snap.metadata.fromCache) return;
       let changed = false;
       const local = localDocs();
       const items = first ? snap.docs.map((d) => ({ type: 'added', doc: d })) : snap.docChanges();
-      if (first) {
-        // 上次同步時有、現在雲端沒有 → 別的裝置刪掉了
+      if (first && full) {
+        // 整包重讀：上次同步時有、現在雲端沒有 → 別的裝置刪掉了
+        // （平常只問有變動的，問不到「沒有了」這件事，改看 data/del 那份刪除名單）
         const remote = new Set(snap.docs.map((d) => `${k}/${d.id}`));
         for (const key of Object.keys(synced)) {
           if (key[0] === k && !remote.has(key)) { delete synced[key]; removeLocal(key); changed = true; }
@@ -190,8 +243,16 @@ function listen() {
           changed = true;
           continue;
         }
-        const v = ch.doc.data().v;
+        const data = ch.doc.data();
+        // 同步到哪一刻：看伺服器寫上去的時間，各裝置的時鐘不準也不影響
+        since = Math.max(since, uAt(data));
+        const v = data.v;
         if (typeof v !== 'string') continue;
+        if (key === DEL_KEY) { // 刪除名單，不是訓練或飲食資料
+          synced[key] = v;
+          if (applyTombs(v)) changed = true;
+          continue;
+        }
         // 本機離線時改過、雲端這筆沒變 → 留本機的，等一下上傳
         const localEdited = key in local && local[key] !== synced[key];
         const remoteSame = v === synced[key];
@@ -220,6 +281,8 @@ function listen() {
       if (first) {
         first = false;
         firstSnaps += 1;
+        // 整包重讀完：把每份文件補上 u（只做一次），之後才能只抓有變動的
+        if (firstSnaps === 3 && full && space.own && !stamped) needStamp = true;
         if (firstSnaps === 3 && space.own) {
           localStorage.removeItem(SETUP_SNAP);
           setupCloudReady(freshLocal && !Object.keys(synced).length);
@@ -265,8 +328,16 @@ async function push() {
   const mine = space;
   const local = localDocs();
   const writes = [];
-  for (const [key, v] of Object.entries(local)) if (synced[key] !== v) writes.push([key, v]);
-  for (const key of Object.keys(synced)) if (!(key in local) && (key[0] !== 'd' || bodyKey(key))) writes.push([key, null]);
+  // 第一次改用「只抓有變動的」：每份文件都要補上 u，所以這一輪全部重寫一次
+  for (const [key, v] of Object.entries(local)) if (needStamp || synced[key] !== v) writes.push([key, v]);
+  const gone = Object.keys(synced).filter((key) => !(key in local) && (key[0] !== 'd' || bodyKey(key)));
+  for (const key of gone) writes.push([key, null]);
+  // 刪掉的另外記進名單：別的裝置只問「有變動的」，問不到「沒有了」
+  if (gone.length) {
+    const now = Date.now();
+    for (const key of gone) tombs[key] = now;
+  }
+  if (gone.length || (needStamp && Object.keys(tombs).length)) writes.push([DEL_KEY, tombDoc()]);
   socialShare(); // 好友看的摘要跟著更新
   if (!writes.length) { setStatus(navigator.onLine ? 'synced' : 'offline'); return; }
   pushing = true;
@@ -276,13 +347,16 @@ async function push() {
       const batch = fb.writeBatch(db);
       const part = writes.slice(i, i + 400);
       for (const [key, v] of part) {
-        if (v == null) batch.delete(ref(key)); else batch.set(ref(key), { v });
+        // u：伺服器寫上去的時間，別的裝置靠它判斷哪些要抓
+        if (v == null) batch.delete(ref(key)); else batch.set(ref(key), { v, u: fb.serverTimestamp() });
       }
       await batch.commit(); // 離線時會等到連上線
       if (space !== mine) return;
       for (const [key, v] of part) { if (v == null) delete synced[key]; else synced[key] = v; }
       saveSynced();
     }
+    // 全部補完 u 了，下次打開就能只抓有變動的（中途失敗就維持整包重讀，下次再補）
+    if (needStamp) { needStamp = false; stamped = true; saveSynced(); }
     setStatus('synced');
   } catch (e) {
     console.warn('sync push', e);
@@ -301,6 +375,16 @@ function openSpace(uid, own, name) {
   pushing = false; dirty = false;
   space = { uid, own, name };
   try { synced = JSON.parse(localStorage.getItem(SYNC_KEY(uid))) || {}; } catch (e) { synced = {}; }
+  // 上次同步到哪一刻。沒有、離線超過刪除名單保留期、或太久沒整包對過 → 這次整包重讀
+  let mark = null;
+  try { mark = JSON.parse(localStorage.getItem(MARK_KEY(uid))); } catch (e) { mark = null; }
+  const fresh = mark && mark.since > 0 && Date.now() - mark.at < Math.min(TOMB_KEEP, FULL_EVERY);
+  since = fresh ? mark.since : 0;
+  tombs = fresh && mark.tombs && typeof mark.tombs === 'object' ? mark.tombs : {};
+  tombsFrom = fresh && typeof mark.tombsFrom === 'number' ? mark.tombsFrom : 0;
+  full = !fresh;
+  stamped = !!fresh;
+  needStamp = false;
   firstSnaps = 0;
   setStatus('loading', false);
   const key = `${STORE_KEY}.u.${uid}`;
@@ -315,6 +399,7 @@ function closeSpace() {
   unsubs = [];
   space = null;
   synced = {};
+  since = 0; full = true; stamped = false; needStamp = false; tombs = {}; tombsFrom = 0;
   setStatus('off', false);
   switchStore(STORE_KEY);
   showViewing();
@@ -599,6 +684,7 @@ async function deleteAccount(pass) {
     closeSpace();
     localStorage.removeItem(`${STORE_KEY}.u.${uid}`);
     localStorage.removeItem(SYNC_KEY(uid));
+    localStorage.removeItem(MARK_KEY(uid));
     localStorage.removeItem(VIEW_KEY);
     for (const pid of pids) photoDelLocal(pid);
     // 5. 帳號本身
@@ -1037,7 +1123,14 @@ if (FIREBASE_CONFIG && !soc) {
     if (window.FIREBASE_EMULATOR) {
       a.connectAuthEmulator(auth, `http://${window.FIREBASE_EMULATOR.auth}`, { disableWarnings: true });
     }
-    db = f.getFirestore(fbApp);
+    // 本機快取存進 IndexedDB：同一次連線斷掉再接上（切分頁、短暫沒網路）就不用重新抓一次
+    try {
+      db = f.initializeFirestore(fbApp, {
+        localCache: f.persistentLocalCache({ tabManager: f.persistentMultipleTabManager() }),
+      });
+    } catch (e) {
+      db = f.getFirestore(fbApp); // 瀏覽器不支援（例如無痕模式）就用記憶體快取
+    }
     if (window.FIREBASE_EMULATOR) {
       const [h, p] = window.FIREBASE_EMULATOR.firestore.split(':');
       f.connectFirestoreEmulator(db, h, +p);

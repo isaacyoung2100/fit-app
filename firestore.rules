@@ -26,9 +26,11 @@ service cloud.firestore {
         allow delete: if canUse(uid);
         allow create, update: if canUse(uid)
           && col in ['sessions', 'meals', 'data', 'photos']
-          && request.resource.data.keys().hasOnly(['v'])
+          && request.resource.data.keys().hasOnly(['v', 'u'])
           && request.resource.data.v is string
-          && request.resource.data.v.size() < 500000;
+          && request.resource.data.v.size() < 500000
+          // u：伺服器寫上去的時間。別的裝置只抓 u 比上次新的那幾份，所以不能自己填舊時間
+          && request.resource.data.u == request.time;
       }
     }
 

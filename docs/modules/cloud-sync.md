@@ -16,6 +16,11 @@
 
 ## 關鍵設計
 - **單一 `{ v: JSON }` 字串文件與遠端清理**：每筆訓練、餐點與設定檔（`d/main`、`d/diet`、`d/active`、`d/acts`、`d/progs`，以及身體組成一天一份的 `d/body-YYYY-MM-DD`，避免兩台離線新增時整份互蓋）都序列化為 `{ v: string }`（規則限制 `< 500000` 字元），搭配 `gymlog.sync.<uid>` 紀錄上次同步版本來區分「本地刪除」與「遠端新增」，且所有遠端讀取進來都要經過本地的 `clean*` 函式驗證。
+- **只抓有變動的（降低 Firestore 讀取量）**：每份文件除了 `v` 再存一個 `u`（`serverTimestamp()`，規則強制 `u == request.time`，不能自己填舊時間）。`gymlog.mark.<uid>` 記下「同步到哪一刻」，下次打開改用 `where('u', '>', since)` 監聽，只有真的變動過的文件才會傳回來與計費。實測：雲端 125 份文件時，重新整理從 125 次讀取降到 **0 次**。
+  - 用 `>` 而非 `>=`：剛好等於 `since` 的那幾份上次已經拿到了，用 `>=` 會讓整包補 `u` 時的最後一批（最多 400 份）每次打開都重抓。代價是兩台裝置剛好在同一毫秒各寫一筆時可能漏掉其中一筆，由下面的整包重讀補回來。
+  - **刪除名單 `data/del`**：篩選過的查詢問不到「某份不見了」，所以刪掉誰另外記在 `{ ids: { 's/<id>': 刪掉的時間 }, from }`，保留 90 天（`TOMB_KEEP`）。
+  - **整包重讀的時機**：第一次登入、沒有 `gymlog.mark.<uid>`、離線超過 90 天（刪除名單已清掉）、或距離上次整包對帳超過 30 天（`FULL_EVERY`，保險用）。整包重讀完會把每份文件補寫一次 `u`（一次性），補完才記下刻度；中途失敗就維持整包重讀，下次再補。
+  - **本機快取存進 IndexedDB**：`initializeFirestore(..., persistentLocalCache({ tabManager: persistentMultipleTabManager() }))`。依 Firestore 計費規則，監聽中斷 30 分鐘內重新接上不會重算全部讀取；瀏覽器不支援（例如無痕模式）時退回 `getFirestore()` 的記憶體快取。
 - **三個集合收到初始快照前不上傳**：`firstSnaps < 3` 時禁止 `push()`，若為全新裝置（`freshLocal === true`）則以雲端為準，防止新手機一登入就把雲端舊紀錄清空。
 - **好友頁本機快取秒開（`fitapp.socCache`）**：開啟 App 時在 Firebase SDK 載入前就先從 `localStorage` 載入上次登入帳號的好友列表、摘要、貼紙與好友碼（標記 `cached: true`），讓列表瞬間呈現；直到連線完成才解除唯讀並以即時監聽覆蓋，登出時清除快取。
 - **`firestore.rules` 隱私設計**：
@@ -26,6 +31,7 @@
 - **帳號與資料刪除流程（`deleteAccount`）**：支援由「我的 → 帳號與同步 → 刪除帳號…」或外部 `?delete-account` 連結觸發；先執行 Firebase Auth 最近登入驗證（Email 密碼或 Google 彈窗重新登入）確認權限，才依序刪除 `links`、雙向 `stickers`、`codes`、`shared`、`users/{uid}/{sessions,meals,data,photos}`、`users/{uid}`、該帳號的本機 `localStorage` 與 `IndexedDB` 照片，最後呼叫 `deleteUser(u)`，避免資料先被清空卻因憑證過期刪不掉帳號。
 
 ## 注意事項
-- **模擬器測試接點**：`FIREBASE_CONFIG` 優先讀取 `window.FIREBASE_EMULATOR`（如注入），可供本機 Emulator E2E 測試使用。
+- **模擬器測試接點**：`FIREBASE_CONFIG` 優先讀取 `window.FIREBASE_EMULATOR`（如注入），可供本機 Emulator E2E 測試使用。本 repo 未放 `emulators` 設定；驗證「只抓有變動的」時是在專案外另建 `firebase.json` 以 `firebase-tools@14` 啟動（新版 firebase-tools 需要 JDK 21 以上，本機為 JDK 17）。
+- **舊版分頁會被規則擋下**：規則改為要求 `u == request.time` 之後，還沒重新整理的舊版分頁寫入會收到 `permission-denied`，重整載入新版即可（見 `__BUILD__` 自動重整機制）。
 - **`firestore.rules` 需手動發布**：檔案頂端的 `__ADMIN_EMAIL__` 需替換為真實管理者 Google 信箱後貼進 Firebase Console 發布，本 repo 未設定自動部署 Firestore Rules。
 - **避免並發改動遺失**：因資料包在整包 JSON 字串裡，若舊版分頁未自動重整就寫回雲端，可能覆寫新版欄位（見 `workout-and-core.md` 的 `__BUILD__` 機制）。
