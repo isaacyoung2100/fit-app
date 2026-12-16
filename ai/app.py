@@ -548,7 +548,17 @@ def rest_allow(uid: str) -> bool:
         return False
     rest_used[uid] += 1
     rest_day["count"] += 1
+    # 檢查完馬上佔位，中間不能有 await，不然同時送很多個會一起通過。用完要呼叫 rest_release
+    rest_pending["n"] += 1
+    rest_waiting[uid] += 1
     return True
+
+
+def rest_release(uid: str):
+    rest_pending["n"] -= 1
+    rest_waiting[uid] -= 1
+    if rest_waiting[uid] <= 0:
+        rest_waiting.pop(uid, None)
 
 
 def bearer(authorization: str) -> str:
@@ -625,18 +635,13 @@ async def rest_push(body: RestIn, authorization: str = Header("")):
         raise HTTPException(422, "bad endpoint")
     if not rest_allow(uid):
         raise HTTPException(429, "limit")
-    delay = max(0.0, body.delay - waited(body.ts))
-    await asyncio.to_thread(rest_log, uid, token, "waiting", body.id)
-    # 等到休息結束（App 切到背景也沒關係，這裡照樣在等）
-    rest_pending["n"] += 1
-    rest_waiting[uid] += 1
     try:
+        delay = max(0.0, body.delay - waited(body.ts))
+        await asyncio.to_thread(rest_log, uid, token, "waiting", body.id)
+        # 等到休息結束（App 切到背景也沒關係，這裡照樣在等）
         await asyncio.sleep(min(delay, REST_MAX_WAIT))
     finally:
-        rest_pending["n"] -= 1
-        rest_waiting[uid] -= 1
-        if rest_waiting[uid] <= 0:
-            rest_waiting.pop(uid, None)
+        rest_release(uid)
     now = await asyncio.to_thread(current_rest, uid, token)
     if now is not None and now != body.id:
         await asyncio.to_thread(rest_log, uid, token, "cancelled", body.id)

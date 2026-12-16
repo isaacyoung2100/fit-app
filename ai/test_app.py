@@ -663,3 +663,29 @@ def test_health_shows_public_key(client, monkeypatch):
     assert private not in json.dumps(h)
     monkeypatch.setattr(server, "VAPID_PRIVATE", "VAPID_PRIVATE_KEY")
     assert client.get("/health").json()["key"] == ""
+
+
+def test_rest_pending_cap_holds_under_burst(push, monkeypatch):
+    """同一個人同時送 20 個：紀錄寫得慢也只有 REST_USER_PENDING 個排得進去，結束後名額都還回來"""
+    monkeypatch.setattr(server, "REST_MAX_WAIT", 0.3)
+    monkeypatch.setattr(server, "rest_log", lambda *a, **k: time.sleep(0.05))
+
+    async def one():
+        try:
+            await server.rest_push(server.RestIn(sub=SUB, id="r1", delay=60), authorization="Bearer good")
+            return 200
+        except HTTPException as e:
+            return e.status_code
+
+    async def burst():
+        return await asyncio.gather(*(one() for _ in range(20)))
+    codes = asyncio.run(burst())
+    assert codes.count(200) == server.REST_USER_PENDING and codes.count(429) == 20 - server.REST_USER_PENDING
+    assert server.rest_pending["n"] == 0 and not server.rest_waiting
+    # 中途出錯也要還名額
+    def boom(*a, **k):
+        raise RuntimeError("x")
+    monkeypatch.setattr(server, "rest_log", boom)
+    with pytest.raises(RuntimeError):
+        asyncio.run(server.rest_push(server.RestIn(sub=SUB, id="r1", delay=1), authorization="Bearer good"))
+    assert server.rest_pending["n"] == 0 and not server.rest_waiting
