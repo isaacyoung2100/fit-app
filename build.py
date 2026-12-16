@@ -34,6 +34,7 @@ def build() -> Path:
         '<script src="diet.js"></script>': inline_script("diet.js"),
         '<script src="body.js"></script>': inline_script("body.js"),
         '<script src="social.js"></script>': inline_script("social.js"),
+        '<script src="desk.js"></script>': inline_script("desk.js"),
         '<script src="app.js"></script>': inline_script("app.js"),
         '<script src="welcome.js"></script>': inline_script("welcome.js"),
         '<script src="cloud.js"></script>': inline_script("cloud.js"),

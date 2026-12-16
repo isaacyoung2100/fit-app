@@ -2740,7 +2740,7 @@ function settingsHtml() {
         <a class="btn" href="privacy.html" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">隱私權政策</a>
         <a class="btn" href="delete-account.html" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">刪除帳號說明</a>
       </div>
-      <a class="btn btn-ghost btn-block" href="#welcome" style="margin-top:8px;text-align:center;text-decoration:none">看介紹頁</a>
+      <a class="btn btn-ghost btn-block" href="#welcome" style="display:flex;align-items:center;justify-content:center;margin-top:8px;text-decoration:none">看介紹頁</a>
       <p class="small muted" style="margin:10px 0 0">Isaac Lab · <a href="mailto:isaaclab.dev@gmail.com" style="color:inherit">isaaclab.dev@gmail.com</a></p>
     </div>`;
 }
@@ -3257,6 +3257,7 @@ function render() {
   $('#title').textContent = tab === 'train' && state.active ? sessionDay(state.active).name
     : tab === 'me' && (planEditing || meView === 'plan') ? '課表' : TABS[tab].title;
   $('#view').innerHTML = TABS[tab].render();
+  deskLayout();
   document.body.dataset.page = tab; // 可愛動物：標題旁邊換 Mimi / Lulu
   $$('.tabbar button').forEach((b) => {
     b.classList.toggle('active', b.dataset.tab === tab);

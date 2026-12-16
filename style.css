@@ -1783,3 +1783,48 @@ html.is-new body, html.is-setup body { padding-bottom: 0; }
 .su-foot { margin-top: 12px; text-align: center; }
 .su-login { display: block; margin: 22px auto 0; min-height: 44px; }
 .su-wait { text-align: center; padding-top: 40vh; color: var(--ink-2); }
+
+/* ---------- 電腦版（≥900px 選單在左邊；≥1080px 內容兩欄，見 desk.js） ---------- */
+@media (min-width: 900px) and (min-height: 480px) {
+  :root { --side: 216px; --page: 620px; }
+  body, body.has-rest, body.viewing-other { padding-left: var(--side); padding-bottom: 56px; }
+  body.has-rest, body.viewing-other { padding-bottom: 120px; }
+  html.is-new body, html.is-setup body { padding-left: 0; }
+  main { max-width: none; padding: 6px max(32px, calc((100% - var(--page)) / 2)) 0; }
+  .topbar { padding: 26px max(32px, calc((100% - var(--page)) / 2)) 14px; }
+  .topbar h1 { font-size: calc(28px * var(--fs)); }
+  .tabbar {
+    right: auto; top: 0; width: var(--side); height: auto; padding: 24px 14px;
+    flex-direction: column; justify-content: flex-start; gap: 4px;
+    border-top: 0; border-right: 1px solid var(--line);
+  }
+  .tabbar::after { content: 'Fit App'; order: -1; padding: 0 14px 20px; font-size: 20px; font-weight: 800; color: var(--ink); }
+  html .tabbar::before { display: none; } /* 底部選單上緣的裝飾線 */
+  .tabbar button { flex: none; max-width: none; min-height: 48px; padding: 0 14px; flex-direction: row; justify-content: flex-start; gap: 12px; border-radius: 14px; font-size: calc(15px * var(--fs)); transition: color .2s, background-color .2s; }
+  .tabbar svg { padding: 0; width: 23px; height: 23px; }
+  html .tabbar button.active { background: var(--accent-soft); }
+  html .tabbar button.active svg { background: none; }
+  html .tabbar button.active::before { display: none; }
+  html[data-theme="dark"] .tabbar { border-right: 1px solid var(--line); }
+  html[data-theme="dark"] .tabbar button.active { background: rgba(var(--g-rgb), .12); }
+  .tabbar button.has-dot::after { top: 12px; left: 32px; }
+  .rest, .viewing-bar { left: calc(50% + var(--side) / 2); bottom: 24px; }
+  .toast { left: calc(50% + var(--side) / 2); }
+  html.is-new .toast, html.is-setup .toast { left: 50%; }
+  dialog { width: min(480px, calc(100% - 28px)); }
+}
+@media (min-width: 1080px) and (min-height: 480px) {
+  body:not(.desk-one) { --page: 1040px; }
+  .desk-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .stats + .desk-cols, .an-stats + .desk-cols, .ov-vs + .desk-cols { margin-top: 16px; }
+  .desk-col { min-width: 0; }
+  .desk-hist > .desk-col:first-child { position: sticky; top: 92px; } /* 右邊的紀錄很長：日曆留在畫面上 */
+  .desk-col > .section-title:first-child { margin-top: 4px; }
+  .desk-col > .chart-head:first-child, .overview .desk-col > :first-child { margin-top: 0; }
+  .overview { margin-top: 4px; }
+  .overview .desk-cols { margin-top: 16px; gap: 32px; }
+}
+@media (hover: hover) and (min-width: 900px) {
+  .tabbar button:not(.active):hover { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
+  .btn:hover { filter: brightness(1.04); }
+}
