@@ -1829,3 +1829,5 @@ html.is-new body, html.is-setup body { padding-bottom: 0; }
   .tabbar button:not(.active):hover { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
   .btn:hover { filter: brightness(1.04); }
 }
+
+.ai-tip { margin: 8px 2px 0; text-align: center; line-height: 1.5; }

@@ -93,6 +93,7 @@ class Item(BaseModel):
     c: float = Field(description="碳水 g")
     f: float = Field(description="脂肪 g")
     s: float = Field(description="其中的糖 g（含在碳水裡；加的糖、糖漿、煉乳、甜點的糖都算）")
+    label: bool = Field(default=False, description="這一樣的數字是照照片裡的營養標示抄的才填 true；用估的填 false")
 
 
 class Estimate(BaseModel):
@@ -215,7 +216,15 @@ def tidy_program(out: ProgramOut) -> dict:
 
 
 PROMPT = """你是台灣的營養師。估算照片中「這一份」食物（整張照片看到的全部，飲料也算）的熱量、三大營養素和糖。
-做法：
+先看照片裡有沒有包裝上的「營養標示」表格。有而且數字看得清楚的食品，照下面做，不要自己估：
+- 抄「每份」那一欄，再乘以「本包裝含幾份」，算出吃完整包的量；使用者有說吃多少就照他說的。不要抄成「每 100 公克」或「每 100 毫升」那一欄；只有每 100 公克的話，用總重量換算。
+- 熱量、蛋白質、脂肪、碳水化合物、糖都照標示，熱量不用跟營養素對齊（有膳食纖維時本來就對不上）。脂肪是總脂肪，不是飽和脂肪；鈉不用管。
+- 這一樣的 label 填 true，note 寫「照包裝標示」和幾份。
+- 標示模糊、被遮住或反光，有數字看不清楚，就用估的，label 填 false，note 請使用者重拍標示。
+照片裡同時有標示和其他食物，標示的照抄，其他的用估的。
+包裝正面印的熱量看得清楚，就照那個熱量，其他營養素配合它估，label 填 false。
+
+沒有營養標示的食物這樣估：
 1. 把看得到的每一樣分開列在 items：主食、每一種配料、醬料、湯汁或糖水、飲料。甜點和飲料特別注意糖漿、煉乳、奶精、冰淇淋、餅乾這些高熱量的東西，一樣都不要漏。
 2. 依碗盤、餐具的大小判斷每一樣的重量，再用台灣常見做法估這一樣的熱量和營養素。寧可照實際偏多估，不要保守。
 3. 每一樣的熱量要跟營養素對得上（約等於 蛋白質×4 + 碳水×4 + 脂肪×9）。
@@ -466,9 +475,10 @@ def tidy(out: Estimate) -> dict:
     num = lambda x, top: max(0.0, min(top, float(x or 0)))
     items = [i for i in out.items[:20] if (i.name or "").strip()]
     tot = {k: sum(num(getattr(i, k), 5000) for i in items) for k in ("kcal", "p", "c", "f", "s")}
-    # 模型的熱量跟營養素對不上時，用營養素換算的（比較不會漏）
-    est = tot["p"] * 4 + tot["c"] * 4 + tot["f"] * 9
-    kcal = max(tot["kcal"], est) if est else tot["kcal"]
+    # 用估的：熱量跟營養素對不上時，用營養素換算的（比較不會漏）。照標示抄的就是準的，不改
+    guess = {k: sum(num(getattr(i, k), 5000) for i in items if not i.label) for k in ("kcal", "p", "c", "f")}
+    est = guess["p"] * 4 + guess["c"] * 4 + guess["f"] * 9
+    kcal = tot["kcal"] - guess["kcal"] + max(guess["kcal"], est)
     parts = "、".join(f"{i.name.strip()[:16]} {round(num(i.kcal, 5000))}" for i in items)
     note = ((out.note or "").strip()[:80] + ("｜" if out.note and parts else "") + parts)[:300]
     return {
@@ -479,6 +489,7 @@ def tidy(out: Estimate) -> dict:
         "f": round(min(tot["f"], 999), 1),
         "s": round(min(tot["s"], tot["c"], 999), 1),
         "note": note,
+        "label": bool(items) and all(i.label for i in items),  # 全部照包裝標示抄的
     }
 
 

@@ -147,7 +147,8 @@ function mfPhotoHtml(m) {
       <label class="btn btn-ghost">🖼️ 相簿<input type="file" accept="image/*" class="vh" data-photo-in></label>
       ${has ? '<button type="button" class="link-btn small" data-action="diet-photo-del">移除</button>' : ''}
     </div>
-    ${has && aiOn() ? `<button type="button" class="btn btn-block ai-btn" data-action="diet-ai"${aiBusy ? ' disabled' : ''}>${aiBusy ? '✨ AI 看照片中…' : '✨ AI 估算'}</button>` : ''}`;
+    ${has && aiOn() ? `<button type="button" class="btn btn-block ai-btn" data-action="diet-ai"${aiBusy ? ' disabled' : ''}>${aiBusy ? '✨ AI 看照片中…' : '✨ AI 估算'}</button>` : ''}
+    ${aiOn() ? `<p class="small muted ai-tip">有包裝的話，拍背面的<b>營養標示</b>最準${has ? '；算好之後可以再換成餐點照片' : ''}</p>` : ''}`;
 }
 
 function refreshPhotoBox() {
@@ -503,7 +504,7 @@ async function runAi() {
     const note = $('#mf-note');
     // 備註放 AI 拆開估的每一樣（再估一次就換新的；自己寫的不蓋掉）
     if (r.note && note && (!note.value.trim() || note.value.startsWith('AI：'))) note.value = 'AI：' + String(r.note).slice(0, 400);
-    toast('AI 估好了，數字可以自己改');
+    toast(r.label ? '照包裝標示填好了，對一下數字' : 'AI 估好了，數字可以自己改');
   } catch (e) {
     toast(e.status === 429 ? '今天的 AI 次數用完了，明天再試，或先自己填'
       : e.status === 401 ? '登入過期了，到「我的」重新登入'

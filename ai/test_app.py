@@ -50,7 +50,7 @@ def client(monkeypatch):
 def test_estimate_ok(client):
     r = client.post("/estimate", json={"image": JPEG, "hint": " 早餐 "}, headers=AUTH)
     assert r.status_code == 200
-    assert r.json() == {"name": "總匯三明治", "kcal": 512, "p": 22.5, "c": 48.0, "f": 25.0, "s": 5.0, "note": "一份約三片吐司｜吐司 3 片 240、火腿蛋 272"}
+    assert r.json() == {"name": "總匯三明治", "kcal": 512, "p": 22.5, "c": 48.0, "f": 25.0, "s": 5.0, "note": "一份約三片吐司｜吐司 3 片 240、火腿蛋 272", "label": False}
     assert client.seen[-1][1] == "早餐" and client.seen[-1][0].startswith(b"\xff\xd8")
 
 
@@ -689,3 +689,17 @@ def test_rest_pending_cap_holds_under_burst(push, monkeypatch):
     with pytest.raises(RuntimeError):
         asyncio.run(server.rest_push(server.RestIn(sub=SUB, id="r1", delay=1), authorization="Bearer good"))
     assert server.rest_pending["n"] == 0 and not server.rest_waiting
+
+
+def test_tidy_keeps_label_numbers():
+    """照營養標示抄的熱量不能被營養素換算改掉（高纖食品本來就對不上）；用估的照樣修正"""
+    soy = server.Item(name="高纖豆漿", g=450, kcal=140, p=15, c=20, f=5, s=3, label=True)  # 換算是 185
+    r = server.tidy(server.Estimate(name="豆漿", note="照包裝標示，1 份", items=[soy]))
+    assert (r["kcal"], r["p"], r["c"], r["f"], r["label"]) == (140, 15, 20, 5, True)
+    egg = server.Item(name="蛋", g=50, kcal=10, p=7, c=0, f=5, s=0)  # 換算是 73
+    r = server.tidy(server.Estimate(name="早餐", note="", items=[soy, egg]))
+    assert r["kcal"] == 213 and r["label"] is False
+
+
+def test_prompt_prefers_nutrition_label():
+    assert "營養標示" in server.PROMPT and "每 100 公克" in server.PROMPT and "本包裝含幾份" in server.PROMPT
