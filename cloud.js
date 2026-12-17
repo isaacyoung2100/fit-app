@@ -390,6 +390,12 @@ function openSpace(uid, own, name) {
   const key = `${STORE_KEY}.u.${uid}`;
   freshLocal = localStorage.getItem(key) == null && !(own && localStorage.getItem(STORE_KEY) != null);
   switchStore(key, own);
+  // 上次同步過、本機卻不見了的紀錄：可能是空間不足沒存到，不一定是使用者刪的。
+  // 只抓有變動的話問不到它們，等一下上傳時會被當成刪除、連雲端一起刪掉，所以這次整包重讀補回來
+  if (!full) {
+    const local = localDocs();
+    full = Object.keys(synced).some((k) => !(k in local) && (k[0] !== 'd' || bodyKey(k)));
+  }
   listen();
   showViewing();
 }

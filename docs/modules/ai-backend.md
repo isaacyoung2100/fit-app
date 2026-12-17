@@ -2,7 +2,7 @@
 
 ## 職責
 提供無狀態（限流計數除外）的 FastAPI HTTP API，代為保管 `GEMINI_API_KEY` 與 `VAPID_PRIVATE_KEY`：
-- `GET /health`：回報 `{ ok, ai, push }` 供前端決定是否顯示 AI 與背景推播入口。
+- `GET /health`：回報 `{ ok, ai, push, key, saved, limits }` 供前端決定是否顯示 AI 與背景推播入口。
 - `POST /inbody`：接收 InBody 報告 JPEG（上限比餐點大，字小），回傳 `{date, v}`；超出合理範圍或看不清楚的欄位不回傳，不是報告回 422。照片不保存，提示詞要求不輸出姓名、ID、電話。跟 `/estimate` 共用每日次數。
 - `POST /estimate`：接收壓縮後的餐點 JPEG Base64，呼叫 Gemini 進行逐項熱量／營養素／糖量估算並校驗熱量公式。
 - `POST /program`：將任意文字課表轉為 `fit-app` 結構化 JSON（含遞減組與超級組）。
@@ -23,6 +23,8 @@
 - **端點加密金鑰衍生**：`seal_key()` 直接由 `VAPID_PRIVATE_KEY` 經 HMAC-SHA256 衍生 AES-GCM 金鑰，不需額外設定密鑰環境變數。
 
 ## 注意事項
-- **限流計數為記憶體內狀態**：`used`、`rest_used`、`friend_used` 皆存在單一 Python 程序記憶體中，在 Serverless 多實例下為近似值。
+- **AI 次數存在 Firestore**：`limits/{k}/days/{日期}_{uid}` 與 `{日期}_all`，`k` 由 `VAPID_PRIVATE_KEY` 經 HMAC 衍生，`firestore.rules` 只放 `sha256(k)`，使用者讀不到也改不了；用 `:commit` 的 increment 一次加兩份（同時很多請求也不會超過上限），超過就減回去。日期以台灣時間計，每天第一次用時刪掉舊的。資料庫連不上時退回記憶體計數。`/health` 的 `saved` 表示有沒有存進資料庫、`limits` 是規則要填的指紋（換推播私鑰就要換）。
+- **同時處理上限**：每個帳號同時最多 `AI_USER_PENDING`（2）個 AI 請求、全站 `AI_MAX_PENDING`（20）個，超過回 503 `busy`、不算次數。請求超過 `REQUEST_MAX`（約 1.3 MB）在讀完前就回 413。
+- **休息提醒、好友通知的次數仍在記憶體**：推播便宜，存進資料庫每次要多寫兩次；重新啟動會歸零。`restLog` 只記「測試通知」（id 以 `test-` 開頭），平常不寫資料庫。
 - **為何不走 Firebase Hosting `rewrites`**：Hosting 轉發到後端有 60 秒硬性逾時，會切斷 `POST /rest` 與 `POST /program`；前端須直接呼叫後端 URL。
-- **測試覆蓋**：`ai/test_app.py` 共有 34 項 pytest 測試（以 monkeypatch 取代真實 Gemini/Firebase/Push 網路呼叫，並包含真實 Web Push 加解密與 CORS 檢查）。
+- **測試覆蓋**：`ai/test_app.py` 共有 51 項 pytest 測試（以 monkeypatch 取代真實 Gemini/Firebase/Push 網路呼叫，並包含真實 Web Push 加解密與 CORS 檢查）。

@@ -47,6 +47,8 @@ Fit App（Firebase Hosting，https://fit-app-58275.web.app，手機瀏覽器）
 | `REST_DAILY_LIMIT` | `3000` | 全站每天最多幾次休息提醒 |
 | `REST_MAX_PENDING` | `200` | 同時在等的休息提醒最多幾個（全站） |
 | `REST_USER_PENDING` | `5` | 每個帳號同時在等的休息提醒最多幾個 |
+| `AI_USER_PENDING` | `2` | 每個帳號同時最多處理幾個 AI 請求 |
+| `AI_MAX_PENDING` | `20` | 全站同時最多處理幾個 AI 請求 |
 | `FRIEND_PER_USER` | `100` | 好友互動推播：每個帳號每天最多送幾次 |
 | `FRIEND_DAILY_LIMIT` | `3000` | 好友互動推播：全站每天最多送幾次 |
 | `MODELS` | `gemini-flash-latest,gemini-flash-lite-latest` | 依序試的模型；前一個額度用完就換下一個 |

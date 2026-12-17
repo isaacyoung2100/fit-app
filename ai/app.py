@@ -28,11 +28,13 @@ import re
 import threading
 import time
 from collections import defaultdict
+from contextlib import contextmanager
 from urllib.parse import quote, urlparse
 from urllib.request import Request, urlopen
 
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 # ---------- 設定（都可以用部署平台的 Environment Variables 改） ----------
@@ -58,6 +60,8 @@ ALLOWED_EMAILS = parse_emails(os.environ.get("ALLOWED_EMAILS", ""))
 ALLOWED_UIDS = {u.strip() for u in os.environ.get("ALLOWED_UIDS", "").split(",") if u.strip()}
 PER_USER = int(os.environ.get("PER_USER", "30"))         # 每個帳號每天最多幾次
 DAILY_LIMIT = int(os.environ.get("DAILY_LIMIT", "200"))  # 全站每天最多幾次
+AI_USER_PENDING = int(os.environ.get("AI_USER_PENDING", "2"))  # 每個帳號同時最多處理幾個 AI
+AI_MAX_PENDING = int(os.environ.get("AI_MAX_PENDING", "20"))   # 全站同時最多幾個（後端一共約 40 條線，留一半給通知）
 TIMEOUT = float(os.environ.get("TIMEOUT", "25"))
 PROGRAM_TIMEOUT = float(os.environ.get("PROGRAM_TIMEOUT", "90"))  # 整理課表輸出比較長，多等一點
 # 本機測試用 Firebase 模擬器時，它發的登入憑證沒有簽章；正式環境不要設這個
@@ -234,6 +238,7 @@ PROMPT = """你是台灣的營養師。估算照片中「這一份」食物（�
 # ---------- 讀 InBody 報告 ----------
 
 BODY_PHOTO_MAX = 1_200_000  # 報告的字小，照片比餐點大
+REQUEST_MAX = BODY_PHOTO_MAX + 100_000  # 整個請求最多幾個位元組
 BODY_TIMEOUT = float(os.environ.get("BODY_TIMEOUT", "45"))
 
 
@@ -372,34 +377,151 @@ def verify_user(authorization: str) -> str:
     return uid
 
 
-# ---------- 防止被刷：每個帳號、全站每天的次數（記在記憶體，重新啟動會歸零） ----------
+# ---------- 防止被刷：每個帳號、全站每天的 AI 次數 ----------
+# 次數存在 Firestore 的 limits/{鑰匙}/days/{日期}_{uid} 和 {日期}_all，後端重新啟動也不會歸零。
+# 鑰匙由推播私鑰算出來，只有後端知道；firestore.rules 只放它的 SHA-256，所以使用者讀不到也改不了。
+# 資料庫連不上（或規則還沒發布）時只看記憶體的次數，重新啟動會歸零
 
 used: dict[str, int] = defaultdict(int)
 refunded: dict[str, int] = defaultdict(int)
 REFUND_MAX = 3  # 每個帳號每天最多退回幾次，免得故意弄壞的內容可以一直呼叫
 today = {"date": "", "count": 0}
+busy: dict[str, int] = defaultdict(int)  # 每個帳號正在處理幾個
+limit_lock = threading.Lock()
+limit_db = {"ok": False, "at": 0.0}  # 最近一次有沒有存進資料庫
+
+
+def today_tw() -> str:
+    return time.strftime("%Y-%m-%d", time.gmtime(time.time() + 8 * 3600))  # 台灣時間半夜 12 點重新算
+
+
+def limit_key() -> str:
+    return hmac.new(VAPID_PRIVATE.encode(), b"fit-app limits v1", hashlib.sha256).hexdigest() if VAPID_PRIVATE else ""
+
+
+def limit_hash() -> str:
+    """firestore.rules 裡要填的那一串；公開沒關係，推不回鑰匙"""
+    return hashlib.sha256(limit_key().encode()).hexdigest() if VAPID_PRIVATE else ""
+
+
+def limit_call(path: str, body: dict | None = None) -> dict:
+    """呼叫 Firestore REST。錯誤訊息不能印出來：網址裡有鑰匙"""
+    base = f"http://{FIRESTORE}" if FIRESTORE else "https://firestore.googleapis.com"
+    req = Request(f"{base}/v1/projects/{FIREBASE_PROJECT}/databases/(default)/documents{path}",
+                  data=json.dumps(body).encode() if body is not None else None, headers={"Content-Type": "application/json"})
+    with urlopen(req, timeout=5) as r:
+        return json.load(r)
+
+
+def limit_doc(doc: str) -> str:
+    return f"projects/{FIREBASE_PROJECT}/databases/(default)/documents/limits/{limit_key()}/days/{doc}"
+
+
+def limit_add(date: str, uid: str, by: int) -> tuple[int, int] | None:
+    """這個帳號和全站的次數一起加 by（不可分割，同時很多個也不會算錯），回傳加完的次數；存不了回傳 None"""
+    if not VAPID_PRIVATE:
+        return None
+    writes = [{"update": {"name": limit_doc(f"{date}_{who}"), "fields": {}}, "updateMask": {"fieldPaths": []},
+               "updateTransforms": [{"fieldPath": "n", "increment": {"integerValue": str(by)}}]} for who in (uid, "all")]
+    try:
+        res = limit_call(":commit", {"writes": writes})["writeResults"]
+        mine, everyone = (int(r["transformResults"][0]["integerValue"]) for r in res)
+        limit_db.update(ok=True, at=time.time())
+        return mine, everyone
+    except Exception as e:
+        limit_db.update(ok=False, at=time.time())
+        print(f"[limit] not saved: {type(e).__name__} {getattr(e, 'code', '')}", flush=True)
+        return None
+
+
+def limit_saved() -> bool:
+    """次數現在存不存得進資料庫。不行的話最多每分鐘再試一次"""
+    if not limit_db["ok"] and VAPID_PRIVATE and time.time() - limit_db["at"] > 60:
+        limit_db["at"] = time.time()
+        try:
+            limit_call(f"/limits/{limit_key()}/days?pageSize=1")
+            limit_db["ok"] = True
+        except Exception:
+            pass
+    return limit_db["ok"]
+
+
+def limit_clean(date: str):
+    """每天第一次用的時候，把以前的次數刪掉"""
+    try:
+        for _ in range(20):
+            docs = limit_call(f"/limits/{limit_key()}/days?pageSize=200").get("documents", [])
+            old = [d["name"] for d in docs if d["name"].rsplit("/", 1)[1][:10] < date]
+            if not old:
+                return
+            limit_call(":commit", {"writes": [{"delete": n} for n in old]})
+    except Exception:
+        pass
 
 
 def allow(uid: str) -> bool:
-    date = time.strftime("%Y-%m-%d", time.gmtime())
-    if today["date"] != date:
-        today.update(date=date, count=0)
-        used.clear()
-        refunded.clear()
-    if used[uid] >= PER_USER or today["count"] >= DAILY_LIMIT:
-        return False
-    used[uid] += 1
-    today["count"] += 1
-    return True
+    date = today_tw()
+    with limit_lock:
+        if today["date"] != date:
+            today.update(date=date, count=0)
+            used.clear()
+            refunded.clear()
+        # 記憶體裡就知道滿了：直接擋，不用花資料庫的額度
+        if used[uid] >= PER_USER or today["count"] >= DAILY_LIMIT:
+            return False
+        used[uid] += 1
+        today["count"] += 1
+    saved = limit_add(date, uid, 1)
+    if saved is None:
+        return True
+    mine, everyone = saved
+    over = mine > PER_USER or everyone > DAILY_LIMIT
+    if over:
+        limit_add(date, uid, -1)
+        mine, everyone = mine - 1, everyone - 1
+    elif everyone == 1:
+        threading.Thread(target=limit_clean, args=(date,), daemon=True).start()
+    with limit_lock:
+        if today["date"] == date:
+            used[uid] = max(used[uid] - over, mine)
+            today["count"] = max(today["count"] - over, everyone)
+    return not over
 
 
 def refund(uid: str):
     """AI 出錯不算次數（每天最多退 REFUND_MAX 次）"""
-    if refunded[uid] >= REFUND_MAX:
-        return
-    refunded[uid] += 1
-    used[uid] = max(0, used[uid] - 1)
-    today["count"] = max(0, today["count"] - 1)
+    with limit_lock:
+        if refunded[uid] >= REFUND_MAX or used[uid] <= 0:
+            return
+        refunded[uid] += 1
+        used[uid] -= 1
+        today["count"] = max(0, today["count"] - 1)
+        date = today["date"]
+    limit_add(date, uid, -1)
+
+
+@contextmanager
+def ai_turn(uid: str):
+    """用一次 AI：先佔位（同時太多就請他等一下）、算次數；出錯退回次數"""
+    with limit_lock:
+        if busy[uid] >= AI_USER_PENDING or sum(busy.values()) >= AI_MAX_PENDING:
+            raise HTTPException(503, "busy")
+        busy[uid] += 1
+    try:
+        if not allow(uid):
+            raise HTTPException(429, "daily limit")
+        try:
+            yield
+        except Quota:
+            raise HTTPException(429, "quota")
+        except Exception:
+            refund(uid)
+            raise HTTPException(503, "ai failed")
+    finally:
+        with limit_lock:
+            busy[uid] -= 1
+            if busy[uid] <= 0:
+                busy.pop(uid, None)
 
 
 # ---------- 呼叫 Gemini（測試時換成假的） ----------
@@ -496,6 +618,32 @@ def tidy(out: Estimate) -> dict:
 # ---------- API ----------
 
 app = FastAPI(title="fit-app AI estimate", docs_url=None, redoc_url=None)
+
+
+class BodyLimit:
+    """上傳的內容太大就不收，不然幾個很大的請求就會把記憶體用完（登入檢查是在收完之後才做）"""
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        size = dict(scope["headers"]).get(b"content-length", b"0")
+        if not size.isdigit() or int(size) > REQUEST_MAX:
+            return await JSONResponse({"detail": "too large"}, 413)(scope, receive, send)
+        got = 0
+
+        async def limited():
+            nonlocal got
+            msg = await receive()
+            got += len(msg.get("body", b""))
+            if got > REQUEST_MAX:  # 沒說多大、分段送的
+                raise HTTPException(413, "too large")
+            return msg
+        await self.app(scope, limited, send)
+
+
+app.add_middleware(BodyLimit)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
@@ -520,7 +668,9 @@ def vapid_public() -> str:
 @app.get("/health")
 def health():
     # App 打開時會先問這裡：ai 是 true 才顯示「AI 估算」按鈕；push 是 true 才能開背景的休息提醒
-    return {"ok": True, "ai": bool(API_KEY and (ALLOWED_EMAILS or ALLOWED_UIDS)), "push": bool(VAPID_PRIVATE), "key": vapid_public()}
+    return {"ok": True, "ai": bool(API_KEY and (ALLOWED_EMAILS or ALLOWED_UIDS)), "push": bool(VAPID_PRIVATE), "key": vapid_public(),
+            # saved：AI 次數有存進資料庫；limits：firestore.rules 裡要填的那一串
+            "saved": limit_saved(), "limits": limit_hash()}
 
 
 # ---------- 休息提醒推播 ----------
@@ -604,7 +754,10 @@ def current_rest(uid: str, token: str) -> str | None:
 
 
 def rest_log(uid: str, token: str, step: str, rid: str, status: int = 0):
-    """把這次推播走到哪一步記在 users/{uid} 的 restLog，App 的「測試通知」讀來顯示（寫不進去就算了）"""
+    """把這次推播走到哪一步記在 users/{uid} 的 restLog，App 的「測試通知」讀來顯示（寫不進去就算了）。
+    只記測試的那幾次：平常每組都記的話，人多會把資料庫的免費額度用完"""
+    if not rid.startswith("test-"):
+        return
     base = f"http://{FIRESTORE}" if FIRESTORE else "https://firestore.googleapis.com"
     url = f"{base}/v1/projects/{FIREBASE_PROJECT}/databases/(default)/documents/users/{quote(uid)}?updateMask.fieldPaths=restLog"
     v = json.dumps({"step": step, "id": rid, "status": status, "at": int(time.time() * 1000)})
@@ -788,15 +941,8 @@ def estimate(body: EstimateIn, authorization: str = Header("")):
         raise HTTPException(422, "bad image")
     if not jpeg.startswith(b"\xff\xd8"):
         raise HTTPException(422, "bad image")
-    if not allow(uid):
-        raise HTTPException(429, "daily limit")
-    try:
+    with ai_turn(uid):
         out = generate(jpeg, body.hint.strip())
-    except Quota:
-        raise HTTPException(429, "quota")
-    except Exception:
-        refund(uid)
-        raise HTTPException(503, "ai failed")
     return tidy(out)
 
 
@@ -812,15 +958,8 @@ def inbody(body: BodyIn, authorization: str = Header("")):
         raise HTTPException(422, "bad image")
     if not jpeg.startswith(b"\xff\xd8"):
         raise HTTPException(422, "bad image")
-    if not allow(uid):
-        raise HTTPException(429, "daily limit")
-    try:
+    with ai_turn(uid):
         out = generate_body(jpeg)
-    except Quota:
-        raise HTTPException(429, "quota")
-    except Exception:
-        refund(uid)
-        raise HTTPException(503, "ai failed")
     res = tidy_body(out)
     if not out.is_report or not res["v"]:
         raise HTTPException(422, "not a report")
@@ -835,15 +974,8 @@ def program(body: ProgramIn, authorization: str = Header("")):
     text = body.text.strip()
     if len(text) < 10:
         raise HTTPException(422, "too short")
-    if not allow(uid):
-        raise HTTPException(429, "daily limit")
-    try:
+    with ai_turn(uid):
         out = tidy_program(generate_program(text))
-    except Quota:
-        raise HTTPException(429, "quota")
-    except Exception:
-        refund(uid)
-        raise HTTPException(503, "ai failed")
     if not out["days"]:
         raise HTTPException(422, "no program")
     return out

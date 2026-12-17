@@ -4,6 +4,7 @@ import asyncio
 import base64
 import json
 import time
+from collections import defaultdict
 from types import SimpleNamespace
 
 import pytest
@@ -55,7 +56,7 @@ def test_estimate_ok(client):
 
 
 def test_health(client, monkeypatch):
-    assert {k: v for k, v in client.get("/health").json().items() if k != "key"} == {"ok": True, "ai": True, "push": False}
+    assert {k: v for k, v in client.get("/health").json().items() if k not in ("key", "saved", "limits")} == {"ok": True, "ai": True, "push": False}
     monkeypatch.setattr(server, "API_KEY", "")
     assert client.get("/health").json()["ai"] is False
     monkeypatch.setattr(server, "API_KEY", "test")
@@ -703,3 +704,99 @@ def test_tidy_keeps_label_numbers():
 
 def test_prompt_prefers_nutrition_label():
     assert "營養標示" in server.PROMPT and "每 100 公克" in server.PROMPT and "本包裝含幾份" in server.PROMPT
+
+
+# ---------- AI 次數存進資料庫 ----------
+
+@pytest.fixture
+def db(client, monkeypatch):
+    """假的資料庫：只有 limit_add 會動到；清空記憶體 = 後端重新啟動"""
+    n = defaultdict(int)
+
+    def add(date, uid, by):
+        n[uid] += by
+        n["all"] += by
+        return n[uid], n["all"]
+    monkeypatch.setattr(server, "limit_add", add)
+    monkeypatch.setattr(server, "limit_clean", lambda date: None)
+
+    def restart():
+        server.used.clear()
+        server.refunded.clear()
+        server.today.update(date="", count=0)
+    restart()
+    client.n, client.restart = n, restart
+    client.ask = lambda: client.post("/estimate", json={"image": JPEG}, headers=AUTH).status_code
+    return client
+
+
+def test_limit_survives_restart(db, monkeypatch):
+    monkeypatch.setattr(server, "PER_USER", 3)
+    assert [db.ask() for _ in range(3)] == [200] * 3
+    db.restart()
+    assert [db.ask() for _ in range(5)] == [429] * 5
+    assert db.n["u1"] == 3 and db.n["all"] == 3  # 被擋的不算進去，不會害別人沒得用
+
+
+def test_site_limit_survives_restart(db, monkeypatch):
+    monkeypatch.setattr(server, "DAILY_LIMIT", 10)
+    db.n.update({"someone": 9, "all": 9})
+    assert [db.ask() for _ in range(3)] == [200, 429, 429]
+    assert db.n["all"] == 10
+
+
+def test_refund_goes_to_db(db, monkeypatch):
+    def boom(jpeg, hint):
+        raise RuntimeError("x")
+    monkeypatch.setattr(server, "generate", boom)
+    assert [db.ask() for _ in range(5)] == [503] * 5
+    assert db.n["u1"] == 5 - server.REFUND_MAX == db.n["all"]
+    assert not server.busy
+
+
+def test_db_down_still_limits_in_memory(db, monkeypatch):
+    monkeypatch.setattr(server, "limit_add", lambda *a: None)
+    monkeypatch.setattr(server, "PER_USER", 2)
+    assert [db.ask() for _ in range(3)] == [200, 200, 429]
+
+
+def test_one_user_cannot_hog_ai(db, monkeypatch):
+    server.busy["u1"] = server.AI_USER_PENDING
+    assert db.ask() == 503 and db.n["all"] == 0  # 太忙：不算次數
+    server.busy.clear()
+    server.busy.update({f"x{i}": 1 for i in range(server.AI_MAX_PENDING)})
+    assert db.ask() == 503
+    server.busy.clear()
+    assert db.ask() == 200 and not server.busy
+
+
+def test_body_too_large(client):
+    big = b"x" * (server.REQUEST_MAX + 1)
+    r = client.post("/estimate", content=big, headers={**AUTH, "Content-Type": "application/json", "Origin": "https://fit-app-58275.web.app"})
+    assert r.status_code == 413 and r.headers["access-control-allow-origin"]
+    # 分段送、不說多大也擋
+    r = client.post("/estimate", content=(b"x" * 100_000 for _ in range(20)), headers={**AUTH, "Content-Type": "application/json"})
+    assert r.status_code in (400, 413)
+
+
+def test_limit_key_never_public(client, monkeypatch, capsys):
+    monkeypatch.setattr(server, "VAPID_PRIVATE", "secret")
+    monkeypatch.setitem(server.limit_db, "ok", True)
+    h = client.get("/health").json()
+    assert h["saved"] is True and len(h["limits"]) == 64
+    assert server.limit_key() not in json.dumps(h) and h["limits"] != server.limit_key()
+
+    def fail(req, timeout):
+        raise OSError(req.full_url)
+    monkeypatch.setattr(server, "urlopen", fail)
+    assert server.limit_add("2026-01-01", "u1", 1) is None
+    assert server.limit_key() not in capsys.readouterr().out  # 紀錄檔裡也沒有
+
+
+def test_rest_log_only_for_test_button(monkeypatch):
+    hit = []
+    monkeypatch.setattr(server, "urlopen", lambda *a, **k: hit.append(1) or (_ for _ in ()).throw(OSError()))
+    server.rest_log("u1", "t", "waiting", "abc")
+    assert not hit
+    server.rest_log("u1", "t", "waiting", "test-abc")
+    assert hit

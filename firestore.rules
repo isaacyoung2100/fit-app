@@ -34,6 +34,12 @@ service cloud.firestore {
       }
     }
 
+    // AI 每天的次數：只有後端能讀寫。路徑裡的 k 只有後端知道，這裡放的是它的 SHA-256（公開沒關係，推不回去）。
+    // 換了推播私鑰（VAPID_PRIVATE_KEY）的話，這一串要換成後端 /health 的 limits
+    match /limits/{k}/days/{id} {
+      allow read, write: if hashing.sha256(k).toHexString().lower() == '__LIMITS_HASH__';
+    }
+
     // ---------- 好友 ----------
     function okName(v) { return v is string && v.size() > 0 && v.size() <= 20; }
 

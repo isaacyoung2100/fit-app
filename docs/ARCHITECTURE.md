@@ -51,7 +51,7 @@ Fit App 是一個面向手機、可離線使用的重訓與飲食追蹤 PWA。�
   - 手機端切換至 `https://fit-app-58275.web.app` 並重新加入主畫面日常使用。
   - **已調整方向（暫緩 Google Play TWA 上架與 Render 遷移）**：下一階段（寒假實習準備）將以自建後端為主軸——於 Linux Home Server 建置 FastAPI + PostgreSQL + Redis + Docker Compose、離線同步衝突處理、自動化測試 CI 與壓測。
 - **已知限制**：
-  - 前端約 7,400 行 JS 目前無自動化單元或 E2E 測試（後端 `ai/test_app.py` 有 43 項 pytest 覆蓋）。
+  - 前端約 7,400 行 JS 目前無自動化單元或 E2E 測試（後端 `ai/test_app.py` 有 51 項 pytest 覆蓋）。
   - 前端採用全域共享作用域，依賴 `index.html` 的 `<script>` 載入順序，且 `app.js` 單檔規模較大。
   - `firestore.rules` 含 `__ADMIN_EMAIL__` 佔位符，需手動貼至 Firebase Console 發布。
-  - 後端每日限流使用記憶體計數器，Render 免費版休眠或重新部署後會歸零（`ROADMAP.md` 第 3 項）。
+  - AI 每日次數存在 Firestore；休息提醒與好友通知的次數仍在記憶體，Render 休眠或重新部署後會歸零。
