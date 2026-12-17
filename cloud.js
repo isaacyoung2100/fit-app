@@ -415,7 +415,7 @@ async function onUser(u) {
   user = u;
   others = null;
   if (!u) { const had = !!soc; socialStop(); socCacheClear(); closeSpace(); if (had) socTell(); return; }
-  const name = u.displayName || (u.email || '').split('@')[0] || '我';
+  const name = u.displayName || (u.email || '').split('@')[0] || L('我', 'Me');
   fb.setDoc(fb.doc(db, 'users', u.uid), { name, email: u.email || '', seen: Date.now() }, { merge: true }).catch(() => {});
   const want = localStorage.getItem(VIEW_KEY);
   openSpace(u.uid, true, name);
@@ -436,8 +436,8 @@ async function onUser(u) {
 
 /* ---------- 畫面 ---------- */
 const STATUS_TEXT = {
-  off: '', loading: '連線中…', synced: '已同步 ✓', syncing: '同步中…',
-  offline: '離線中，連上網路後會自動同步', error: '同步失敗：沒有權限',
+  off: '', loading: L('連線中…', 'Connecting…'), synced: L('已同步 ✓', 'Synced ✓'), syncing: L('同步中…', 'Syncing…'),
+  offline: L('離線中，連上網路後會自動同步', 'Offline. Syncs automatically once you\'re back online'), error: L('同步失敗：沒有權限', 'Sync failed: no permission'),
 };
 
 function setStatus(s, refresh = true) {
@@ -462,81 +462,81 @@ function showViewing() {
     bar.className = 'viewing-bar';
     document.body.appendChild(bar);
   }
-  bar.innerHTML = `正在看 <b>${esc(space.name)}</b> 的紀錄 <button type="button" class="link-btn small" data-action="cloud-view" data-v="${esc(user.uid)}">回到我的</button>`;
+  bar.innerHTML = `${L(`正在看`, `Viewing`)} <b>${esc(space.name)}</b> ${L(`的紀錄`, `'s records`)} <button type="button" class="link-btn small" data-action="cloud-view" data-v="${esc(user.uid)}">${L(`回到我的`, `Back to mine`)}</button>`;
   document.body.classList.add('viewing-other');
 }
 
 function html() {
-  if (!FIREBASE_CONFIG) return '<p class="small muted">雲端同步還沒設定，紀錄只存在這支手機。</p>';
-  if (!fb) return '<p class="small muted">雲端同步載入中…</p>';
+  if (!FIREBASE_CONFIG) return L('<p class="small muted">雲端同步還沒設定，紀錄只存在這支手機。</p>', '<p class="small muted">Cloud sync isn\'t set up. Records are only on this phone.</p>');
+  if (!fb) return L('<p class="small muted" data-loading>雲端同步載入中…</p>', '<p class="small muted" data-loading>Loading cloud sync…</p>');
   if (!user) {
     return `
-      <p class="small muted" style="margin:0 0 16px">登入後紀錄會存到雲端，換手機、清瀏覽器都不會不見。這支手機上現有的紀錄會一起帶上去。</p>
-      <button type="button" class="btn btn-primary btn-block" data-action="cloud-google">用 Google 登入</button>
-      <button type="button" class="btn btn-block" data-action="cloud-email" style="margin-top:10px">用 Email 登入</button>
-      ${isIos() && !isStandalone() ? '<p class="small muted" style="margin:12px 0 0">想放到 iPhone 主畫面：先按分享 →「加入主畫面」，再從主畫面的圖示打開登入。在 Safari 登入不會帶過去，要再登入一次。</p>' : ''}
-      ${navigator.standalone ? '<p class="small muted" style="margin:12px 0 0">從主畫面開的 App 如果 Google 登入沒反應，改用 Email 登入。</p>' : ''}`;
+      <p class="small muted" style="margin:0 0 16px">${L(`登入後紀錄會存到雲端，換手機、清瀏覽器都不會不見。這支手機上現有的紀錄會一起帶上去。`, `Sign in to save your records to the cloud, so they're safe if you change phones or clear the browser. Records already on this phone come along.`)}</p>
+      <button type="button" class="btn btn-primary btn-block" data-action="cloud-google">${L(`用 Google 登入`, `Sign in with Google`)}</button>
+      <button type="button" class="btn btn-block" data-action="cloud-email" style="margin-top:10px">${L(`用 Email 登入`, `Sign in with email`)}</button>
+      ${isIos() && !isStandalone() ? L('<p class="small muted" style="margin:12px 0 0">想放到 iPhone 主畫面：先按分享 →「加入主畫面」，再從主畫面的圖示打開登入。在 Safari 登入不會帶過去，要再登入一次。</p>', '<p class="small muted" style="margin:12px 0 0">To add it to your iPhone home screen: tap Share → Add to Home Screen, then open it from the home screen icon and sign in there. Signing in on Safari doesn\'t carry over.</p>') : ''}
+      ${navigator.standalone ? L('<p class="small muted" style="margin:12px 0 0">從主畫面開的 App 如果 Google 登入沒反應，改用 Email 登入。</p>', '<p class="small muted" style="margin:12px 0 0">If Google sign-in doesn\'t respond in the home screen app, use email instead.</p>') : ''}`;
   }
   const pick = others && others.length > 1 ? `
     <label class="setting">
-      <span style="flex:1;font-weight:600">查看誰的紀錄</span>
+      <span style="flex:1;font-weight:600">${L(`查看誰的紀錄`, `Whose records`)}</span>
       <select class="inp" id="cloud-view" style="width:auto">
-        ${others.map((o) => `<option value="${esc(o.uid)}"${space && space.uid === o.uid ? ' selected' : ''}>${esc(o.uid === user.uid ? `${o.name}（我）` : o.name)}</option>`).join('')}
+        ${others.map((o) => `<option value="${esc(o.uid)}"${space && space.uid === o.uid ? ' selected' : ''}>${esc(o.uid === user.uid ? `${L(`${o.name}（我）`, `${o.name} (me)`)}` : o.name)}</option>`).join('')}
       </select>
     </label>` : '';
   return `
     <div class="setting" style="border:0;padding-top:0">
       <div style="flex:1;min-width:0">
-        <b>${esc(user.displayName || user.email || '已登入')}</b>
+        <b>${esc(user.displayName || user.email || L('已登入', 'Signed in'))}</b>
         <div class="small muted" style="overflow:hidden;text-overflow:ellipsis">${esc(user.email || '')}</div>
       </div>
-      <button type="button" class="btn btn-ghost" data-action="cloud-out">登出</button>
+      <button type="button" class="btn btn-ghost" data-action="cloud-out">${L(`登出`, `Sign out`)}</button>
     </div>
     <p class="small cloud-status" id="cloud-status" data-s="${status}">${STATUS_TEXT[status]}</p>
     ${pick}
-    <button type="button" class="link-btn small" data-action="cloud-del" style="margin-top:8px;color:var(--danger, #c0392b)">刪除帳號…</button>`;
+    <button type="button" class="link-btn small" data-action="cloud-del" style="margin-top:8px;color:var(--danger, #c0392b)">${L(`刪除帳號…`, `Delete account…`)}</button>`;
 }
 
 function openEmailForm() {
   openModal(`
-    <h2>用 Email 登入</h2>
-    <p class="small muted">第一次用就按「註冊」，之後用同一組登入。</p>
+    <h2>${L(`用 Email 登入`, `Sign in with email`)}</h2>
+    <p class="small muted">${L(`第一次用就按「註冊」，之後用同一組登入。`, `First time? Tap Sign up. After that, sign in with the same details.`)}</p>
     <label class="small muted" for="ce-email">Email</label>
     <input class="inp" id="ce-email" type="email" autocomplete="email" inputmode="email">
-    <label class="small muted" for="ce-pass" style="display:block;margin-top:10px">密碼（至少 6 個字）</label>
+    <label class="small muted" for="ce-pass" style="display:block;margin-top:10px">${L(`密碼（至少 6 個字）`, `Password (at least 6 characters)`)}</label>
     <input class="inp" id="ce-pass" type="password" autocomplete="current-password">
     <p class="small" id="ce-msg" style="color:var(--danger, #c0392b);min-height:1.2em"></p>
     <div class="btn-row">
-      <button type="button" class="btn btn-ghost" data-action="cloud-email-up">註冊</button>
-      <button type="button" class="btn btn-primary" data-action="cloud-email-in" style="flex:2">登入</button>
+      <button type="button" class="btn btn-ghost" data-action="cloud-email-up">${L(`註冊`, `Sign up`)}</button>
+      <button type="button" class="btn btn-primary" data-action="cloud-email-in" style="flex:2">${L(`登入`, `Sign in`)}</button>
     </div>
-    <button type="button" class="link-btn small" data-action="cloud-email-reset" style="margin-top:10px">忘記密碼</button>`);
+    <button type="button" class="link-btn small" data-action="cloud-email-reset" style="margin-top:10px">${L(`忘記密碼`, `Forgot password`)}</button>`);
 }
 
 const AUTH_ERR = {
-  'auth/invalid-email': 'Email 格式不對',
-  'auth/missing-password': '請輸入密碼',
-  'auth/weak-password': '密碼至少 6 個字',
-  'auth/email-already-in-use': '這個 Email 註冊過了，直接按登入',
-  'auth/invalid-credential': 'Email 或密碼不對',
-  'auth/wrong-password': 'Email 或密碼不對',
-  'auth/user-not-found': '還沒註冊，先按註冊',
-  'auth/too-many-requests': '試太多次了，等一下再試',
-  'auth/network-request-failed': '沒有網路',
-  'auth/popup-blocked': '登入視窗被擋住了，改用 Email 登入',
-  'auth/account-exists-with-different-credential': '這個 Email 用別的方式登入過',
-  'auth/configuration-not-found': 'Firebase 的登入功能還沒開（Authentication → 開始使用）',
-  'auth/operation-not-allowed': '這個登入方式還沒在 Firebase 開啟',
-  'auth/unauthorized-domain': '這個網址還沒加進 Firebase 的授權網域',
-  'auth/user-mismatch': '要用目前登入的這個帳號確認',
-  'auth/requires-recent-login': '請登出再登入一次後再刪除',
+  'auth/invalid-email': L('Email 格式不對', 'That email doesn\'t look right'),
+  'auth/missing-password': L('請輸入密碼', 'Enter a password'),
+  'auth/weak-password': L('密碼至少 6 個字', 'Password must be at least 6 characters'),
+  'auth/email-already-in-use': L('這個 Email 註冊過了，直接按登入', 'This email is already registered. Tap Sign in'),
+  'auth/invalid-credential': L('Email 或密碼不對', 'Wrong email or password'),
+  'auth/wrong-password': L('Email 或密碼不對', 'Wrong email or password'),
+  'auth/user-not-found': L('還沒註冊，先按註冊', 'Not registered yet. Tap Sign up first'),
+  'auth/too-many-requests': L('試太多次了，等一下再試', 'Too many tries. Wait a moment and try again'),
+  'auth/network-request-failed': L('沒有網路', 'No internet'),
+  'auth/popup-blocked': L('登入視窗被擋住了，改用 Email 登入', 'The sign-in window was blocked. Use email instead'),
+  'auth/account-exists-with-different-credential': L('這個 Email 用別的方式登入過', 'This email was used with a different sign-in method'),
+  'auth/configuration-not-found': L('Firebase 的登入功能還沒開（Authentication → 開始使用）', 'Firebase sign-in isn\'t turned on (Authentication → Get started)'),
+  'auth/operation-not-allowed': L('這個登入方式還沒在 Firebase 開啟', 'This sign-in method isn\'t enabled in Firebase'),
+  'auth/unauthorized-domain': L('這個網址還沒加進 Firebase 的授權網域', 'This site isn\'t in Firebase\'s authorized domains'),
+  'auth/user-mismatch': L('要用目前登入的這個帳號確認', 'Confirm with the account that\'s signed in now'),
+  'auth/requires-recent-login': L('請登出再登入一次後再刪除', 'Sign out and back in, then delete again'),
 };
 
 document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-action^="cloud-"]');
   if (!el || !fb) return;
   const msg = (t) => { const m = $('#ce-msg'); if (m) m.textContent = t; else toast(t); };
-  const err = (x) => msg(AUTH_ERR[x.code] || `登入失敗（${x.code || x.message}）`);
+  const err = (x) => msg(AUTH_ERR[x.code] || `${L(`登入失敗（${x.code || x.message}）`, `Sign-in failed (${x.code || x.message})`)}`);
   switch (el.dataset.action) {
     case 'cloud-google':
       try { await fb.signInWithPopup(auth, new fb.GoogleAuthProvider()); } catch (x) {
@@ -558,15 +558,15 @@ document.addEventListener('click', async (e) => {
     }
     case 'cloud-email-reset': {
       const email = $('#ce-email').value.trim();
-      if (!email) { msg('先填 Email'); return; }
-      try { await fb.sendPasswordResetEmail(auth, email); msg('已寄出重設密碼的信'); } catch (x) { err(x); }
+      if (!email) { msg(L('先填 Email', 'Enter your email first')); return; }
+      try { await fb.sendPasswordResetEmail(auth, email); msg(L('已寄出重設密碼的信', 'Password reset email sent')); } catch (x) { err(x); }
       break;
     }
     case 'cloud-out':
-      if (!(await confirmDialog('登出？', '登出後這支手機回到未登入的狀態；雲端的紀錄還在，再登入就會回來。', '登出'))) return;
+      if (!(await confirmDialog(L('登出？', 'Sign out?'), L('登出後這支手機回到未登入的狀態；雲端的紀錄還在，再登入就會回來。', 'This phone goes back to signed out. Your records stay in the cloud and come back when you sign in.'), L('登出', 'Sign out')))) return;
       localStorage.removeItem(VIEW_KEY);
       await fb.signOut(auth);
-      toast('已登出');
+      toast(L('已登出', 'Signed out'));
       break;
     case 'cloud-view':
       setView(el.dataset.v);
@@ -579,23 +579,23 @@ document.addEventListener('click', async (e) => {
       break;
     case 'cloud-del-go': {
       if (!user || deleting) return;
-      if ($('#cd-confirm').value.trim() !== '刪除') { msg('請在上面輸入「刪除」'); return; }
+      if ($('#cd-confirm').value.trim() !== L('刪除', 'DELETE')) { msg(L('請在上面輸入「刪除」', 'Type DELETE above')); return; }
       const passEl = $('#cd-pass');
-      if (passEl && !passEl.value) { msg('請輸入密碼確認身分'); return; }
-      if (navigator.onLine === false) { msg('沒有網路，連上再試'); return; }
+      if (passEl && !passEl.value) { msg(L('請輸入密碼確認身分', 'Enter your password to confirm it\'s you')); return; }
+      if (navigator.onLine === false) { msg(L('沒有網路，連上再試', 'No internet. Try again once you\'re online')); return; }
       el.disabled = true;
-      msg('刪除中…請不要關掉 App');
+      msg(L('刪除中…請不要關掉 App', 'Deleting… please don\'t close the app'));
       try {
         await deleteAccount(passEl ? passEl.value : null);
         closeModal();
-        toast('帳號和雲端資料已永久刪除');
+        toast(L('帳號和雲端資料已永久刪除', 'Account and cloud data permanently deleted'));
       } catch (x) {
         el.disabled = false;
-        if (x.code === 'auth/popup-closed-by-user' || x.code === 'auth/cancelled-popup-request') { msg('已取消'); return; }
+        if (x.code === 'auth/popup-closed-by-user' || x.code === 'auth/cancelled-popup-request') { msg(L('已取消', 'Cancelled')); return; }
         if (x.say) { msg(x.say); return; }
         if (String(x.code || '').startsWith('auth/')) { err(x); return; }
         console.warn('delete account', x);
-        msg(`刪除失敗（${x.code || x.message}），檢查網路後再試一次`);
+        msg(`${L(`刪除失敗（${x.code || x.message}），檢查網路後再試一次`, `Delete failed (${x.code || x.message}). Check your connection and try again`)}`);
       }
       break;
     }
@@ -616,7 +616,7 @@ let wantDelete = false;
 function checkDeleteLink() {
   if (!wantDelete || !fb) return;
   if (typeof setTab === 'function' && tab !== 'me') setTab('me');
-  if (!user) { toast('先登入要刪除的帳號，登入後會跳出刪除確認'); return; }
+  if (!user) { toast(L('先登入要刪除的帳號，登入後會跳出刪除確認', 'Sign in to the account you want to delete. You\'ll be asked to confirm after signing in')); return; }
   wantDelete = false;
   openDeleteForm();
 }
@@ -626,24 +626,24 @@ function openDeleteForm() {
   const ids = user.providerData.map((p) => p.providerId);
   const usePass = ids.includes('password') && !ids.includes('google.com');
   openModal(`
-    <h2>刪除帳號</h2>
-    <p class="small">會永久刪除 <b>${esc(user.email || user.displayName || '這個帳號')}</b> 和它在雲端的所有資料，<b>無法復原</b>：</p>
+    <h2>${L(`刪除帳號`, `Delete account`)}</h2>
+    <p class="small">${L(`會永久刪除`, `This permanently deletes `)} <b>${esc(user.email || user.displayName || L('這個帳號', 'this account'))}</b> ${L(`和它在雲端的所有資料，`, ` and all its cloud data. It `)}<b>${L(`無法復原`, `can't be undone`)}</b>：</p>
     <ul class="small muted" style="margin:0 0 10px;padding-left:20px">
-      <li>訓練、飲食、體重、課表與設定</li>
-      <li>好友關係、好友碼、給好友看的摘要、便利貼與貼紙</li>
-      <li>以前上傳過的餐點照片</li>
-      <li>這支手機上這個帳號的紀錄與餐點照片</li>
+      <li>${L(`訓練、飲食、體重、課表與設定`, `Workouts, food, weight, programs and settings`)}</li>
+      <li>${L(`好友關係、好友碼、給好友看的摘要、便利貼與貼紙`, `Friends, friend code, the summary friends see, notes and stickers`)}</li>
+      <li>${L(`以前上傳過的餐點照片`, `Meal photos uploaded by older versions`)}</li>
+      <li>${L(`這支手機上這個帳號的紀錄與餐點照片`, `This account's records and meal photos on this phone`)}</li>
     </ul>
-    <p class="small muted">想留一份紀錄，先取消並到「我的」→ 備份與資料 → 匯出備份。</p>
+    <p class="small muted">${L(`想留一份紀錄，先取消並到「我的」→ 備份與資料 → 匯出備份。`, `Want to keep a copy? Cancel and go to Me → Backup & data → Export backup.`)}</p>
     ${usePass
-    ? '<label class="small muted" for="cd-pass">密碼（確認是你本人）</label><input class="inp" id="cd-pass" type="password" autocomplete="current-password">'
-    : '<p class="small muted">按下刪除後會請你再用 Google 登入一次，確認是你本人。</p>'}
-    <label class="small muted" for="cd-confirm" style="display:block;margin-top:10px">輸入「刪除」確認</label>
+    ? L('<label class="small muted" for="cd-pass">密碼（確認是你本人）</label><input class="inp" id="cd-pass" type="password" autocomplete="current-password">', '<label class="small muted" for="cd-pass">Password (to confirm it\'s you)</label><input class="inp" id="cd-pass" type="password" autocomplete="current-password">')
+    : L('<p class="small muted">按下刪除後會請你再用 Google 登入一次，確認是你本人。</p>', '<p class="small muted">After you tap Delete, you\'ll sign in with Google again to confirm it\'s you.</p>')}
+    <label class="small muted" for="cd-confirm" style="display:block;margin-top:10px">${L(`輸入「刪除」確認`, `Type DELETE to confirm`)}</label>
     <input class="inp" id="cd-confirm" autocomplete="off">
     <p class="small" id="ce-msg" style="color:var(--danger, #c0392b);min-height:1.2em"></p>
     <div class="btn-row">
-      <button type="button" class="btn btn-ghost" data-action="cloud-del-cancel">取消</button>
-      <button type="button" class="btn btn-danger" data-action="cloud-del-go" style="flex:2">永久刪除</button>
+      <button type="button" class="btn btn-ghost" data-action="cloud-del-cancel">${L(`取消`, `Cancel`)}</button>
+      <button type="button" class="btn btn-danger" data-action="cloud-del-go" style="flex:2">${L(`永久刪除`, `Delete forever`)}</button>
     </div>`);
 }
 
@@ -699,7 +699,7 @@ async function deleteAccount(pass) {
     // 5. 帳號本身
     try { await fb.deleteUser(u); } catch (x) {
       await fb.signOut(auth).catch(() => {});
-      throw sayErr('雲端資料已刪除，但帳號本身沒刪掉：請重新登入再刪一次，或寄信到 isaaclab.dev@gmail.com');
+      throw sayErr(L('雲端資料已刪除，但帳號本身沒刪掉：請重新登入再刪一次，或寄信到 isaaclab.dev@gmail.com', 'Your cloud data was deleted, but the account itself wasn\'t. Sign in again and delete once more, or email isaaclab.dev@gmail.com'));
     }
   } finally {
     deleting = false;
@@ -708,14 +708,14 @@ async function deleteAccount(pass) {
 
 function setView(uid) {
   if (!user) return;
-  if (uid === user.uid) { localStorage.removeItem(VIEW_KEY); openSpace(user.uid, true, user.displayName || '我'); }
+  if (uid === user.uid) { localStorage.removeItem(VIEW_KEY); openSpace(user.uid, true, user.displayName || L('我', 'Me')); }
   else {
     const o = others && others.find((x) => x.uid === uid);
     if (!o) return;
     localStorage.setItem(VIEW_KEY, uid);
     openSpace(uid, false, o.name);
   }
-  toast(space.own ? '回到你自己的紀錄' : `正在看 ${space.name} 的紀錄`);
+  toast(space.own ? L('回到你自己的紀錄', 'Back to your own records') : `${L(`正在看 ${space.name} 的紀錄`, `Viewing ${space.name}'s records`)}`);
 }
 
 document.addEventListener('change', (e) => {
@@ -801,10 +801,10 @@ const socReady = new Promise((r) => { socReadyResolve = r; });
 
 const sayErr = (say) => Object.assign(new Error(say), { say });
 // Firestore 離線時寫入會一直等：先擋掉，並設上限
-const online = (p) => (navigator.onLine === false ? Promise.reject(sayErr('沒有網路，連上再試'))
-  : Promise.race([p, new Promise((ok, no) => setTimeout(() => no(sayErr('連線太慢，等一下再試一次')), 12000))]));
+const online = (p) => (navigator.onLine === false ? Promise.reject(sayErr(L('沒有網路，連上再試', 'No internet. Try again once you\'re online')))
+  : Promise.race([p, new Promise((ok, no) => setTimeout(() => no(sayErr(L('連線太慢，等一下再試一次', 'The connection is slow. Try again in a moment'))), 12000))]));
 const linkId = (a, b) => (a < b ? `${a}_${b}` : `${b}_${a}`);
-const okName = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 20) : '朋友');
+const okName = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 20) : L('朋友', 'Friend'));
 const socTell = () => { socCacheSave(); if (typeof socialChanged === 'function') socialChanged(); };
 
 function socialStop() {
@@ -908,13 +908,13 @@ async function socialOpen() {
 async function socialRequest(code) {
   const me = soc;
   const d = await online(fb.getDocFromServer(fb.doc(db, 'codes', code)));
-  if (!d.exists()) throw sayErr('找不到這個好友碼，檢查一下有沒有打錯');
+  if (!d.exists()) throw sayErr(L('找不到這個好友碼，檢查一下有沒有打錯', 'That friend code wasn\'t found. Check for typos'));
   const { uid, name } = d.data();
-  if (uid === me.uid) throw sayErr('這是你自己的好友碼');
+  if (uid === me.uid) throw sayErr(L('這是你自己的好友碼', 'That\'s your own friend code'));
   const id = linkId(me.uid, uid);
   const had = me.links.find((l) => l.id === id);
-  if (had && had.ok) throw sayErr(`你和${had.name}已經是好友了`);
-  if (had && had.mine) throw sayErr(`已經送出過了，等${had.name}接受`);
+  if (had && had.ok) throw sayErr(`${L(`你和${had.name}已經是好友了`, `You and ${had.name} are already friends`)}`);
+  if (had && had.mine) throw sayErr(`${L(`已經送出過了，等${had.name}接受`, `Already sent. Waiting for ${had.name} to accept`)}`);
   if (had) { await socialAccept(id); return { ok: true, name: had.name }; } // 對方先加我了：直接成為好友
   await online(fb.setDoc(fb.doc(db, 'links', id), {
     members: [me.uid, uid].sort((a, b) => (a < b ? -1 : 1)), from: me.uid, ok: false, names: { [me.uid]: me.nick, [uid]: okName(name) }, at: Date.now(),
@@ -956,7 +956,7 @@ async function socialPublish(force = false) {
   const me = soc;
   const friends = me ? me.links.filter((l) => l.ok).map((l) => l.uid) : [];
   if (!me || me.denied || !me.mineReady || !space || !space.own || space.uid !== me.uid || firstSnaps < 3 || !friends.length) {
-    if (force) throw sayErr('還在同步，等一下再試一次');
+    if (force) throw sayErr(L('還在同步，等一下再試一次', 'Still syncing. Try again in a moment'));
     return;
   }
   // 完整版（每一組、進步、飲食）要新規則；被擋的話改放精簡版，這次開著 App 期間都用精簡版
@@ -996,9 +996,9 @@ const setNote = (t) => socialMine((m) => ({ ...m, note: t ? { t: t.slice(0, FR_N
 const setPk = (pk) => socialMine((m) => ({ ...m, pk: cleanPk(pk) }));
 // 分享飲食 / 照片：只有完整版放得下，規則還沒更新就不能開
 async function setShare(f) {
-  if (soc.bigDenied) throw sayErr('資料庫規則還沒更新，更新後才能分享飲食');
+  if (soc.bigDenied) throw sayErr(L('資料庫規則還沒更新，更新後才能分享飲食', 'The database rules need updating before you can share food'));
   await socialMine((m) => ({ ...m, ...f }));
-  if (soc.bigDenied) { soc.mine = { ...soc.mine, sd: false, sp: false }; throw sayErr('資料庫規則還沒更新，更新後才能分享飲食'); }
+  if (soc.bigDenied) { soc.mine = { ...soc.mine, sd: false, sp: false }; throw sayErr(L('資料庫規則還沒更新，更新後才能分享飲食', 'The database rules need updating before you can share food')); }
 }
 // 好友的餐點照片（對方有打開分享照片才讀得到）
 async function friendPhoto(uid, pid) {
@@ -1016,8 +1016,8 @@ const stDoc = (from, to) => fb.doc(db, 'stickers', `${from}_${to}`);
 const parseSt = (d) => { try { return d.exists() ? cleanStickers(JSON.parse(d.data().v)) : []; } catch (e) { return []; } };
 async function giveSticker(uid, k, s) {
   const me = soc;
-  if (me.stDenied) throw sayErr('貼紙要先更新資料庫規則');
-  if (!me.outReady[uid]) throw sayErr('還在載入，等一下再試一次');
+  if (me.stDenied) throw sayErr(L('貼紙要先更新資料庫規則', 'Stickers need the updated database rules'));
+  if (!me.outReady[uid]) throw sayErr(L('還在載入，等一下再試一次', 'Still loading. Try again in a moment'));
   const old = me.out[uid] || [];
   const list = cleanStickers([...(s ? [{ k, s, at: Date.now() }] : []), ...old.filter((x) => x.k !== k)]);
   await online(fb.setDoc(stDoc(me.uid, uid), { v: JSON.stringify(list) }));
@@ -1107,32 +1107,32 @@ const social = {
   get: () => soc, open: socialOpen, photo: friendPhoto,
   // 要寫資料的：還在用手機裡存的資料（還沒連上）時先不做
   ...Object.fromEntries(Object.entries({ newCode, request: socialRequest, accept: socialAccept, remove: socialRemove, setNick, setNote, setPk, setShare, lookup: lookupCode, sticker: giveSticker })
-    .map(([k, fn]) => [k, (...a) => (soc && soc.cached ? Promise.reject(sayErr('還在連線，等一下再試一次')) : fn(...a))])),
+    .map(([k, fn]) => [k, (...a) => (soc && soc.cached ? Promise.reject(sayErr(L('還在連線，等一下再試一次', 'Still connecting. Try again in a moment'))) : fn(...a))])),
 };
 /* ---------- 意見回饋 ----------
  * 存在 feedback/{自動 id}：任何人都能新增（沒登入也可以，登不進去的人最需要回饋），只有管理者讀得到、刪得掉。
  * 不存帳號：只有內容、版本、裝置和使用者自己填的聯絡方式，刪帳號時不用另外清。 */
-const FB_KINDS = [['bug', '遇到問題'], ['idea', '想要的功能'], ['other', '其他']];
+const FB_KINDS = [['bug', L('遇到問題', 'Something\'s wrong')], ['idea', L('想要的功能', 'Feature idea')], ['other', L('其他', 'Other')]];
 const FB_TEXT_MAX = 1000;
 let fbLastSent = 0;
 let fbList = null; // 管理者看的回饋
 
 function openFeedback() {
   openModal(`
-    <h2>意見回饋</h2>
-    <p class="small muted" style="margin-top:0">遇到問題、想要什麼功能，都可以跟我們說。</p>
-    <div class="fb-kinds" role="radiogroup" aria-label="類型">
+    <h2>${L(`意見回饋`, `Feedback`)}</h2>
+    <p class="small muted" style="margin-top:0">${L(`遇到問題、想要什麼功能，都可以跟我們說。`, `Tell us about problems or features you'd like.`)}</p>
+    <div class="fb-kinds" role="radiogroup" aria-label="${L(`類型`, `Type`)}">
       ${FB_KINDS.map(([k, t], i) => `<button type="button" class="fs-opt fb-kind${i ? '' : ' active'}" role="radio" aria-checked="${!i}" data-action="cloud-fb-kind" data-v="${k}">${t}</button>`).join('')}
     </div>
-    <label class="small muted" for="fb-text">想說的話</label>
-    <textarea class="inp" id="fb-text" rows="5" maxlength="${FB_TEXT_MAX}" placeholder="例如：按 AI 估算之後一直轉圈圈"></textarea>
-    <label class="small muted" for="fb-contact" style="display:block;margin-top:10px">聯絡方式（選填，想收到回覆再填）</label>
-    <input class="inp" id="fb-contact" maxlength="100" placeholder="Email 或 IG" autocomplete="off">
-    <p class="small muted" style="margin:10px 0 0">會一起送出：App 版本、手機和瀏覽器的型號，方便查問題。不會送出你的帳號和紀錄。</p>
+    <label class="small muted" for="fb-text">${L(`想說的話`, `Your message`)}</label>
+    <textarea class="inp" id="fb-text" rows="5" maxlength="${FB_TEXT_MAX}" placeholder="${L(`例如：按 AI 估算之後一直轉圈圈`, `e.g. the AI estimate keeps spinning`)}"></textarea>
+    <label class="small muted" for="fb-contact" style="display:block;margin-top:10px">${L(`聯絡方式（選填，想收到回覆再填）`, `Contact (optional, if you'd like a reply)`)}</label>
+    <input class="inp" id="fb-contact" maxlength="100" placeholder="${L(`Email 或 IG`, `Email or Instagram`)}" autocomplete="off">
+    <p class="small muted" style="margin:10px 0 0">${L(`會一起送出：App 版本、手機和瀏覽器的型號，方便查問題。不會送出你的帳號和紀錄。`, `We also send the app version and your phone and browser model to help find problems. Never your account or records.`)}</p>
     <p class="small" id="fb-msg" style="color:var(--danger, #c0392b);min-height:1.2em"></p>
     <div class="btn-row">
-      <button type="button" class="btn btn-ghost" data-action="close-modal">取消</button>
-      <button type="button" class="btn btn-primary" data-action="cloud-fb-send" style="flex:2">送出</button>
+      <button type="button" class="btn btn-ghost" data-action="close-modal">${L(`取消`, `Cancel`)}</button>
+      <button type="button" class="btn btn-primary" data-action="cloud-fb-send" style="flex:2">${L(`送出`, `Send`)}</button>
     </div>`);
   setTimeout(() => { const t = $('#fb-text'); if (t) t.focus(); }, 50);
 }
@@ -1140,8 +1140,8 @@ function openFeedback() {
 async function sendFeedback(btn) {
   const text = ($('#fb-text').value || '').trim().slice(0, FB_TEXT_MAX);
   const say = (t) => { $('#fb-msg').textContent = t; };
-  if (!text) { say('寫一點內容再送出'); return; }
-  if (Date.now() - fbLastSent < 30e3) { say('剛送出過，等一下再送'); return; }
+  if (!text) { say(L('寫一點內容再送出', 'Write something first')); return; }
+  if (Date.now() - fbLastSent < 30e3) { say(L('剛送出過，等一下再送', 'Just sent one. Wait a moment before sending again')); return; }
   const picked = $('.fb-kind.active');
   const doc = {
     t: text,
@@ -1152,30 +1152,30 @@ async function sendFeedback(btn) {
     at: fb.serverTimestamp(),
   };
   btn.disabled = true;
-  btn.textContent = '送出中…';
+  btn.textContent = L('送出中…', 'Sending…');
   const sent = fb.addDoc(fb.collection(db, 'feedback'), doc);
   // 沒網路時會排隊，連上網自動送出：不用一直等
   const res = await Promise.race([sent.then(() => 'sent', (e) => e), new Promise((r) => setTimeout(() => r('queued'), 6000))]);
   if (res !== 'sent' && res !== 'queued') {
     console.warn('feedback', res);
     btn.disabled = false;
-    btn.textContent = '送出';
-    say('送不出去，等一下再試，或寄信到 isaaclab.dev@gmail.com');
+    btn.textContent = L('送出', 'Send');
+    say(L('送不出去，等一下再試，或寄信到 isaaclab.dev@gmail.com', 'Couldn\'t send. Try again later, or email isaaclab.dev@gmail.com'));
     return;
   }
   fbLastSent = Date.now();
   closeModal();
-  toast(res === 'sent' ? '收到了，謝謝你的回饋！' : '現在沒網路，連上網後會自動送出');
+  toast(res === 'sent' ? L('收到了，謝謝你的回饋！', 'Got it. Thanks for the feedback!') : L('現在沒網路，連上網後會自動送出', 'You\'re offline. It\'ll send once you\'re back online'));
 }
 
 async function openFeedbackList() {
-  openModal('<h2>大家的回饋</h2><p class="small muted">載入中…</p>');
+  openModal(L('<h2>大家的回饋</h2><p class="small muted">載入中…</p>', '<h2>Feedback from everyone</h2><p class="small muted">Loading…</p>'));
   try {
     const snap = await fb.getDocs(fb.query(fb.collection(db, 'feedback'), fb.orderBy('at', 'desc'), fb.limit(100)));
     fbList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   } catch (e) {
     console.warn('feedback list', e);
-    openModal('<h2>大家的回饋</h2><p class="small muted">讀不到（要用管理者帳號登入，而且規則要發布）。</p><button type="button" class="btn btn-block" data-action="close-modal">關閉</button>');
+    openModal(L('<h2>大家的回饋</h2><p class="small muted">讀不到（要用管理者帳號登入，而且規則要發布）。</p><button type="button" class="btn btn-block" data-action="close-modal">關閉</button>', '<h2>Feedback from everyone</h2><p class="small muted">Can\'t read it (sign in as the admin, and the rules must be published).</p><button type="button" class="btn btn-block" data-action="close-modal">Close</button>'));
     return;
   }
   showFeedbackList();
@@ -1183,28 +1183,28 @@ async function openFeedbackList() {
 
 function showFeedbackList() {
   const kind = Object.fromEntries(FB_KINDS);
-  const when = (x) => { const ms = uAt({ u: x.at }); return ms ? new Date(ms).toLocaleString('zh-TW', { hour12: false }) : ''; };
-  const device = (ua) => (/iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : '其他')
+  const when = (x) => { const ms = uAt({ u: x.at }); return ms ? new Date(ms).toLocaleString(EN ? 'en' : 'zh-TW', { hour12: false }) : ''; };
+  const device = (ua) => (/iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : L('其他', 'Other'))
     + (/CriOS|Chrome/.test(ua) ? ' · Chrome' : /Safari/.test(ua) ? ' · Safari' : /Firefox/.test(ua) ? ' · Firefox' : '');
   openModal(`
-    <h2>大家的回饋（${fbList.length}）</h2>
-    ${fbList.length ? '' : '<p class="small muted">還沒有人回饋。</p>'}
+    <h2>${L(`大家的回饋（${fbList.length}）`, `Feedback from everyone (${fbList.length})`)}</h2>
+    ${fbList.length ? '' : L('<p class="small muted">還沒有人回饋。</p>', '<p class="small muted">No feedback yet.</p>')}
     <div class="fb-list">
       ${fbList.map((x) => `<div class="card fb-item">
-        <div class="small muted">${esc(kind[x.k] || '其他')} · ${esc(when(x))} · ${esc(device(String(x.ua || '')))}</div>
+        <div class="small muted">${esc(kind[x.k] || L('其他', 'Other'))} · ${esc(when(x))} · ${esc(device(String(x.ua || '')))}</div>
         <p class="fb-body">${esc(String(x.t || ''))}</p>
-        ${x.c ? `<div class="small">聯絡：${esc(String(x.c))}</div>` : ''}
-        <button type="button" class="link-btn small" data-action="cloud-fb-del" data-v="${esc(x.id)}" style="color:var(--danger, #c0392b)">刪除</button>
+        ${x.c ? `<div class="small">${L(`聯絡：${esc(String(x.c))}`, `Contact: ${esc(String(x.c))}`)}</div>` : ''}
+        <button type="button" class="link-btn small" data-action="cloud-fb-del" data-v="${esc(x.id)}" style="color:var(--danger, #c0392b)">${L(`刪除`, `Delete`)}</button>
       </div>`).join('')}
     </div>
-    <button type="button" class="btn btn-block" data-action="close-modal" style="margin-top:8px">關閉</button>`);
+    <button type="button" class="btn btn-block" data-action="close-modal" style="margin-top:8px">${L(`關閉`, `Close`)}</button>`);
 }
 
 document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-action^="cloud-fb"]');
   if (!el) return;
   e.preventDefault();
-  if (!fb || !db) { toast('連不上伺服器，請寄信到 isaaclab.dev@gmail.com'); return; }
+  if (!fb || !db) { toast(L('連不上伺服器，請寄信到 isaaclab.dev@gmail.com', 'Can\'t reach the server. Please email isaaclab.dev@gmail.com')); return; }
   switch (el.dataset.action) {
     case 'cloud-fb': openFeedback(); break;
     case 'cloud-fb-kind':
@@ -1213,12 +1213,12 @@ document.addEventListener('click', async (e) => {
     case 'cloud-fb-send': sendFeedback(el); break;
     case 'cloud-fb-list': openFeedbackList(); break;
     case 'cloud-fb-del':
-      if (!confirm('刪除這則回饋？刪了就找不回來。')) return;
+      if (!confirm(L('刪除這則回饋？刪了就找不回來。', 'Delete this feedback? It can\'t be recovered.'))) return;
       try {
         await fb.deleteDoc(fb.doc(db, 'feedback', el.dataset.v));
         fbList = fbList.filter((x) => x.id !== el.dataset.v);
         showFeedbackList();
-      } catch (x) { toast('刪不掉，等一下再試'); }
+      } catch (x) { toast(L('刪不掉，等一下再試', 'Couldn\'t delete. Try again later')); }
       break;
   }
 });
@@ -1263,7 +1263,7 @@ if (FIREBASE_CONFIG && !soc) {
   } catch (e) {
     console.warn('cloud load', e);
     const card = $('#cloud-card');
-    if (card) card.innerHTML = '<p class="small muted">雲端同步載入失敗（可能沒網路），紀錄先存在這支手機，連上網重開就會同步。</p>';
+    if (card) card.innerHTML = L('<p class="small muted">雲端同步載入失敗（可能沒網路），紀錄先存在這支手機，連上網重開就會同步。</p>', '<p class="small muted">Cloud sync didn\'t load (maybe no internet). Records are saved on this phone and will sync when you reopen online.</p>');
   }
 })();
 })();

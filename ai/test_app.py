@@ -30,8 +30,8 @@ def client(monkeypatch):
     server.today.update(date="", count=0)
     seen = []
 
-    def fake_gen(jpeg, hint):
-        seen.append((jpeg, hint))
+    def fake_gen(jpeg, hint, lang="zh"):
+        seen.append((jpeg, hint, lang))
         return GOOD
 
     def fake_user(authorization):
@@ -94,10 +94,10 @@ def test_allowed_uids(client, monkeypatch):
 
 
 def test_quota_and_failure(client, monkeypatch):
-    def quota(jpeg, hint):
+    def quota(jpeg, hint, lang="zh"):
         raise server.Quota()
 
-    def boom(jpeg, hint):
+    def boom(jpeg, hint, lang="zh"):
         raise RuntimeError("x")
 
     monkeypatch.setattr(server, "generate", quota)
@@ -230,10 +230,12 @@ PROG = server.ProgramOut(
 def prog_client(client, monkeypatch):
     texts = []
 
-    def fake_prog(text):
+    def fake_prog(text, lang="zh"):
         texts.append(text)
+        client.langs.append(lang)
         return PROG
 
+    client.langs = []
     monkeypatch.setattr(server, "generate_program", fake_prog)
     client.texts = texts
     return client
@@ -260,10 +262,10 @@ def test_program_checks(prog_client, monkeypatch):
     assert prog_client.post("/program", json={"text": "x" * 20}).status_code == 401
     assert prog_client.post("/program", json={"text": "短"}, headers=AUTH).status_code == 422
     assert prog_client.post("/program", json={"text": "字" * (server.TEXT_MAX + 1)}, headers=AUTH).status_code == 422
-    monkeypatch.setattr(server, "generate_program", lambda t: server.ProgramOut(title="", subtitle="", exercises=[], days=[], notes=[]))
+    monkeypatch.setattr(server, "generate_program", lambda t, lang="zh": server.ProgramOut(title="", subtitle="", exercises=[], days=[], notes=[]))
     assert prog_client.post("/program", json={"text": "這不是課表，是一段很長的閒聊"}, headers=AUTH).status_code == 422
 
-    def quota(t):
+    def quota(t, lang="zh"):
         raise server.Quota()
 
     monkeypatch.setattr(server, "generate_program", quota)
@@ -312,7 +314,7 @@ def test_generate_falls_back_on_bad_output(monkeypatch):
 
 def test_failure_does_not_use_up_quota(prog_client, monkeypatch):
     monkeypatch.setattr(server, "PER_USER", 2)
-    def boom(text):
+    def boom(text, lang="zh"):
         raise RuntimeError("x")
     monkeypatch.setattr(server, "generate_program", boom)
     body = {"text": "推1：臥推 4x8、肩推 3x10"}
@@ -746,7 +748,7 @@ def test_site_limit_survives_restart(db, monkeypatch):
 
 
 def test_refund_goes_to_db(db, monkeypatch):
-    def boom(jpeg, hint):
+    def boom(jpeg, hint, lang="zh"):
         raise RuntimeError("x")
     monkeypatch.setattr(server, "generate", boom)
     assert [db.ask() for _ in range(5)] == [503] * 5
@@ -823,3 +825,63 @@ def test_ai_check_follows_allowlist(client, monkeypatch):
     assert client.post("/ai/check").status_code == 401
     monkeypatch.setattr(server, "ALLOWED_UIDS", {"someone-else"})
     assert client.post("/ai/check", headers=AUTH).status_code == 403
+
+
+# ---------- 英文版 ----------
+
+def test_estimate_english(client):
+    r = client.post("/estimate", json={"image": JPEG, "hint": "", "lang": "en"}, headers=AUTH)
+    assert r.status_code == 200 and client.seen[-1][2] == "en"
+    assert ", " in r.json()["note"] and " | " in r.json()["note"]  # 英文用英文的標點
+    assert client.post("/estimate", json={"image": JPEG, "lang": "fr"}, headers=AUTH).status_code == 422
+
+
+def test_meal_prompt_language(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(server, "ask", lambda parts, *a: seen.update(text=parts(type("T", (), {"Part": type("P", (), {"from_bytes": staticmethod(lambda **k: None)})}))[1]))
+    server.generate(b"\xff\xd8", "", "en")
+    assert "in English" in seen["text"]
+    server.generate(b"\xff\xd8", "")
+    assert "繁體中文" in seen["text"] and "English" not in seen["text"]
+
+
+def test_program_english(prog_client, monkeypatch):
+    r = prog_client.post("/program", json={"text": "Push 1: lateral raise 3x15", "lang": "en"}, headers=AUTH)
+    assert r.status_code == 200 and prog_client.langs[-1] == "en"
+    empty = server.ProgramOut(title="", subtitle="", notes=[], exercises=[server.ExOut(key="a", name="", muscle="", group="背部", note="", unit="kg")],
+                              days=[server.DayOut(name="", focus="", items=[server.ItemOut(key="a", sets=3, reps=10)])])
+    en = server.tidy_program(empty, "en")
+    assert en["title"] == "My program" and en["days"][0]["name"] == "Day 1" and en["exercises"]["a"]["name"] == "Untitled exercise"
+    assert en["exercises"]["a"]["group"] == "背部"  # 肌群一律存中文的代號
+    zh = server.tidy_program(empty)
+    assert zh["title"] == "我的課表" and zh["days"][0]["name"] == "第 1 天"
+
+
+def test_program_prompt_language():
+    assert "in English" in server.PROGRAM_PROMPT.format(lang=server.LANG_LINE["en"])
+    assert "繁體中文" in server.PROGRAM_PROMPT.format(lang=server.LANG_LINE["zh"])
+
+
+def test_rest_push_english(push):
+    r = push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 1, "body": "Next set: Bench press", "lang": "en"}, headers=AUTH)
+    assert r.status_code == 200
+    assert push.push["sent"][-1][1]["title"] == "Rest's over. Time for the next set!"
+
+
+def test_friend_nudge_english(friend):
+    r = friend.post("/friend/seal", json={"sub": SUB, "lang": "en"}, headers={"Authorization": "Bearer u2tok"})
+    s = r.json()["seal"]
+    assert server.unseal(s)[2] == "en" and server.unseal(seal_of(friend, "u2tok"))[2] == "zh"
+    friend.post("/friend/nudge", json={"to": "u2", "seal": s, "s": "turtle", "k": "2026-12-13"}, headers=AUTH)
+    friend.post("/friend/nudge", json={"to": "u2", "seal": s, "s": "go", "k": "p2026-12-13"}, headers=AUTH)
+    friend.post("/friend/nudge", json={"to": "u2", "seal": s, "s": "love", "k": "n1797000000000"}, headers=AUTH)
+    assert [x[1]["body"] for x in friend.friend["sent"]] == [
+        "left 🐢 That's it? on your 12/13 workout", "poked you: 🏃 Go train!", "left ❤️ Love you on your note"]
+    assert set(server.FRIEND_STICKERS_EN) == set(server.FRIEND_STICKERS)
+
+
+def test_friend_without_name(friend, monkeypatch):
+    monkeypatch.setattr(server, "friend_name", lambda me, other, token: "")
+    s = seal_of(friend, "u2tok")
+    friend.post("/friend/nudge", json={"to": "u2", "seal": s, "s": "go", "k": "p2026-12-13"}, headers=AUTH)
+    assert friend.friend["sent"][-1][1]["title"] == "好友"

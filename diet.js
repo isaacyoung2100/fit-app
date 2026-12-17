@@ -7,22 +7,22 @@
  * ========================================================= */
 const MEALS = ['早餐', '午餐', '晚餐', '點心', '宵夜'];
 // 日子類型可以自己新增、改名、改顏色（跟食光日記一樣）；這三個是一開始就有的
-const DIET_TYPE_LABEL = { rest: '休息日', light: '輕運動日', train: '訓練日' };
+const DIET_TYPE_LABEL = { rest: L('休息日', 'Rest day'), light: L('輕運動日', 'Light day'), train: L('訓練日', 'Training day') };
 const TYPE_COLORS = ['#7c8794', '#a8486a', '#d9653b', '#2e8b6e', '#3a78d4', '#8b5cc7', '#b8860b', '#c94f86'];
 const TYPE_MAX = 8;
-const WEEK_LABEL = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+const WEEK_LABEL = [L('週日', 'Sun'), L('週一', 'Mon'), L('週二', 'Tue'), L('週三', 'Wed'), L('週四', 'Thu'), L('週五', 'Fri'), L('週六', 'Sat')];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 畫面上從週一排到週日
 const MACROS = [
-  { k: 'p', label: '蛋白質', cls: 'm-p' },
-  { k: 'c', label: '碳水', cls: 'm-c' },
-  { k: 'f', label: '油脂', cls: 'm-f' },
+  { k: 'p', label: L('蛋白質', 'Protein'), cls: 'm-p' },
+  { k: 'c', label: L('碳水', 'Carbs'), cls: 'm-c' },
+  { k: 'f', label: L('油脂', 'Fat'), cls: 'm-f' },
 ];
 const DEFAULT_DIET = {
   settings: {
     types: {
-      rest: { name: '休息日', color: 0, tdee: 1700, kcal: 1350, p: 95, c: 120, f: 45 },
-      light: { name: '輕運動日', color: 1, tdee: 1850, kcal: 1450, p: 95, c: 140, f: 45 },
-      train: { name: '訓練日', color: 2, tdee: 2000, kcal: 1550, p: 100, c: 160, f: 45 },
+      rest: { name: L('休息日', 'Rest day'), color: 0, tdee: 1700, kcal: 1350, p: 95, c: 120, f: 45 },
+      light: { name: L('輕運動日', 'Light day'), color: 1, tdee: 1850, kcal: 1450, p: 95, c: 140, f: 45 },
+      train: { name: L('訓練日', 'Training day'), color: 2, tdee: 2000, kcal: 1550, p: 100, c: 160, f: 45 },
     },
     order: ['rest', 'light', 'train'],
     week: ['light', 'light', 'light', 'light', 'light', 'light', 'light'], // 週日～週六各是什麼日子
@@ -94,7 +94,7 @@ function hydratePhotos(root = document) {
       img.classList.add('missing');
       // 找不到照片：在別支手機拍的（照片只存在拍照的那支手機）
       if (img.classList.contains('mf-photo') && !img.nextElementSibling?.classList.contains('photo-miss')) {
-        img.insertAdjacentHTML('afterend', '<p class="photo-miss small">📷 這張照片只存在拍照的那支手機上（餐點照片不會上傳雲端），文字和營養紀錄都已同步。</p>');
+        img.insertAdjacentHTML('afterend', L('<p class="photo-miss small">📷 這張照片只存在拍照的那支手機上（餐點照片不會上傳雲端），文字和營養紀錄都已同步。</p>', '<p class="photo-miss small">📷 This photo is only on the phone that took it (meal photos aren\'t uploaded). The text and nutrition are synced.</p>'));
       }
     });
   }
@@ -139,16 +139,16 @@ function mfPhotoHtml(m) {
   else if (kept && m.pid) img = `<img class="mf-photo" data-pid="${esc(m.pid)}" alt="">`;
   else if (kept) img = `<img class="mf-photo" src="${esc(m.photo)}" alt="" referrerpolicy="no-referrer">`;
   const has = !!img;
-  if (has) img = `<div class="mf-photo-wrap">${img}<button type="button" class="photo-dl" data-action="diet-photo-dl" aria-label="存到手機"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div>`;
+  if (has) img = `<div class="mf-photo-wrap">${img}<button type="button" class="photo-dl" data-action="diet-photo-dl" aria-label="${L(`存到手機`, `Save to phone`)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div>`;
   return `${img}
     ${!has && m ? '<div id="mf-orphans"></div>' : ''}
     <div class="mf-photo-btns">
-      <label class="btn btn-ghost">📷 ${has ? '重拍' : '拍照'}<input type="file" accept="image/*" capture="environment" class="vh" data-photo-in></label>
-      <label class="btn btn-ghost">🖼️ 相簿<input type="file" accept="image/*" class="vh" data-photo-in></label>
-      ${has ? '<button type="button" class="link-btn small" data-action="diet-photo-del">移除</button>' : ''}
+      <label class="btn btn-ghost">📷 ${has ? L('重拍', 'Retake') : L('拍照', 'Take photo')}<input type="file" accept="image/*" capture="environment" class="vh" data-photo-in></label>
+      <label class="btn btn-ghost">${L(`🖼️ 相簿`, `🖼️ Photo library`)}<input type="file" accept="image/*" class="vh" data-photo-in></label>
+      ${has ? L('<button type="button" class="link-btn small" data-action="diet-photo-del">移除</button>', '<button type="button" class="link-btn small" data-action="diet-photo-del">Remove</button>') : ''}
     </div>
-    ${has && aiOn() ? `<button type="button" class="btn btn-block ai-btn" data-action="diet-ai"${aiBusy ? ' disabled' : ''}>${aiBusy ? '✨ AI 看照片中…' : '✨ AI 估算'}</button>` : ''}
-    ${aiOn() ? `<p class="small muted ai-tip">有包裝的話，拍背面的<b>營養標示</b>最準${has ? '；算好之後可以再換成餐點照片' : ''}</p>` : ''}`;
+    ${has && aiOn() ? `<button type="button" class="btn btn-block ai-btn" data-action="diet-ai"${aiBusy ? ' disabled' : ''}>${aiBusy ? L('✨ AI 看照片中…', '✨ AI is looking…') : L('✨ AI 估算', '✨ AI estimate')}</button>` : ''}
+    ${aiOn() ? `<p class="small muted ai-tip">${L(`有包裝的話，拍背面的`, `For packaged food, a photo of the `)}<b>${L(`營養標示`, `nutrition label`)}</b>${L(`最準`, ` on the back works best`)}${has ? L('；算好之後可以再換成餐點照片', '. You can swap in a meal photo after') : ''}</p>` : ''}`;
 }
 
 function refreshPhotoBox() {
@@ -174,7 +174,7 @@ async function fillOrphans() {
   const orphans = keys.filter((k) => typeof k === 'string' && PID_RE.test(k) && !used.has(k))
     .sort((a, b) => near(a) - near(b)).slice(0, 6);
   if (!orphans.length || !box.isConnected) return;
-  box.innerHTML = `<p class="small muted" style="margin:12px 0 6px">找回照片：這支手機上有 ${orphans.length} 張照片沒接在任何紀錄上，點一下放回這筆</p>
+  box.innerHTML = `<p class="small muted" style="margin:12px 0 6px">${L(`找回照片：這支手機上有 ${orphans.length} 張照片沒接在任何紀錄上，點一下放回這筆`, `Recover a photo: this phone has ${orphans.length} photos not attached to any record. Tap one to put it back here`)}</p>
     <div class="orphans">${orphans.map((pid) => `<button type="button" class="orphan" data-action="diet-photo-reattach" data-pid="${esc(pid)}"><img data-pid="${esc(pid)}" alt=""><small>${md(pidTime(pid))} ${new Date(pidTime(pid)).toTimeString().slice(0, 5)}</small></button>`).join('')}</div>`;
   hydratePhotos(box);
 }
@@ -189,7 +189,7 @@ document.addEventListener('change', async (e) => {
     let data = null;
     try { data = await compressPhoto(file); } catch (x) { data = null; }
     inp.value = '';
-    if (!data || !PHOTO_RE.test(data)) { toast('這張照片讀不了，換一張試試'); return; }
+    if (!data || !PHOTO_RE.test(data)) { toast(L('這張照片讀不了，換一張試試', 'Can\'t read this photo. Try another one')); return; }
     mfPhoto = { pid: 'p' + uid(), data, file };
   })();
   mfPhotoPending = job;
@@ -244,8 +244,8 @@ async function mealImage(m) {
     i.src = src;
   });
 }
-function mdw(key) { const d = dateObj(key); return `${d.getMonth() + 1}/${d.getDate()} 週${'日一二三四五六'[d.getDay()]}`; }
-const SHARE_MACROS = [['p', '蛋白質', '--dc-0'], ['c', '碳水', '--dc-2'], ['f', '油脂', '--dc-4']];
+function mdw(key) { const d = dateObj(key); return `${d.getMonth() + 1}/${d.getDate()} ${L('週' + '日一二三四五六'[d.getDay()], WEEKDAY[d.getDay()])}`; }
+const SHARE_MACROS = [['p', L('蛋白質', 'Protein'), '--dc-0'], ['c', L('碳水', 'Carbs'), '--dc-2'], ['f', L('油脂', 'Fat'), '--dc-4']];
 
 function macroTiles(ctx, vals, x, y, w) {
   const gap = 20, tw = (w - gap * 2) / 3;
@@ -267,7 +267,7 @@ function macroTiles(ctx, vals, x, y, w) {
     ctx.fillText('g', tx + 36 + measureW(ctx, v, 52), y + 122);
     if (k === 'c' && vals.s) { // 碳水裡面的糖
       ctx.font = `700 26px ${SHARE_FONT}`;
-      ctx.fillText(`糖 ${fmtW(r1(vals.s))}`, tx + 36 + measureW(ctx, v, 52) + 34, y + 122);
+      ctx.fillText(`${L(`糖 ${fmtW(r1(vals.s))}`, `Sugar ${fmtW(r1(vals.s))}`)}`, tx + 36 + measureW(ctx, v, 52) + 34, y + 122);
     }
   });
 }
@@ -293,7 +293,7 @@ async function mealCard(m) {
   let y = P + photoH + 90;
   ctx.fillStyle = cssVar('--ink-3');
   ctx.font = `700 32px ${SHARE_FONT}`;
-  ctx.fillText(`${m.meal} · ${mdw(m.date)}`, IN, y);
+  ctx.fillText(`${mealName(m.meal)} · ${mdw(m.date)}`, IN, y);
   y += 78;
   ctx.fillStyle = cssVar('--ink');
   ctx.font = `800 60px ${SHARE_FONT}`;
@@ -339,7 +339,7 @@ async function dayCard(key) {
   let y = P + 96;
   ctx.fillStyle = cssVar('--ink-3');
   ctx.font = `700 32px ${SHARE_FONT}`;
-  ctx.fillText(`${mdw(key)} · 飲食紀錄`, IN, y);
+  ctx.fillText(`${L(`${mdw(key)} · 飲食紀錄`, `${mdw(key)} · Food log`)}`, IN, y);
   y += 112;
   ctx.fillStyle = cssVar('--ink');
   ctx.font = `800 96px ${SHARE_FONT}`;
@@ -364,7 +364,7 @@ async function dayCard(key) {
     else { ctx.fillStyle = cssVar('--surface-2'); rrect(ctx, IN, ty, 108, 108, 22); ctx.fill(); ctx.font = `48px ${SHARE_FONT}`; ctx.fillText('🍽️', IN + 26, ty + 72); }
     ctx.fillStyle = cssVar('--ink-3');
     ctx.font = `700 28px ${SHARE_FONT}`;
-    ctx.fillText(m.meal, IN + 136, ty + 40);
+    ctx.fillText(mealName(m.meal), IN + 136, ty + 40);
     ctx.fillStyle = cssVar('--ink');
     ctx.font = `700 40px ${SHARE_FONT}`;
     ctx.fillText(fitText(ctx, m.name, W - IN * 2 - 136 - 230), IN + 136, ty + 92);
@@ -381,33 +381,37 @@ async function dayCard(key) {
 }
 
 function mealShareText(m) {
-  return `${m.meal}｜${m.name}\n${fmtW(m.kcal)} kcal · 蛋白質 ${fmtW(m.p)}g · 碳水 ${fmtW(m.c)}g${m.s ? `（糖 ${fmtW(m.s)}g）` : ''} · 油脂 ${fmtW(m.f)}g\n${mdw(m.date)}（Fit App）`;
+  return `${L(`${mealName(m.meal)}｜${m.name}\n${fmtW(m.kcal)} kcal · 蛋白質 ${fmtW(m.p)}g · 碳水 ${fmtW(m.c)}g`, `${mealName(m.meal)} | ${m.name}
+${fmtW(m.kcal)} kcal · Protein ${fmtW(m.p)}g · Carbs ${fmtW(m.c)}g`)}${m.s ? `${L(`（糖 ${fmtW(m.s)}g）`, ` (sugar ${fmtW(m.s)}g)`)}` : ''} ${L(`· 油脂 ${fmtW(m.f)}g\n${mdw(m.date)}（Fit App）`, ` · Fat ${fmtW(m.f)}g
+${mdw(m.date)} (Fit App)`)}`;
 }
 function dayShareText(key) {
   const tot = totalsOn(key), tg = targetsFor(key);
-  const rows = mealsOn(key).map((m) => `${m.meal} ${m.name} ${fmtW(m.kcal)} kcal`).join('\n');
-  return `${mdw(key)} 吃了 ${fmtW(Math.round(tot.kcal))} / ${tg.kcal} kcal\n${rows}\n（Fit App）`;
+  const rows = mealsOn(key).map((m) => `${mealName(m.meal)} ${m.name} ${fmtW(m.kcal)} kcal`).join('\n');
+  return `${L(`${mdw(key)} 吃了 ${fmtW(Math.round(tot.kcal))} / ${tg.kcal} kcal\n${rows}\n（Fit App）`, `${mdw(key)} ate ${fmtW(Math.round(tot.kcal))} / ${tg.kcal} kcal
+${rows}
+(Fit App)`)}`;
 }
 
 // top：放在預覽上面的東西（訓練分享的期間選單）
 async function openShare(canvas, text, name, afterSave = false, top = '') {
   const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.9));
-  if (!blob) { toast('圖片產生失敗'); return; }
+  if (!blob) { toast(L('圖片產生失敗', 'Couldn\'t make the image')); return; }
   if (shareUrl) URL.revokeObjectURL(shareUrl);
   shareUrl = URL.createObjectURL(blob);
   shareFile = new File([blob], name.replace(/[\\/:*?"<>|\s]+/g, '_'), { type: 'image/jpeg' });
   shareText = text;
   const canFiles = !!(navigator.canShare && navigator.canShare({ files: [shareFile] }));
   openModal(`
-    <div class="row"><h2 style="margin:0">${afterSave ? '已儲存 ✓ 要分享嗎？' : '分享'}</h2><span class="spacer"></span>
-      <button type="button" class="icon-btn" data-action="close-modal" aria-label="關閉">✕</button></div>
+    <div class="row"><h2 style="margin:0">${afterSave ? L('已儲存 ✓ 要分享嗎？', 'Saved ✓ Share it?') : L('分享', 'Share')}</h2><span class="spacer"></span>
+      <button type="button" class="icon-btn" data-action="close-modal" aria-label="${L(`關閉`, `Close`)}">✕</button></div>
     ${top}
-    <img class="share-preview" src="${shareUrl}" alt="分享圖片預覽">
+    <img class="share-preview" src="${shareUrl}" alt="${L(`分享圖片預覽`, `Share image preview`)}">
     <div class="btn-row" style="margin-top:0">
-      <button type="button" class="btn btn-ghost" data-action="close-modal">${afterSave ? '不用' : '取消'}</button>
-      <button type="button" class="btn btn-primary share-go" data-action="diet-share-go" style="flex:2">${canFiles ? '分享圖片' : '下載圖片＋LINE 傳文字'}</button>
+      <button type="button" class="btn btn-ghost" data-action="close-modal">${afterSave ? L('不用', 'No thanks') : L('取消', 'Cancel')}</button>
+      <button type="button" class="btn btn-primary share-go" data-action="diet-share-go" style="flex:2">${canFiles ? L('分享圖片', 'Share image') : L('下載圖片＋LINE 傳文字', 'Download image + text via LINE')}</button>
     </div>
-    <p class="small muted" style="text-align:center;margin:8px 0 0">${canFiles ? '選 LINE 傳給對方；選「儲存影像」存到手機相簿。' : '這個瀏覽器不能直接分享圖片：先存圖，再開 LINE 傳文字。'}</p>`);
+    <p class="small muted" style="text-align:center;margin:8px 0 0">${canFiles ? L('選 LINE 傳給對方；選「儲存影像」存到手機相簿。', 'Pick an app to send it, or Save Image to keep it in your photos.') : L('這個瀏覽器不能直接分享圖片：先存圖，再開 LINE 傳文字。', 'This browser can\'t share images directly. Save the image first, then send the text in LINE.')}</p>`);
 }
 
 // 網頁不能直接寫進相簿：iPhone / Android 用分享選單的「儲存影像」，電腦直接下載
@@ -452,7 +456,7 @@ async function aiWakeLoop() {
 }
 // 呼叫後端一律走這裡（休息提醒除外：要馬上送出去）：先確定醒了再送；等比較久就說一聲
 async function aiFetch(path, opts, quiet) {
-  const hint = quiet ? 0 : setTimeout(() => toast('伺服器剛醒來，大約要等 1 分鐘'), 4000);
+  const hint = quiet ? 0 : setTimeout(() => toast(L('伺服器剛醒來，大約要等 1 分鐘', 'The server is waking up. About a minute')), 4000);
   try { if (!(await aiWake())) throw Object.assign(new Error('asleep'), { net: true }); } finally { clearTimeout(hint); }
   const res = await fetch(AI_URL + path, opts);
   aiSeen = Date.now();
@@ -495,7 +499,7 @@ async function aiAccess() {
 }
 const aiOn = () => aiReady && aiMine() === true;
 // 登入了、但還不知道能不能用 AI（或名單改過）：問一次
-const aiNoAccessMsg = 'AI 功能目前只開放給部分帳號';
+const aiNoAccessMsg = L('AI 功能目前只開放給部分帳號', 'AI features are only open to some accounts for now');
 
 async function aiEstimate(dataUrl, hint) {
   const token = window.cloud && (await window.cloud.idToken());
@@ -503,7 +507,7 @@ async function aiEstimate(dataUrl, hint) {
   const res = await aiFetch('/estimate', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-    body: JSON.stringify({ image: dataUrl.split(',')[1], hint: hint.slice(0, 40) }),
+    body: JSON.stringify({ image: dataUrl.split(',')[1], hint: hint.slice(0, 40), lang: LANG }),
   });
   if (!res.ok) throw Object.assign(new Error('ai'), { status: res.status });
   return res.json();
@@ -512,14 +516,14 @@ async function aiEstimate(dataUrl, hint) {
 let aiBusy = false;
 async function runAi() {
   if (aiBusy) return;
-  if (!aiOn()) { toast(!aiUid() ? '登入雲端同步後才能用 AI 估算' : aiMine() === false ? aiNoAccessMsg : 'AI 現在連不上，等一下再試'); return; }
+  if (!aiOn()) { toast(!aiUid() ? L('登入雲端同步後才能用 AI 估算', 'Sign in to cloud sync to use AI estimates') : aiMine() === false ? aiNoAccessMsg : L('AI 現在連不上，等一下再試', 'Can\'t reach the AI right now. Try again later')); return; }
   if (mfPhotoPending) await mfPhotoPending;
   const img = $('#mf-photo-box img.mf-photo');
   const src = img && img.getAttribute('src');
-  if (!src || !src.startsWith('data:image/jpeg')) { toast('先拍一張照片'); return; }
+  if (!src || !src.startsWith('data:image/jpeg')) { toast(L('先拍一張照片', 'Take a photo first')); return; }
   const btn = $('[data-action="diet-ai"]');
   aiBusy = true;
-  if (btn) { btn.disabled = true; btn.textContent = '✨ AI 看照片中…'; }
+  if (btn) { btn.disabled = true; btn.textContent = L('✨ AI 看照片中…', '✨ AI is looking…'); }
   try {
     const r = await aiEstimate(src, $('#mf-name').value.trim());
     if (!$('#mf-name')) return; // 表單已經關了
@@ -531,16 +535,16 @@ async function runAi() {
     const note = $('#mf-note');
     // 備註放 AI 拆開估的每一樣（再估一次就換新的；自己寫的不蓋掉）
     if (r.note && note && (!note.value.trim() || note.value.startsWith('AI：'))) note.value = 'AI：' + String(r.note).slice(0, 400);
-    toast(r.label ? '照包裝標示填好了，對一下數字' : 'AI 估好了，數字可以自己改');
+    toast(r.label ? L('照包裝標示填好了，對一下數字', 'Filled in from the label. Check the numbers') : L('AI 估好了，數字可以自己改', 'AI estimate done. You can edit the numbers'));
   } catch (e) {
-    toast(e.status === 429 ? '今天的 AI 次數用完了，明天再試，或先自己填'
-      : e.status === 401 ? '登入過期了，到「我的」重新登入'
-      : e.status === 403 ? '這個帳號沒有開通 AI 估算'
-      : !navigator.onLine ? '沒有網路，等一下再試' : 'AI 這次沒估出來，再按一次試試');
+    toast(e.status === 429 ? L('今天的 AI 次數用完了，明天再試，或先自己填', 'You\'ve used today\'s AI estimates. Try again tomorrow, or fill it in yourself')
+      : e.status === 401 ? L('登入過期了，到「我的」重新登入', 'You\'ve been signed out. Sign in again under Me')
+      : e.status === 403 ? L('這個帳號沒有開通 AI 估算', 'This account doesn\'t have AI estimates')
+      : !navigator.onLine ? L('沒有網路，等一下再試', 'No internet. Try again later') : L('AI 這次沒估出來，再按一次試試', 'The AI couldn\'t estimate it this time. Tap again'));
   } finally {
     aiBusy = false;
     const b = $('[data-action="diet-ai"]');
-    if (b) { b.disabled = false; b.textContent = '✨ AI 估算'; }
+    if (b) { b.disabled = false; b.textContent = L('✨ AI 估算', '✨ AI estimate'); }
   }
 }
 
@@ -557,18 +561,18 @@ function savePhotoInForm() {
   const box = $('#mf-photo-box');
   const img = box && box.querySelector('img.mf-photo');
   const src = img && img.getAttribute('src');
-  const name = ($('#mf-name') && $('#mf-name').value.trim()) || '照片';
+  const name = ($('#mf-name') && $('#mf-name').value.trim()) || L('照片', 'Photo');
   const fname = `FitApp_${name}.jpg`;
   if (mfPhoto && mfPhoto !== 'remove' && mfPhoto.file && /^image\//.test(mfPhoto.file.type)) return saveOriginal(mfPhoto.file, fname);
   if (src && src.startsWith('data:')) return saveOriginal(dataUrlBlob(src), fname);
-  toast('照片還在載入，稍等一下再按');
+  toast(L('照片還在載入，稍等一下再按', 'The photo is still loading. Tap again in a moment'));
 }
 
 async function saveOriginal(blob, fname) {
   if (!blob) return;
-  const f = new File([blob], (fname || blob.name || 'FitApp照片.jpg').replace(/[\\/:*?"<>|\s]+/g, '_'), { type: blob.type || 'image/jpeg' });
+  const f = new File([blob], (fname || blob.name || L('FitApp照片.jpg', 'FitApp-photo.jpg')).replace(/[\\/:*?"<>|\s]+/g, '_'), { type: blob.type || 'image/jpeg' });
   if (navigator.canShare && navigator.canShare({ files: [f] })) {
-    try { await navigator.share({ files: [f] }); toast('選「儲存影像」就會存進相簿'); } catch (e) { /* 取消 */ }
+    try { await navigator.share({ files: [f] }); toast(L('選「儲存影像」就會存進相簿', 'Pick Save Image to put it in your photos')); } catch (e) { /* 取消 */ }
     return;
   }
   const url = URL.createObjectURL(f);
@@ -583,7 +587,7 @@ async function shareGo() {
   if (navigator.canShare && navigator.canShare({ files: [shareFile] })) {
     // 只傳圖片：LINE 收到「圖片＋文字」時常常只留文字
     try { await navigator.share({ files: [shareFile] }); closeModal(); } catch (e) {
-      if (e.name !== 'AbortError') toast('分享沒有成功，再試一次');
+      if (e.name !== 'AbortError') toast(L('分享沒有成功，再試一次', 'Sharing didn\'t work. Try again'));
     }
     return;
   }
@@ -611,7 +615,7 @@ function cleanDiet(d) {
     ids.forEach((id, i) => {
       const src = st.types[id];
       const base = DEFAULT_DIET.settings.types[id] || DEFAULT_DIET.settings.types.light;
-      const t = { name: str(src.name, 12).trim() || DIET_TYPE_LABEL[id] || `日子 ${i + 1}`,
+      const t = { name: str(src.name, 12).trim() || DIET_TYPE_LABEL[id] || `${L(`日子 ${i + 1}`, `Day ${i + 1}`)}`,
         color: Number.isInteger(src.color) && src.color >= 0 && src.color < TYPE_COLORS.length ? src.color : (base === DEFAULT_DIET.settings.types[id] ? base.color : i % TYPE_COLORS.length) };
       for (const k of ['tdee', 'kcal', 'p', 'c', 'f']) t[k] = num(src[k], 9999) ?? base[k];
       types[id] = t;
@@ -636,7 +640,7 @@ function cleanDiet(d) {
         id: m.id,
         date: m.date,
         meal: MEALS.includes(m.meal) ? m.meal : '點心',
-        name: str(m.name, 40) || '未命名',
+        name: str(m.name, 40) || L('未命名', 'Untitled'),
         kcal: num(m.kcal, 9999) ?? 0,
         p: num(m.p, 999) ?? 0,
         c: num(m.c, 999) ?? 0,
@@ -679,9 +683,9 @@ function trainedOn(key) {
 // 手動指定 > 那天有運動紀錄（自動類型） > 星期幾的設定
 function autoTypeFor(key) {
   const st = diet().settings;
-  if (st.autoType && st.types[st.autoType] && trainedOn(key)) return { type: st.autoType, why: '這天有運動紀錄' };
+  if (st.autoType && st.types[st.autoType] && trainedOn(key)) return { type: st.autoType, why: L('這天有運動紀錄', 'You worked out this day') };
   const w = st.week[dateObj(key).getDay()];
-  return { type: st.types[w] ? w : st.order[0], why: `${WEEK_LABEL[dateObj(key).getDay()]}的設定` };
+  return { type: st.types[w] ? w : st.order[0], why: `${L(`${WEEK_LABEL[dateObj(key).getDay()]}的設定`, `Set for ${WEEK_LABEL[dateObj(key).getDay()]}`)}` };
 }
 function dayTypeFor(key) {
   const manual = diet().dayTypes[key];
@@ -706,10 +710,10 @@ const r1 = (v) => Math.round(v * 10) / 10;
 
 function dayLabel(key) {
   const today = todayKey();
-  if (key === today) return '今天';
-  if (key === shiftDate(today, -1)) return '昨天';
+  if (key === today) return L('今天', 'Today');
+  if (key === shiftDate(today, -1)) return L('昨天', 'Yesterday');
   const d = dateObj(key);
-  return `${d.getMonth() + 1}/${d.getDate()} 週${WEEKDAY[d.getDay()]}`;
+  return `${L(`${d.getMonth() + 1}/${d.getDate()} 週${WEEKDAY[d.getDay()]}`, `${d.getMonth() + 1}/${d.getDate()} ${WEEKDAY[d.getDay()]}`)}`;
 }
 
 // 最近 n 天中「有飲食紀錄」的那幾天的平均赤字
@@ -748,14 +752,14 @@ function renderDiet() {
             <circle class="mr-arc" cx="36" cy="36" r="30" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - frac)}"/></svg>
           <span><b class="num">${fmtW(r1(tot[k]))}</b><small>/ ${tg[k]}g</small></span>
         </div>
-        <div class="m-ring-label">${label}${k === 'c' && tot.s ? `<small class="m-sugar num">其中糖 ${fmtW(r1(tot.s))}g</small>` : ''}</div>
+        <div class="m-ring-label">${label}${k === 'c' && tot.s ? `<small class="m-sugar num">${L(`其中糖 ${fmtW(r1(tot.s))}g`, `incl. sugar ${fmtW(r1(tot.s))}g`)}</small>` : ''}</div>
       </div>`;
   }).join('');
 
   const meals = mealsOn(key);
   let lastMeal = '';
   const mealRows = meals.map((m) => {
-    const head = m.meal !== lastMeal ? `<div class="meal-group">${m.meal}</div>` : '';
+    const head = m.meal !== lastMeal ? `<div class="meal-group">${mealName(m.meal)}</div>` : '';
     lastMeal = m.meal;
     return `${head}
       <button type="button" class="meal-item" data-action="diet-edit" data-id="${esc(m.id)}">
@@ -770,13 +774,13 @@ function renderDiet() {
 
   return `
     <div class="diet-nav">
-      <button type="button" class="icon-btn" data-action="diet-prev" aria-label="前一天">‹</button>
+      <button type="button" class="icon-btn" data-action="diet-prev" aria-label="${L(`前一天`, `Previous day`)}">‹</button>
       <div class="diet-date"><b>${dayLabel(key)}</b><span class="num">${key}</span></div>
-      <label class="icon-btn cal-btn" aria-label="選擇日期">
+      <label class="icon-btn cal-btn" aria-label="${L(`選擇日期`, `Pick a date`)}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
         <input type="date" id="diet-date-input" value="${key}" max="${today}">
       </label>
-      <button type="button" class="icon-btn" data-action="diet-next" aria-label="後一天"${key >= today ? ' disabled' : ''}>›</button>
+      <button type="button" class="icon-btn" data-action="diet-next" aria-label="${L(`後一天`, `Next day`)}"${key >= today ? ' disabled' : ''}>›</button>
     </div>
 
     <div class="peek-wrap"><img class="mascot mascot-peek mascot-ds" src="mascots/lulu.png" alt="" aria-hidden="true">
@@ -784,47 +788,47 @@ function renderDiet() {
       <div class="ds-hero" style="${typeStyle(dt.type)}">
       <div class="row ds-head">
         <div>
-          <div class="small muted">${key === today ? '今天' : '這天'}吃了</div>
+          <div class="small muted">${key === today ? L('今天', 'Eaten today') : L('這天', 'Eaten this day')}${L(`吃了`, ``)}</div>
           <div class="pg-now"><b class="num${over ? ' over' : ''}">${fmtW(Math.round(tot.kcal))}</b><small>/ ${tg.kcal} kcal</small></div>
         </div>
         <span class="spacer"></span>
         <div class="ds-chips">
-          <div class="w-chip${w ? ' has' : ''}" aria-label="${w ? `體重 ${fmtW(w)} kg` : '這天還沒記體重'}">
+          <div class="w-chip${w ? ' has' : ''}" aria-label="${w ? `${L(`體重 ${fmtW(w)} kg`, `Weight ${fmtW(w)} kg`)}` : L('這天還沒記體重', 'No weight logged this day')}">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0L5 8zM19 8l-2.5 6a3 3 0 0 0 5 0L19 8z"/></svg>
             <span><b class="num">${w ? fmtW(w) : '--'}</b> kg</span></div>
         </div>
       </div>
       <div class="kcal-bar${over ? ' over' : ''}"><div style="width:${pct}%"></div></div>
       <div class="row ds-foot">
-        <button type="button" class="ds-type" data-action="diet-type" aria-label="日子類型：${esc(typeName(dt.type))}，點一下更改">${esc(typeName(dt.type))}${dt.auto ? '<small>自動</small>' : ''}<span aria-hidden="true">›</span></button>
+        <button type="button" class="ds-type" data-action="diet-type" aria-label="${L(`日子類型：${esc(typeName(dt.type))}，點一下更改`, `Day type: ${esc(typeName(dt.type))}. Tap to change`)}">${esc(typeName(dt.type))}${dt.auto ? L('<small>自動</small>', '<small>auto</small>') : ''}<span aria-hidden="true">›</span></button>
         <span class="spacer"></span>
-        <div class="kcal-left small">${over ? `超過 <b class="num">${fmtW(Math.round(tot.kcal - tg.kcal))}</b> kcal` : `還可以吃 <b class="num">${fmtW(Math.round(tg.kcal - tot.kcal))}</b> kcal`}</div>
+        <div class="kcal-left small">${over ? `${L(`超過`, `Over by`)} <b class="num">${fmtW(Math.round(tot.kcal - tg.kcal))}</b> kcal` : `${L(`還可以吃`, `Left:`)} <b class="num">${fmtW(Math.round(tg.kcal - tot.kcal))}</b> kcal`}</div>
       </div>
       </div>
       <div class="def-box">
-        <div class="def-tile"><span>今日赤字</span><b class="num ${deficit <= 0 ? 'good' : 'warn'}">${deficit > 0 ? '+' : ''}${deficit}<small>kcal</small></b></div>
-        <div class="def-tile"><span>週均赤字</span>${weekDef == null ? '<b class="muted">—</b>' : `<b class="num ${weekDef <= 0 ? 'good' : 'warn'}">${weekDef > 0 ? '+' : ''}${weekDef}<small>kcal</small></b>`}</div>
+        <div class="def-tile"><span>${L(`今日赤字`, `Today's deficit`)}</span><b class="num ${deficit <= 0 ? 'good' : 'warn'}">${deficit > 0 ? '+' : ''}${deficit}<small>kcal</small></b></div>
+        <div class="def-tile"><span>${L(`週均赤字`, `Weekly avg. deficit`)}</span>${weekDef == null ? '<b class="muted">—</b>' : `<b class="num ${weekDef <= 0 ? 'good' : 'warn'}">${weekDef > 0 ? '+' : ''}${weekDef}<small>kcal</small></b>`}</div>
       </div>
       <div class="m-rings">${rings}</div>
     </div>
     </div>
 
     <div class="diet-actions">
-      <button type="button" class="btn btn-primary btn-lg" data-action="diet-add">＋ 新增飲食紀錄</button>
+      <button type="button" class="btn btn-primary btn-lg" data-action="diet-add">${L(`＋ 新增飲食紀錄`, `＋ Add food`)}</button>
       <button type="button" class="btn btn-lg btn-weight" data-action="diet-weight-open">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0L5 8zM19 8l-2.5 6a3 3 0 0 0 5 0L19 8z"/></svg>記體重</button>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0L5 8zM19 8l-2.5 6a3 3 0 0 0 5 0L19 8z"/></svg>${L(`記體重`, `Weight`)}</button>
     </div>
 
     <div class="mascot mascot-say" aria-hidden="true"><img src="mascots/mimi-avatar.png" alt=""><span>${
-      !meals.length ? '今天吃什麼呢？記下來給我看看～'
-        : over ? '吃超過一點點，明天再平衡回來就好 ♡'
-        : tg.kcal - tot.kcal < 300 ? '快達標了，吃得剛剛好！'
-        : '記得吃飽飽，才有力氣練 💪'}</span></div>
+      !meals.length ? L('今天吃什麼呢？記下來給我看看～', 'What are you eating today? Log it so I can see~')
+        : over ? L('吃超過一點點，明天再平衡回來就好 ♡', 'A little over. Just balance it out tomorrow ♡')
+        : tg.kcal - tot.kcal < 300 ? L('快達標了，吃得剛剛好！', 'Almost there. Just right!')
+        : L('記得吃飽飽，才有力氣練 💪', 'Eat well so you have energy to train 💪')}</span></div>
 
-    <div class="section-title title-row">當日餐點${meals.length ? '<button type="button" class="link-btn small" data-action="diet-share-day">分享這天 ›</button>' : ''}</div>
+    <div class="section-title title-row">${L(`當日餐點`, `Meals`)}${meals.length ? L('<button type="button" class="link-btn small" data-action="diet-share-day">分享這天 ›</button>', '<button type="button" class="link-btn small" data-action="diet-share-day">Share this day ›</button>') : ''}</div>
     ${meals.length
       ? `<div class="card meal-list">${mealRows}</div>`
-      : `<div class="card empty diet-empty"><span class="empty-ico">🥗</span><b>這天還沒有紀錄</b>新增第一筆吧！</div>`}
+      : `<div class="card empty diet-empty"><span class="empty-ico">🥗</span><b>${L(`這天還沒有紀錄`, `Nothing logged this day`)}</b>${L(`新增第一筆吧！`, `Add the first one!`)}</div>`}
 
 `;
 }
@@ -834,16 +838,16 @@ function openWeightForm(key) {
   const w = diet().weights[key];
   const prev = Object.keys(diet().weights).filter((k) => k < key).sort().pop();
   openModal(`
-    <div class="row"><h2 style="margin:0">${dayLabel(key)}的體重</h2><span class="spacer"></span>
-      <button type="button" class="icon-btn" data-action="close-modal" aria-label="關閉">✕</button></div>
+    <div class="row"><h2 style="margin:0">${L(`${dayLabel(key)}的體重`, `Weight on ${dayLabel(key)}`)}</h2><span class="spacer"></span>
+      <button type="button" class="icon-btn" data-action="close-modal" aria-label="${L(`關閉`, `Close`)}">✕</button></div>
     <div class="row w-form">
-      <input class="inp" id="w-input" type="text" inputmode="decimal" placeholder="${prev ? fmtW(diet().weights[prev]) : '輸入體重'}" value="${w ? fmtW(w) : ''}" aria-label="體重">
+      <input class="inp" id="w-input" type="text" inputmode="decimal" placeholder="${prev ? fmtW(diet().weights[prev]) : L('輸入體重', 'Enter weight')}" value="${w ? fmtW(w) : ''}" aria-label="${L(`體重`, `Weight`)}">
       <span class="muted">kg</span>
     </div>
-    ${prev ? `<p class="small muted" style="margin:8px 2px 0">上次 ${prev.slice(5).replace('-', '/')}：${fmtW(diet().weights[prev])} kg</p>` : ''}
+    ${prev ? `<p class="small muted" style="margin:8px 2px 0">${L(`上次 ${prev.slice(5).replace('-', '/')}：${fmtW(diet().weights[prev])} kg`, `Last time (${prev.slice(5).replace('-', '/')}): ${fmtW(diet().weights[prev])} kg`)}</p>` : ''}
     <div class="btn-row">
-      ${w ? '<button type="button" class="btn btn-danger" data-action="diet-weight-del">刪除</button>' : ''}
-      <button type="button" class="btn btn-primary" data-action="diet-weight" style="flex:2">${w ? '更新' : '記錄'}</button>
+      ${w ? L('<button type="button" class="btn btn-danger" data-action="diet-weight-del">刪除</button>', '<button type="button" class="btn btn-danger" data-action="diet-weight-del">Delete</button>') : ''}
+      <button type="button" class="btn btn-primary" data-action="diet-weight" style="flex:2">${w ? L('更新', 'Update') : L('記錄', 'Log')}</button>
     </div>`);
   setTimeout(() => { const i = $('#w-input'); if (i) i.focus(); }, 50);
 }
@@ -862,39 +866,39 @@ function overviewHtml() {
   const weights = Object.entries(diet().weights).filter(([k]) => k >= days[0] && k <= end).sort(([a], [b]) => a.localeCompare(b));
   const weightChart = weights.length
     ? lineChartHtml(weights.map(([k, v]) => ({ t: dateObj(k).getTime(), v, tip: `<b>${fmtW(v)} kg</b>`, label: `${fmtW(v)}` })))
-    : '<p class="chart-empty">持續記錄體重以顯示趨勢</p>';
+    : L('<p class="chart-empty">持續記錄體重以顯示趨勢</p>', '<p class="chart-empty">Keep logging your weight to see the trend</p>');
 
   return `
     <div class="card overview">
       <div class="row">
-        <b>攝取總覽</b>
+        <b>${L(`攝取總覽`, `Intake overview`)}</b>
         <span class="spacer"></span>
         <div class="seg">
-          <button type="button" class="${dietRange === 'week' ? 'active' : ''}" data-action="diet-range" data-v="week">本週</button>
-          <button type="button" class="${dietRange === 'month' ? 'active' : ''}" data-action="diet-range" data-v="month">本月</button>
+          <button type="button" class="${dietRange === 'week' ? 'active' : ''}" data-action="diet-range" data-v="week">${L(`本週`, `This week`)}</button>
+          <button type="button" class="${dietRange === 'month' ? 'active' : ''}" data-action="diet-range" data-v="month">${L(`本月`, `This month`)}</button>
         </div>
       </div>
       <div class="ov-stats">
-        <div class="ov-stat ov-kcal"><span>日均大卡</span><b class="num">${Math.round(avg((r) => r.t.kcal))}</b></div>
-        <div class="ov-stat ov-p"><span>日均蛋白質</span><b class="num">${Math.round(avg((r) => r.t.p))}<small>g</small></b></div>
-        <div class="ov-stat"><span>總紀錄數</span><b class="num">${mealCount}</b></div>
+        <div class="ov-stat ov-kcal"><span>${L(`日均大卡`, `Avg. kcal / day`)}</span><b class="num">${Math.round(avg((r) => r.t.kcal))}</b></div>
+        <div class="ov-stat ov-p"><span>${L(`日均蛋白質`, `Avg. protein / day`)}</span><b class="num">${Math.round(avg((r) => r.t.p))}<small>g</small></b></div>
+        <div class="ov-stat"><span>${L(`總紀錄數`, `Entries`)}</span><b class="num">${mealCount}</b></div>
       </div>
 
       <div class="chart-head">
-        <span>大卡趨勢</span>
-        <span class="lg"><i class="lg-target"></i>目標 ${avgTarget}</span>
-        <span class="lg"><i class="lg-intake"></i>攝取</span>
+        <span>${L(`大卡趨勢`, `Calorie trend`)}</span>
+        <span class="lg"><i class="lg-target"></i>${L(`目標 ${avgTarget}`, `Target ${avgTarget}`)}</span>
+        <span class="lg"><i class="lg-intake"></i>${L(`攝取`, `Intake`)}</span>
       </div>
       ${kcalChartHtml(rows)}
 
       <div class="chart-head" style="margin-top:18px">
-        <span>三大營養素</span>
+        <span>${L(`三大營養素`, `Macros`)}</span>
         ${MACROS.map((m) => `<span class="lg"><i class="lg-sw ${m.cls}"></i>${m.label}</span>`).join('')}
       </div>
       ${macroChartHtml(rows)}
 
       <div class="w-trend">
-        <div class="chart-head"><span>體重趨勢</span></div>
+        <div class="chart-head"><span>${L(`體重趨勢`, `Weight trend`)}</span></div>
         ${weightChart}
       </div>
     </div>`;
@@ -908,7 +912,7 @@ function xAxisLabels(rows, x, bw) {
     const d = dateObj(r.k);
     const show = n <= 7 || i % 7 === (n - 1) % 7;
     if (!show) return '';
-    const text = n <= 7 ? `週${WEEKDAY[d.getDay()]}` : `${d.getMonth() + 1}/${d.getDate()}`;
+    const text = n <= 7 ? `${L(`週${WEEKDAY[d.getDay()]}`, `${WEEKDAY[d.getDay()]}`)}` : `${d.getMonth() + 1}/${d.getDate()}`;
     return `<text x="${x(i) + bw / 2}" y="${CH.H - 6}" text-anchor="middle">${text}</text>`;
   }).join('');
 }
@@ -953,7 +957,7 @@ function kcalChartHtml(rows) {
   });
   return `
     <div class="chart-wrap bar-chart">
-      <svg class="chart" viewBox="0 0 ${CH.W} ${CH.H}" role="img" aria-label="每日攝取大卡與目標">
+      <svg class="chart" viewBox="0 0 ${CH.W} ${CH.H}" role="img" aria-label="${L(`每日攝取大卡與目標`, `Daily calories vs. target`)}">
         <g class="grid">${grid.replace(/<text[^>]*>[^<]*<\/text>/g, '')}</g>
         <g class="axis">${grid.replace(/<line[^>]*\/>/g, '')}${xAxisLabels(rows, x, bw)}</g>
         ${bars}${target}${hits}
@@ -986,7 +990,7 @@ function macroChartHtml(rows) {
   });
   return `
     <div class="chart-wrap bar-chart">
-      <svg class="chart" viewBox="0 0 ${CH.W} ${CH.H}" role="img" aria-label="每日三大營養素克數">
+      <svg class="chart" viewBox="0 0 ${CH.W} ${CH.H}" role="img" aria-label="${L(`每日三大營養素克數`, `Daily macros in grams`)}">
         <g class="grid">${grid.replace(/<text[^>]*>[^<]*<\/text>/g, '')}</g>
         <g class="axis">${grid.replace(/<line[^>]*\/>/g, '')}${xAxisLabels(rows, x, bw)}</g>
         ${bars}${hits}
@@ -1022,11 +1026,11 @@ function bindBarTips() {
  * ========================================================= */
 const MF_FIELDS = [
   // 拖曳有段數（跟食光日記一樣）；數字框仍可輸入任意值
-  { k: 'kcal', label: '大卡', unit: 'kcal', max: 2000, step: 50 },
-  { k: 'p', label: '蛋白質', unit: 'g', max: 200, step: 5 },
-  { k: 'c', label: '碳水', unit: 'g', max: 200, step: 5 },
-  { k: 'f', label: '油脂', unit: 'g', max: 200, step: 5 },
-  { k: 's', label: '其中糖', unit: 'g', max: 100, step: 1, sub: true }, // 含在碳水裡，不另外算熱量
+  { k: 'kcal', label: L('大卡', 'Calories'), unit: 'kcal', max: 2000, step: 50 },
+  { k: 'p', label: L('蛋白質', 'Protein'), unit: 'g', max: 200, step: 5 },
+  { k: 'c', label: L('碳水', 'Carbs'), unit: 'g', max: 200, step: 5 },
+  { k: 'f', label: L('油脂', 'Fat'), unit: 'g', max: 200, step: 5 },
+  { k: 's', label: L('其中糖', 'incl. sugar'), unit: 'g', max: 100, step: 1, sub: true }, // 含在碳水裡，不另外算熱量
 ];
 
 function guessMeal() {
@@ -1056,7 +1060,7 @@ function openMealForm(id) {
   const fields = MF_FIELDS.map((f) => `
     <div class="mf-field${f.sub ? ' mf-sub' : ''}">
       <div class="row">
-        <label for="mf-${f.k}">${f.label}${f.sub ? '<small class="muted">（含在碳水裡）</small>' : ''}</label>
+        <label for="mf-${f.k}">${f.label}${f.sub ? L('<small class="muted">（含在碳水裡）</small>', '<small class="muted"> (part of carbs)</small>') : ''}</label>
         <span class="spacer"></span>
         <input class="inp mf-num" id="mf-${f.k}" data-sync="${f.k}" type="text" inputmode="decimal" value="${fmtW(v[f.k] || 0)}">
         <span class="mf-unit">${f.unit}</span>
@@ -1065,25 +1069,25 @@ function openMealForm(id) {
     </div>`).join('');
 
   openModal(`
-    <div class="row"><h2 style="margin:0">${m ? '編輯紀錄' : '新增紀錄'}</h2><span class="spacer"></span>
-      <button type="button" class="icon-btn" data-action="close-modal" aria-label="關閉">✕</button></div>
+    <div class="row"><h2 style="margin:0">${m ? L('編輯紀錄', 'Edit entry') : L('新增紀錄', 'New entry')}</h2><span class="spacer"></span>
+      <button type="button" class="icon-btn" data-action="close-modal" aria-label="${L(`關閉`, `Close`)}">✕</button></div>
     <div id="mf-photo-box" data-id="${m ? esc(m.id) : ''}">${mfPhotoHtml(m)}</div>
-    ${quick.length ? `<p class="small muted" style="margin-top:12px">常吃的</p>
+    ${quick.length ? `<p class="small muted" style="margin-top:12px">${L(`常吃的`, `Frequent`)}</p>
       <div class="lib quick">${quick.map((q) => `<button type="button" class="pick" data-action="diet-quick" data-id="${esc(q.id)}">${esc(q.name)} <small>${fmtW(q.kcal)}</small></button>`).join('')}</div>` : ''}
     <div class="row" style="margin-top:14px;align-items:flex-end">
-      <div style="flex:1"><label class="small muted" for="mf-meal">餐別</label>
-        <select class="inp" id="mf-meal">${MEALS.map((x) => `<option${x === v.meal ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
-      <div style="flex:1.6"><label class="small muted" for="mf-name">餐點名稱</label>
-        <input class="inp" id="mf-name" value="${esc(v.name)}" placeholder="例如：雞胸肉便當" maxlength="40"></div>
+      <div style="flex:1"><label class="small muted" for="mf-meal">${L(`餐別`, `Meal`)}</label>
+        <select class="inp" id="mf-meal">${MEALS.map((x) => `<option value="${x}"${x === v.meal ? ' selected' : ''}>${mealName(x)}</option>`).join('')}</select></div>
+      <div style="flex:1.6"><label class="small muted" for="mf-name">${L(`餐點名稱`, `Food`)}</label>
+        <input class="inp" id="mf-name" value="${esc(v.name)}" placeholder="${L(`例如：雞胸肉便當`, `e.g. chicken rice bowl`)}" maxlength="40"></div>
     </div>
     ${fields}
     <div class="mf-calc small" id="mf-calc"></div>
-    <label class="small muted" for="mf-note" style="display:block;margin-top:10px">備註</label>
-    <textarea id="mf-note" placeholder="選填" maxlength="500" style="min-height:56px">${esc(v.note)}</textarea>
+    <label class="small muted" for="mf-note" style="display:block;margin-top:10px">${L(`備註`, `Notes`)}</label>
+    <textarea id="mf-note" placeholder="${L(`選填`, `Optional`)}" maxlength="500" style="min-height:56px">${esc(v.note)}</textarea>
     <div class="btn-row">
-      ${m ? `<button type="button" class="btn btn-danger" data-action="diet-del" data-id="${esc(m.id)}">刪除</button>
-      <button type="button" class="btn btn-ghost" data-action="diet-share-meal" data-id="${esc(m.id)}">分享</button>` : ''}
-      <button type="button" class="btn btn-primary" data-action="diet-save" data-id="${m ? esc(m.id) : ''}" style="flex:2">儲存</button>
+      ${m ? `<button type="button" class="btn btn-danger" data-action="diet-del" data-id="${esc(m.id)}">${L(`刪除`, `Delete`)}</button>
+      <button type="button" class="btn btn-ghost" data-action="diet-share-meal" data-id="${esc(m.id)}">${L(`分享`, `Share`)}</button>` : ''}
+      <button type="button" class="btn btn-primary" data-action="diet-save" data-id="${m ? esc(m.id) : ''}" style="flex:2">${L(`儲存`, `Save`)}</button>
     </div>`);
   updateCalc();
   fillOrphans();
@@ -1096,7 +1100,7 @@ function updateCalc() {
   const est = Math.round(g('p') * 4 + g('c') * 4 + g('f') * 9);
   const kcal = g('kcal');
   el.innerHTML = est && Math.abs(est - kcal) >= 20
-    ? `依營養素換算約 <b class="num">${est}</b> kcal <button type="button" class="link-btn small" data-action="diet-apply-est" data-v="${est}">套用</button>`
+    ? `${L(`依營養素換算約`, `From the macros, about `)} <b class="num">${est}</b> kcal <button type="button" class="link-btn small" data-action="diet-apply-est" data-v="${est}">${L(`套用`, `Use it`)}</button>`
     : '';
 }
 
@@ -1113,17 +1117,17 @@ async function saveMeal(id) {
   // 照片還在處理就先等它，不然剛拍的照片會漏存
   if (mfPhotoPending) {
     const btn = $('[data-action="diet-save"]');
-    if (btn) { btn.disabled = true; btn.textContent = '照片處理中…'; }
+    if (btn) { btn.disabled = true; btn.textContent = L('照片處理中…', 'Processing photo…'); }
     await mfPhotoPending;
-    if (btn) { btn.disabled = false; btn.textContent = '儲存'; }
+    if (btn) { btn.disabled = false; btn.textContent = L('儲存', 'Save'); }
   }
   const name = $('#mf-name').value.trim();
   const vals = {};
   for (const f of MF_FIELDS) vals[f.k] = Math.min(f.k === 'kcal' ? 9999 : 999, parseNum($(`#mf-${f.k}`).value) || 0);
-  if (!name && !vals.kcal) { $('#mf-name').focus(); toast('填一下餐點名稱或大卡'); return; }
+  if (!name && !vals.kcal) { $('#mf-name').focus(); toast(L('填一下餐點名稱或大卡', 'Enter a food name or calories')); return; }
   if (vals.s > vals.c) vals.s = vals.c; // 糖是碳水的一部分
   if (!vals.s) delete vals.s;
-  const data = { meal: $('#mf-meal').value, name: name || '未命名', ...vals, note: $('#mf-note').value.trim() };
+  const data = { meal: $('#mf-meal').value, name: name || L('未命名', 'Untitled'), ...vals, note: $('#mf-note').value.trim() };
   let tm;
   if (id) {
     tm = diet().meals.find((x) => x.id === id);
@@ -1150,7 +1154,7 @@ async function saveMeal(id) {
   }
   saveState();
   render();
-  toast(id ? '已更新' : `已加入 ${data.name}`);
+  toast(id ? L('已更新', 'Updated') : `${L(`已加入 ${data.name}`, `Added ${data.name}`)}`);
   // 剛存了照片 → 直接跳出分享（可以傳 LINE，也可以存到手機相簿）
   if (newPhoto) openShare(await mealCard(tm), mealShareText(tm), `FitApp_${tm.date}_${tm.name}.jpg`, true);
   else closeModal();
@@ -1163,17 +1167,17 @@ function openTypePicker() {
   const st = diet().settings;
   const au = autoTypeFor(key);
   openModal(`
-    <h2>${dayLabel(key)}是…</h2>
+    <h2>${L(`${dayLabel(key)}是…`, `${dayLabel(key)} is…`)}</h2>
     <div class="type-list">
       ${st.order.map((t) => {
         const tg = st.types[t];
         return `<button type="button" class="type-opt${!dt.auto && dt.type === t ? ' active' : ''}" style="${typeStyle(t)}" data-action="diet-settype" data-v="${esc(t)}">
-          <b>${esc(tg.name)}</b><span class="num">${tg.kcal} kcal · 消耗 ${tg.tdee}</span></button>`;
+          <b>${esc(tg.name)}</b><span class="num">${L(`${tg.kcal} kcal · 消耗 ${tg.tdee}`, `${tg.kcal} kcal · burns ${tg.tdee}`)}</span></button>`;
       }).join('')}
       <button type="button" class="type-opt${dt.auto ? ' active' : ''}" data-action="diet-settype" data-v="auto">
-        <b>自動判斷</b><span>${esc(typeName(au.type))}（${au.why}）</span></button>
+        <b>${L(`自動判斷`, `Automatic`)}</b><span>${esc(typeName(au.type))}（${au.why}）</span></button>
     </div>
-    <div class="btn-row"><button type="button" class="btn btn-ghost" data-action="close-modal">取消</button></div>`);
+    <div class="btn-row"><button type="button" class="btn btn-ghost" data-action="close-modal">${L(`取消`, `Cancel`)}</button></div>`);
 }
 
 /* 目標設定：日子類型（可新增、改名、換顏色）、星期幾是什麼日子、有運動時自動換成哪種、特定日期 */
@@ -1195,7 +1199,7 @@ function openDietSettings() {
 
 function daysAway(key) {
   const n = Math.round((dateObj(key) - dateObj(todayKey())) / 864e5);
-  return n <= 0 ? '今天' : n === 1 ? '明天' : `${n} 天後`;
+  return n <= 0 ? L('今天', 'Today') : n === 1 ? L('明天', 'Tomorrow') : `${L(`${n} 天後`, `In ${n} days`)}`;
 }
 
 // 確認對話框會借用同一個 modal，回來時用草稿重開設定
@@ -1208,24 +1212,24 @@ function renderGoalBody() {
   const g = goalDraft;
   const box = $('#goal-body');
   if (!box) return;
-  const cols = [['tdee', '每日消耗'], ['kcal', '熱量目標'], ['p', '蛋白質 g'], ['c', '碳水 g'], ['f', '油脂 g']];
-  const opts = (sel, extra = '') => extra + g.order.map((t) => `<option value="${esc(t)}"${sel === t ? ' selected' : ''}>${esc(g.types[t].name || '未命名')}</option>`).join('');
+  const cols = [['tdee', L('每日消耗', 'Daily burn')], ['kcal', L('熱量目標', 'Calorie target')], ['p', L('蛋白質 g', 'Protein g')], ['c', L('碳水 g', 'Carbs g')], ['f', L('油脂 g', 'Fat g')]];
+  const opts = (sel, extra = '') => extra + g.order.map((t) => `<option value="${esc(t)}"${sel === t ? ' selected' : ''}>${esc(g.types[t].name || L('未命名', 'Untitled'))}</option>`).join('');
   const dot = (t) => `<span class="goal-dot" style="--tc:${TYPE_COLORS[(g.types[t] || {}).color || 0]}"></span>`;
   const ov = Object.keys(g.overrides).sort();
   box.innerHTML = `
-    <h2>目標設定</h2>
-    <p class="small muted">赤字 = 吃進的熱量 − 每日消耗。</p>
+    <h2>${L(`目標設定`, `Targets`)}</h2>
+    <p class="small muted">${L(`赤字 = 吃進的熱量 − 每日消耗。`, `Deficit = calories eaten − daily burn.`)}</p>
 
-    <div class="goal-sec"><b>日子類型與目標</b>
-      ${g.order.length < TYPE_MAX ? '<button type="button" class="link-btn small" data-action="diet-goal-addtype">＋ 新增類型</button>' : ''}</div>
+    <div class="goal-sec"><b>${L(`日子類型與目標`, `Day types and targets`)}</b>
+      ${g.order.length < TYPE_MAX ? L('<button type="button" class="link-btn small" data-action="diet-goal-addtype">＋ 新增類型</button>', '<button type="button" class="link-btn small" data-action="diet-goal-addtype">＋ Add type</button>') : ''}</div>
     ${g.order.map((t) => {
       const tp = g.types[t];
       return `
       <div class="goal-block" style="--tc:${TYPE_COLORS[tp.color]}">
         <div class="row goal-name">
-          <button type="button" class="goal-color" data-action="diet-goal-color" data-t="${esc(t)}" aria-label="換顏色"></button>
-          <input class="inp" data-gname="${esc(t)}" value="${esc(tp.name)}" maxlength="12" placeholder="類型名稱">
-          ${g.order.length > 1 ? `<button type="button" class="icon-btn goal-del" data-action="diet-goal-deltype" data-t="${esc(t)}" aria-label="刪除這個類型"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>` : ''}
+          <button type="button" class="goal-color" data-action="diet-goal-color" data-t="${esc(t)}" aria-label="${L(`換顏色`, `Change color`)}"></button>
+          <input class="inp" data-gname="${esc(t)}" value="${esc(tp.name)}" maxlength="12" placeholder="${L(`類型名稱`, `Type name`)}">
+          ${g.order.length > 1 ? `<button type="button" class="icon-btn goal-del" data-action="diet-goal-deltype" data-t="${esc(t)}" aria-label="${L(`刪除這個類型`, `Delete this type`)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>` : ''}
         </div>
         <div class="goal-grid">
           ${cols.map(([k, label]) => `<label><span>${label}</span><input class="inp num" data-goal="${esc(t)}.${k}" type="text" inputmode="numeric" value="${tp[k]}"></label>`).join('')}
@@ -1233,32 +1237,32 @@ function renderGoalBody() {
       </div>`;
     }).join('')}
 
-    <div class="goal-sec"><b>星期幾是什麼日子</b></div>
+    <div class="goal-sec"><b>${L(`星期幾是什麼日子`, `Day of the week`)}</b></div>
     <div class="goal-week">
       ${WEEK_ORDER.map((d) => `<label class="setting"><span style="flex:1;font-weight:600">${WEEK_LABEL[d]}</span>
         ${dot(g.week[d])}<select class="inp" data-gweek="${d}">${opts(g.week[d])}</select></label>`).join('')}
     </div>
 
-    <label class="setting goal-auto"><span style="flex:1;font-weight:600">有運動紀錄的日子<small>練重訓或記錄其他運動時</small></span>
-      <select class="inp" id="goal-auto">${opts(g.autoType, `<option value=""${g.autoType ? '' : ' selected'}>照星期幾</option>`)}</select></label>
+    <label class="setting goal-auto"><span style="flex:1;font-weight:600">${L(`有運動紀錄的日子`, `Days you work out`)}<small>${L(`練重訓或記錄其他運動時`, `When you log weights or another activity`)}</small></span>
+      <select class="inp" id="goal-auto">${opts(g.autoType, `<option value=""${g.autoType ? '' : ' selected'}>${L(`照星期幾`, `By day of the week`)}</option>`)}</select></label>
 
-    <div class="goal-sec"><b>特定日期</b><button type="button" class="link-btn small" data-action="diet-goal-addday">＋ 新增日期</button></div>
+    <div class="goal-sec"><b>${L(`特定日期`, `Specific dates`)}</b><button type="button" class="link-btn small" data-action="diet-goal-addday">${L(`＋ 新增日期`, `＋ Add date`)}</button></div>
     ${ov.length ? `<div class="goal-days">${ov.map((k) => `
       <div class="row goal-day">
         <span class="goal-day-date">${dayLabel(k)}<small>${daysAway(k)}</small></span>
         ${dot(g.overrides[k])}<select class="inp" data-gday="${k}">${opts(g.overrides[k])}</select>
-        <button type="button" class="icon-btn goal-del" data-action="diet-goal-delday" data-k="${k}" aria-label="刪除這天"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>
+        <button type="button" class="icon-btn goal-del" data-action="diet-goal-delday" data-k="${k}" aria-label="${L(`刪除這天`, `Delete this day`)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>
       </div>`).join('')}</div>`
-    : '<p class="small muted" style="margin:4px 2px 0">例如聚餐、放假的日子，可以先指定成別的類型。</p>'}
+    : L('<p class="small muted" style="margin:4px 2px 0">例如聚餐、放假的日子，可以先指定成別的類型。</p>', '<p class="small muted" style="margin:4px 2px 0">For dinners out or days off, you can set a different type ahead of time.</p>')}
     <div class="row goal-addday" id="goal-addday" hidden>
       <input class="inp" type="date" id="goal-newday" min="${todayKey()}">
       <select class="inp" id="goal-newtype">${opts(g.order[0])}</select>
-      <button type="button" class="btn btn-primary" data-action="diet-goal-addday-ok">加入</button>
+      <button type="button" class="btn btn-primary" data-action="diet-goal-addday-ok">${L(`加入`, `Add`)}</button>
     </div>
 
     <div class="btn-row">
-      <button type="button" class="btn btn-ghost" data-action="close-modal">取消</button>
-      <button type="button" class="btn btn-primary" data-action="diet-settings-save">儲存</button>
+      <button type="button" class="btn btn-ghost" data-action="close-modal">${L(`取消`, `Cancel`)}</button>
+      <button type="button" class="btn btn-primary" data-action="diet-settings-save">${L(`儲存`, `Save`)}</button>
     </div>`;
 }
 
@@ -1281,9 +1285,9 @@ function collectGoalInputs() {
 function saveGoals() {
   collectGoalInputs();
   const g = goalDraft;
-  for (const t of g.order) if (!g.types[t].name) { toast('每個類型都要有名稱'); return; }
+  for (const t of g.order) if (!g.types[t].name) { toast(L('每個類型都要有名稱', 'Every type needs a name')); return; }
   const names = g.order.map((t) => g.types[t].name);
-  if (new Set(names).size !== names.length) { toast('類型名稱不能重複'); return; }
+  if (new Set(names).size !== names.length) { toast(L('類型名稱不能重複', 'Type names must be different')); return; }
   const today = todayKey();
   const dt = diet();
   // 刪掉的類型：用到它的日子改回自動
@@ -1295,7 +1299,7 @@ function saveGoals() {
   saveState();
   closeModal();
   render();
-  toast('目標已更新');
+  toast(L('目標已更新', 'Targets updated'));
 }
 
 /* =========================================================
@@ -1357,10 +1361,10 @@ document.addEventListener('click', async (e) => {
     case 'diet-photo-reattach': {
       const pid = el.dataset.pid;
       const data = await loadPhoto(pid);
-      if (!data) { toast('這張照片讀不到了'); break; }
+      if (!data) { toast(L('這張照片讀不到了', 'Can\'t read this photo anymore')); break; }
       mfPhoto = { pid, data, reattach: true };
       refreshPhotoBox();
-      toast('按儲存就會放回這筆紀錄');
+      toast(L('按儲存就會放回這筆紀錄', 'Tap Save to put it back on this entry'));
       break;
     }
     case 'diet-photo-del':
@@ -1373,12 +1377,12 @@ document.addEventListener('click', async (e) => {
     case 'diet-del': {
       const id = el.dataset.id;
       const m = diet().meals.find((x) => x.id === id);
-      if (!(await confirmDialog(`刪除「${m ? m.name : ''}」？`, '刪除後無法復原。', '刪除', true))) return;
+      if (!(await confirmDialog(`${L(`刪除「${m ? m.name : ''}」？`, `Delete "${m ? m.name : ''}"?`)}`, L('刪除後無法復原。', 'This can\'t be undone.'), L('刪除', 'Delete'), true))) return;
       diet().meals = diet().meals.filter((x) => x.id !== id);
       if (m && m.pid) dropPhoto(m.pid);
       saveState();
       render();
-      toast('已刪除');
+      toast(L('已刪除', 'Deleted'));
       break;
     }
     case 'diet-weight-open':
@@ -1387,20 +1391,20 @@ document.addEventListener('click', async (e) => {
     case 'diet-weight': {
       const raw = $('#w-input').value.trim();
       if (!raw) {
-        if (diet().weights[key]) { delete diet().weights[key]; saveState(); closeModal(); render(); toast('已刪除這天的體重'); }
+        if (diet().weights[key]) { delete diet().weights[key]; saveState(); closeModal(); render(); toast(L('已刪除這天的體重', 'Deleted this day\'s weight')); }
         return;
       }
       const v = parseNum(raw);
-      if (!v || v < 20 || v > 300) { toast('體重看起來不太對'); return; }
+      if (!v || v < 20 || v > 300) { toast(L('體重看起來不太對', 'That weight doesn\'t look right')); return; }
       diet().weights[key] = r1(v);
       saveState();
       closeModal();
       render();
-      toast(`已記錄 ${fmtW(r1(v))} kg`);
+      toast(`${L(`已記錄 ${fmtW(r1(v))} kg`, `Logged ${fmtW(r1(v))} kg`)}`);
       break;
     }
     case 'diet-weight-del':
-      delete diet().weights[key]; saveState(); closeModal(); render(); toast('已刪除這天的體重');
+      delete diet().weights[key]; saveState(); closeModal(); render(); toast(L('已刪除這天的體重', 'Deleted this day\'s weight'));
       break;
     case 'diet-type':
       openTypePicker();
@@ -1439,7 +1443,7 @@ document.addEventListener('click', async (e) => {
       const t = el.dataset.t;
       if (g.order.length <= 1) return;
       const usedDays = Object.values(diet().dayTypes).filter((v) => v === t).length;
-      const ok = await confirmDialog(`刪除「${g.types[t].name || '未命名'}」？`, usedDays ? `有 ${usedDays} 天指定成這個類型，那些日子會改回自動判斷。按儲存後才會真的刪除。` : '按儲存後才會真的刪除。', '刪除', true);
+      const ok = await confirmDialog(L(`刪除「${g.types[t].name || '未命名'}」？`, `Delete "${g.types[t].name || 'Untitled'}"?`), usedDays ? `${L(`有 ${usedDays} 天指定成這個類型，那些日子會改回自動判斷。按儲存後才會真的刪除。`, `${usedDays} days are set to this type and will go back to automatic. It's only deleted when you tap Save.`)}` : L('按儲存後才會真的刪除。', 'It\'s only deleted when you tap Save.'), L('刪除', 'Delete'), true);
       showGoalModal();
       if (!ok) break;
       g.order = g.order.filter((x) => x !== t);
@@ -1466,7 +1470,7 @@ document.addEventListener('click', async (e) => {
     }
     case 'diet-goal-addday-ok': {
       const k = $('#goal-newday').value;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || k < todayKey()) { toast('選今天以後的日期'); return; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || k < todayKey()) { toast(L('選今天以後的日期', 'Pick today or a later date')); return; }
       collectGoalInputs();
       goalDraft.overrides[k] = $('#goal-newtype').value;
       renderGoalBody();

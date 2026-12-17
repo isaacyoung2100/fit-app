@@ -75,7 +75,7 @@ REST_PER_USER = int(os.environ.get("REST_PER_USER", "400"))     # 每個帳號�
 REST_DAILY_LIMIT = int(os.environ.get("REST_DAILY_LIMIT", "3000"))  # 全站每天最多幾次
 REST_MAX_PENDING = int(os.environ.get("REST_MAX_PENDING", "200"))   # 同時在等的最多幾個（全站）
 REST_USER_PENDING = int(os.environ.get("REST_USER_PENDING", "5"))   # 同時在等的最多幾個（每個帳號）
-REST_TITLE = "休息結束，該上了！"
+REST_TITLE = {"zh": "休息結束，該上了！", "en": "Rest's over. Time for the next set!"}
 FIRESTORE = os.environ.get("FIRESTORE_EMULATOR_HOST", "")
 FRIEND_PER_USER = int(os.environ.get("FRIEND_PER_USER", "100"))         # 好友通知：每個帳號每天最多送幾次
 FRIEND_DAILY_LIMIT = int(os.environ.get("FRIEND_DAILY_LIMIT", "3000"))  # 全站每天最多幾次
@@ -87,10 +87,11 @@ PHOTO_MAX = 400_000  # base64 字數；App 送來的照片壓到 28 萬字以內
 class EstimateIn(BaseModel):
     image: str = Field(max_length=PHOTO_MAX)  # JPEG 的 base64（不含 data: 開頭）
     hint: str = Field("", max_length=40)      # 使用者已經填的餐點名稱
+    lang: str = Field("zh", pattern=r"^(zh|en)$")  # App 的語言：zh 或 en
 
 
 class Item(BaseModel):
-    name: str = Field(description="這一樣東西，例如：冰淇淋 1 球、粉圓、黑糖糖水")
+    name: str = Field(description="這一樣東西（用指定的語言），例如：冰淇淋 1 球、粉圓、黑糖糖水")
     g: float = Field(description="估計重量 g（飲料、湯用 ml）")
     kcal: float = Field(description="這一樣的熱量 kcal")
     p: float = Field(description="蛋白質 g")
@@ -102,8 +103,8 @@ class Item(BaseModel):
 
 class Estimate(BaseModel):
     items: list[Item] = Field(description="照片裡每一樣分開估，配料、醬料、湯汁、糖水、飲料都要列")
-    name: str = Field(description="餐點名稱，繁體中文，15 字內")
-    note: str = Field(description="一句話說明份量的判斷，繁體中文")
+    name: str = Field(description="餐點名稱，用指定的語言，簡短（中文 15 字內、英文 6 個字內）")
+    note: str = Field(description="一句話說明份量的判斷，用指定的語言")
 
 
 # ---------- 匯入課表 ----------
@@ -114,13 +115,14 @@ TEXT_MAX = 8000
 
 class ProgramIn(BaseModel):
     text: str = Field(max_length=TEXT_MAX)
+    lang: str = Field("zh", pattern=r"^(zh|en)$")  # App 的語言：zh 或 en
 
 
 class ExOut(BaseModel):
     key: str = Field(description="動作代號：英文小寫加連字號，例如 lat-pulldown、db-incline-press")
-    name: str = Field(description="動作名稱，繁體中文，照原文的叫法")
-    muscle: str = Field(description="主要肌肉，繁體中文，10 字內，盡量寫到部位，例如 胸大肌上束、背闊肌、中三角肌、二頭肌長頭")
-    group: str = Field(description="肌群分類，只能是：" + "、".join(GROUPS))
+    name: str = Field(description="動作名稱，用指定的語言，照原文的叫法")
+    muscle: str = Field(description="主要肌肉，用指定的語言，簡短，盡量寫到部位，例如 胸大肌上束、背闊肌、中三角肌、二頭肌長頭")
+    group: str = Field(description="肌群分類，只能是這幾個中文字之一（英文版也一樣填中文）：" + "、".join(GROUPS))
     note: str = Field(description="這個動作的備註，照原文寫：插銷或座椅格數、動作要點、單邊、節奏等，100 字內；沒有就空字串")
     unit: str = Field(description="原文這個動作的重量明確用磅（lb、磅）才填 lb，其他一律填 kg")
     weight: float = Field(default=0, description="原文寫的這個動作目前用的重量，只填數字（單位看 unit）；寫了好幾個就填最重的；沒寫就填 0")
@@ -158,7 +160,7 @@ class ProgramOut(BaseModel):
     notes: list[NoteOut] = Field(description="原文裡的設計理念、動作要點、目前用的重量等說明，照原文整理成幾段")
 
 
-PROGRAM_PROMPT = """把下面使用者貼上的健身課表整理成指定的格式，全部用繁體中文（動作代號除外）。
+PROGRAM_PROMPT = """把下面使用者貼上的健身課表整理成指定的格式。
 - 每個訓練日一個 day，照原文順序；同一個動作出現在不同天要用同一個 key
 - 次數寫範圍就填較大的數字，範圍、節奏、單邊、插銷或座椅格數、這個動作的要點等寫進該動作的 note（不要丟掉）；整份課表的說明寫進 notes
 - 遞減組（例如「6*8+2*10」：6 公斤 8 下，不休息降到 2 公斤再做 10 下）：reps、weight 填第一段，後面幾段填進 drops，組數照原文
@@ -166,8 +168,19 @@ PROGRAM_PROMPT = """把下面使用者貼上的健身課表整理成指定的格
 - 每個動作目前用的重量填進 weight；原文的設計理念、組數說明整理進 notes（屬於單一動作的要點放那個動作的 note），不要丟掉
 - 不要自己新增原文沒有的訓練日；原文有寫動作就照原文的動作，不要多加
 - 原文只寫肌群和組數、沒寫動作（例如「胸大肌上束5組、前三角肌3組」）：每個肌群挑一個健身房常見的動作，組數照原文，次數填 10，note 寫「AI 挑的動作」
+{lang}
 使用者貼上的課表：
 """
+
+
+LANG_LINE = {
+    "zh": "- 除了動作代號和 group，全部用繁體中文",
+    "en": "- Write every name, muscle, focus, title, subtitle, note and notes in English (translate if the original is in another language). key stays lowercase English; group must still be one of the Chinese values listed",
+}
+FALLBACK = {
+    "zh": {"ex": "未命名動作", "day": "第 {} 天", "title": "我的課表", "friend": "好友"},
+    "en": {"ex": "Untitled exercise", "day": "Day {}", "title": "My program", "friend": "Friend"},
+}
 
 
 def slug(v: str) -> str:
@@ -182,8 +195,9 @@ def item_opts(it: ItemOut) -> list:
     return [o] if o else []
 
 
-def tidy_program(out: ProgramOut) -> dict:
+def tidy_program(out: ProgramOut, lang: str = "zh") -> dict:
     """整理成 App 的課表格式（App 會再檢查一次）"""
+    fb = FALLBACK[lang]
     clip = lambda v, n: str(v or "").strip()[:n]
     clamp = lambda v, lo, hi, d: max(lo, min(hi, int(v))) if isinstance(v, (int, float)) and v else d
     exercises, keymap = {}, {}
@@ -194,7 +208,7 @@ def tidy_program(out: ProgramOut) -> dict:
             key, n = f"{base[:36]}-{n}", n + 1
         keymap.setdefault(ex.key, key)
         exercises[key] = {
-            "name": clip(ex.name, 40) or "未命名動作",
+            "name": clip(ex.name, 40) or fb["ex"],
             "muscle": clip(ex.muscle, 20),
             "group": ex.group if ex.group in GROUPS else "其他",
             **({"note": clip(ex.note, 200)} if clip(ex.note, 200) else {}),
@@ -208,10 +222,10 @@ def tidy_program(out: ProgramOut) -> dict:
         if items and len(items[-1]) > 3 and items[-1][3].pop("ss", None) and not items[-1][3]:
             items[-1].pop()  # 最後一個動作不能再接下一個做超級組
         if items:
-            days.append({"id": f"d{i + 1}", "color": len(days) % 6, "name": clip(d.name, 20) or f"第 {i + 1} 天",
+            days.append({"id": f"d{i + 1}", "color": len(days) % 6, "name": clip(d.name, 20) or fb["day"].format(i + 1),
                          "focus": clip(d.focus, 30), "items": items})
     return {
-        "title": clip(out.title, 40) or "我的課表",
+        "title": clip(out.title, 40) or fb["title"],
         "subtitle": clip(out.subtitle, 80),
         "exercises": exercises,
         "days": days,
@@ -232,7 +246,8 @@ PROMPT = """你是台灣的營養師。估算照片中「這一份」食物（�
 1. 把看得到的每一樣分開列在 items：主食、每一種配料、醬料、湯汁或糖水、飲料。甜點和飲料特別注意糖漿、煉乳、奶精、冰淇淋、餅乾這些高熱量的東西，一樣都不要漏。
 2. 依碗盤、餐具的大小判斷每一樣的重量，再用台灣常見做法估這一樣的熱量和營養素。寧可照實際偏多估，不要保守。
 3. 每一樣的熱量要跟營養素對得上（約等於 蛋白質×4 + 碳水×4 + 脂肪×9）。
-看不清楚就用最常見的情況，不要拒答。"""
+看不清楚就用最常見的情況，不要拒答。
+"""
 
 
 # ---------- 讀 InBody 報告 ----------
@@ -576,8 +591,14 @@ def ask(contents, schema, max_tokens: int, timeout: float):
     raise RuntimeError(f"no model worked: {last!r}"[:300])
 
 
-def generate(jpeg: bytes, hint: str) -> Estimate:
-    text = PROMPT + (f"\n使用者說這是：{hint}（如果有說吃多少，例如半碗、一半，每一樣都照那個份量估）" if hint else "")
+MEAL_LANG = {
+    "zh": "name、note 和每一樣的 name 都用繁體中文。",
+    "en": "Write name, note and every item name in English.",
+}
+
+
+def generate(jpeg: bytes, hint: str, lang: str = "zh") -> Estimate:
+    text = PROMPT + MEAL_LANG[lang] + (f"\n使用者說這是：{hint}（如果有說吃多少，例如半碗、一半，每一樣都照那個份量估）" if hint else "")
     return ask(lambda types: [types.Part.from_bytes(data=jpeg, mime_type="image/jpeg"), text],
                Estimate, 4096, TIMEOUT)
 
@@ -587,12 +608,12 @@ def generate_body(jpeg: bytes) -> BodyOut:
                BodyOut, 8192, BODY_TIMEOUT)
 
 
-def generate_program(text: str) -> ProgramOut:
+def generate_program(text: str, lang: str = "zh") -> ProgramOut:
     # 輸出上限放寬：會思考的模型，思考也算在輸出裡，太少會被截斷成不完整的 JSON
-    return ask([PROGRAM_PROMPT + text], ProgramOut, 32768, PROGRAM_TIMEOUT)
+    return ask([PROGRAM_PROMPT.format(lang=LANG_LINE[lang]) + text], ProgramOut, 32768, PROGRAM_TIMEOUT)
 
 
-def tidy(out: Estimate) -> dict:
+def tidy(out: Estimate, lang: str = "zh") -> dict:
     """把每一樣加起來；備註列出每一樣，讓人看得出是怎麼算的"""
     num = lambda x, top: max(0.0, min(top, float(x or 0)))
     items = [i for i in out.items[:20] if (i.name or "").strip()]
@@ -601,8 +622,9 @@ def tidy(out: Estimate) -> dict:
     guess = {k: sum(num(getattr(i, k), 5000) for i in items if not i.label) for k in ("kcal", "p", "c", "f")}
     est = guess["p"] * 4 + guess["c"] * 4 + guess["f"] * 9
     kcal = tot["kcal"] - guess["kcal"] + max(guess["kcal"], est)
-    parts = "、".join(f"{i.name.strip()[:16]} {round(num(i.kcal, 5000))}" for i in items)
-    note = ((out.note or "").strip()[:80] + ("｜" if out.note and parts else "") + parts)[:300]
+    sep, bar = ("、", "｜") if lang == "zh" else (", ", " | ")
+    parts = sep.join(f"{i.name.strip()[:16 if lang == 'zh' else 28]} {round(num(i.kcal, 5000))}" for i in items)
+    note = ((out.note or "").strip()[:80 if lang == "zh" else 160] + (bar if out.note and parts else "") + parts)[:300]
     return {
         "name": (out.name or "").strip()[:40],
         "kcal": round(min(kcal, 9999)),
@@ -691,6 +713,7 @@ class RestIn(BaseModel):
     delay: float = Field(ge=0, le=600)            # 幾秒後提醒
     body: str = Field("", max_length=120)  # 下一組是什麼
     ts: float = Field(0, ge=0)                    # 手機送出的時間（毫秒）：主機剛醒來時扣掉等的時間
+    lang: str = Field("zh", pattern=r"^(zh|en)$")  # App 的語言：zh 或 en
 
 
 rest_used: dict[str, int] = defaultdict(int)
@@ -817,7 +840,7 @@ async def rest_push(body: RestIn, authorization: str = Header("")):
     if now is not None and now != body.id:
         await asyncio.to_thread(rest_log, uid, token, "cancelled", body.id)
         return {"sent": False, "reason": "cancelled"}
-    status = await asyncio.to_thread(send_push, body.sub, {"title": REST_TITLE, "body": body.body, "id": body.id})
+    status = await asyncio.to_thread(send_push, body.sub, {"title": REST_TITLE[body.lang], "body": body.body, "id": body.id})
     await asyncio.to_thread(rest_log, uid, token, "sent" if 200 <= status < 300 else "rejected", body.id, status)
     if status in (404, 410):
         raise HTTPException(410, "subscription gone")
@@ -830,11 +853,16 @@ FRIEND_STICKERS = {
     "strong": "💪 太強了", "fire": "🔥 好猛", "clap": "👏 拍拍手", "proud": "🥹 以你為榮", "king": "👑 健身之王", "love": "❤️ 愛你",
     "turtle": "🐢 就這？", "lazy": "😴 又偷懶", "leg": "🦵 腿呢？", "chicken": "🍗 練完吃雞排？", "watch": "👀 我在看喔", "go": "🏃 快去練！",
 }
+FRIEND_STICKERS_EN = {
+    "strong": "💪 So strong", "fire": "🔥 Beast", "clap": "👏 Applause", "proud": "🥹 So proud", "king": "👑 Gym king", "love": "❤️ Love you",
+    "turtle": "🐢 That's it?", "lazy": "😴 Slacking again", "leg": "🦵 Skipped leg day?", "chicken": "🍗 Fried chicken after?", "watch": "👀 I'm watching", "go": "🏃 Go train!",
+}
 UID_RE = r"^[A-Za-z0-9_-]{1,128}$"
 
 
 class SealIn(BaseModel):
     sub: PushSub
+    lang: str = Field("zh", pattern=r"^(zh|en)$")  # App 的語言：zh 或 en  # 收的人的語言：好友通知用這個語言寫
 
 
 class NudgeIn(BaseModel):
@@ -865,25 +893,25 @@ def seal_key() -> bytes:
     return hmac.new(VAPID_PRIVATE.encode(), b"fit-app friend push v1", hashlib.sha256).digest()
 
 
-def seal(uid: str, sub: PushSub) -> str:
+def seal(uid: str, sub: PushSub, lang: str = "zh") -> str:
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     nonce = os.urandom(12)
-    data = json.dumps({"u": uid, "s": sub.model_dump()}, separators=(",", ":")).encode()
+    data = json.dumps({"u": uid, "s": sub.model_dump(), **({"l": lang} if lang != "zh" else {})}, separators=(",", ":")).encode()
     return base64.urlsafe_b64encode(nonce + AESGCM(seal_key()).encrypt(nonce, data, b"friend")).decode().rstrip("=")
 
 
-def unseal(text: str) -> tuple[str, PushSub] | None:
+def unseal(text: str) -> tuple[str, PushSub, str] | None:
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     try:
         raw = base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
         d = json.loads(AESGCM(seal_key()).decrypt(raw[:12], raw[12:], b"friend"))
-        return str(d["u"]), PushSub(**d["s"])
+        return str(d["u"]), PushSub(**d["s"]), "en" if d.get("l") == "en" else "zh"  # 以前的字串沒有語言：中文
     except Exception:
         return None
 
 
 def friend_name(me: str, other: str, token: str) -> str | None:
-    """用送的人自己的登入讀好友關係 links/{a_b}：是好友就回傳送的人在那裡的名字，不是回傳 None"""
+    """用送的人自己的登入讀好友關係 links/{a_b}：是好友就回傳送的人在那裡的名字（沒取名是空字串），不是回傳 None"""
     lid = "_".join(sorted([me, other]))
     base = f"http://{FIRESTORE}" if FIRESTORE else "https://firestore.googleapis.com"
     url = f"{base}/v1/projects/{FIREBASE_PROJECT}/databases/(default)/documents/links/{quote(lid)}"
@@ -896,10 +924,17 @@ def friend_name(me: str, other: str, token: str) -> str | None:
     if f.get("ok", {}).get("booleanValue") is not True or sorted(members) != sorted([me, other]):
         return None
     name = f.get("names", {}).get("mapValue", {}).get("fields", {}).get(me, {}).get("stringValue", "")
-    return (name.strip() or "好友")[:20]
+    return name.strip()[:20]
 
 
-def nudge_text(k: str, s: str) -> str:
+def nudge_text(k: str, s: str, lang: str = "zh") -> str:
+    if lang == "en":
+        label = FRIEND_STICKERS_EN[s]
+        if k.startswith("p"):
+            return f"poked you: {label}"
+        if k.startswith("n"):
+            return f"left {label} on your note"
+        return f"left {label} on your {int(k[5:7])}/{int(k[8:10])} workout"
     if k.startswith("p"):
         return f"戳了你一下：{FRIEND_STICKERS[s]}"
     if k.startswith("n"):
@@ -915,7 +950,7 @@ def friend_seal(body: SealIn, authorization: str = Header("")):
         raise HTTPException(503, "push not configured")
     if not push_host_ok(body.sub.endpoint):
         raise HTTPException(422, "bad endpoint")
-    return {"seal": seal(uid, body.sub)}
+    return {"seal": seal(uid, body.sub, body.lang)}
 
 
 @app.post("/friend/nudge")
@@ -933,7 +968,8 @@ def friend_nudge(body: NudgeIn, authorization: str = Header("")):
         raise HTTPException(403, "not friends")
     if not friend_allow(uid):
         raise HTTPException(429, "limit")
-    status = send_push(opened[1], {"title": name, "body": nudge_text(body.k, body.s), "tag": "friend", "url": "./#friends"}, "friend")
+    lang = opened[2]
+    status = send_push(opened[1], {"title": name or FALLBACK[lang]["friend"], "body": nudge_text(body.k, body.s, lang), "tag": "friend", "url": "./#friends"}, "friend")
     return {"sent": 200 <= status < 300, "gone": status in (404, 410)}
 
 
@@ -949,8 +985,8 @@ def estimate(body: EstimateIn, authorization: str = Header("")):
     if not jpeg.startswith(b"\xff\xd8"):
         raise HTTPException(422, "bad image")
     with ai_turn(uid):
-        out = generate(jpeg, body.hint.strip())
-    return tidy(out)
+        out = generate(jpeg, body.hint.strip(), body.lang)
+    return tidy(out, body.lang)
 
 
 @app.post("/inbody")
@@ -982,7 +1018,7 @@ def program(body: ProgramIn, authorization: str = Header("")):
     if len(text) < 10:
         raise HTTPException(422, "too short")
     with ai_turn(uid):
-        out = tidy_program(generate_program(text))
+        out = tidy_program(generate_program(text, body.lang), body.lang)
     if not out["days"]:
         raise HTTPException(422, "no program")
     return out

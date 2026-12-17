@@ -7,15 +7,15 @@ os.environ["ALLOWED_EMAILS"] = "her@test.dev,me@test.dev"
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[2] / "ai"))
 import app as server
 MODE = {"v": "ok"}
-def fake(jpeg, hint):
-    open("ai_calls.log", "a", encoding="utf-8").write(json.dumps({"n": len(jpeg), "hint": hint, "jpeg": jpeg[:2] == b"\xff\xd8"}, ensure_ascii=False) + "\n")
+def fake(jpeg, hint, lang="zh"):
+    open("ai_calls.log", "a", encoding="utf-8").write(json.dumps({"n": len(jpeg), "hint": hint, "lang": lang, "jpeg": jpeg[:2] == b"\xff\xd8"}, ensure_ascii=False) + "\n")
     mode = open("ai_mode.txt").read().strip() if os.path.exists("ai_mode.txt") else "ok"
     if mode == "quota": raise server.Quota()
     if mode == "slow": time.sleep(2)
     return server.Estimate(name="總匯三明治", note="一份約三片吐司", items=[server.Item(name="吐司 3 片", g=90, kcal=240, p=8, c=44, f=3, s=4), server.Item(name="火腿蛋", g=80, kcal=272.4, p=14.53, c=4, f=22, s=1)])
 server.generate = fake
-def fake_prog(text):
-    open("ai_calls.log", "a", encoding="utf-8").write(json.dumps({"program": text}, ensure_ascii=False) + "\n")
+def fake_prog(text, lang="zh"):
+    open("ai_calls.log", "a", encoding="utf-8").write(json.dumps({"program": text, "lang": lang}, ensure_ascii=False) + "\n")
     mode = open("ai_mode.txt").read().strip() if os.path.exists("ai_mode.txt") else "ok"
     if mode == "quota": raise server.Quota()
     if mode == "slow": time.sleep(2)

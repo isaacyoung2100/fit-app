@@ -5,7 +5,7 @@
  * ========================================================= */
 
 /* ---------- 一段期間練了什麼 ---------- */
-const SHARE_PERIODS = [['today', '今天'], ['yesterday', '昨天'], ['week', '本週'], ['month', '本月']];
+const SHARE_PERIODS = [['today', L('今天', 'Today')], ['yesterday', L('昨天', 'Yesterday')], ['week', L('本週', 'This week')], ['month', L('本月', 'This month')]];
 const addDays = (t, n) => { const d = new Date(t); d.setDate(d.getDate() + n); return d; };
 const dayStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d; };
 
@@ -57,10 +57,10 @@ function dayChanges(sessions) {
 }
 let shareAll = false; // 今天的分享圖：false 只放進步的、true 每個動作每一組
 
-const mdWeek = (t) => `${md(t)} 週${WEEKDAY[new Date(t).getDay()]}`;
+const mdWeek = (t) => `${L(`${md(t)} 週${WEEKDAY[new Date(t).getDay()]}`, `${md(t)} ${WEEKDAY[new Date(t).getDay()]}`)}`;
 function periodTitle(S) {
   if (S.kind === 'week') return `${md(S.from)} – ${md(addDays(S.to, -1))}`;
-  if (S.kind === 'month') return `${S.from.getFullYear()} 年 ${S.from.getMonth() + 1} 月`;
+  if (S.kind === 'month') return `${L(`${S.from.getFullYear()} 年 ${S.from.getMonth() + 1} 月`, `${MONTHS_EN[S.from.getMonth()]} ${S.from.getFullYear()}`)}`;
   return mdWeek(S.from);
 }
 
@@ -98,7 +98,7 @@ async function trainCard(S) {
 
   // 標題
   let y = P + 92;
-  text(S.kind === 'day' ? '訓練成果' : S.kind === 'week' ? '這週的訓練成果' : '這個月的訓練成果', IN, y, '--ink-3', 700, 34);
+  text(S.kind === 'day' ? L('訓練成果', 'Workout results') : S.kind === 'week' ? L('這週的訓練成果', 'This week\'s workouts') : L('這個月的訓練成果', 'This month\'s workouts'), IN, y, '--ink-3', 700, 34);
   y += 84;
   text(periodTitle(S), IN, y, '--ink', 800, 68);
   if (document.documentElement.dataset.theme === 'cute') {
@@ -112,11 +112,11 @@ async function trainCard(S) {
   // 四格數字
   const acts = S.acts.reduce((n, x) => n + x.min, 0);
   const tiles = S.sessions.length ? [
-    S.kind === 'day' ? [String(S.sessions.reduce((n, s) => n + s.items.length, 0)), '動作'] : [String(S.sessions.length + S.acts.filter((a) => a.dayId && a.programId === prog().id).length), S.kind === 'week' ? `次（目標 ${perWeek()}）` : '次'],
-    [String(S.sets), '組'],
-    [S.min >= 600 ? fmtW(Math.round(S.min / 6) / 10) : String(S.min), S.min >= 600 ? '小時' : '分鐘'],
-    [fmtVolume(S.vol), `訓練量 ${S.unit}`],
-  ] : [[String(S.acts.length), '次運動'], [String(acts), '分鐘']];
+    S.kind === 'day' ? [String(S.sessions.reduce((n, s) => n + s.items.length, 0)), L('動作', 'exercises')] : [String(S.sessions.length + S.acts.filter((a) => a.dayId && a.programId === prog().id).length), S.kind === 'week' ? `${L(`次（目標 ${perWeek()}）`, `workouts (goal ${perWeek()})`)}` : L('次', 'workouts')],
+    [String(S.sets), L('組', 'sets')],
+    [S.min >= 600 ? fmtW(Math.round(S.min / 6) / 10) : String(S.min), S.min >= 600 ? L('小時', 'hours') : L('分鐘', 'min')],
+    [fmtVolume(S.vol), `${L(`訓練量 ${S.unit}`, `Volume ${S.unit}`)}`],
+  ] : [[String(S.acts.length), L('次運動', 'activities')], [String(acts), L('分鐘', 'min')]];
   const gap = 20, tw = (IW - gap) / 2, th = 168;
   tiles.forEach(([v, k], i) => {
     const tx = IN + (i % 2) * (tw + gap), ty = y + Math.floor(i / 2) * (th + gap);
@@ -150,7 +150,7 @@ async function trainCard(S) {
   };
   const cg = 14, size = (IW - cg * 6) / 7;
   if (S.kind !== 'day') {
-    ['一', '二', '三', '四', '五', '六', '日'].forEach((w, i) => text(w, IN + i * (size + cg) + size / 2, y + 30, '--ink-3', 700, 30, 'center'));
+    [L('一', 'M'), L('二', 'T'), L('三', 'W'), L('四', 'T'), L('五', 'F'), L('六', 'S'), L('日', 'S')].forEach((w, i) => text(w, IN + i * (size + cg) + size / 2, y + 30, '--ink-3', 700, 30, 'center'));
     y += 50;
     const first = S.kind === 'week' ? S.from : startOfWeek(S.from);
     let row = 0;
@@ -167,7 +167,7 @@ async function trainCard(S) {
     const list = S.prs.slice(0, 6);
     const h = 84 + list.length * 58 + (S.prs.length > 6 ? 50 : 0) + 14;
     box(IN, y, IW, h, 30, cssVar('--surface-2'));
-    text(`🏆 新紀錄 ${S.prs.length} 個`, IN + 32, y + 62, '--accent', 800, 38);
+    text(`${L(`🏆 新紀錄 ${S.prs.length} 個`, `🏆 ${S.prs.length} new records`)}`, IN + 32, y + 62, '--accent', 800, 38);
     list.forEach((p, i) => {
       const py = y + 120 + i * 58;
       const val = `${fmtW(p.prev)} → ${fmtW(p.w)} ${exUnit(p.id)}`;
@@ -176,7 +176,7 @@ async function trainCard(S) {
       font(700, 36);
       text(fitText(ctx, exById(p.id).name, IW - 64 - vw - 24), IN + 32, py, '--ink-2', 700, 36);
     });
-    if (S.prs.length > 6) text(`還有 ${S.prs.length - 6} 個`, IN + 32, y + 120 + 6 * 58, '--ink-3', 600, 30);
+    if (S.prs.length > 6) text(`${L(`還有 ${S.prs.length - 6} 個`, `${S.prs.length - 6} more`)}`, IN + 32, y + 120 + 6 * 58, '--ink-3', 600, 30);
     y += h + 40;
   }
 
@@ -188,7 +188,7 @@ async function trainCard(S) {
       const list = up.slice(0, 10);
       const h = 96 + list.length * 112 + (up.length > 10 ? 50 : 0);
       box(IN, y, IW, h, 30, cssVar('--surface-2'));
-      text(`💪 比上次進步 ${up.length} 個`, IN + 32, y + 66, '--accent', 800, 40);
+      text(`${L(`💪 比上次進步 ${up.length} 個`, `💪 Better than last time on ${up.length}`)}`, IN + 32, y + 66, '--accent', 800, 40);
       list.forEach((c, i) => {
         const py = y + 140 + i * 112;
         const g = (prIds.has(c.id) ? '🏆 ' : '') + gainText(c);
@@ -198,14 +198,14 @@ async function trainCard(S) {
         text(fitText(ctx, exById(c.id).name, IW - 64 - gw - 24), IN + 32, py, '--ink', 800, 40);
         text(fitText(ctx, fromToText(c), IW - 64), IN + 32, py + 46, '--ink-2', 600, 32);
       });
-      if (up.length > 10) text(`還有 ${up.length - 10} 個`, IN + 32, y + 140 + 10 * 112, '--ink-3', 600, 30);
+      if (up.length > 10) text(`${L(`還有 ${up.length - 10} 個`, `${up.length - 10} more`)}`, IN + 32, y + 140 + 10 * 112, '--ink-3', 600, 30);
       y += h + 36;
     } else {
-      text('今天跟上次一樣穩穩的 👍', IN, y + 44, '--ink', 800, 42);
+      text(L('今天跟上次一樣穩穩的 👍', 'As steady as last time 👍'), IN, y + 44, '--ink', 800, 42);
       y += 92;
     }
     if (rest.length) {
-      text(up.length ? '今天也練了' : '今天練了', IN, y + 30, '--ink-3', 700, 32);
+      text(up.length ? L('今天也練了', 'Also trained today') : L('今天練了', 'Trained today'), IN, y + 30, '--ink-3', 700, 32);
       y = wrap(rest.map((c) => exById(c.id).name), '、', IN, y + 82, IW, '--ink-2', 700, 36, 52) + 8;
     }
   } else if (S.kind === 'day') {
@@ -220,7 +220,7 @@ async function trainCard(S) {
         y += 58;
         font(700, 40);
         text(fitText(ctx, exById(it.exId).name, IW - 130), IN, y, '--ink', 700, 40);
-        text(`${it.sets.length} 組`, W - IN, y, '--ink-3', 700, 32, 'right');
+        text(`${L(`${it.sets.length} 組`, `${it.sets.length} sets`)}`, W - IN, y, '--ink-3', 700, 32, 'right');
         const u = exUnit(it.exId);
         const sets = it.sets.map((x) => setText(x, (w) => convert(w, itUnit(s, it), u)));
         sets[sets.length - 1] += ` ${u}`;
@@ -229,7 +229,7 @@ async function trainCard(S) {
       y += 44;
     }
   } else if (S.groups.length) {
-    text('各肌群組數', IN, y + 34, '--ink-3', 700, 34);
+    text(L('各肌群組數', 'Sets per muscle group'), IN, y + 34, '--ink-3', 700, 34);
     y += 66;
     const max = S.groups[0][1];
     for (const [g, n] of S.groups) {
@@ -244,9 +244,9 @@ async function trainCard(S) {
 
   // 其他運動
   if (S.acts.length) {
-    const list = S.kind === 'day' ? S.acts.map((a) => [`${actType(a).ico} ${actName(a)}`, [a.min ? `${a.min} 分` : '', actDistText(a)].filter(Boolean).join(' · ')])
+    const list = S.kind === 'day' ? S.acts.map((a) => [`${actType(a).ico} ${actName(a)}`, [a.min ? `${L(`${a.min} 分`, `${a.min} min`)}` : '', actDistText(a)].filter(Boolean).join(' · ')])
       : Object.values(S.acts.reduce((m, a) => { const k = actName(a); (m[k] = m[k] || { a, n: 0, min: 0 }).n++; m[k].min += a.min; return m; }, {}))
-        .map((x) => [`${actType(x.a).ico} ${actName(x.a)}`, `${x.n} 次 · ${x.min} 分`]);
+        .map((x) => [`${actType(x.a).ico} ${actName(x.a)}`, `${L(`${x.n} 次 · ${x.min} 分`, `${x.n}× · ${x.min} min`)}`]);
     for (const [k, v] of list.slice(0, 8)) {
       line(y);
       y += 58;
@@ -271,9 +271,9 @@ async function trainCard(S) {
 }
 
 function trainShareText(S) {
-  const head = `${periodTitle(S)} 訓練成果`;
-  const sum = S.sessions.length ? `${S.sessions.length} 次 · ${S.sets} 組 · ${S.min} 分鐘 · 訓練量 ${fmtVolume(S.vol)} ${S.unit}` : '';
-  const acts = S.acts.length ? `其他運動 ${S.acts.length} 次 · ${S.acts.reduce((n, a) => n + a.min, 0)} 分` : '';
+  const head = `${L(`${periodTitle(S)} 訓練成果`, `${periodTitle(S)} workout results`)}`;
+  const sum = S.sessions.length ? `${L(`${S.sessions.length} 次 · ${S.sets} 組 · ${S.min} 分鐘 · 訓練量 ${fmtVolume(S.vol)} ${S.unit}`, `${S.sessions.length} workouts · ${S.sets} sets · ${S.min} min · volume ${fmtVolume(S.vol)} ${S.unit}`)}` : '';
+  const acts = S.acts.length ? `${L(`其他運動 ${S.acts.length} 次 · ${S.acts.reduce((n, a) => n + a.min, 0)} 分`, `Other activities: ${S.acts.length}× · ${S.acts.reduce((n, a) => n + a.min, 0)} min`)}` : '';
   const prs = S.kind === 'day'
     ? S.changes.filter((c) => UP_KINDS.includes(c.kind)).slice(0, 8).map((c) => `💪 ${exById(c.id).name} ${fromToText(c)}（${gainText(c)}）`)
     : S.prs.slice(0, 6).map((p) => `🏆 ${exById(p.id).name} ${fmtW(p.prev)} → ${fmtW(p.w)} ${exUnit(p.id)}`);
@@ -287,20 +287,20 @@ async function openTrainShare(period) {
   const seq = ++shareSeq;
   if (!period) period = (SHARE_PERIODS.find(([p]) => hasTrained(periodStats(p))) || ['today'])[0];
   const S = periodStats(period);
-  const seg = `<div class="seg share-seg" role="group" aria-label="要分享的期間">${SHARE_PERIODS.map(([v, l]) => `<button type="button" class="${v === period ? 'active' : ''}" aria-pressed="${v === period}" data-action="train-share" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const seg = `<div class="seg share-seg" role="group" aria-label="${L(`要分享的期間`, `Period to share`)}">${SHARE_PERIODS.map(([v, l]) => `<button type="button" class="${v === period ? 'active' : ''}" aria-pressed="${v === period}" data-action="train-share" data-v="${v}">${l}</button>`).join('')}</div>`;
   if (!hasTrained(S)) {
-    const label = (SHARE_PERIODS.find(([v]) => v === period) || ['', '這天'])[1];
+    const label = (SHARE_PERIODS.find(([v]) => v === period) || ['', L('這天', 'This day')])[1];
     openModal(`
-      <div class="row"><h2 style="margin:0">分享</h2><span class="spacer"></span>
-        <button type="button" class="icon-btn" data-action="close-modal" aria-label="關閉">✕</button></div>
+      <div class="row"><h2 style="margin:0">${L(`分享`, `Share`)}</h2><span class="spacer"></span>
+        <button type="button" class="icon-btn" data-action="close-modal" aria-label="${L(`關閉`, `Close`)}">✕</button></div>
       ${seg}
-      <div class="empty"><b>${label}還沒有訓練紀錄</b>選別的期間看看</div>`);
+      <div class="empty"><b>${L(`${label}還沒有訓練紀錄`, `No workouts ${label}`)}</b>${L(`選別的期間看看`, `Try another period`)}</div>`);
     return;
   }
-  const mode = S.kind === 'day' && S.sessions.length ? `<div class="seg share-seg share-mode" role="group" aria-label="要放哪些動作">${[[0, '只放進步的'], [1, '全部動作']].map(([v, l]) => `<button type="button" class="${+shareAll === v ? 'active' : ''}" aria-pressed="${+shareAll === v}" data-action="train-share" data-v="${period}" data-all="${v}">${l}</button>`).join('')}</div>` : '';
+  const mode = S.kind === 'day' && S.sessions.length ? `<div class="seg share-seg share-mode" role="group" aria-label="${L(`要放哪些動作`, `Which exercises`)}">${[[0, L('只放進步的', 'Only improvements')], [1, L('全部動作', 'All exercises')]].map(([v, l]) => `<button type="button" class="${+shareAll === v ? 'active' : ''}" aria-pressed="${+shareAll === v}" data-action="train-share" data-v="${period}" data-all="${v}">${l}</button>`).join('')}</div>` : '';
   const canvas = await trainCard(S);
   if (seq !== shareSeq) return; // 已經點了別的期間
-  await openShare(canvas, trainShareText(S), `FitApp_訓練_${ymd(S.from)}${S.kind === 'day' ? '' : `_${S.kind}`}.jpg`, false, seg + mode);
+  await openShare(canvas, trainShareText(S), `${L(`FitApp_訓練_${ymd(S.from)}`, `FitApp_workout_${ymd(S.from)}`)}${S.kind === 'day' ? '' : `_${S.kind}`}.jpg`, false, seg + mode);
 }
 
 /* =========================================================
@@ -389,14 +389,14 @@ function fullSummary(mine) {
  * 貼紙存在 stickers/{我}_{他}：只有我和他讀得到
  * 貼紙貼在：某一天的訓練（k = 日期）、便利貼（k = n + 便利貼的時間）、戳一下（k = p + 日期） */
 const STICKERS = {
-  strong: ['💪', '太強了', 1], fire: ['🔥', '好猛', 1], clap: ['👏', '拍拍手', 1],
-  proud: ['🥹', '以你為榮', 1], king: ['👑', '健身之王', 1], love: ['❤️', '愛你', 1],
-  turtle: ['🐢', '就這？', 0], lazy: ['😴', '又偷懶', 0], leg: ['🦵', '腿呢？', 0],
-  chicken: ['🍗', '練完吃雞排？', 0], watch: ['👀', '我在看喔', 0], go: ['🏃', '快去練！', 0],
+  strong: ['💪', L('太強了', 'So strong'), 1], fire: ['🔥', L('好猛', 'Beast'), 1], clap: ['👏', L('拍拍手', 'Applause'), 1],
+  proud: ['🥹', L('以你為榮', 'So proud'), 1], king: ['👑', L('健身之王', 'Gym king'), 1], love: ['❤️', L('愛你', 'Love you'), 1],
+  turtle: ['🐢', L('就這？', 'That\'s it?'), 0], lazy: ['😴', L('又偷懶', 'Slacking again'), 0], leg: ['🦵', L('腿呢？', 'Skipped leg day?'), 0],
+  chicken: ['🍗', L('練完吃雞排？', 'Fried chicken after?'), 0], watch: ['👀', L('我在看喔', 'I\'m watching'), 0], go: ['🏃', L('快去練！', 'Go train!'), 0],
 };
 const FR_NOTE_MAX = 60, NOTE_TTL = 864e5, ST_KEEP = 14 * 864e5, ST_PER = 20;
 const ST_KEY = /^(\d{4}-\d{2}-\d{2}|n\d{1,15}|p\d{4}-\d{2}-\d{2})$/;
-const NOTE_IDEAS = ['今天練腿 🦵', '休息日 😴', '要去游泳 🏊', '好痠 🥲', '誰要一起練？', '今天不想動…'];
+const NOTE_IDEAS = [L('今天練腿 🦵', 'Leg day today 🦵'), L('休息日 😴', 'Rest day 😴'), L('要去游泳 🏊', 'Going swimming 🏊'), L('好痠 🥲', 'So sore 🥲'), L('誰要一起練？', 'Who wants to train together?'), L('今天不想動…', 'Don\'t feel like moving today…')];
 
 function cleanNote(n, now = Date.now()) {
   if (!n || typeof n.t !== 'string' || !n.t.trim() || !Number.isFinite(n.at) || now - n.at > NOTE_TTL || n.at > now + 36e5) return null;
@@ -439,7 +439,7 @@ function cleanShared(o) {
   return {
     goal: n(o.goal, 14),
     list: o.list.filter((x) => x && /^\d{4}-\d{2}-\d{2}$/.test(x.d)).slice(0, 60).map((x) => ({
-      d: x.d, k: x.k === 'a' ? 'a' : 's', n: str(x.n, 24) || '訓練', c: Number.isInteger(x.c) && x.c >= 0 && x.c < DAY_COLORS ? x.c : null,
+      d: x.d, k: x.k === 'a' ? 'a' : 's', n: str(x.n, 24) || L('訓練', 'Workout'), c: Number.isInteger(x.c) && x.c >= 0 && x.c < DAY_COLORS ? x.c : null,
       p: x.p === 1, min: n(x.min, 1440), sets: n(x.sets, 500), pr: Array.isArray(x.pr) ? x.pr.slice(0, 5).map((p) => str(p, 30)).filter(Boolean) : [],
     })),
     note: cleanNote(o.note),
@@ -476,7 +476,7 @@ function cleanExtra(o, n, str) {
       ph: dietIn.ph === 1,
       days: arr(dietIn.days, DIET_SHARE_DAYS).filter((d) => d && isDate(d.d)).map((d) => ({
         d: d.d, t: n(d.t, 20000), k: n(d.k, 20000), p: num(d.p, 2000), c: num(d.c, 2000), f: num(d.f, 2000),
-        m: arr(d.m, 15).filter(Array.isArray).map((m) => ({ meal: MEALS.includes(m[0]) ? m[0] : '點心', name: str(m[1], 40) || '餐點', kcal: n(m[2], 9999), p: num(m[3], 999), c: num(m[4], 999), f: num(m[5], 999), ph: photoOk(m[6]) ? m[6] : '' })),
+        m: arr(d.m, 15).filter(Array.isArray).map((m) => ({ meal: MEALS.includes(m[0]) ? m[0] : '點心', name: str(m[1], 40) || L('餐點', 'Meal'), kcal: n(m[2], 9999), p: num(m[3], 999), c: num(m[4], 999), f: num(m[5], 999), ph: photoOk(m[6]) ? m[6] : '' })),
       })),
     } : null,
   };
@@ -484,37 +484,37 @@ function cleanExtra(o, n, str) {
 
 const agoText = (at) => {
   const m = Math.floor((Date.now() - at) / 6e4);
-  return m < 1 ? '剛剛' : m < 60 ? `${m} 分鐘前` : m < 1440 ? `${Math.floor(m / 60)} 小時前` : daysAgo(at);
+  return m < 1 ? L('剛剛', 'just now') : m < 60 ? `${L(`${m} 分鐘前`, `${m} min ago`)}` : m < 1440 ? `${L(`${Math.floor(m / 60)} 小時前`, `${Math.floor(m / 60)} h ago`)}` : daysAgo(at);
 };
 const stChip = (s) => { const x = STICKERS[s]; return `<span class="st-chip ${x[2] ? 'st-up' : 'st-tease'}"><i aria-hidden="true">${x[0]}</i>${x[1]}</span>`; };
 const myGiven = (uid, k) => { const s = window.cloud.social.get(); return ((s && s.out[uid]) || []).find((x) => x.k === k); };
 const toMeOf = (uid) => { const s = window.cloud && window.cloud.social.get(); return (s && s.toMe[uid]) || []; };
 // 貼紙按鈕：貼過就顯示那張，點了可以換
-function stBtnHtml(uid, k, label = '＋ 貼紙') {
+function stBtnHtml(uid, k, label = L('＋ 貼紙', '＋ Sticker')) {
   if (frPreview || window.cloud.social.get().stDenied) return '<span></span>'; // 預覽自己 / 規則還沒更新：不給貼
   const g = myGiven(uid, k);
-  return `<button type="button" class="st-btn${g ? ' has' : ''}" data-action="st-open" data-uid="${esc(uid)}" data-k="${k}" aria-label="${g ? `換貼紙（現在是 ${STICKERS[g.s][1]}）` : '貼一張貼紙'}">${g ? stChip(g.s) : label}</button>`;
+  return `<button type="button" class="st-btn${g ? ' has' : ''}" data-action="st-open" data-uid="${esc(uid)}" data-k="${k}" aria-label="${g ? `${L(`換貼紙（現在是 ${STICKERS[g.s][1]}）`, `Change sticker (now ${STICKERS[g.s][1]})`)}` : L('貼一張貼紙', 'Add a sticker')}">${g ? stChip(g.s) : label}</button>`;
 }
 // 好友貼的貼紙是貼在我的哪裡
 // 詳細頁的互動按鈕：還沒貼顯示要做什麼，貼過顯示那張（點了可以換）
 function actBtnHtml(uid, k, label, sub) {
   const g = myGiven(uid, k);
   return `<button type="button" class="fr-act-btn${g ? ' has' : ''}" data-action="st-open" data-uid="${esc(uid)}" data-k="${k}">
-    <b>${label}</b><small>${g ? `${stChip(g.s)} 已貼，點一下換` : esc(sub)}</small></button>`;
+    <b>${label}</b><small>${g ? `${L(`${stChip(g.s)} 已貼，點一下換`, `${stChip(g.s)} added. Tap to change`)}` : esc(sub)}</small></button>`;
 }
 // 戳一下：點了直接送（🏃 快去練！），不用挑貼紙；今天戳過了再點才是換一張
 function pokeBtnHtml(uid) {
   const k = `p${ymd(Date.now())}`, g = myGiven(uid, k);
   return g ? `<button type="button" class="fr-act-btn has" data-action="st-open" data-uid="${esc(uid)}" data-k="${k}">
-    <b>👉 今天戳過了</b><small>${stChip(g.s)} 點一下換貼紙</small></button>`
+    <b>${L(`👉 今天戳過了`, `👉 Poked today`)}</b><small>${L(`${stChip(g.s)} 點一下換貼紙`, `${stChip(g.s)} Tap to change sticker`)}</small></button>`
     : `<button type="button" class="fr-act-btn fr-poke" data-action="fr-poke" data-uid="${esc(uid)}">
-    <b>👉 戳一下</b><small>點了就送出，提醒今天要去練</small></button>`;
+    <b>${L(`👉 戳一下`, `👉 Poke`)}</b><small>${L(`點了就送出，提醒今天要去練`, `Sends right away to remind them to train today`)}</small></button>`;
 }
 function stWhere(k) {
-  if (k[0] === 'p') return '戳了你一下';
-  if (k[0] === 'n') { const n = cleanNote(window.cloud.social.get().mine.note); return n && `n${n.at}` === k ? `貼在你的便利貼「${esc(n.t)}」` : '貼在你之前的便利貼'; }
+  if (k[0] === 'p') return L('戳了你一下', 'poked you');
+  if (k[0] === 'n') { const n = cleanNote(window.cloud.social.get().mine.note); return n && `n${n.at}` === k ? `${L(`貼在你的便利貼「${esc(n.t)}」`, `on your note "${esc(n.t)}"`)}` : L('貼在你之前的便利貼', 'on your earlier note'); }
   const names = [...state.sessions.filter((s) => ymd(s.startedAt) === k).map((s) => sessionDay(s).name), ...(state.activities || []).filter((a) => a.date === k).map(actName)];
-  return `貼在你 ${md(dateFromKey(k))} 的${names.length ? esc(names.slice(0, 2).join('、')) : '訓練'}`;
+  return `${L(`貼在你 ${md(dateFromKey(k))} 的`, `on your ${md(dateFromKey(k))} `)}${names.length ? esc(names.slice(0, 2).join(L('、', ', '))) : L('訓練', 'workout')}`;
 }
 
 // 新的貼紙和便利貼（since 之後的）
@@ -536,8 +536,8 @@ function frNews(since) {
   if (S) {
     for (const l of S.links.filter((x) => x.ok)) {
       const sh = S.shared[l.uid];
-      for (const x of toMeOf(l.uid)) if (x.at > since) out.push({ at: x.at, text: `${l.name} 貼了 ${STICKERS[x.s][0]} ${STICKERS[x.s][1]}` });
-      if (sh && sh.note && sh.note.at > since) out.push({ at: sh.note.at, text: `${l.name} 的便利貼：${sh.note.t}` });
+      for (const x of toMeOf(l.uid)) if (x.at > since) out.push({ at: x.at, text: `${L(`${l.name} 貼了 ${STICKERS[x.s][0]} ${STICKERS[x.s][1]}`, `${l.name} sent ${STICKERS[x.s][0]} ${STICKERS[x.s][1]}`)}` });
+      if (sh && sh.note && sh.note.at > since) out.push({ at: sh.note.at, text: `${L(`${l.name} 的便利貼：${sh.note.t}`, `${l.name}'s note: ${sh.note.t}`)}` });
     }
   }
   return out.sort((a, b) => b.at - a.at);
@@ -554,28 +554,28 @@ function openStickerPicker(uid, k) {
   const l = S && S.links.find((x) => x.uid === uid && x.ok);
   if (!l || !ST_KEY.test(k)) return;
   const cur = myGiven(uid, k);
-  const what = k[0] === 'p' ? `戳${esc(l.name)}一下` : k[0] === 'n' ? `貼在${esc(l.name)}的便利貼` : `貼在${esc(l.name)} ${md(dateFromKey(k))} 的訓練`;
+  const what = k[0] === 'p' ? `${L(`戳${esc(l.name)}一下`, `Poke ${esc(l.name)}`)}` : k[0] === 'n' ? `${L(`貼在${esc(l.name)}的便利貼`, `On ${esc(l.name)}'s note`)}` : `${L(`貼在${esc(l.name)} ${md(dateFromKey(k))} 的訓練`, `On ${esc(l.name)}'s ${md(dateFromKey(k))} workout`)}`;
   const grid = (up) => Object.entries(STICKERS).filter(([, x]) => !!x[2] === up).map(([id, x]) => `
     <button type="button" class="st-pick${cur && cur.s === id ? ' active' : ''}" data-action="st-pick" data-uid="${esc(uid)}" data-k="${k}" data-s="${id}" aria-pressed="${!!(cur && cur.s === id)}"><i aria-hidden="true">${x[0]}</i>${x[1]}</button>`).join('');
   openModal(`
     <div class="row"><h2 style="margin:0">${what}</h2><span class="spacer"></span>
-      <button type="button" class="icon-btn" data-action="close-modal" aria-label="關閉">✕</button></div>
-    <p class="small muted" style="margin:6px 0 0">只有對方看得到，其他好友看不到。一個地方貼一張，再選一次會換掉。</p>
-    <div class="st-sec">加油</div><div class="st-grid">${grid(true)}</div>
-    <div class="st-sec">吐槽</div><div class="st-grid">${grid(false)}</div>
-    ${cur ? `<button type="button" class="btn btn-ghost btn-block" style="margin-top:14px" data-action="st-pick" data-uid="${esc(uid)}" data-k="${k}" data-s="">拿掉貼紙</button>` : ''}`);
+      <button type="button" class="icon-btn" data-action="close-modal" aria-label="${L(`關閉`, `Close`)}">✕</button></div>
+    <p class="small muted" style="margin:6px 0 0">${L(`只有對方看得到，其他好友看不到。一個地方貼一張，再選一次會換掉。`, `Only they can see it, not your other friends. One sticker per spot. Picking again replaces it.`)}</p>
+    <div class="st-sec">${L(`加油`, `Cheer`)}</div><div class="st-grid">${grid(true)}</div>
+    <div class="st-sec">${L(`吐槽`, `Tease`)}</div><div class="st-grid">${grid(false)}</div>
+    ${cur ? `<button type="button" class="btn btn-ghost btn-block" style="margin-top:14px" data-action="st-pick" data-uid="${esc(uid)}" data-k="${k}" data-s="">${L(`拿掉貼紙`, `Remove sticker`)}</button>` : ''}`);
 }
 function openNoteEditor() {
   const n = cleanNote(window.cloud.social.get().mine.note);
   openModal(`
-    <div class="row"><h2 style="margin:0">我的便利貼</h2><span class="spacer"></span>
-      <button type="button" class="icon-btn" data-action="close-modal" aria-label="關閉">✕</button></div>
-    <p class="small muted" style="margin:6px 0 10px">好友都看得到，24 小時後自動消失。好友只能回你貼紙，不能留言。</p>
-    <textarea id="fr-note-t" maxlength="${FR_NOTE_MAX}" placeholder="現在在想什麼？" style="min-height:72px">${n ? esc(n.t) : ''}</textarea>
+    <div class="row"><h2 style="margin:0">${L(`我的便利貼`, `My note`)}</h2><span class="spacer"></span>
+      <button type="button" class="icon-btn" data-action="close-modal" aria-label="${L(`關閉`, `Close`)}">✕</button></div>
+    <p class="small muted" style="margin:6px 0 10px">${L(`好友都看得到，24 小時後自動消失。好友只能回你貼紙，不能留言。`, `All your friends can see it. It disappears after 24 hours. Friends can only reply with stickers.`)}</p>
+    <textarea id="fr-note-t" maxlength="${FR_NOTE_MAX}" placeholder="${L(`現在在想什麼？`, `What's on your mind?`)}" style="min-height:72px">${n ? esc(n.t) : ''}</textarea>
     <div class="note-ideas">${NOTE_IDEAS.map((t) => `<button type="button" class="opt-btn" data-action="frnote-idea">${esc(t)}</button>`).join('')}</div>
     <div class="btn-row">
-      ${n ? '<button type="button" class="btn btn-danger" data-action="frnote-del">拿掉</button>' : ''}
-      <button type="button" class="btn btn-primary" data-action="frnote-save" style="flex:2">貼上</button>
+      ${n ? L('<button type="button" class="btn btn-danger" data-action="frnote-del">拿掉</button>', '<button type="button" class="btn btn-danger" data-action="frnote-del">Remove</button>') : ''}
+      <button type="button" class="btn btn-primary" data-action="frnote-save" style="flex:2">${L(`貼上`, `Post`)}</button>
     </div>`);
 }
 
@@ -592,23 +592,23 @@ function frNewOf(uid, base) {
 function friendRowHtml(l, shared, base) {
   const name = esc(l.name);
   const ava = `<span class="fr-ava" aria-hidden="true">${esc([...l.name][0] || '？')}</span>`;
-  let sub = '載入中…', wk = '';
-  if (shared === null) sub = '還沒有資料';
+  let sub = L('載入中…', 'Loading…'), wk = '';
+  if (shared === null) sub = L('還沒有資料', 'No data yet');
   else if (shared) {
     const mon = ymd(startOfWeek(Date.now()));
     const done = shared.list.filter((x) => (x.k === 's' || x.p) && x.d >= mon).length;
     const last = shared.list[0];
-    sub = last ? `${daysAgo(dateFromKey(last.d))} ${shared.list.filter((x) => x.d === last.d).map((x) => esc(x.n)).join('、')}` : `最近 ${SHARED_DAYS} 天沒練`;
-    wk = `<span class="fr-wk${shared.goal && done >= shared.goal ? ' ok' : ''}"><b class="num">${done}</b><small class="num">/${shared.goal}</small><em>本週</em></span>`;
+    sub = last ? `${daysAgo(dateFromKey(last.d))} ${shared.list.filter((x) => x.d === last.d).map((x) => esc(x.n)).join(L('、', ', '))}` : `${L(`最近 ${SHARED_DAYS} 天沒練`, `No workouts in ${SHARED_DAYS} days`)}`;
+    wk = `<span class="fr-wk${shared.goal && done >= shared.goal ? ' ok' : ''}"><b class="num">${done}</b><small class="num">/${shared.goal}</small><em>${L(`本週`, `this week`)}</em></span>`;
   }
   const note = shared && shared.note && Date.now() - shared.note.at < NOTE_TTL ? shared.note : null;
   const nw = frNewOf(l.uid, base);
   const news = (nw.st.length ? 1 : 0) + (nw.note ? 1 : 0);
   return `
-    <button type="button" class="card fr-row-btn" data-action="fr-open" data-uid="${esc(l.uid)}" aria-label="看${name}">
+    <button type="button" class="card fr-row-btn" data-action="fr-open" data-uid="${esc(l.uid)}" aria-label="${L(`看${name}`, `View ${name}`)}">
       ${ava}
-      <span class="fr-name"><b>${name}${news ? '<i class="fr-new">新</i>' : ''}</b><small>${sub}</small>
-        ${nw.st.length ? `<small class="fr-row-news">${stChip(nw.st[0].s)} ${nw.st.length > 1 ? `等 ${nw.st.length} 張貼紙` : stWhere(nw.st[0].k)}</small>` : note ? `<small class="fr-row-note">💬 ${esc(note.t)}</small>` : ''}</span>
+      <span class="fr-name"><b>${name}${news ? L('<i class="fr-new">新</i>', '<i class="fr-new">New</i>') : ''}</b><small>${sub}</small>
+        ${nw.st.length ? `<small class="fr-row-news">${stChip(nw.st[0].s)} ${nw.st.length > 1 ? `${L(`等 ${nw.st.length} 張貼紙`, `and ${nw.st.length} more stickers`)}` : stWhere(nw.st[0].k)}</small>` : note ? `<small class="fr-row-note">💬 ${esc(note.t)}</small>` : ''}</span>
       ${wk}<span class="fr-chev" aria-hidden="true">›</span>
     </button>`;
 }
@@ -617,11 +617,11 @@ function friendsPageHtml() {
   const s = window.cloud && window.cloud.social.get();
   const inv = localStorage.getItem(FR_INVITE);
   // 從邀請連結打開、但這裡沒登入（iPhone 的 Safari 跟主畫面的 App 是分開的）
-  if (!s && inv) return `<div class="card fr-invite"><b>你收到一個好友邀請 👋</b>
-    <p class="small">在這裡登入就能加好友（到「我的」登入）。<br>如果你平常用的是主畫面上的 Fit App：按下面複製邀請，打開主畫面的 Fit App →「好友」→「加好友」，貼上就好。</p>
-    <button type="button" class="btn btn-primary btn-block" data-action="fr-copy-invite">複製邀請</button></div>`;
-  if (!s) return `<div class="card empty"><b>登入後才能加好友</b>到「我的」用 Google 或 Email 登入，對方也要登入</div>`;
-  if (s.denied) return `<div class="card empty"><b>好友功能還沒開通</b>資料庫的規則（firestore.rules）還沒更新，更新後重新打開 App 就能用</div>`;
+  if (!s && inv) return `<div class="card fr-invite"><b>${L(`你收到一個好友邀請 👋`, `You got a friend invite 👋`)}</b>
+    <p class="small">${L(`在這裡登入就能加好友（到「我的」登入）。`, `Sign in here to add friends (under Me).`)}<br>${L(`如果你平常用的是主畫面上的 Fit App：按下面複製邀請，打開主畫面的 Fit App →「好友」→「加好友」，貼上就好。`, `If you usually use Fit App from your home screen: copy the invite below, open Fit App from your home screen → Friends → Add friend, and paste it.`)}</p>
+    <button type="button" class="btn btn-primary btn-block" data-action="fr-copy-invite">${L(`複製邀請`, `Copy invite`)}</button></div>`;
+  if (!s) return `<div class="card empty"><b>${L(`登入後才能加好友`, `Sign in to add friends`)}</b>${L(`到「我的」用 Google 或 Email 登入，對方也要登入`, `Sign in with Google or email under Me. Your friend needs to sign in too`)}</div>`;
+  if (s.denied) return `<div class="card empty"><b>${L(`好友功能還沒開通`, `Friends aren't available yet`)}</b>${L(`資料庫的規則（firestore.rules）還沒更新，更新後重新打開 App 就能用`, `The database rules (firestore.rules) haven't been updated. Reopen the app after they're updated`)}</div>`;
   const reqs = s.links.filter((l) => !l.ok && !l.mine), sent = s.links.filter((l) => !l.ok && l.mine), ok = s.links.filter((l) => l.ok);
   if (frBase == null) frBase = frSeen();
   localStorage.setItem(FR_SEEN, String(Date.now()));
@@ -629,21 +629,21 @@ function friendsPageHtml() {
   const onNote = n ? ok.map((l) => [l, toMeOf(l.uid).find((x) => x.k === `n${n.at}`)]).filter(([, x]) => x) : [];
   const mine = `
     <button type="button" class="fr-bubble fr-bubble-mine${n ? '' : ' empty'}" data-action="frnote-edit">
-      ${n ? `<p>${esc(n.t)}</p><div class="fr-bubble-foot"><small>✏️ 我的便利貼 · 還有 ${Math.max(1, Math.ceil((n.at + NOTE_TTL - Date.now()) / 36e5))} 小時消失</small>${onNote.map(([, x]) => stChip(x.s)).join('')}</div>`
-    : '<p>✏️ 寫一張便利貼</p><div class="fr-bubble-foot"><small>好友都看得到，24 小時後消失</small></div>'}
+      ${n ? `<p>${esc(n.t)}</p><div class="fr-bubble-foot"><small>${L(`✏️ 我的便利貼 · 還有 ${Math.max(1, Math.ceil((n.at + NOTE_TTL - Date.now()) / 36e5))} 小時消失`, `✏️ My note · disappears in ${Math.max(1, Math.ceil((n.at + NOTE_TTL - Date.now()) / 36e5))} h`)}</small>${onNote.map(([, x]) => stChip(x.s)).join('')}</div>`
+    : L('<p>✏️ 寫一張便利貼</p><div class="fr-bubble-foot"><small>好友都看得到，24 小時後消失</small></div>', '<p>✏️ Write a note</p><div class="fr-bubble-foot"><small>All your friends can see it. Gone in 24 hours</small></div>')}
     </button>`;
   return `
-    ${reqs.length ? `<div class="card fr-reqs"><div class="fr-reqs-t">想加你好友</div>${reqs.map((l) => `
+    ${reqs.length ? `<div class="card fr-reqs"><div class="fr-reqs-t">${L(`想加你好友`, `Want to be your friend`)}</div>${reqs.map((l) => `
       <div class="fr-req"><b>${esc(l.name)}</b><span class="spacer"></span>
-        <button type="button" class="btn btn-ghost" data-action="fr-decline" data-id="${esc(l.id)}">拒絕</button>
-        <button type="button" class="btn btn-primary" data-action="fr-accept" data-id="${esc(l.id)}">接受</button></div>`).join('')}</div>` : ''}
+        <button type="button" class="btn btn-ghost" data-action="fr-decline" data-id="${esc(l.id)}">${L(`拒絕`, `Decline`)}</button>
+        <button type="button" class="btn btn-primary" data-action="fr-accept" data-id="${esc(l.id)}">${L(`接受`, `Accept`)}</button></div>`).join('')}</div>` : ''}
     ${ok.length ? mine : ''}
-    ${ok.length ? `<div class="section-title">好友 <small class="an-sub">點一下看紀錄、貼貼紙、戳一下</small></div>${ok.map((l) => friendRowHtml(l, s.shared[l.uid], frSeenOf(l.uid))).join('')}`
-    : '<div class="card empty fr-empty"><b>還沒有好友</b>按下面的「加好友」，把邀請連結傳給朋友</div>'}
-    ${sent.length ? `<div class="card fr-sent">${sent.map((l) => `<div class="fr-req"><span><b>${esc(l.name)}</b> <small class="muted">等對方接受</small></span><span class="spacer"></span><button type="button" class="link-btn small" data-action="fr-decline" data-id="${esc(l.id)}">取消</button></div>`).join('')}</div>` : ''}
-    ${ok.length && s.stDenied ? '<p class="small muted fr-note">貼紙要先更新資料庫規則（firestore.rules）才能用，便利貼可以先用。</p>' : ''}
-    <button type="button" class="btn btn-primary btn-block fr-add-btn" data-action="fr-add-open">＋ 加好友</button>
-    ${ok.length ? '<p class="small muted fr-note">分享什麼、通知、好友看到的名字：在「我的」→ 好友設定。</p>' : ''}`;
+    ${ok.length ? `<div class="section-title">${L(`好友`, `Friends`)} <small class="an-sub">${L(`點一下看紀錄、貼貼紙、戳一下`, `Tap to see records, send stickers or poke`)}</small></div>${ok.map((l) => friendRowHtml(l, s.shared[l.uid], frSeenOf(l.uid))).join('')}`
+    : L('<div class="card empty fr-empty"><b>還沒有好友</b>按下面的「加好友」，把邀請連結傳給朋友</div>', '<div class="card empty fr-empty"><b>No friends yet</b>Tap Add friend below and send the invite link to a friend</div>')}
+    ${sent.length ? `<div class="card fr-sent">${sent.map((l) => `<div class="fr-req"><span><b>${esc(l.name)}</b> <small class="muted">${L(`等對方接受`, `waiting for them to accept`)}</small></span><span class="spacer"></span><button type="button" class="link-btn small" data-action="fr-decline" data-id="${esc(l.id)}">${L(`取消`, `Cancel`)}</button></div>`).join('')}</div>` : ''}
+    ${ok.length && s.stDenied ? L('<p class="small muted fr-note">貼紙要先更新資料庫規則（firestore.rules）才能用，便利貼可以先用。</p>', '<p class="small muted fr-note">Stickers need the updated database rules (firestore.rules). Notes work already.</p>') : ''}
+    <button type="button" class="btn btn-primary btn-block fr-add-btn" data-action="fr-add-open">${L(`＋ 加好友`, `＋ Add friend`)}</button>
+    ${ok.length ? L('<p class="small muted fr-note">分享什麼、通知、好友看到的名字：在「我的」→ 好友設定。</p>', '<p class="small muted fr-note">What you share, notifications and the name friends see: Me → Friend settings.</p>') : ''}`;
 }
 
 // 加好友：邀請連結、好友碼、輸入
@@ -651,17 +651,17 @@ function inviteUrl(code) { return `${location.origin}${location.pathname}?add=${
 function openAddFriend() {
   const s = window.cloud.social.get();
   openModal(`
-    <div class="row"><h2 style="margin:0">加好友</h2><span class="spacer"></span>
-      <button type="button" class="icon-btn" data-action="close-modal" aria-label="關閉">✕</button></div>
+    <div class="row"><h2 style="margin:0">${L(`加好友`, `Add friend`)}</h2><span class="spacer"></span>
+      <button type="button" class="icon-btn" data-action="close-modal" aria-label="${L(`關閉`, `Close`)}">✕</button></div>
     <div class="fr-add">
-      <p class="small muted" style="margin:6px 0 10px">把邀請連結傳給朋友，對方點開、按「加好友」，你這邊按接受就好了。</p>
-      <button type="button" class="btn btn-primary btn-block" data-action="fr-send"${s.code ? '' : ' disabled'}>📨 傳邀請連結給朋友</button>
-      <div class="fr-add-mine"><span class="small muted">或給他看你的好友碼</span><b class="fr-code num">${s.code ? codeText(s.code) : '產生中…'}</b>
-        <button type="button" class="btn btn-ghost" data-action="fr-copy"${s.code ? '' : ' disabled'}>複製</button></div>
-      <label class="small muted" for="fr-code" style="display:block;margin-top:14px">朋友傳來的好友碼或連結</label>
+      <p class="small muted" style="margin:6px 0 10px">${L(`把邀請連結傳給朋友，對方點開、按「加好友」，你這邊按接受就好了。`, `Send the invite link to a friend. They open it and tap Add friend, then you tap Accept.`)}</p>
+      <button type="button" class="btn btn-primary btn-block" data-action="fr-send"${s.code ? '' : ' disabled'}>${L(`📨 傳邀請連結給朋友`, `📨 Send an invite link`)}</button>
+      <div class="fr-add-mine"><span class="small muted">${L(`或給他看你的好友碼`, `Or show them your friend code`)}</span><b class="fr-code num">${s.code ? codeText(s.code) : L('產生中…', 'Creating…')}</b>
+        <button type="button" class="btn btn-ghost" data-action="fr-copy"${s.code ? '' : ' disabled'}>${L(`複製`, `Copy`)}</button></div>
+      <label class="small muted" for="fr-code" style="display:block;margin-top:14px">${L(`朋友傳來的好友碼或連結`, `Friend code or link from your friend`)}</label>
       <div class="row">
-        <input class="inp" id="fr-code" maxlength="400" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如 ABCD 2345">
-        <button type="button" class="btn" data-action="fr-add">加好友</button>
+        <input class="inp" id="fr-code" maxlength="400" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${L(`例如 ABCD 2345`, `e.g. ABCD 2345`)}">
+        <button type="button" class="btn" data-action="fr-add">${L(`加好友`, `Add friend`)}</button>
       </div>
       <p class="small fr-msg" id="fr-msg" role="status"></p>
     </div>`);
@@ -688,14 +688,14 @@ async function checkInvite() {
   if (code === S.get().code) return;
   let who = null;
   try { who = await S.lookup(code); } catch (e) { /* 下面處理 */ }
-  if (!who) { toast('邀請連結的好友碼找不到了，請朋友再傳一次'); return; }
-  if (S.get().links.some((l) => l.uid === who.uid && l.ok)) { toast(`你和${who.name}已經是好友了`); return; }
-  if (!(await confirmDialog(`加「${who.name}」為好友？`, '加了之後，你們看得到彼此的訓練紀錄。', '加好友'))) return;
+  if (!who) { toast(L('邀請連結的好友碼找不到了，請朋友再傳一次', 'That invite\'s friend code wasn\'t found. Ask your friend to send it again')); return; }
+  if (S.get().links.some((l) => l.uid === who.uid && l.ok)) { toast(`${L(`你和${who.name}已經是好友了`, `You and ${who.name} are already friends`)}`); return; }
+  if (!(await confirmDialog(`${L(`加「${who.name}」為好友？`, `Add ${who.name} as a friend?`)}`, L('加了之後，你們看得到彼此的訓練紀錄。', 'Once added, you can see each other\'s workouts.'), L('加好友', 'Add friend')))) return;
   try {
     const r = await S.request(code);
-    toast(r.ok ? `你和${r.name}是好友了` : `已送出，等${r.name}接受`);
+    toast(r.ok ? `${L(`你和${r.name}是好友了`, `You and ${r.name} are now friends`)}` : `${L(`已送出，等${r.name}接受`, `Sent. Waiting for ${r.name} to accept`)}`);
     if (tab !== 'friends') setTab('friends'); else render();
-  } catch (e) { toast((e && e.say) || '沒有成功，等一下再試一次'); }
+  } catch (e) { toast((e && e.say) || L('沒有成功，等一下再試一次', 'That didn\'t work. Try again in a moment')); }
 }
 
 // 「我的」裡的好友設定：通知、分享什麼、預覽、名字、好友碼
@@ -704,17 +704,17 @@ function friendSettingsHtml() {
   if (!s || s.denied) return '';
   const ok = s.links.some((l) => l.ok);
   return `
-    <div class="section-title">好友設定</div>
+    <div class="section-title">${L(`好友設定`, `Friend settings`)}</div>
     <div class="card feat-card fr-settings">
       ${ok ? frNotifyHtml() : ''}
       ${shareSettingsHtml(s)}
-      <button type="button" class="btn btn-ghost fr-preview-btn" data-action="fr-open" data-uid="${FR_ME}"${s.mineReady ? '' : ' disabled'}>👀 預覽好友看到的我</button>
-      <label class="setting fr-nick"><span>好友看到的名字</span><input class="inp" id="fr-nick" maxlength="20" value="${esc(s.nick)}"></label>
+      <button type="button" class="btn btn-ghost fr-preview-btn" data-action="fr-open" data-uid="${FR_ME}"${s.mineReady ? '' : ' disabled'}>${L(`👀 預覽好友看到的我`, `👀 Preview what friends see`)}</button>
+      <label class="setting fr-nick"><span>${L(`好友看到的名字`, `Name friends see`)}</span><input class="inp" id="fr-nick" maxlength="20" value="${esc(s.nick)}"></label>
       <div class="fr-set-links">
-        <button type="button" class="link-btn small" data-action="fr-copy"${s.code ? '' : ' disabled'}>複製好友碼</button>
-        <button type="button" class="link-btn small" data-action="fr-newcode">換一個好友碼</button>
+        <button type="button" class="link-btn small" data-action="fr-copy"${s.code ? '' : ' disabled'}>${L(`複製好友碼`, `Copy friend code`)}</button>
+        <button type="button" class="link-btn small" data-action="fr-newcode">${L(`換一個好友碼`, `Get a new friend code`)}</button>
       </div>
-      <p class="small muted fr-note">移除好友：在「好友」點進對方的紀錄，最下面。移除後雙方馬上看不到對方。</p>
+      <p class="small muted fr-note">${L(`移除好友：在「好友」點進對方的紀錄，最下面。移除後雙方馬上看不到對方。`, `To remove a friend: open their records under Friends and scroll to the bottom. Once removed, neither of you can see the other.`)}</p>
     </div>`;
 }
 
@@ -724,41 +724,41 @@ const normCode = (v) => { const m = String(v || '').match(/[?&]add=([A-Za-z0-9]{
 async function socialAction(action, el) {
   const S = window.cloud && window.cloud.social;
   if (action === 'fr-copy-invite') { // 還沒登入也能按
-    try { await navigator.clipboard.writeText(inviteUrl(localStorage.getItem(FR_INVITE) || '')); toast('複製好了，到主畫面的 Fit App 貼上'); } catch (e) { toast('不能自動複製：好友碼是 ' + codeText(localStorage.getItem(FR_INVITE) || '')); }
+    try { await navigator.clipboard.writeText(inviteUrl(localStorage.getItem(FR_INVITE) || '')); toast(L('複製好了，到主畫面的 Fit App 貼上', 'Copied. Paste it in Fit App on your home screen')); } catch (e) { toast(L('不能自動複製：好友碼是 ', 'Couldn\'t copy. Your friend code is ') + codeText(localStorage.getItem(FR_INVITE) || '')); }
     return;
   }
-  if (!S || !S.get()) { toast('先登入雲端同步'); return; }
+  if (!S || !S.get()) { toast(L('先登入雲端同步', 'Sign in to cloud sync first')); return; }
   // 剛打開、還在用手機裡存的資料：可以看，要改的等連上
-  if (S.get().cached && !['fr-open', 'fr-back', 'fr-sub', 'fr-copy'].includes(action)) { toast('還在連線，等一下再試一次'); return; }
+  if (S.get().cached && !['fr-open', 'fr-back', 'fr-sub', 'fr-copy'].includes(action)) { toast(L('還在連線，等一下再試一次', 'Still connecting. Try again in a moment')); return; }
   const say = (m) => { const e = $('#fr-msg'); if (e) e.textContent = m; else toast(m); };
-  const fail = (e) => (e && e.say) || (navigator.onLine ? '沒有成功，等一下再試一次' : '沒有網路，連上再試');
+  const fail = (e) => (e && e.say) || (navigator.onLine ? L('沒有成功，等一下再試一次', 'That didn\'t work. Try again in a moment') : L('沒有網路，連上再試', 'No internet. Try again once you\'re online'));
   const link = S.get().links.find((l) => l.id === el.dataset.id);
   try {
     if (action === 'fr-add') {
       const code = normCode($('#fr-code').value);
-      if (code.length !== 8) { say('好友碼是 8 個英文和數字'); return; }
+      if (code.length !== 8) { say(L('好友碼是 8 個英文和數字', 'Friend codes are 8 letters and numbers')); return; }
       el.disabled = true;
       const r = await S.request(code);
-      toast(r.ok ? `你和${r.name}是好友了` : `已送出，等${r.name}接受`);
+      toast(r.ok ? `${L(`你和${r.name}是好友了`, `You and ${r.name} are now friends`)}` : `${L(`已送出，等${r.name}接受`, `Sent. Waiting for ${r.name} to accept`)}`);
       if ($('#modal').open) closeModal();
       socialChanged();
     } else if (action === 'fr-accept' && link) {
       el.disabled = true;
       await S.accept(link.id);
-      toast(`你和${link.name}是好友了`);
+      toast(`${L(`你和${link.name}是好友了`, `You and ${link.name} are now friends`)}`);
     } else if (action === 'fr-decline' && link) {
       el.disabled = true;
       await S.remove(link.id);
     } else if (action === 'fr-remove' && link) {
-      if (!(await confirmDialog(`移除好友「${link.name}」？`, '移除後雙方都看不到對方的訓練，要再加一次好友才會恢復。', '移除', true))) return;
+      if (!(await confirmDialog(`${L(`移除好友「${link.name}」？`, `Remove ${link.name} as a friend?`)}`, L('移除後雙方都看不到對方的訓練，要再加一次好友才會恢復。', 'Neither of you will see the other\'s workouts until you add each other again.'), L('移除', 'Remove'), true))) return;
       await S.remove(link.id);
-      toast('已移除');
+      toast(L('已移除', 'Removed'));
     } else if (action === 'fr-newcode') {
-      if (!(await confirmDialog('換一個好友碼？', '舊的好友碼會馬上失效，已經加的好友不受影響。', '換新的'))) return;
+      if (!(await confirmDialog(L('換一個好友碼？', 'Get a new friend code?'), L('舊的好友碼會馬上失效，已經加的好友不受影響。', 'Your old friend code stops working right away. Existing friends aren\'t affected.'), L('換新的', 'Get a new one')))) return;
       await S.newCode();
-      toast('換好了');
+      toast(L('換好了', 'Done'));
     } else if (action === 'fr-copy') {
-      try { await navigator.clipboard.writeText(codeText(S.get().code)); toast('已複製好友碼'); } catch (e) { toast('不能自動複製，長按好友碼來複製'); }
+      try { await navigator.clipboard.writeText(codeText(S.get().code)); toast(L('已複製好友碼', 'Friend code copied')); } catch (e) { toast(L('不能自動複製，長按好友碼來複製', 'Couldn\'t copy. Long-press the friend code to copy it')); }
     } else if (action === 'fr-add-open') {
       openAddFriend();
     } else if (action === 'fr-open') {
@@ -780,20 +780,25 @@ async function socialAction(action, el) {
       await S.sticker(el.dataset.uid, el.dataset.k, s);
       const sh = S.get().shared[el.dataset.uid];
       if (s) nudgeFriend(el.dataset.uid, el.dataset.k, s, sh && sh.pk);
-      toast(poke ? `戳了${l ? l.name : '好友'}一下${sh && sh.pk ? '，已通知' : ''}` : s ? `貼給${l ? l.name : '好友'}了${sh && sh.pk ? '，已通知' : ''}` : '拿掉了');
+      toast(EN
+        ? (poke ? `Poked ${l ? l.name : 'your friend'}${sh && sh.pk ? '. They got a notification' : ''}` : s ? `Sent to ${l ? l.name : 'your friend'}${sh && sh.pk ? '. They got a notification' : ''}` : 'Removed')
+        : (poke ? `戳了${l ? l.name : '好友'}一下${sh && sh.pk ? '，已通知' : ''}` : s ? `貼給${l ? l.name : '好友'}了${sh && sh.pk ? '，已通知' : ''}` : '拿掉了'));
     } else if (action === 'frnote-edit') {
       openNoteEditor();
     } else if (action === 'frnote-idea') {
       const t = $('#fr-note-t'); t.value = el.textContent; t.focus();
     } else if (action === 'frnote-save' || action === 'frnote-del') {
       const t = action === 'frnote-del' ? '' : $('#fr-note-t').value.trim();
-      if (action === 'frnote-save' && !t) { toast('寫點什麼再貼'); return; }
+      if (action === 'frnote-save' && !t) { toast(L('寫點什麼再貼', 'Write something first')); return; }
       el.disabled = true;
       await S.setNote(t);
       closeModal();
-      toast(t ? '貼上了，好友都看得到' : '拿掉了');
+      toast(t ? L('貼上了，好友都看得到', 'Posted. All your friends can see it') : L('拿掉了', 'Removed'));
     } else if (action === 'fr-send') {
-      const text = `加我 Fit App 好友！點這個連結就能加：\n${inviteUrl(S.get().code)}\n\n（iPhone 已經把 Fit App 加到主畫面的話：打開 Fit App →「好友」→「加好友」，貼上這段訊息也可以）`;
+      const text = `${L(`加我 Fit App 好友！點這個連結就能加：\n${inviteUrl(S.get().code)}\n\n（iPhone 已經把 Fit App 加到主畫面的話：打開 Fit App →「好友」→「加好友」，貼上這段訊息也可以）`, `Add me on Fit App! Tap this link to add me:
+${inviteUrl(S.get().code)}
+
+(If you've added Fit App to your iPhone home screen: open Fit App → Friends → Add friend and paste this message.)`)}`;
       if (navigator.share) { try { await navigator.share({ text }); } catch (e) { /* 取消 */ } } else window.open(`https://line.me/R/share?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
     }
   } catch (e) {
@@ -807,7 +812,7 @@ document.addEventListener('change', (e) => {
   if (e.target.id !== 'fr-nick' || !window.cloud) return;
   const v = e.target.value.trim().slice(0, 20);
   if (!v) { e.target.value = window.cloud.social.get().nick; return; }
-  window.cloud.social.setNick(v).then(() => toast('名字改好了'), () => toast('沒有改成功，等一下再試一次'));
+  window.cloud.social.setNick(v).then(() => toast(L('名字改好了', 'Name updated')), () => toast(L('沒有改成功，等一下再試一次', 'That didn\'t save. Try again in a moment')));
 });
 
 // cloud.js 的好友資料有變：在「我的」才需要重畫；正在打好友碼 / 名字、開著視窗時先不動
@@ -816,7 +821,7 @@ function socialChanged() {
   const news = frNews(frToasted);
   if (news.length) {
     frToasted = news[0].at;
-    if (tab !== 'friends') toast(news.length > 1 ? `${news[0].text}（還有 ${news.length - 1} 則）` : news[0].text);
+    if (tab !== 'friends') toast(news.length > 1 ? `${L(`${news[0].text}（還有 ${news.length - 1} 則）`, `${news[0].text} (and ${news.length - 1} more)`)}` : news[0].text);
   }
   updateFrDot();
   if (tab !== 'friends' && !(tab === 'me' && !planEditing && meView === 'main')) return;
@@ -837,11 +842,11 @@ const frNotifyOn = () => localStorage.getItem(FR_NOTIFY) === '1' && 'Notificatio
 function frNotifyHtml() {
   if (!canNotify()) return '';
   const blocked = !pushPossible();
-  const hint = blocked ? (isIos() && !isStandalone() ? '要從主畫面的 Fit App 打開才能開' : '連不上通知伺服器，等一下再試')
-    : frNotifyOn() ? '好友貼貼紙、戳你一下時，鎖螢幕也會跳通知' : '打開後，好友貼貼紙、戳你一下時會跳通知';
+  const hint = blocked ? (isIos() && !isStandalone() ? L('要從主畫面的 Fit App 打開才能開', 'Open Fit App from your home screen to turn this on') : L('連不上通知伺服器，等一下再試', 'Can\'t reach the notification server. Try again later'))
+    : frNotifyOn() ? L('好友貼貼紙、戳你一下時，鎖螢幕也會跳通知', 'Notifies you on the lock screen when friends send a sticker or poke you') : L('打開後，好友貼貼紙、戳你一下時會跳通知', 'Turn on to get notified when friends send a sticker or poke you');
   return `
     <label class="feat-row fr-set-row">
-      <span class="feat-main"><b>好友互動通知</b><small>${hint}</small></span>
+      <span class="feat-main"><b>${L(`好友互動通知`, `Friend notifications`)}</b><small>${hint}</small></span>
       <input type="checkbox" class="switch" id="fr-notify" role="switch"${frNotifyOn() && !blocked ? ' checked' : ''}${blocked ? ' disabled' : ''}>
     </label>`;
 }
@@ -855,37 +860,38 @@ async function frSeal() {
   const sub = await pushSub();
   const token = await window.cloud.idToken();
   const r = await aiFetch('/friend/seal', {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ sub: sub.toJSON() }),
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ sub: sub.toJSON(), lang: LANG }),
   });
   if (!r.ok) throw new Error(`seal ${r.status}`);
   const { seal } = await r.json();
   await window.cloud.social.setPk(seal);
   localStorage.setItem(FR_NOTIFY + '.ep', sub.endpoint);
+  localStorage.setItem(FR_NOTIFY + '.lang', LANG); // 換語言後重新加密，好友的通知才會用新的語言
 }
 async function setFrNotify(input) {
   if (!input.checked) {
     localStorage.removeItem(FR_NOTIFY);
     try { await window.cloud.social.setPk(null); } catch (e) { /* 下次發布時就會拿掉 */ }
     if (!restNotifyOn()) { try { const sub = await (await swReg()).pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) { /* 沒訂閱 */ } }
-    toast('好友互動通知關掉了');
+    toast(L('好友互動通知關掉了', 'Friend notifications are off'));
     return;
   }
   let perm = Notification.permission;
   if (perm === 'default') { try { perm = await Notification.requestPermission(); } catch (e) { perm = 'denied'; } }
   if (perm !== 'granted') {
     input.checked = false;
-    toast(perm === 'denied' ? '通知被關掉了，要到手機設定 → 通知 → Fit App 打開' : '沒有允許通知');
+    toast(perm === 'denied' ? L('通知被關掉了，要到手機設定 → 通知 → Fit App 打開', 'Notifications are blocked. Turn them on in your phone\'s Settings → Notifications → Fit App') : L('沒有允許通知', 'Notifications weren\'t allowed'));
     return;
   }
   input.disabled = true;
   try {
     await frSeal();
     localStorage.setItem(FR_NOTIFY, '1');
-    toast('好了，好友貼貼紙、戳你時會通知你');
+    toast(L('好了，好友貼貼紙、戳你時會通知你', 'Done. You\'ll be notified when friends send stickers or poke you'));
   } catch (e) {
     console.warn('friend notify', e);
     input.checked = false;
-    toast(e && e.say ? e.say : '開不起來，等一下再試一次');
+    toast(e && e.say ? e.say : L('開不起來，等一下再試一次', 'Couldn\'t turn it on. Try again in a moment'));
   }
   input.disabled = false;
   socialChanged();
@@ -896,8 +902,8 @@ async function frNotifyRefresh() {
   if (!frNotifyOn() || !S || !S.mineReady || !pushPossible()) return;
   try {
     const sub = await pushCurrent(await swReg());
-    if (!sub) { localStorage.removeItem(FR_NOTIFY); toast('好友通知失效了，到「我的」重新打開'); return; }
-    if (S.mine.pk && localStorage.getItem(FR_NOTIFY + '.ep') === sub.endpoint) return;
+    if (!sub) { localStorage.removeItem(FR_NOTIFY); toast(L('好友通知失效了，到「我的」重新打開', 'Friend notifications stopped working. Turn them on again under Me')); return; }
+    if (S.mine.pk && localStorage.getItem(FR_NOTIFY + '.ep') === sub.endpoint && (localStorage.getItem(FR_NOTIFY + '.lang') || 'zh') === LANG) return;
     await frSeal();
   } catch (e) { /* 下次再試 */ }
 }
@@ -929,11 +935,11 @@ function renderFriends() {
 function shareSettingsHtml(s) {
   return `
     <label class="feat-row fr-set-row">
-      <span class="feat-main"><b>分享飲食</b><small>最近 ${DIET_SHARE_DAYS} 天吃了什麼、熱量和三大營養素</small></span>
+      <span class="feat-main"><b>${L(`分享飲食`, `Share food`)}</b><small>${L(`最近 ${DIET_SHARE_DAYS} 天吃了什麼、熱量和三大營養素`, `What you ate in the last ${DIET_SHARE_DAYS} days, calories and macros`)}</small></span>
       <input type="checkbox" class="switch" id="fr-share-diet" role="switch"${s.mine.sd ? ' checked' : ''}${s.mineReady ? '' : ' disabled'}>
     </label>
-    <p class="small muted fr-set-note">訓練一定會分享（每一組、進步、每週訓練量）。體重、備註和餐點照片不會分享（照片只存在你的手機）。</p>
-    ${s.bigDenied ? '<p class="small fr-warn">資料庫規則還沒更新：好友現在只看得到精簡版（哪天練、幾組、幾分鐘）。更新規則後重新打開 App 就會補上。</p>' : ''}`;
+    <p class="small muted fr-set-note">${L(`訓練一定會分享（每一組、進步、每週訓練量）。體重、備註和餐點照片不會分享（照片只存在你的手機）。`, `Workouts are always shared (every set, improvements, weekly volume). Weight, notes and meal photos are never shared (photos stay on your phone).`)}</p>
+    ${s.bigDenied ? L('<p class="small fr-warn">資料庫規則還沒更新：好友現在只看得到精簡版（哪天練、幾組、幾分鐘）。更新規則後重新打開 App 就會補上。</p>', '<p class="small fr-warn">The database rules haven\'t been updated, so friends only see a summary (which days, sets and minutes). Reopen the app after the rules are updated.</p>') : ''}`;
 }
 
 document.addEventListener('change', (e) => {
@@ -945,13 +951,13 @@ document.addEventListener('change', (e) => {
   const fields = id === 'fr-share-diet' ? { sd: on, ...(on ? {} : { sp: false }) } : { sp: on };
   e.target.disabled = true;
   S.setShare(fields).then(() => {
-    toast(id === 'fr-share-diet' ? (on ? '好友看得到你的飲食了' : '好友看不到你的飲食了') : (on ? '好友看得到餐點照片了' : '好友看不到餐點照片了'));
+    toast(id === 'fr-share-diet' ? (on ? L('好友看得到你的飲食了', 'Friends can see your food now') : L('好友看不到你的飲食了', 'Friends can\'t see your food now')) : (on ? L('好友看得到餐點照片了', 'Friends can see meal photos now') : L('好友看不到餐點照片了', 'Friends can\'t see meal photos now')));
     socialChanged();
-  }, (err) => { e.target.checked = !on; e.target.disabled = false; toast(err && err.say ? err.say : '沒有改成功，等一下再試一次'); });
+  }, (err) => { e.target.checked = !on; e.target.disabled = false; toast(err && err.say ? err.say : L('沒有改成功，等一下再試一次', 'That didn\'t save. Try again in a moment')); });
 });
 
 const wkLabel = (key) => { const d = dateFromKey(key); return `${d.getMonth() + 1}/${d.getDate()}`; };
-const setsText = (sets, u) => sets.map(([w, r, d]) => `${w ? `${fmtW(w)}×` : ''}${r}${d && d.length ? `（${d.map(([dw, dr]) => `${dw ? `${fmtW(dw)}×` : ''}${dr}`).join('、')}）` : ''}`).join('、') + (sets.some(([w]) => w) ? ` ${u}` : '');
+const setsText = (sets, u) => sets.map(([w, r, d]) => `${w ? `${fmtW(w)}×` : ''}${r}${d && d.length ? `（${d.map(([dw, dr]) => `${dw ? `${fmtW(dw)}×` : ''}${dr}`).join(L('、', ', '))}）` : ''}`).join(L('、', ', ')) + (sets.some(([w]) => w) ? ` ${u}` : '');
 
 function friendDetailHtml(uid) {
   const S = window.cloud && window.cloud.social.get();
@@ -961,58 +967,58 @@ function friendDetailHtml(uid) {
   if (!l) { frView = null; frPreview = false; return friendsPageHtml(); }
   const sh = me ? cleanShared(JSON.parse(JSON.stringify(S.bigDenied ? { ...sharedSummary(), ...mineOut(S.mine) } : fullSummary(S.mine)))) : S.shared[uid];
   const name = esc(l.name);
-  const back = `<button type="button" class="link-btn back-link" data-action="fr-back">‹ ${me ? '回到好友' : '所有好友'}</button>`
-    + (me ? `<div class="card frd-preview"><b>👀 這是好友看到的你</b><p class="small">所有好友看到的都一樣。看不到：體重、餐點和動作的備註${sh && sh.diet ? (sh.diet.ph ? '' : '、餐點照片') : '、飲食'}。要改分享什麼：「我的」→ 好友設定。</p></div>` : '');
+  const back = `<button type="button" class="link-btn back-link" data-action="fr-back">‹ ${me ? L('回到好友', 'Back to friends') : L('所有好友', 'All friends')}</button>`
+    + (me ? `<div class="card frd-preview"><b>${L(`👀 這是好友看到的你`, `👀 This is what friends see`)}</b><p class="small">${L(`所有好友看到的都一樣。看不到：體重、餐點和動作的備註`, `Every friend sees the same thing. Hidden: weight, and notes on meals and exercises`)}${sh && sh.diet ? (sh.diet.ph ? '' : L('、餐點照片', ', meal photos')) : L('、飲食', ', food')}${L(`。要改分享什麼：「我的」→ 好友設定。`, `. To change what you share: Me → Friend settings.`)}</p></div>` : '');
   const note = sh && sh.note && Date.now() - sh.note.at < NOTE_TTL ? sh.note : null;
   const base = frDetailBase;
   const lastDay = sh && sh.list && sh.list.find((x) => x.k === 's' || x.k === 'a');
   const acts = me || frPreview || S.stDenied ? '' : `
     <div class="card frd-acts">
-      <div class="frd-acts-t">跟${name}互動 <small class="muted">選一張貼紙${sh && sh.pk ? '，對方會收到通知' : ''}</small></div>
+      <div class="frd-acts-t">${L(`跟${name}互動`, `Say hi to ${name}`)} <small class="muted">${L(`選一張貼紙`, `Pick a sticker`)}${sh && sh.pk ? L('，對方會收到通知', '. They\'ll get a notification') : ''}</small></div>
       <div class="frd-acts-btns">
         ${pokeBtnHtml(l.uid)}
-        ${lastDay ? actBtnHtml(l.uid, lastDay.d, '💪 回應最近的訓練', `${daysAgo(dateFromKey(lastDay.d))} ${sh.list.filter((x) => x.d === lastDay.d).map((x) => x.n).join('、')}`) : ''}
-        ${note ? actBtnHtml(l.uid, `n${note.at}`, '💬 回應便利貼', note.t) : ''}
+        ${lastDay ? actBtnHtml(l.uid, lastDay.d, L('💪 回應最近的訓練', '💪 React to the latest workout'), `${daysAgo(dateFromKey(lastDay.d))} ${sh.list.filter((x) => x.d === lastDay.d).map((x) => x.n).join(L('、', ', '))}`) : ''}
+        ${note ? actBtnHtml(l.uid, `n${note.at}`, L('💬 回應便利貼', '💬 React to the note'), note.t) : ''}
       </div>
     </div>`;
   const got = me ? [] : toMeOf(l.uid);
   const head = `
     <div class="frd-head"><span class="fr-ava" aria-hidden="true">${esc([...l.name][0] || '？')}</span><b>${name}</b></div>
-    ${note ? `<div class="fr-bubble${note.at > base ? ' new' : ''}"><p>${esc(note.t)}</p><div class="fr-bubble-foot"><small>${me ? '我的便利貼' : '便利貼'} · ${agoText(note.at)}</small></div></div>` : ''}
+    ${note ? `<div class="fr-bubble${note.at > base ? ' new' : ''}"><p>${esc(note.t)}</p><div class="fr-bubble-foot"><small>${me ? L('我的便利貼', 'My note') : L('便利貼', 'Note')} · ${agoText(note.at)}</small></div></div>` : ''}
     ${acts}
-    ${got.length ? `<div class="card fr-got"><div class="fr-got-t">${name}給你的貼紙</div>${got.slice(0, 3).map((x) => `<div class="fr-got-row${x.at > base ? ' new' : ''}">${stChip(x.s)}<small>${stWhere(x.k)} · ${agoText(x.at)}</small></div>`).join('')}${got.length > 3 ? `<details class="fr-got-more"><summary>還有 ${got.length - 3} 張</summary>${got.slice(3).map((x) => `<div class="fr-got-row${x.at > base ? ' new' : ''}">${stChip(x.s)}<small>${stWhere(x.k)} · ${agoText(x.at)}</small></div>`).join('')}</details>` : ''}</div>` : ''}`;
-  if (sh === undefined) return `${back}${head}<div class="card empty"><b>載入中…</b></div>${me ? '' : delBtn(l)}`;
-  if (!sh) return `${back}${head}<div class="card empty"><b>還沒有資料</b>對方下次打開 Fit App 就會有</div>${me ? '' : delBtn(l)}`;
-  if (sh.ver !== 2 && me) return `${back}${head}<div class="card empty"><b>好友現在只看得到精簡版</b>資料庫規則還沒更新：好友只看得到哪天練了什麼、幾組、幾分鐘</div>`;
-  if (sh.ver !== 2) return `${back}${head}<div class="card empty"><b>還看不到${name}的詳細紀錄</b>${S.bigDenied ? '資料庫規則還沒更新，更新後兩邊都重新打開 App' : '請對方把 Fit App 完全關掉再打開一次'}</div>${delBtn(l)}`;
-  const subs = [['train', '訓練'], ['prog', '進步'], ...(sh.diet ? [['diet', '飲食']] : [])];
+    ${got.length ? `<div class="card fr-got"><div class="fr-got-t">${L(`${name}給你的貼紙`, `Stickers from ${name}`)}</div>${got.slice(0, 3).map((x) => `<div class="fr-got-row${x.at > base ? ' new' : ''}">${stChip(x.s)}<small>${stWhere(x.k)} · ${agoText(x.at)}</small></div>`).join('')}${got.length > 3 ? `<details class="fr-got-more"><summary>${L(`還有 ${got.length - 3} 張`, `${got.length - 3} more`)}</summary>${got.slice(3).map((x) => `<div class="fr-got-row${x.at > base ? ' new' : ''}">${stChip(x.s)}<small>${stWhere(x.k)} · ${agoText(x.at)}</small></div>`).join('')}</details>` : ''}</div>` : ''}`;
+  if (sh === undefined) return `${back}${head}<div class="card empty"><b>${L(`載入中…`, `Loading…`)}</b></div>${me ? '' : delBtn(l)}`;
+  if (!sh) return `${back}${head}<div class="card empty"><b>${L(`還沒有資料`, `No data yet`)}</b>${L(`對方下次打開 Fit App 就會有`, `It'll show up next time they open Fit App`)}</div>${me ? '' : delBtn(l)}`;
+  if (sh.ver !== 2 && me) return `${back}${head}<div class="card empty"><b>${L(`好友現在只看得到精簡版`, `Friends only see a summary for now`)}</b>${L(`資料庫規則還沒更新：好友只看得到哪天練了什麼、幾組、幾分鐘`, `The database rules haven't been updated, so friends only see which days, what, how many sets and minutes`)}</div>`;
+  if (sh.ver !== 2) return `${back}${head}<div class="card empty"><b>${L(`還看不到${name}的詳細紀錄`, `Can't see ${name}'s details yet`)}</b>${S.bigDenied ? L('資料庫規則還沒更新，更新後兩邊都重新打開 App', 'The database rules haven\'t been updated. After updating, reopen the app on both phones') : L('請對方把 Fit App 完全關掉再打開一次', 'Ask them to fully close Fit App and open it again')}</div>${delBtn(l)}`;
+  const subs = [['train', L('訓練', 'Workouts')], ['prog', L('進步', 'Progress')], ...(sh.diet ? [['diet', L('飲食', 'Food')]] : [])];
   if (!subs.some(([k]) => k === frSub)) frSub = 'train';
   const seg = `<div class="seg frd-seg" role="tablist">${subs.map(([k, t]) => `<button type="button" role="tab" aria-selected="${k === frSub}" class="${k === frSub ? 'active' : ''}" data-action="fr-sub" data-v="${k}">${t}</button>`).join('')}</div>`;
   const body = frSub === 'prog' ? friendProgHtml(sh) : frSub === 'diet' ? friendDietHtml(l.uid, sh) : friendTrainHtml(l.uid, l, sh);
-  return `${back}${head}${seg}${body}${sh.diet ? '' : `<p class="small muted frd-foot">${me ? '你' : name}沒有分享飲食。</p>`}${me ? '' : delBtn(l)}`;
+  return `${back}${head}${seg}${body}${sh.diet ? '' : `<p class="small muted frd-foot">${me ? L('你', 'You') : name}${L(`沒有分享飲食。`, ` didn't share food.`)}</p>`}${me ? '' : delBtn(l)}`;
 }
 
-const delBtn = (l) => `<div class="frd-del"><button type="button" class="link-btn small fr-del" data-action="fr-remove" data-id="${esc(l.id)}">移除好友 ${esc(l.name)}</button></div>`;
+const delBtn = (l) => `<div class="frd-del"><button type="button" class="link-btn small fr-del" data-action="fr-remove" data-id="${esc(l.id)}">${L(`移除好友 ${esc(l.name)}`, `Remove friend ${esc(l.name)}`)}</button></div>`;
 function friendTrainHtml(uid, l, sh) {
   const w = sh.wk[sh.wk.length - 1] || { n: 0, sets: 0, vol: 0, g: {} };
   const mon = ymd(startOfWeek(Date.now()));
   const done = sh.list.filter((x) => (x.k === 's' || x.p) && x.d >= mon).length;
   const maxSets = Math.max(1, ...sh.wk.map((x) => x.sets));
-  const weeks = sh.wk.map((x, i) => `<div class="frd-wk${i === sh.wk.length - 1 ? ' now' : ''}" title="${wkLabel(x.w)} 那週 ${x.sets} 組"><span class="num">${x.sets || ''}</span><i style="height:${Math.round((x.sets / maxSets) * 100)}%"></i><small>${i === sh.wk.length - 1 ? '本週' : wkLabel(x.w)}</small></div>`).join('');
+  const weeks = sh.wk.map((x, i) => `<div class="frd-wk${i === sh.wk.length - 1 ? ' now' : ''}" title="${L(`${wkLabel(x.w)} 那週 ${x.sets} 組`, `Week of ${wkLabel(x.w)}: ${x.sets} sets`)}"><span class="num">${x.sets || ''}</span><i style="height:${Math.round((x.sets / maxSets) * 100)}%"></i><small>${i === sh.wk.length - 1 ? L('本週', 'This week') : wkLabel(x.w)}</small></div>`).join('');
   const g4 = {};
   for (const x of sh.wk.slice(-4)) for (const [k, v] of Object.entries(x.g)) g4[k] = (g4[k] || 0) + v;
   const groups = Object.entries(g4).sort((a, b) => b[1] - a[1]);
   const gmax = groups.length ? groups[0][1] : 1;
-  const bars = groups.map(([g, v]) => `<div class="bar-row"><span>${esc(g)}</span><div class="bar-track"><div class="bar" style="width:${(v / gmax) * 100}%"></div></div><span class="v">${v}</span></div>`).join('');
+  const bars = groups.map(([g, v]) => `<div class="bar-row"><span>${esc(groupName(g))}</span><div class="bar-track"><div class="bar" style="width:${(v / gmax) * 100}%"></div></div><span class="v">${v}</span></div>`).join('');
   return `
     <div class="stats frd-stats">
-      <div class="stat"><div class="v num">${done}<span class="muted" style="font-size:calc(14px * var(--fs))"> / ${sh.goal}</span></div><div class="k">本週次數</div></div>
-      <div class="stat"><div class="v num">${w.sets}</div><div class="k">本週組數</div></div>
-      <div class="stat"><div class="v num">${w.vol >= 10000 ? `${r1(w.vol / 1000)}k` : w.vol}</div><div class="k">本週訓練量 ${sh.vu}</div></div>
+      <div class="stat"><div class="v num">${done}<span class="muted" style="font-size:calc(14px * var(--fs))"> / ${sh.goal}</span></div><div class="k">${L(`本週次數`, `Workouts this week`)}</div></div>
+      <div class="stat"><div class="v num">${w.sets}</div><div class="k">${L(`本週組數`, `Sets this week`)}</div></div>
+      <div class="stat"><div class="v num">${w.vol >= 10000 ? `${r1(w.vol / 1000)}k` : w.vol}</div><div class="k">${L(`本週訓練量 ${sh.vu}`, `Volume this week ${sh.vu}`)}</div></div>
     </div>
-    <div class="section-title">最近 12 週的組數</div>
+    <div class="section-title">${L(`最近 12 週的組數`, `Sets in the last 12 weeks`)}</div>
     <div class="card frd-weeks">${weeks}</div>
-    ${bars ? `<div class="section-title">近 4 週各肌群組數</div><div class="card bars">${bars}</div>` : ''}`;
+    ${bars ? `<div class="section-title">${L(`近 4 週各肌群組數`, `Sets per muscle group, last 4 weeks`)}</div><div class="card bars">${bars}</div>` : ''}`;
 }
 
 function sparkSvg(p) {
@@ -1023,7 +1029,7 @@ function sparkSvg(p) {
   return `<svg class="frd-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${xy.map((c) => c.join(',')).join(' ')}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>${xy.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.5"/>`).join('')}</svg>`;
 }
 function friendProgHtml(sh) {
-  if (!sh.prog.length) return '<div class="card empty"><b>最近 12 週沒有重訓紀錄</b></div>';
+  if (!sh.prog.length) return L('<div class="card empty"><b>最近 12 週沒有重訓紀錄</b></div>', '<div class="card empty"><b>No weight training in the last 12 weeks</b></div>');
   const rows = sh.prog.filter((e) => e.p.length).map((e) => {
     const last = e.p[e.p.length - 1], first = e.p[0];
     return { e, last, first, diff: r1(last[1] - first[1]) };
@@ -1044,36 +1050,36 @@ function friendProgHtml(sh) {
         <summary>
           <span class="frd-prog-name"><b>${esc(e.n)}</b><small class="muted">${md(dateFromKey(last[0]))}</small></span>
           <span class="frd-prog-now num"><b>${fmtW(last[1])}</b> ${e.u} × ${last[2]}</span>
-          <span class="frd-diff num${diff > 0 ? ' up' : diff < 0 ? ' down' : ''}">${e.p.length < 2 ? '新' : diff > 0 ? `+${fmtW(diff)}` : diff < 0 ? fmtW(diff) : '持平'}</span>
+          <span class="frd-diff num${diff > 0 ? ' up' : diff < 0 ? ' down' : ''}">${e.p.length < 2 ? L('新', 'New') : diff > 0 ? `+${fmtW(diff)}` : diff < 0 ? fmtW(diff) : L('持平', 'Same')}</span>
         </summary>
         <div class="frd-prog-more">
-          ${s ? `<p class="small"><b>${md(dateFromKey(s.d))} 每一組</b><br><span class="num">${esc(setsText(s.sets, s.u))}</span></p>` : ''}
-          ${e.p.length > 1 ? `${sparkSvg(e.p)}<p class="small muted num">12 週前 ${fmtW(first[1])} ${e.u} → 現在 ${fmtW(last[1])} ${e.u}，練了 ${e.p.length} 次</p>` : ''}
+          ${s ? `<p class="small"><b>${L(`${md(dateFromKey(s.d))} 每一組`, `${md(dateFromKey(s.d))} every set`)}</b><br><span class="num">${esc(setsText(s.sets, s.u))}</span></p>` : ''}
+          ${e.p.length > 1 ? `${sparkSvg(e.p)}<p class="small muted num">${L(`12 週前 ${fmtW(first[1])} ${e.u} → 現在 ${fmtW(last[1])} ${e.u}，練了 ${e.p.length} 次`, `12 weeks ago ${fmtW(first[1])} ${e.u} → now ${fmtW(last[1])} ${e.u}, trained ${e.p.length} times`)}</p>` : ''}
         </div>
       </details>`;
   }).join('');
   return `
-    <div class="card frd-prog-sum"><b class="num">${up}</b><span>個動作最近 12 週變重了${up ? ' 💪' : ''}</span></div>
+    <div class="card frd-prog-sum"><b class="num">${up}</b><span>${L(`個動作最近 12 週變重了${up ? ' 💪' : ''}`, ` exercises got heavier in the last 12 weeks${up ? ' 💪' : ''}`)}</span></div>
     <div class="card list-card frd-prog-list">${items}</div>
-    <p class="small muted frd-foot">右邊是最重那組跟 12 週內第一次比。點一下看每一組。</p>`;
+    <p class="small muted frd-foot">${L(`右邊是最重那組跟 12 週內第一次比。點一下看每一組。`, `On the right: the heaviest set compared with the first one in the last 12 weeks. Tap to see every set.`)}</p>`;
 }
 
 function friendDietHtml(uid, sh) {
   const d = sh.diet;
-  if (!d || !d.days.length) return `<div class="card empty"><b>最近 ${DIET_SHARE_DAYS} 天沒有飲食紀錄</b></div>`;
+  if (!d || !d.days.length) return `<div class="card empty"><b>${L(`最近 ${DIET_SHARE_DAYS} 天沒有飲食紀錄`, `No food logged in the last ${DIET_SHARE_DAYS} days`)}</b></div>`;
   return d.days.map((day) => {
     const pct = day.t ? Math.min(100, Math.round((day.k / day.t) * 100)) : 0;
     const meals = day.m.map((m) => `
       <div class="frd-meal">
         ${d.ph && m.ph ? `<img class="frd-ph" data-fuid="${esc(uid)}" data-fpid="${esc(m.ph)}" alt="">` : ''}
-        <span class="frd-meal-main"><small class="muted">${esc(m.meal)}</small><b>${esc(m.name)}</b></span>
+        <span class="frd-meal-main"><small class="muted">${esc(mealName(m.meal))}</small><b>${esc(m.name)}</b></span>
         <span class="num frd-meal-k">${m.kcal}<small> kcal</small></span>
       </div>`).join('');
     return `
       <div class="card frd-day">
         <div class="frd-day-head"><b>${esc(dayLabel(day.d))}</b><span class="num"><b>${day.k}</b>${day.t ? ` / ${day.t}` : ''} kcal</span></div>
         ${day.t ? `<div class="frd-kbar"><i style="width:${pct}%"></i></div>` : ''}
-        <div class="small muted num frd-macro">蛋白質 ${fmtW(day.p)} g · 碳水 ${fmtW(day.c)} g · 脂肪 ${fmtW(day.f)} g</div>
+        <div class="small muted num frd-macro">${L(`蛋白質 ${fmtW(day.p)} g · 碳水 ${fmtW(day.c)} g · 脂肪 ${fmtW(day.f)} g`, `Protein ${fmtW(day.p)} g · Carbs ${fmtW(day.c)} g · Fat ${fmtW(day.f)} g`)}</div>
         ${meals}
       </div>`;
   }).join('');

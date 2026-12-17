@@ -9,7 +9,7 @@ const STORE_KEY = 'gymlog.v1';
 const LAST_STORE = 'gymlog.store'; // 上次用的是哪一份（開 App 時先顯示它，不用等登入）
 let storeKey = localStorage.getItem(LAST_STORE) || STORE_KEY;
 const TARGET_MIN = 40;
-const WEEKDAY = ['日', '一', '二', '三', '四', '五', '六'];
+const WEEKDAY = [L('日', 'Sun'), L('一', 'Mon'), L('二', 'Tue'), L('三', 'Wed'), L('四', 'Thu'), L('五', 'Fri'), L('六', 'Sat')];
 const MOODS = ['😫', '😮‍💨', '🙂', '💪', '🔥'];
 const KG_PER_LB = 0.45359237;
 
@@ -50,18 +50,18 @@ const NOTE_MAX = 200; // 動作備註：插銷格數、動作要點…
 // 放在 loadState 之前：一打開就要用來清理存過的運動紀錄
 // met：輕鬆 / 中等 / 激烈 的代謝當量（Compendium of Physical Activities 常見值）；dist：距離單位
 const ACT_TYPES = {
-  swim: { name: '游泳', ico: '🏊', met: [6, 8.3, 10], dist: 'm' },
-  run: { name: '跑步', ico: '🏃', met: [7, 9.8, 11.5], dist: 'km' },
-  bike: { name: '騎車', ico: '🚴', met: [4, 6.8, 10], dist: 'km' },
-  walk: { name: '走路', ico: '🚶', met: [2.8, 3.5, 5], dist: 'km' },
-  hike: { name: '爬山', ico: '⛰️', met: [5.3, 6, 7.8], dist: 'km' },
-  yoga: { name: '瑜伽伸展', ico: '🧘', met: [2.5, 3, 4] },
-  dance: { name: '有氧舞蹈', ico: '💃', met: [5, 7.3, 9] },
-  gym: { name: '健身', ico: '🏋️', met: [3.5, 5, 6] },
-  ball: { name: '球類', ico: '🏸', met: [4.5, 6, 8] },
-  other: { name: '其他', ico: '✨', met: [3.5, 5, 8] },
+  swim: { name: L('游泳', 'Swimming'), ico: '🏊', met: [6, 8.3, 10], dist: 'm' },
+  run: { name: L('跑步', 'Running'), ico: '🏃', met: [7, 9.8, 11.5], dist: 'km' },
+  bike: { name: L('騎車', 'Cycling'), ico: '🚴', met: [4, 6.8, 10], dist: 'km' },
+  walk: { name: L('走路', 'Walking'), ico: '🚶', met: [2.8, 3.5, 5], dist: 'km' },
+  hike: { name: L('爬山', 'Hiking'), ico: '⛰️', met: [5.3, 6, 7.8], dist: 'km' },
+  yoga: { name: L('瑜伽伸展', 'Yoga & stretching'), ico: '🧘', met: [2.5, 3, 4] },
+  dance: { name: L('有氧舞蹈', 'Dance cardio'), ico: '💃', met: [5, 7.3, 9] },
+  gym: { name: L('健身', 'Gym'), ico: '🏋️', met: [3.5, 5, 6] },
+  ball: { name: L('球類', 'Ball sports'), ico: '🏸', met: [4.5, 6, 8] },
+  other: { name: L('其他', 'Other'), ico: '✨', met: [3.5, 5, 8] },
 };
-const ACT_LEVELS = ['輕鬆', '中等', '激烈'];
+const ACT_LEVELS = [L('輕鬆', 'Easy'), L('中等', 'Moderate'), L('激烈', 'Hard')];
 const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], activities: [], active: null, program: null, archived: [], diet: null, body: {}, features: null, fixes: [] };
 
 let state = loadState();
@@ -71,7 +71,7 @@ let openCards = new Set();   // 訓練中手動展開的動作卡
 let tab = 'diet';
 let dataView = 'train';  // 統計頁：diet 飲食體重 | train 訓練紀錄 | ex 動作進度
 let anWeeks = 1;         // 動作進度 → 分析看最近幾週：1（本週，預設）、4 或 12
-const periodName = (w) => (w === 1 ? '本週' : `近 ${w} 週`);
+const periodName = (w) => (w === 1 ? L('本週', 'This week') : `${L(`近 ${w} 週`, `Last ${w} weeks`)}`);
 const AN = 'an';         // progressEx 是這個值 = 這個肌群的分析
 let progressEx = null;
 let progressGroup = null; // 動作進度：先選肌群再選動作
@@ -174,7 +174,7 @@ function cleanProgram(p) {
   for (const [id, ex] of Object.entries(p.exercises)) {
     if (!safeId(id) || !ex) continue;
     exercises[id] = {
-      name: str(ex.name, 40) || '未命名動作',
+      name: str(ex.name, 40) || L('未命名動作', 'Untitled exercise'),
       muscle: str(ex.muscle, 20),
       group: GROUPS.includes(GROUP_ALIAS[ex.group] || ex.group) ? GROUP_ALIAS[ex.group] || ex.group : '其他',
       ...(ex.sub && subNames(GROUP_ALIAS[ex.group] || ex.group).includes(ex.sub) ? { sub: ex.sub } : {}),
@@ -188,7 +188,7 @@ function cleanProgram(p) {
     .map((d, i) => ({
       id: d.id,
       color: int(d.color, 0, DAY_COLORS - 1, i % DAY_COLORS),
-      name: str(d.name, 20) || `第 ${i + 1} 天`,
+      name: str(d.name, 20) || `${L(`第 ${i + 1} 天`, `Day ${i + 1}`)}`,
       focus: str(d.focus, 30),
       ...(d.act && typeof d.act === 'object' ? { act: cleanDayAct(d.act) } : {}),
       items: d.act ? [] : fixLastSs(d.items
@@ -201,7 +201,7 @@ function cleanProgram(p) {
   if (!days.length) return null;
   return {
     id: safeId(p.id) ? p.id : 'p' + Date.now().toString(36),
-    title: str(p.title, 40) || '我的課表',
+    title: str(p.title, 40) || L('我的課表', 'My program'),
     subtitle: str(p.subtitle, 80),
     exercises,
     days,
@@ -217,13 +217,13 @@ function cleanDayAct(a) {
   return { types: types.length ? types : ['swim'], wd: Number.isInteger(a.wd) && a.wd >= 0 && a.wd <= 6 ? a.wd : null };
 }
 const isActDay = (d) => !!(d && d.act);
-const WD_NAMES = ['日', '一', '二', '三', '四', '五', '六'];
+const WD_NAMES = [L('日', 'Sunday'), L('一', 'Monday'), L('二', 'Tuesday'), L('三', 'Wednesday'), L('四', 'Thursday'), L('五', 'Friday'), L('六', 'Saturday')];
 
 function saveState(fromCloud = false) {
   try {
     localStorage.setItem(storeKey, JSON.stringify(state));
   } catch (e) {
-    toast('儲存失敗，瀏覽器空間可能不足');
+    toast(L('儲存失敗，瀏覽器空間可能不足', 'Couldn\'t save. The browser may be out of space'));
   }
   if (!fromCloud && window.cloud) window.cloud.changed();
 }
@@ -271,10 +271,10 @@ function setTheme(v) {
 darkMq.addEventListener('change', () => { if (themePref() === 'auto') applyTheme(); });
 applyTheme();
 
-const dayById = (id) => prog().days.find((d) => d.id === id) || { id, name: '已刪除的課表', focus: '', items: [], color: null };
+const dayById = (id) => prog().days.find((d) => d.id === id) || { id, name: L('已刪除的課表', 'Deleted program day'), focus: '', items: [], color: null };
 const exById = (id) => prog().exercises[id]
   || (state.archived || []).map((p) => p.exercises[id]).find(Boolean)
-  || { name: '已刪除的動作', muscle: '', group: '其他' };
+  || { name: L('已刪除的動作', 'Deleted exercise'), muscle: '', group: '其他' };
 const perWeek = () => prog().days.length;
 const dayCls = (d) => (d.color == null ? 'dc-none' : `dc-${d.color}`);
 // 紀錄存了當時的天名；天被刪掉或改名後，舊紀錄仍顯示當時的名字
@@ -282,7 +282,7 @@ const dayCls = (d) => (d.color == null ? 'dc-none' : `dc-${d.color}`);
 function sessionDay(s) {
   const p = s.programId === prog().id ? prog() : (state.archived || []).find((x) => x.id === s.programId);
   const d = p && p.days.find((x) => x.id === s.dayId);
-  return { name: d ? d.name : (s.dayName || '已刪除的課表'), color: d ? d.color : null };
+  return { name: d ? d.name : (s.dayName || L('已刪除的課表', 'Deleted program day')), color: d ? d.color : null };
 }
 
 // 重量單位跟著動作走（課表編輯裡選）；沒選過的動作沿用舊版的全域單位
@@ -309,10 +309,10 @@ async function switchExUnit(exId, to) {
   if (old.length) {
     const recent = old[old.length - 1];
     const w = recent.items.find((it) => it.exId === exId && it.sets.length).sets[0].w;
-    const sample = w == null ? '' : `例如上次記的 ${fmtW(w)} ${from}：選「是」會變成 ${fmtW(w)} ${to}，選「不是」會換算成 ${fmtW(convert(w, from, to))} ${to}。`;
-    const pick = await choiceDialog(`以前的${ex.name}也是 ${to} 嗎？`,
-      `有 ${old.length} 次紀錄是用 ${from} 記的。${sample}`,
-      [['same', `是，以前記的就是 ${to}`, 'btn-primary'], ['convert', `不是，以前真的是 ${from}`, '']]);
+    const sample = w == null ? '' : `${L(`例如上次記的 ${fmtW(w)} ${from}：選「是」會變成 ${fmtW(w)} ${to}，選「不是」會換算成 ${fmtW(convert(w, from, to))} ${to}。`, `For example, the last ${fmtW(w)} ${from}: Yes keeps it as ${fmtW(w)} ${to}, No converts it to ${fmtW(convert(w, from, to))} ${to}.`)}`;
+    const pick = await choiceDialog(`${L(`以前的${ex.name}也是 ${to} 嗎？`, `Were the earlier ${ex.name} records in ${to} too?`)}`,
+      `${L(`有 ${old.length} 次紀錄是用 ${from} 記的。${sample}`, `${old.length} records were logged in ${from}. ${sample}`)}`,
+      [['same', `${L(`是，以前記的就是 ${to}`, `Yes, they were in ${to}`)}`, 'btn-primary'], ['convert', `${L(`不是，以前真的是 ${from}`, `No, they really were ${from}`)}`, '']]);
     if (!pick) return;
     relabel = pick === 'same';
   }
@@ -332,7 +332,7 @@ async function switchExUnit(exId, to) {
   ex.unit = to;
   saveState();
   render();
-  toast(`${ex.name} 改用 ${to}`);
+  toast(`${L(`${ex.name} 改用 ${to}`, `${ex.name} now uses ${to}`)}`);
 }
 
 function convert(w, from, to = state.unit) {
@@ -373,7 +373,7 @@ function daysAgo(t) {
   const a = new Date(); a.setHours(0, 0, 0, 0);
   const b = new Date(t); b.setHours(0, 0, 0, 0);
   const n = Math.round((a - b) / 86400000);
-  return n === 0 ? '今天' : n === 1 ? '昨天' : `${n} 天前`;
+  return n === 0 ? L('今天', 'Today') : n === 1 ? L('昨天', 'Yesterday') : `${L(`${n} 天前`, `${n} days ago`)}`;
 }
 
 function toast(msg) {
@@ -519,10 +519,10 @@ const activitiesOn = (key) => (state.activities || []).filter((a) => a.date === 
 
 function actDistText(a) {
   const u = actType(a).dist;
-  return u && a.dist ? `${fmtW(a.dist)} ${u === 'm' ? '公尺' : '公里'}` : '';
+  return u && a.dist ? `${fmtW(a.dist)} ${u === 'm' ? L('公尺', 'm') : L('公里', 'km')}` : '';
 }
 function actMeta(a) {
-  return [a.min ? `${a.min} 分` : '', actDistText(a), ACT_LEVELS[a.level], a.kcal ? `約 ${a.kcal} kcal` : ''].filter(Boolean).join(' · ');
+  return [a.min ? `${L(`${a.min} 分`, `${a.min} min`)}` : '', actDistText(a), ACT_LEVELS[a.level], a.kcal ? `${L(`約 ${a.kcal} kcal`, `about ${a.kcal} kcal`)}` : ''].filter(Boolean).join(' · ');
 }
 
 let actDraft = null; // 表單裡選的種類和強度
@@ -536,31 +536,31 @@ function openActivityForm(id, dayId = null) {
   const types = plan && !a ? [...plan.act.types, ...(plan.act.types.includes('other') ? [] : ['other'])] : Object.keys(ACT_TYPES);
   actDraft = { type: a ? a.type : types[0], level: a ? a.level : 1, dayId: a ? a.dayId || null : plan && plan.id };
   openModal(`
-    <div class="row"><h2 style="margin:0">${a ? '編輯運動' : plan ? esc(plan.name) : '其他運動'}</h2><span class="spacer"></span>
-      <button type="button" class="icon-btn" data-action="close-modal" aria-label="關閉">✕</button></div>
-    ${plan ? `<p class="small muted act-plan-note">算在課表「${esc(plan.name)}」，本週次數會加一</p>` : ''}
+    <div class="row"><h2 style="margin:0">${a ? L('編輯運動', 'Edit activity') : plan ? esc(plan.name) : L('其他運動', 'Other activity')}</h2><span class="spacer"></span>
+      <button type="button" class="icon-btn" data-action="close-modal" aria-label="${L(`關閉`, `Close`)}">✕</button></div>
+    ${plan ? `<p class="small muted act-plan-note">${L(`算在課表「${esc(plan.name)}」，本週次數會加一`, `Counts toward "${esc(plan.name)}" in your program, adding one to this week`)}</p>` : ''}
     <div class="act-types" id="act-types">${types.map((k) => [k, ACT_TYPES[k]]).map(([k, t]) => `
       <button type="button" class="act-type${k === actDraft.type ? ' active' : ''}" data-action="act-type" data-v="${k}"><span>${t.ico}</span>${t.name}</button>`).join('')}</div>
     <div id="act-name-row" style="margin-top:12px${actDraft.type === 'other' ? '' : ';display:none'}">
-      <label class="small muted" for="act-name">運動名稱</label>
-      <input class="inp" id="act-name" maxlength="20" placeholder="例如：攀岩、拳擊" value="${a && a.name ? esc(a.name) : ''}">
+      <label class="small muted" for="act-name">${L(`運動名稱`, `Activity`)}</label>
+      <input class="inp" id="act-name" maxlength="20" placeholder="${L(`例如：攀岩、拳擊`, `e.g. climbing, boxing`)}" value="${a && a.name ? esc(a.name) : ''}">
     </div>
-    <div class="act-date-row"><label class="small muted" for="act-date">日期</label>
+    <div class="act-date-row"><label class="small muted" for="act-date">${L(`日期`, `Date`)}</label>
       <input class="inp" id="act-date" type="date" value="${a ? a.date : today}" max="${today}"></div>
     <div class="row act-fields">
-      <div><label class="small muted" for="act-min">時間（分鐘）</label>
-        <input class="inp" id="act-min" type="text" inputmode="numeric" value="${a ? a.min : ''}" placeholder="例如 45"></div>
-      <div id="act-dist-box"><label class="small muted" for="act-dist" id="act-dist-label">距離</label>
-        <input class="inp" id="act-dist" type="text" inputmode="decimal" value="${a && a.dist ? fmtW(a.dist) : ''}" placeholder="選填"></div>
+      <div><label class="small muted" for="act-min">${L(`時間（分鐘）`, `Time (minutes)`)}</label>
+        <input class="inp" id="act-min" type="text" inputmode="numeric" value="${a ? a.min : ''}" placeholder="${L(`例如 45`, `e.g. 45`)}"></div>
+      <div id="act-dist-box"><label class="small muted" for="act-dist" id="act-dist-label">${L(`距離`, `Distance`)}</label>
+        <input class="inp" id="act-dist" type="text" inputmode="decimal" value="${a && a.dist ? fmtW(a.dist) : ''}" placeholder="${L(`選填`, `Optional`)}"></div>
     </div>
-    <label class="small muted" style="display:block;margin-top:12px">強度</label>
+    <label class="small muted" style="display:block;margin-top:12px">${L(`強度`, `Intensity`)}</label>
     <div class="seg act-level" id="act-level">${ACT_LEVELS.map((l, i) => `<button type="button" class="${i === actDraft.level ? 'active' : ''}" data-action="act-level" data-v="${i}">${l}</button>`).join('')}</div>
     <div class="act-kcal" id="act-kcal"></div>
-    <label class="small muted" for="act-note" style="display:block;margin-top:10px">備註</label>
-    <textarea id="act-note" placeholder="選填" maxlength="500" style="min-height:56px">${a ? esc(a.note) : ''}</textarea>
+    <label class="small muted" for="act-note" style="display:block;margin-top:10px">${L(`備註`, `Notes`)}</label>
+    <textarea id="act-note" placeholder="${L(`選填`, `Optional`)}" maxlength="500" style="min-height:56px">${a ? esc(a.note) : ''}</textarea>
     <div class="btn-row">
-      ${a ? `<button type="button" class="btn btn-danger" data-action="act-del" data-id="${esc(a.id)}">刪除</button>` : ''}
-      <button type="button" class="btn btn-primary" data-action="act-save" data-id="${a ? esc(a.id) : ''}" style="flex:2">儲存</button>
+      ${a ? `<button type="button" class="btn btn-danger" data-action="act-del" data-id="${esc(a.id)}">${L(`刪除`, `Delete`)}</button>` : ''}
+      <button type="button" class="btn btn-primary" data-action="act-save" data-id="${a ? esc(a.id) : ''}" style="flex:2">${L(`儲存`, `Save`)}</button>
     </div>`);
   updateActForm();
 }
@@ -574,21 +574,21 @@ function updateActForm() {
   const distBox = $('#act-dist-box');
   if (distBox) {
     distBox.style.display = t.dist ? '' : 'none';
-    $('#act-dist-label').textContent = t.dist === 'm' ? '距離（公尺）' : '距離（公里）';
+    $('#act-dist-label').textContent = t.dist === 'm' ? L('距離（公尺）', 'Distance (m)') : L('距離（公里）', 'Distance (km)');
   }
   const min = parseNum($('#act-min').value) || 0;
   const date = $('#act-date').value || ymd(Date.now());
   const w = actWeight(date);
   $('#act-kcal').innerHTML = min
-    ? `大約消耗 <b class="num">${actKcal(actDraft.type, actDraft.level, min, date)}</b> kcal<small>依體重 ${fmtW(w.kg)} kg${w.guess ? '（還沒記過體重，先用 55 kg）' : ''}估算</small>`
-    : '<small>填時間就會估算消耗的熱量</small>';
+    ? `${L(`大約消耗`, `Burned about `)} <b class="num">${actKcal(actDraft.type, actDraft.level, min, date)}</b> kcal<small>${L(`依體重 ${fmtW(w.kg)} kg`, `based on ${fmtW(w.kg)} kg`)}${w.guess ? L('（還沒記過體重，先用 55 kg）', ' (no weight logged yet, using 55 kg)') : ''}${L(`估算`, ``)}</small>`
+    : L('<small>填時間就會估算消耗的熱量</small>', '<small>Enter the time to estimate calories burned</small>');
 }
 
 function saveActivity(id) {
   const min = Math.round(parseNum($('#act-min').value) || 0);
-  if (!min || min > 1440) { $('#act-min').focus(); toast('填一下運動了幾分鐘'); return; }
+  if (!min || min > 1440) { $('#act-min').focus(); toast(L('填一下運動了幾分鐘', 'Enter how many minutes you worked out')); return; }
   const date = $('#act-date').value;
-  if (!/^\d{4}-\d\d-\d\d$/.test(date) || date > ymd(Date.now())) { toast('日期不對'); return; }
+  if (!/^\d{4}-\d\d-\d\d$/.test(date) || date > ymd(Date.now())) { toast(L('日期不對', 'That date isn\'t right')); return; }
   const t = ACT_TYPES[actDraft.type];
   const dist = t.dist ? Math.min(100000, parseNum($('#act-dist').value) || 0) : 0;
   const name = actDraft.type === 'other' ? $('#act-name').value.trim().slice(0, 20) : '';
@@ -610,14 +610,14 @@ function saveActivity(id) {
   saveState();
   closeModal();
   render();
-  toast(`已記錄${actName(data)} ${min} 分鐘`);
+  toast(`${L(`已記錄${actName(data)} ${min} 分鐘`, `Logged ${actName(data)} ${min} min`)}`);
 }
 
 function activityRowHtml(a) {
   const d = dateFromKey(a.date);
   return `
     <button type="button" class="card session act-row" data-action="act-edit" data-id="${esc(a.id)}">
-      <div class="s-date">${d.getDate()}<small>週${WEEKDAY[d.getDay()]}</small></div>
+      <div class="s-date">${d.getDate()}<small>${L(`週${WEEKDAY[d.getDay()]}`, `${WEEKDAY[d.getDay()]}`)}</small></div>
       <div class="act-main"><span class="chip act-chip">${actType(a).ico} ${esc(actName(a))}</span><span class="act-meta num">${actMeta(a)}</span></div>
       <svg class="s-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
     </button>`;
@@ -629,7 +629,7 @@ function activityRowHtml(a) {
 // bf：補記之前的訓練 { at: 那天幾點開始, min: 練了幾分鐘 }
 function startSession(dayId, bf = null) {
   const day = dayById(dayId);
-  if (!day.items.length) { toast('這天還沒有動作，先到「我的」→ 課表加動作'); return; }
+  if (!day.items.length) { toast(L('這天還沒有動作，先到「我的」→ 課表加動作', 'This day has no exercises yet. Add some under Me → Program')); return; }
   openCards = new Set();
   const startedAt = bf ? bf.at : Date.now();
   state.active = {
@@ -673,31 +673,31 @@ function openBackfill() {
   const next = nextDayId();
   const days = prog().days.filter((d) => !isActDay(d)).map((d) => `<button type="button" class="pick${d.id === next ? ' active' : ''}" data-action="bf-day" data-id="${esc(d.id)}" aria-pressed="${d.id === next}">${esc(d.name)}</button>`).join('');
   openModal(`
-    <h2>補記訓練</h2>
-    <p class="small muted">之前練過忘了記？選日期和課表，接著跟平常一樣填重量、打勾，最後按「完成訓練」就會記在那天。</p>
-    <label class="bf-label" for="bf-date">哪一天</label>
+    <h2>${L(`補記訓練`, `Log a past workout`)}</h2>
+    <p class="small muted">${L(`之前練過忘了記？選日期和課表，接著跟平常一樣填重量、打勾，最後按「完成訓練」就會記在那天。`, `Trained before but forgot to log it? Pick the date and program, then fill in weights and tick sets as usual. Tap Finish workout and it's saved on that day.`)}</p>
+    <label class="bf-label" for="bf-date">${L(`哪一天`, `Which day`)}</label>
     <input class="inp" id="bf-date" type="date" max="${today}" value="${ymd(Date.now() - 864e5)}">
-    <div class="bf-label">練哪個課表</div>
+    <div class="bf-label">${L(`練哪個課表`, `Which program day`)}</div>
     <div class="lib" id="bf-days">${days}</div>
-    <label class="bf-label" for="bf-min">練了多久</label>
-    <div class="row"><input class="inp" id="bf-min" type="number" inputmode="numeric" min="5" max="300" value="${TARGET_MIN}" style="flex:1"><span class="muted">分鐘</span></div>
+    <label class="bf-label" for="bf-min">${L(`練了多久`, `How long`)}</label>
+    <div class="row"><input class="inp" id="bf-min" type="number" inputmode="numeric" min="5" max="300" value="${TARGET_MIN}" style="flex:1"><span class="muted">${L(`分鐘`, `min`)}</span></div>
     <div class="btn-row">
-      <button type="button" class="btn btn-ghost" data-action="close-modal">取消</button>
-      <button type="button" class="btn btn-primary" data-action="bf-go" style="flex:2">開始補記</button>
+      <button type="button" class="btn btn-ghost" data-action="close-modal">${L(`取消`, `Cancel`)}</button>
+      <button type="button" class="btn btn-primary" data-action="bf-go" style="flex:2">${L(`開始補記`, `Start logging`)}</button>
     </div>`);
 }
 function startBackfill() {
   const date = $('#bf-date').value;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > ymd(Date.now())) { toast('選今天或以前的日期'); return; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > ymd(Date.now())) { toast(L('選今天或以前的日期', 'Pick today or an earlier date')); return; }
   const id = $('#bf-days .pick.active')?.dataset.id;
-  if (!id) { toast('選一個課表'); return; }
+  if (!id) { toast(L('選一個課表', 'Pick a program day')); return; }
   const min = Math.min(300, Math.max(5, parseInt($('#bf-min').value, 10) || TARGET_MIN));
   const [y, m, d] = date.split('-').map(Number);
   // 那天傍晚 6 點開始（今天的話不能比現在晚）
   const at = Math.min(new Date(y, m - 1, d, 18).getTime(), Date.now() - min * 60000);
   closeModal();
   startSession(id, { at, min });
-  toast(`補記 ${m}/${d} 的${dayById(id).name}`);
+  toast(`${L(`補記 ${m}/${d} 的${dayById(id).name}`, `Logging ${dayById(id).name} for ${m}/${d}`)}`);
 }
 
 function activeCounts() {
@@ -764,7 +764,7 @@ function discardSession() {
   saveState();
   releaseWakeLock();
   render();
-  toast('已放棄這次訓練');
+  toast(L('已放棄這次訓練', 'Workout discarded'));
 }
 
 const doneCount = (it) => it.sets.filter((x) => x.done).length;
@@ -793,9 +793,9 @@ function toggleRound(a, b, s) {
       const x = items[m].sets[s];
       if (!x) continue;
       const k = (x.d || []).findIndex((d) => d.w == null || !d.r);
-      const [sel, msg] = x.w == null ? [`.set[data-i="${m}"][data-s="${s}"]`, `先填${exById(items[m].exId).name}的重量喔`]
-        : !x.r ? [`.set[data-i="${m}"][data-s="${s}"]`, '次數要大於 0']
-        : k >= 0 ? [`.set-drop[data-i="${m}"][data-s="${s}"][data-k="${k}"]`, '先填遞減的重量喔'] : [];
+      const [sel, msg] = x.w == null ? [`.set[data-i="${m}"][data-s="${s}"]`, `${L(`先填${exById(items[m].exId).name}的重量喔`, `Enter the weight for ${exById(items[m].exId).name} first`)}`]
+        : !x.r ? [`.set[data-i="${m}"][data-s="${s}"]`, L('次數要大於 0', 'Reps must be more than 0')]
+        : k >= 0 ? [`.set-drop[data-i="${m}"][data-s="${s}"][data-k="${k}"]`, L('先填遞減的重量喔', 'Enter the drop set weight first')] : [];
       if (sel) {
         const row = $(sel);
         if (row) { row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake'); $('input', row).focus(); }
@@ -817,7 +817,7 @@ function toggleRound(a, b, s) {
   if (after !== before && (after < a || after > b)) {
     if (after >= 0) scrollToCard(after);
     else {
-      toast('全部完成！🎉');
+      toast(L('全部完成！🎉', 'All done! 🎉'));
       setTimeout(() => $('[data-action=finish]')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' }), 150);
     }
   }
@@ -844,15 +844,15 @@ function toggleSet(i, s, rowEl) {
       const input = $('input[data-field="w"]', rowEl);
       rowEl.classList.remove('shake'); void rowEl.offsetWidth; rowEl.classList.add('shake');
       input.focus();
-      toast('先填重量喔');
+      toast(L('先填重量喔', 'Enter a weight first'));
       return;
     }
-    if (!set.r) { toast('次數要大於 0'); return; }
+    if (!set.r) { toast(L('次數要大於 0', 'Reps must be more than 0')); return; }
     const k = (set.d || []).findIndex((d) => d.w == null || !d.r);
     if (k >= 0) {
       const drop = $(`.set-drop[data-i="${i}"][data-s="${s}"][data-k="${k}"]`);
       if (drop) { drop.classList.remove('shake'); void drop.offsetWidth; drop.classList.add('shake'); $('input', drop).focus(); }
-      toast(set.d[k].w == null ? '先填遞減的重量喔' : '遞減的次數要大於 0');
+      toast(set.d[k].w == null ? L('先填遞減的重量喔', 'Enter the drop set weight first') : L('遞減的次數要大於 0', 'Drop set reps must be more than 0'));
       return;
     }
     set.done = true;
@@ -871,7 +871,7 @@ function toggleSet(i, s, rowEl) {
     $('#ex-list').innerHTML = exListHtml();
     if (after >= 0) scrollToCard(after);
     else {
-      toast('全部完成！🎉');
+      toast(L('全部完成！🎉', 'All done! 🎉'));
       setTimeout(() => $('[data-action=finish]')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' }), 150);
     }
   } else {
@@ -893,9 +893,9 @@ function nextSetText() {
   const k = it.sets.findIndex((x) => !x.done);
   if (k < 0) return '';
   const [ga, gb] = ssRange(a.items, i, liveSs);
-  if (ga !== gb) return `接著：超級組第 ${k + 1} 輪 · ${a.items.slice(ga, gb + 1).map((x) => exById(x.exId).name).join(' ＋ ')}`;
+  if (ga !== gb) return `${L(`接著：超級組第 ${k + 1} 輪 · ${a.items.slice(ga, gb + 1).map((x) => exById(x.exId).name).join(' ＋ ')}`, `Next: superset round ${k + 1} · ${a.items.slice(ga, gb + 1).map((x) => exById(x.exId).name).join(' ＋ ')}`)}`;
   const set = it.sets[k];
-  return `接著：${exById(it.exId).name}${set.w != null ? ` · ${fmtW(set.w)}${a.unit} × ${set.r}` : ''}`;
+  return `${L(`接著：${exById(it.exId).name}`, `Next: ${exById(it.exId).name}`)}${set.w != null ? ` · ${fmtW(set.w)}${a.unit} × ${set.r}` : ''}`;
 }
 
 function startRest(sec) {
@@ -928,8 +928,8 @@ function tickRest() {
     if (!rest.alerted) {
       rest.alerted = true;
       el.classList.add('ended');
-      $('.rest-label', el).textContent = '休息結束';
-      $('#rest-time').textContent = '上！';
+      $('.rest-label', el).textContent = L('休息結束', 'Rest\'s over');
+      $('#rest-time').textContent = L('上！', 'Go!');
       arc.style.strokeDashoffset = RING_C;
       beep();
       if (navigator.vibrate) navigator.vibrate([300, 120, 300, 120, 300]);
@@ -938,7 +938,7 @@ function tickRest() {
     if (left < -6) stopRest(true); // 提醒留著，等使用者點掉
     return;
   }
-  $('.rest-label', el).textContent = '組間休息';
+  $('.rest-label', el).textContent = L('組間休息', 'Rest');
   $('#rest-time').textContent = clock(Math.ceil(left));
   arc.style.strokeDasharray = RING_C;
   arc.style.strokeDashoffset = RING_C * (1 - Math.min(1, left / rest.total));
@@ -948,14 +948,14 @@ function tickRest() {
 function restAlert() {
   const next = nextSetText().replace(/^接著：/, '');
   if (document.hidden && restNotifyOn() && !pushOn()) {
-    navigator.serviceWorker.ready.then((reg) => reg.showNotification('休息結束，該上了！', {
-      body: next ? `下一組：${next}` : '', tag: 'rest', renotify: true, icon: 'icon-192.png', vibrate: [300, 120, 300],
+    navigator.serviceWorker.ready.then((reg) => reg.showNotification(L('休息結束，該上了！', 'Rest\'s over. Time for the next set!'), {
+      body: next ? `${L(`下一組：${next}`, `Next set: ${next}`)}` : '', tag: 'rest', renotify: true, icon: 'icon-192.png', vibrate: [300, 120, 300],
     })).catch(() => {});
   }
   const pop = $('#rest-pop');
   restAlert.n = (restAlert.n || 0) + 1;
   $('.mascot-pop', pop).src = `mascots/${restAlert.n % 2 ? 'lulu' : 'mimi'}.png`;
-  $('#rest-pop-next').textContent = next ? `下一組：${next}` : '';
+  $('#rest-pop-next').textContent = next ? `${L(`下一組：${next}`, `Next set: ${next}`)}` : '';
   pop.hidden = false;
   requestAnimationFrame(() => pop.classList.add('show'));
 }
@@ -983,7 +983,7 @@ async function setRestNotify(input, auto = false) {
   if (perm !== 'granted') {
     input.checked = false;
     if (auto) localStorage.setItem(NOTIFY_KEY, 'off');
-    say(perm === 'denied' ? '通知被關掉了，要到手機設定 → 通知 → Fit App 打開' : '沒有允許通知');
+    say(perm === 'denied' ? L('通知被關掉了，要到手機設定 → 通知 → Fit App 打開', 'Notifications are blocked. Turn them on in your phone\'s Settings → Notifications → Fit App') : L('沒有允許通知', 'Notifications weren\'t allowed'));
     return;
   }
   // 能用伺服器推播就用（iPhone 只能這樣）；不行的話 Android 還是可以 App 自己跳
@@ -996,7 +996,7 @@ async function setRestNotify(input, auto = false) {
     } catch (e) { st = 0; }
     if (st !== 200) {
       input.checked = false;
-      say(st === 401 ? '登入過期了，到「我的」重新登入' : '連不上伺服器，等一下再試一次');
+      say(st === 401 ? L('登入過期了，到「我的」重新登入', 'You\'ve been signed out. Sign in again under Me') : L('連不上伺服器，等一下再試一次', 'Can\'t reach the server. Try again in a moment'));
       return;
     }
     try {
@@ -1006,7 +1006,7 @@ async function setRestNotify(input, auto = false) {
       if (!sub) throw new Error('no sub');
     } catch (e) {
       input.checked = false;
-      say('開不了推播，等一下再試一次');
+      say(L('開不了推播，等一下再試一次', 'Couldn\'t turn on push notifications. Try again in a moment'));
       return;
     }
   } else if (isIos()) {
@@ -1015,7 +1015,7 @@ async function setRestNotify(input, auto = false) {
     return;
   }
   localStorage.setItem(NOTIFY_KEY, '1');
-  toast(auto ? '休息結束時會跳通知；不想要可以到「我的」關掉' : '休息結束時會跳通知，切到別的 App 也會');
+  toast(auto ? L('休息結束時會跳通知；不想要可以到「我的」關掉', 'You\'ll get a notification when rest ends. Turn it off under Me if you don\'t want it') : L('休息結束時會跳通知，切到別的 App 也會', 'You\'ll get a notification when rest ends, even in another app'));
   if (!auto) render();
 }
 
@@ -1043,7 +1043,7 @@ const swReg = () => Promise.race([navigator.serviceWorker.ready, new Promise((ok
 // 這支手機的推播失效了：關掉開關，也要講，不然會以為還開著
 function restNotifyLost() {
   localStorage.removeItem(NOTIFY_KEY);
-  toast('休息通知失效了，到「我的」重新打開');
+  toast(L('休息通知失效了，到「我的」重新打開', 'Rest notifications stopped working. Turn them on again under Me'));
 }
 async function scheduleRestPush() {
   restPushId = null;
@@ -1061,7 +1061,7 @@ async function scheduleRestPush() {
     fetch(`${AI_URL}/rest`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ sub: sub.toJSON(), id, ts: Date.now(), delay: Math.max(0, (rest.endsAt - Date.now()) / 1000), body: (next ? `下一組：${next}` : '').slice(0, 120) }),
+      body: JSON.stringify({ lang: LANG, sub: sub.toJSON(), id, ts: Date.now(), delay: Math.max(0, (rest.endsAt - Date.now()) / 1000), body: (next ? `${L(`下一組：${next}`, `Next set: ${next}`)}` : '').slice(0, 120) }),
     }).then((r) => { aiSeen = Date.now(); if (r.status === 410 || r.status === 403) restNotifyLost(); }).catch(() => { /* 沒網路：回到 App 時畫面上還是會提醒 */ });
   } catch (e) { restPushId = null; }
 }
@@ -1070,17 +1070,17 @@ let pushTest = null;
 async function startPushTest() {
   const lines = [];
   const add = (ok, t) => lines.push(`<li class="${ok ? 'pt-ok' : 'pt-bad'}">${ok ? '✓' : '✗'} ${t}</li>`);
-  add(Notification.permission === 'granted', `通知權限：${Notification.permission === 'granted' ? '已允許' : '沒有允許（設定 → 通知 → Fit App）'}`);
+  add(Notification.permission === 'granted', `${L(`通知權限：`, `Notification permission: `)}${Notification.permission === 'granted' ? L('已允許', 'allowed') : L('沒有允許（設定 → 通知 → Fit App）', 'not allowed (Settings → Notifications → Fit App)')}`);
   const reg = await swReg();
-  add(!!reg, reg ? 'App 的背景程式已裝好' : 'App 的背景程式沒裝好：把 App 完全關掉再打開');
+  add(!!reg, reg ? L('App 的背景程式已裝好', 'The app\'s background worker is installed') : L('App 的背景程式沒裝好：把 App 完全關掉再打開', 'The app\'s background worker isn\'t installed: fully close the app and open it again'));
   const sub = reg && await pushCurrent(reg).catch(() => null);
-  add(!!sub, sub ? `推播訂閱：${new URL(sub.endpoint).hostname}` : '沒有推播訂閱：把開關關掉再打開');
+  add(!!sub, sub ? `${L(`推播訂閱：${new URL(sub.endpoint).hostname}`, `Push subscription: ${new URL(sub.endpoint).hostname}`)}` : L('沒有推播訂閱：把開關關掉再打開', 'No push subscription: turn the switch off and on again'));
   const token = await window.cloud.idToken();
   let st = 0;
   try { st = (await aiFetch('/rest/check', { method: 'POST', headers: { Authorization: `Bearer ${token}` } })).status; } catch (e) { st = 0; }
-  add(st === 200, st === 200 ? '伺服器：這個帳號可以用推播' : st === 403 ? '伺服器：這個帳號不在名單上' : `伺服器連不上（${st || '沒網路'}）`);
+  add(st === 200, st === 200 ? L('伺服器：這個帳號可以用推播', 'Server: this account can use push') : st === 403 ? L('伺服器：這個帳號不在名單上', 'Server: this account isn\'t on the list') : `${L(`伺服器連不上（`, `Can't reach the server (`)}${st || L('沒網路', 'no internet')}）`);
   if (!sub || st !== 200) {
-    openModal(`<h2>測試通知</h2><ul class="push-test">${lines.join('')}</ul><div class="btn-row"><button type="button" class="btn btn-primary" data-action="close-modal">好</button></div>`);
+    openModal(`<h2>${L(`測試通知`, `Test notification`)}</h2><ul class="push-test">${lines.join('')}</ul><div class="btn-row"><button type="button" class="btn btn-primary" data-action="close-modal">${L(`好`, `OK`)}</button></div>`);
     return;
   }
   const id = 'test-' + uid();
@@ -1090,11 +1090,11 @@ async function startPushTest() {
   fetch(`${AI_URL}/rest`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ sub: sub.toJSON(), id, delay: 10, body: '這是測試通知，看到就代表休息提醒可以用了' }),
+    body: JSON.stringify({ lang: LANG, sub: sub.toJSON(), id, delay: 10, body: L('這是測試通知，看到就代表休息提醒可以用了', 'This is a test notification. If you see it, rest reminders work') }),
   }).then((r) => { if (pushTest && pushTest.id === id) pushTest.res = r.status; }).catch((e) => { if (pushTest && pushTest.id === id) pushTest.res = 'cut'; });
-  openModal(`<h2>測試通知</h2><ul class="push-test">${lines.join('')}</ul>
-    <p><b>現在就鎖螢幕或切到別的 App</b>，10 秒後應該會跳通知。回到 Fit App 時這裡會告訴你結果。</p>
-    <div class="btn-row"><button type="button" class="btn btn-ghost" data-action="close-modal">關閉</button></div>`);
+  openModal(`<h2>${L(`測試通知`, `Test notification`)}</h2><ul class="push-test">${lines.join('')}</ul>
+    <p><b>${L(`現在就鎖螢幕或切到別的 App`, `Lock your screen or switch to another app now`)}</b>${L(`，10 秒後應該會跳通知。回到 Fit App 時這裡會告訴你結果。`, `. A notification should appear in 10 seconds. Come back to Fit App and you'll see the result here.`)}</p>
+    <div class="btn-row"><button type="button" class="btn btn-ghost" data-action="close-modal">${L(`關閉`, `Close`)}</button></div>`);
 }
 async function showPushTestResult() {
   const t = pushTest;
@@ -1104,14 +1104,14 @@ async function showPushTestResult() {
   const mine = log && log.id === t.id ? log : null;
   const add = (ok, s) => t.lines.push(`<li class="${ok ? 'pt-ok' : 'pt-bad'}">${ok ? '✓' : '✗'} ${s}</li>`);
   let verdict;
-  if (!mine) { add(false, '伺服器沒有收到這次的請求'); verdict = '請求在送出前就被擋住了（可能是網路），再試一次。'; }
-  else if (mine.step === 'waiting') { add(true, '伺服器收到了'); add(false, '伺服器等到一半就被停掉，沒有送出'); verdict = 'App 切到背景時連線被 iPhone 切斷，伺服器也跟著停了。這個要改伺服器的做法，把這個畫面截圖給 Claude。'; }
-  else if (mine.step === 'cancelled') { add(true, '伺服器收到了'); add(false, '被取消了（App 在時間到之前又排了別的休息）'); verdict = '再試一次，送出後不要在 App 裡按別的。'; }
-  else if (mine.step === 'rejected') { add(true, '伺服器收到了'); add(false, `推播服務拒收（${mine.status}）`); verdict = '把開關關掉再打開重新訂閱，再試一次；還是不行就截圖給 Claude。'; }
-  else { add(true, '伺服器收到了'); add(true, `已經送給推播服務（${mine.status}）`); verdict = '伺服器這邊都成功了。沒看到通知的話：檢查 設定 → 通知 → Fit App 是否允許「鎖定畫面」和「橫幅」，也確認沒有開專注模式。'; }
-  if (t.res != null) t.lines.push(`<li class="pt-note">App 收到的回應：${t.res === 'cut' ? '連線中斷' : t.res}</li>`);
-  openModal(`<h2>測試結果</h2><ul class="push-test">${t.lines.join('')}</ul><p>${verdict}</p>
-    <div class="btn-row"><button type="button" class="btn btn-primary" data-action="close-modal">好</button></div>`);
+  if (!mine) { add(false, L('伺服器沒有收到這次的請求', 'The server didn\'t get this request')); verdict = L('請求在送出前就被擋住了（可能是網路），再試一次。', 'The request was blocked before it was sent (maybe the network). Try again.'); }
+  else if (mine.step === 'waiting') { add(true, L('伺服器收到了', 'The server got it')); add(false, L('伺服器等到一半就被停掉，沒有送出', 'The server stopped halfway and didn\'t send it')); verdict = L('App 切到背景時連線被 iPhone 切斷，伺服器也跟著停了。這個要改伺服器的做法，把這個畫面截圖給 Claude。', 'The iPhone cut the connection when the app went to the background, and the server stopped too. This needs a server change. Send a screenshot of this screen to the developer.'); }
+  else if (mine.step === 'cancelled') { add(true, L('伺服器收到了', 'The server got it')); add(false, L('被取消了（App 在時間到之前又排了別的休息）', 'Cancelled (the app scheduled another rest before time was up)')); verdict = L('再試一次，送出後不要在 App 裡按別的。', 'Try again, and don\'t tap anything else in the app after sending.'); }
+  else if (mine.step === 'rejected') { add(true, L('伺服器收到了', 'The server got it')); add(false, `${L(`推播服務拒收（${mine.status}）`, `The push service refused it (${mine.status})`)}`); verdict = L('把開關關掉再打開重新訂閱，再試一次；還是不行就截圖給 Claude。', 'Turn the switch off and on to subscribe again, then retry. If it still fails, send a screenshot to the developer.'); }
+  else { add(true, L('伺服器收到了', 'The server got it')); add(true, `${L(`已經送給推播服務（${mine.status}）`, `Sent to the push service (${mine.status})`)}`); verdict = L('伺服器這邊都成功了。沒看到通知的話：檢查 設定 → 通知 → Fit App 是否允許「鎖定畫面」和「橫幅」，也確認沒有開專注模式。', 'Everything worked on the server side. If you didn\'t see it: check Settings → Notifications → Fit App allows Lock Screen and Banners, and that Focus mode is off.'); }
+  if (t.res != null) t.lines.push(`<li class="pt-note">${L(`App 收到的回應：`, `Response the app got: `)}${t.res === 'cut' ? L('連線中斷', 'connection lost') : t.res}</li>`);
+  openModal(`<h2>${L(`測試結果`, `Test result`)}</h2><ul class="push-test">${t.lines.join('')}</ul><p>${verdict}</p>
+    <div class="btn-row"><button type="button" class="btn btn-primary" data-action="close-modal">${L(`好`, `OK`)}</button></div>`);
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && pushTest) setTimeout(showPushTestResult, 1500);
@@ -1174,26 +1174,26 @@ function renderTrain() {
 // 我的 → 課表：看課表、編輯、匯入
 function planPageHtml() {
   return `
-    <button type="button" class="link-btn back-link" data-action="me-view" data-v="main">‹ 回到我的</button>
+    <button type="button" class="link-btn back-link" data-action="me-view" data-v="main">${L(`‹ 回到我的`, `‹ Back to mine`)}</button>
     ${planViewHtml()}`;
 }
 
 // 組間休息：我的 → 運動 直接改
 const REST_OPTS = [30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300];
-const restLabel = (sec) => (sec < 60 ? `${sec} 秒` : sec % 60 ? `${Math.floor(sec / 60)} 分 ${sec % 60} 秒` : `${sec / 60} 分鐘`);
+const restLabel = (sec) => (sec < 60 ? `${L(`${sec} 秒`, `${sec} sec`)}` : sec % 60 ? `${L(`${Math.floor(sec / 60)} 分 ${sec % 60} 秒`, `${Math.floor(sec / 60)} min ${sec % 60} sec`)}` : `${L(`${sec / 60} 分鐘`, `${sec / 60} min`)}`);
 const NOTIFY_KEY = 'fitapp.restNotify'; // 這支手機：休息結束時 App 在背景也跳通知
 const canNotify = () => 'Notification' in window && 'serviceWorker' in navigator;
 const restNotifyOn = () => canNotify() && localStorage.getItem(NOTIFY_KEY) === '1' && Notification.permission === 'granted';
 function restNotifyHint() {
-  if (!canNotify() && !isIos()) return '這個瀏覽器不支援通知';
+  if (!canNotify() && !isIos()) return L('這個瀏覽器不支援通知', 'This browser doesn\'t support notifications');
   const signed = !!(window.cloud && window.cloud.signedIn());
   if (isIos()) {
-    if (!canPush() || !isStandalone()) return 'iPhone 要從主畫面的 Fit App 圖示打開，才能開這個（iOS 16.4 以上）';
-    if (!signed) return '要先在下面登入雲端同步才能開：休息結束由伺服器送通知過來';
-    if (!pushReady) return '伺服器的推播還沒設定好，設好之後這裡就能開';
-    return '切到別的 App 或鎖螢幕時，休息結束會跳通知（由伺服器送來，要有網路）';
+    if (!canPush() || !isStandalone()) return L('iPhone 要從主畫面的 Fit App 圖示打開，才能開這個（iOS 16.4 以上）', 'On iPhone, open Fit App from its home screen icon to turn this on (iOS 16.4 or later)');
+    if (!signed) return L('要先在下面登入雲端同步才能開：休息結束由伺服器送通知過來', 'Sign in to cloud sync below first: the server sends the notification when rest ends');
+    if (!pushReady) return L('伺服器的推播還沒設定好，設好之後這裡就能開', 'The server\'s push isn\'t set up yet. You can turn this on once it is');
+    return L('切到別的 App 或鎖螢幕時，休息結束會跳通知（由伺服器送來，要有網路）', 'When you switch apps or lock the screen, you get a notification when rest ends (sent by the server, needs internet)');
   }
-  return pushPossible() ? '切到別的 App 或鎖螢幕時，休息結束會跳通知（要有網路）' : '切到別的 App 時跳系統通知，螢幕鎖住時可能收不到';
+  return pushPossible() ? L('切到別的 App 或鎖螢幕時，休息結束會跳通知（要有網路）', 'When you switch apps or lock the screen, you get a notification when rest ends (needs internet)') : L('切到別的 App 時跳系統通知，螢幕鎖住時可能收不到', 'Shows a notification when you switch apps. You may not get it when the screen is locked');
 }
 function restCardHtml() {
   const opts = [...new Set([...REST_OPTS, state.restSec])].sort((a, b) => a - b)
@@ -1201,19 +1201,19 @@ function restCardHtml() {
   return `
     <div class="card feat-card">
       <div class="feat-row">
-        <label class="feat-main" for="rest-sec"><b>組間休息</b><small>打勾完成一組後開始倒數，時間到會跳提醒</small></label>
+        <label class="feat-main" for="rest-sec"><b>${L(`組間休息`, `Rest between sets`)}</b><small>${L(`打勾完成一組後開始倒數，時間到會跳提醒`, `Counts down after you tick a set and alerts you when time's up`)}</small></label>
         <select id="rest-sec" class="btn btn-ghost rest-sel">${opts}</select>
       </div>
       <label class="feat-row">
-        <span class="feat-main"><b>切換 App 也通知</b><small>${restNotifyHint()}</small></span>
+        <span class="feat-main"><b>${L(`切換 App 也通知`, `Notify in other apps`)}</b><small>${restNotifyHint()}</small></span>
         <input type="checkbox" class="switch" id="rest-notify" role="switch"${restNotifyOn() && (!isIos() || pushPossible()) ? ' checked' : ''}${!canNotify() || (isIos() && !pushPossible()) ? ' disabled' : ''}>
       </label>
-      ${pushOn() ? '<button type="button" class="btn btn-ghost btn-block push-test-btn" data-action="push-test">傳一則測試通知（10 秒後）</button>' : ''}
+      ${pushOn() ? L('<button type="button" class="btn btn-ghost btn-block push-test-btn" data-action="push-test">傳一則測試通知（10 秒後）</button>', '<button type="button" class="btn btn-ghost btn-block push-test-btn" data-action="push-test">Send a test notification (in 10 seconds)</button>') : ''}
     </div>`;
 }
 
 /* 統計：訓練紀錄 / 動作進度 / 飲食體重 */
-const DATA_VIEWS = [['diet', '飲食體重'], ['train', '訓練紀錄'], ['ex', '動作進度'], ['body', '身體組成']];
+const DATA_VIEWS = [['diet', L('飲食體重', 'Food')], ['train', L('訓練紀錄', 'Workouts')], ['ex', L('動作進度', 'Progress')], ['body', L('身體組成', 'Body')]];
 function renderData() {
   const views = DATA_VIEWS.filter(([v]) => v !== 'diet' || dietOn());
   if (!views.some(([v]) => v === dataView)) dataView = 'train';
@@ -1233,32 +1233,32 @@ function dataSayHtml() {
   if (dataView === 'train') {
     if (!state.sessions.length && !(state.activities || []).length) return '';
     const done = weekDone(), total = perWeek();
-    line = done >= total ? `這週 ${done} 次全部練完了，超棒 ✨`
-      : done ? `這週練了 ${done} 次，還差 ${total - done} 次，一起加油！`
-        : '這週還沒練，今天來動一動吧～';
+    line = done >= total ? `${L(`這週 ${done} 次全部練完了，超棒 ✨`, `All ${done} workouts done this week. Amazing ✨`)}`
+      : done ? `${L(`這週練了 ${done} 次，還差 ${total - done} 次，一起加油！`, `${done} workouts this week, ${total - done} to go. You've got this!`)}`
+        : L('這週還沒練，今天來動一動吧～', 'No workouts yet this week. Let\'s move today~');
   } else if (dataView === 'ex') {
     who = 'lulu';
     if (progressGroup === OV || (!progressGroup && !progressEx)) {
       const O = overviewData();
-      line = O.up.length ? `本週有 ${O.up.length} 個動作變強了，${exById(O.up[0].id).name} ${gainText(O.up[0])}！`
-        : O.week.n ? '本週還沒有變重的動作，下次挑一個加點重量吧～' : '這週還沒練，練完我幫你看哪裡進步～';
+      line = O.up.length ? `${L(`本週有 ${O.up.length} 個動作變強了，${exById(O.up[0].id).name} ${gainText(O.up[0])}！`, `${O.up.length} exercises got stronger this week. ${exById(O.up[0].id).name} ${gainText(O.up[0])}!`)}`
+        : O.week.n ? L('本週還沒有變重的動作，下次挑一個加點重量吧～', 'Nothing got heavier this week yet. Pick one to add a little weight next time~') : L('這週還沒練，練完我幫你看哪裡進步～', 'No workouts yet this week. Train and I\'ll show you what improved~');
       return `<div class="mascot mascot-say data-say" aria-hidden="true"><img src="mascots/lulu-avatar.png" alt=""><span>${esc(line)}</span></div>`;
     }
     if (progressEx === AN) {
       const A = groupAnalysis(progressGroup, anWeeks);
-      line = !A.sets ? `${periodName(anWeeks)}還沒練到${progressGroup}喔`
-        : anWeeks === 1 ? `本週${progressGroup}練了 ${A.sets} 組${A.plan ? `，課表排 ${A.plan} 組` : ''}`
-        : `${periodName(anWeeks)}${progressGroup}練了 ${A.sets} 組，每週平均 ${fmtW(Math.round((A.sets / anWeeks) * 10) / 10)} 組`;
+      line = !A.sets ? `${L(`${periodName(anWeeks)}還沒練到${progressGroup}喔`, `${periodName(anWeeks)}: no ${groupName(progressGroup)} sets yet`)}`
+        : anWeeks === 1 ? `${L(`本週${progressGroup}練了 ${A.sets} 組`, `${groupName(progressGroup)} this week: ${A.sets} sets`)}${A.plan ? `${L(`，課表排 ${A.plan} 組`, `, ${A.plan} planned`)}` : ''}`
+        : `${L(`${periodName(anWeeks)}${progressGroup}練了 ${A.sets} 組，每週平均 ${fmtW(Math.round((A.sets / anWeeks) * 10) / 10)} 組`, `${groupName(progressGroup)}, ${periodName(anWeeks)}: ${A.sets} sets, ${fmtW(Math.round((A.sets / anWeeks) * 10) / 10)} a week on average`)}`;
       return `<div class="mascot mascot-say data-say" aria-hidden="true"><img src="mascots/lulu-avatar.png" alt=""><span>${esc(line)}</span></div>`;
     }
     const best = progressEx && bestWeight(progressEx);
-    line = best ? `${exById(progressEx).name}最重做到 ${fmtW(best.w)} ${exUnit(progressEx)} 了，好厲害！`
-      : '練過之後，我幫你畫進步曲線～';
+    line = best ? `${L(`${exById(progressEx).name}最重做到 ${fmtW(best.w)} ${exUnit(progressEx)} 了，好厲害！`, `${exById(progressEx).name} is up to ${fmtW(best.w)} ${exUnit(progressEx)}. Impressive!`)}`
+      : L('練過之後，我幫你畫進步曲線～', 'Train a bit and I\'ll draw your progress curve~');
   } else {
     const days = Array.from({ length: 7 }, (_, i) => shiftDate(todayKey(), -i)).filter((k) => totalsOn(k).n).length;
-    line = days >= 6 ? `這 7 天記了 ${days} 天，好認真 ♡`
-      : days ? `這 7 天記了 ${days} 天，多記幾天比較看得出趨勢喔`
-        : '記下吃的東西，我幫你看這週的趨勢～';
+    line = days >= 6 ? `${L(`這 7 天記了 ${days} 天，好認真 ♡`, `Logged ${days} of the last 7 days. So dedicated ♡`)}`
+      : days ? `${L(`這 7 天記了 ${days} 天，多記幾天比較看得出趨勢喔`, `Logged ${days} of the last 7 days. A few more days makes the trend clearer`)}`
+        : L('記下吃的東西，我幫你看這週的趨勢～', 'Log what you eat and I\'ll show you this week\'s trend~');
   }
   return `<div class="mascot mascot-say data-say" aria-hidden="true"><img src="mascots/${who}-avatar.png" alt=""><span>${esc(line)}</span></div>`;
 }
@@ -1267,7 +1267,7 @@ function weekRingHtml(done, total) {
   const C = 2 * Math.PI * 22;
   const pct = Math.min(1, done / Math.max(1, total));
   return `
-    <div class="week-ring" role="img" aria-label="本週 ${done} / ${total} 次">
+    <div class="week-ring" role="img" aria-label="${L(`本週 ${done} / ${total} 次`, `${done} / ${total} this week`)}">
       <svg viewBox="0 0 52 52"><circle class="wr-track" cx="26" cy="26" r="22"/>
         <circle class="wr-arc" cx="26" cy="26" r="22" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - pct)}"/></svg>
       <span><b class="num">${done}</b><small>/${total}</small></span>
@@ -1283,8 +1283,8 @@ function pickerHtml() {
     ? (() => { const a = planActs().filter((x) => x.dayId === d.id).pop(); return a && { startedAt: dateFromKey(a.date).getTime() }; })()
     : [...state.sessions].reverse().find((s) => ofProg(s) && s.dayId === d.id)); // 不同課表的天可能同 id
   const sets = (d) => d.items.reduce((n, [, x]) => n + x, 0);
-  const actsOf = (d) => d.act.types.map((t) => `${ACT_TYPES[t].ico} ${ACT_TYPES[t].name}`).join('、');
-  const headline = week >= total ? '這週練完了，很棒 🎉' : state.sessions.length ? '今天繼續加油 💪' : '第一次訓練，開始吧！';
+  const actsOf = (d) => d.act.types.map((t) => `${ACT_TYPES[t].ico} ${ACT_TYPES[t].name}`).join(L('、', ', '));
+  const headline = week >= total ? L('這週練完了，很棒 🎉', 'All done this week. Great job 🎉') : state.sessions.length ? L('今天繼續加油 💪', 'Keep it up today 💪') : L('第一次訓練，開始吧！', 'Your first workout. Let\'s go!');
   const weekStart = ymd(startOfWeek(Date.now()));
   const weekActs = (state.activities || []).filter((a) => a.date >= weekStart).reverse();
 
@@ -1292,28 +1292,28 @@ function pickerHtml() {
   const hero = isActDay(suggested) ? `
     <button type="button" class="hero hero-act ${dayCls(suggested)}" data-action="start" data-day="${suggested.id}">
       <div class="hero-top">
-        <span class="hero-tag">${suggested.act.wd === now.getDay() ? '今天' : '下一個'}</span>
-        <span class="hero-meta">${suggested.act.wd != null ? `每週${WD_NAMES[suggested.act.wd]}` : '其他運動'}</span>
+        <span class="hero-tag">${suggested.act.wd === now.getDay() ? L('今天', 'Today') : L('下一個', 'Next')}</span>
+        <span class="hero-meta">${suggested.act.wd != null ? `${L(`每週${WD_NAMES[suggested.act.wd]}`, `Every ${WD_NAMES[suggested.act.wd]}`)}` : L('其他運動', 'Other activity')}</span>
       </div>
       <div class="hero-name">${esc(suggested.name)}</div>
       <div class="hero-focus">${esc(suggested.focus) || '&nbsp;'}</div>
       <div class="hero-list">${suggested.act.types.map((t) => `<span>${ACT_TYPES[t].ico} ${ACT_TYPES[t].name}</span>`).join('')}</div>
       <div class="hero-foot">
-        <span>${last ? `上次 ${md(last.startedAt)} · ${daysAgo(last.startedAt)}` : '還沒記過'}</span>
-        <span class="hero-cta">記錄運動 →</span>
+        <span>${last ? `${L(`上次 ${md(last.startedAt)} · ${daysAgo(last.startedAt)}`, `Last ${md(last.startedAt)} · ${daysAgo(last.startedAt)}`)}` : L('還沒記過', 'Not logged yet')}</span>
+        <span class="hero-cta">${L(`記錄運動 →`, `Log activity →`)}</span>
       </div>
     </button>` : `
     <button type="button" class="hero ${dayCls(suggested)}" data-action="start" data-day="${suggested.id}">
       <div class="hero-top">
-        <span class="hero-tag">下一個</span>
-        <span class="hero-meta">${sets(suggested)} 組 · ${suggested.items.length} 個動作</span>
+        <span class="hero-tag">${L(`下一個`, `Next`)}</span>
+        <span class="hero-meta">${L(`${sets(suggested)} 組 · ${suggested.items.length} 個動作`, `${sets(suggested)} sets · ${suggested.items.length} exercises`)}</span>
       </div>
       <div class="hero-name">${esc(suggested.name)}</div>
       <div class="hero-focus">${esc(suggested.focus) || '&nbsp;'}</div>
       <div class="hero-list">${suggested.items.map(([id, n, r]) => { const w = currentW(id); return `<span>${esc(exById(id).name)}<b>${n}×${r}</b>${w ? `<i class="num">${fmtW(w)} ${exUnit(id)}</i>` : ''}</span>`; }).join('')}</div>
       <div class="hero-foot">
-        <span>${last ? `上次 ${md(last.startedAt)} · ${daysAgo(last.startedAt)}` : '還沒練過'}</span>
-        <span class="hero-cta">開始訓練 →</span>
+        <span>${last ? `${L(`上次 ${md(last.startedAt)} · ${daysAgo(last.startedAt)}`, `Last ${md(last.startedAt)} · ${daysAgo(last.startedAt)}`)}` : L('還沒練過', 'Not trained yet')}</span>
+        <span class="hero-cta">${L(`開始訓練 →`, `Start workout →`)}</span>
       </div>
     </button>`;
 
@@ -1322,8 +1322,8 @@ function pickerHtml() {
     return `
       <button type="button" class="day-row ${dayCls(d)}" data-action="start" data-day="${d.id}">
         <span class="day-dot"></span>
-        <span class="day-row-main"><b>${esc(d.name)}</b><span>${isActDay(d) ? `${d.act.wd != null ? `每週${WD_NAMES[d.act.wd]} · ` : ''}${actsOf(d)}` : `${esc(d.focus)}${d.focus ? ' · ' : ''}${sets(d)} 組`}</span></span>
-        <span class="day-row-last">${l ? daysAgo(l.startedAt) : '未練'}</span>
+        <span class="day-row-main"><b>${esc(d.name)}</b><span>${isActDay(d) ? `${d.act.wd != null ? `${L(`每週${WD_NAMES[d.act.wd]} ·`, `Every ${WD_NAMES[d.act.wd]} ·`)} ` : ''}${actsOf(d)}` : `${L(`${esc(d.focus)}${d.focus ? ' · ' : ''}${sets(d)} 組`, `${esc(d.focus)}${d.focus ? ' · ' : ''}${sets(d)} sets`)}`}</span></span>
+        <span class="day-row-last">${l ? daysAgo(l.startedAt) : L('未練', 'Not yet')}</span>
         <span class="chev" aria-hidden="true">›</span>
       </button>`;
   }).join('');
@@ -1331,22 +1331,22 @@ function pickerHtml() {
   return `
     <div class="hello">
       <div>
-        <div class="hello-date">${now.getMonth() + 1} 月 ${now.getDate()} 日 · 週${WEEKDAY[now.getDay()]}</div>
+        <div class="hello-date">${L(`${now.getMonth() + 1} 月 ${now.getDate()} 日 · 週${WEEKDAY[now.getDay()]}`, `${WEEKDAY[now.getDay()]}, ${MONTHS_EN[now.getMonth()]} ${now.getDate()}`)}</div>
         <div class="hello-title">${headline}</div>
       </div>
       ${weekRingHtml(week, total)}
     </div>
     <div class="hero-wrap peek-wrap"><img class="mascot mascot-peek" src="mascots/mimi.png" alt="" aria-hidden="true">${hero}</div>
-    ${others ? `<div class="section-title">其他課表</div><div class="card list-card">${others}</div>` : ''}
+    ${others ? `<div class="section-title">${L(`其他課表`, `Other program days`)}</div><div class="card list-card">${others}</div>` : ''}
     <button type="button" class="card act-add bf-add" data-action="backfill">
       <span class="act-add-ico" aria-hidden="true">📝</span>
-      <span class="plan-link-main"><b>補記之前的訓練</b><span>昨天、前天練了忘了記，在這裡補上</span></span>
+      <span class="plan-link-main"><b>${L(`補記之前的訓練`, `Log a past workout`)}</b><span>${L(`昨天、前天練了忘了記，在這裡補上`, `Trained yesterday or the day before but forgot? Add it here`)}</span></span>
       <span class="chev" aria-hidden="true">›</span>
     </button>
-    <div class="section-title">其他運動</div>
+    <div class="section-title">${L(`其他運動`, `Other activities`)}</div>
     <button type="button" class="card act-add" data-action="act-add">
       <span class="act-add-ico" aria-hidden="true">🏊</span>
-      <span class="plan-link-main"><b>記錄其他運動</b><span>游泳、跑步、騎車、瑜伽……</span></span>
+      <span class="plan-link-main"><b>${L(`記錄其他運動`, `Log another activity`)}</b><span>${L(`游泳、跑步、騎車、瑜伽……`, `Swimming, running, cycling, yoga…`)}</span></span>
       <span class="act-add-plus" aria-hidden="true">＋</span>
     </button>
     ${weekActs.length ? `<div class="h-list act-week">${weekActs.map(activityRowHtml).join('')}</div>` : ''}`;
@@ -1360,31 +1360,31 @@ function sessionHtml() {
       <span class="chip">${esc(d.name)}</span>
       <span class="muted small">${esc(d.focus)}</span>
       <span class="spacer"></span>
-      ${a.backfill ? '' : `<span class="muted small">目標 ${TARGET_MIN} 分內</span>`}
+      ${a.backfill ? '' : `<span class="muted small">${L(`目標 ${TARGET_MIN} 分內`, `Goal: under ${TARGET_MIN} min`)}</span>`}
     </div>
-    ${a.backfill ? `<div class="backfill-note">📝 補記 <b>${md(a.startedAt)}（週${WEEKDAY[new Date(a.startedAt).getDay()]}）</b>的訓練 · 練了 ${a.dur} 分鐘，打勾不會開始休息計時</div>` : sessionSayHtml()}
+    ${a.backfill ? `<div class="backfill-note">${L(`📝 補記`, `📝 Logging`)} <b>${L(`${md(a.startedAt)}（週${WEEKDAY[new Date(a.startedAt).getDay()]}）`, `${md(a.startedAt)} (${WEEKDAY[new Date(a.startedAt).getDay()]})`)}</b>${L(`的訓練 · 練了 ${a.dur} 分鐘，打勾不會開始休息計時`, `workout · ${a.dur} minutes. Ticking sets won't start the rest timer`)}</div>` : sessionSayHtml()}
     <div id="ex-list">${exListHtml()}</div>
     <div class="card">
-      <label for="note" class="small muted">筆記</label>
-      <textarea id="note" placeholder="這次的身體狀況、感覺…">${esc(a.note)}</textarea>
+      <label for="note" class="small muted">${L(`筆記`, `Notes`)}</label>
+      <textarea id="note" placeholder="${L(`這次的身體狀況、感覺…`, `How you felt today…`)}">${esc(a.note)}</textarea>
       ${(() => {
         const prev = state.sessions.filter((x) => x.dayId === a.dayId && x.note && x.startedAt < a.startedAt).sort((x, y) => y.startedAt - x.startedAt)[0];
-        return prev ? `<p class="small muted prev-note">上次（${md(prev.startedAt)}）的筆記：${esc(prev.note)}</p>` : '';
+        return prev ? `<p class="small muted prev-note">${L(`上次（${md(prev.startedAt)}）的筆記：${esc(prev.note)}`, `Notes from last time (${md(prev.startedAt)}): ${esc(prev.note)}`)}</p>` : '';
       })()}
-      <p class="small muted prev-note">每個動作固定要記的（插銷格數、動作要點）寫在動作的「＋ 備註」，下次會自己出現。</p>
+      <p class="small muted prev-note">${L(`每個動作固定要記的（插銷格數、動作要點）寫在動作的「＋ 備註」，下次會自己出現。`, `Things to remember for an exercise (seat pin, form cues) go in its "＋ Note" and show up next time.`)}</p>
     </div>
     <div class="peek-wrap finish-wrap"><img class="mascot mascot-peek mascot-finish" src="mascots/lulu.png" alt="" aria-hidden="true">
-    <button type="button" class="btn btn-primary btn-block btn-lg" data-action="finish">完成訓練</button></div>
-    <button type="button" class="link-btn muted-link" data-action="discard">放棄這次</button>`;
+    <button type="button" class="btn btn-primary btn-block btn-lg" data-action="finish">${L(`完成訓練`, `Finish workout`)}</button></div>
+    <button type="button" class="link-btn muted-link" data-action="discard">${L(`放棄這次`, `Discard this workout`)}</button>`;
 }
 
 // 可愛動物：訓練中 Mimi / Lulu 依進度說一句話（每打勾一組就更新）
 function sessionSay() {
   const { done, planned } = activeCounts();
-  if (done >= planned) return ['lulu', '全部完成！按最下面的「完成訓練」🎉'];
-  if (!done) return ['mimi', '準備好了嗎？先熱身，再慢慢加重量喔'];
-  if (done < planned / 2) return ['mimi', `第 ${done} 組完成，穩穩來，每一組都算數 💪`];
-  return ['lulu', `過一半了！還剩 ${planned - done} 組，再撐一下～`];
+  if (done >= planned) return ['lulu', L('全部完成！按最下面的「完成訓練」🎉', 'All done! Tap Finish workout at the bottom 🎉')];
+  if (!done) return ['mimi', L('準備好了嗎？先熱身，再慢慢加重量喔', 'Ready? Warm up first, then add weight slowly')];
+  if (done < planned / 2) return ['mimi', `${L(`第 ${done} 組完成，穩穩來，每一組都算數 💪`, `Set ${done} done. Steady now, every set counts 💪`)}`];
+  return ['lulu', `${L(`過一半了！還剩 ${planned - done} 組，再撐一下～`, `Over halfway! ${planned - done} sets to go, hang in there~`)}`];
 }
 function sessionSayHtml() {
   const [who, line] = sessionSay();
@@ -1421,17 +1421,17 @@ function setRowHtml(it, i, s, si, unit, label, end) {
   return `
       <div class="set${s.done ? ' is-done' : ''}${si >= it.planned ? ' extra' : ''}" data-i="${i}" data-s="${si}">
         <span class="set-no">${label}</span>
-        <div class="field"><input data-field="w" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" aria-label="${esc(exById(it.exId).name)}第 ${si + 1} 組重量" placeholder="重量" value="${s.w == null ? '' : fmtW(s.w)}"><button type="button" class="unit unit-btn" data-action="set-unit" data-i="${i}" aria-label="單位 ${unit}，點一下換成 ${unit === 'kg' ? 'lb' : 'kg'}">${unit}</button></div>
+        <div class="field"><input data-field="w" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" aria-label="${L(`${esc(exById(it.exId).name)}第 ${si + 1} 組重量`, `${esc(exById(it.exId).name)} set ${si + 1} weight`)}" placeholder="${L(`重量`, `Wt`)}" value="${s.w == null ? '' : fmtW(s.w)}"><button type="button" class="unit unit-btn" data-action="set-unit" data-i="${i}" aria-label="${L(`單位 ${unit}，點一下換成 ${unit === 'kg' ? 'lb' : 'kg'}`, `Unit ${unit}. Tap to change to ${unit === 'kg' ? 'lb' : 'kg'}`)}">${unit}</button></div>
         <span class="times">×</span>
-        <div class="field"><input data-field="r" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-label="${esc(exById(it.exId).name)}第 ${si + 1} 組次數" value="${s.r ?? ''}"><span class="unit">下</span></div>
+        <div class="field"><input data-field="r" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-label="${L(`${esc(exById(it.exId).name)}第 ${si + 1} 組次數`, `${esc(exById(it.exId).name)} set ${si + 1} reps`)}" value="${s.r ?? ''}"><span class="unit">${L(`下`, ``)}</span></div>
         ${end}
       </div>${(s.d || []).map((d, k) => `
       <div class="set set-drop${s.done ? ' is-done' : ''}" data-i="${i}" data-s="${si}" data-k="${k}">
         <span class="set-no" aria-hidden="true">↳</span>
-        <div class="field"><input data-field="dw" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" aria-label="第 ${si + 1} 組遞減${s.d.length > 1 ? ` ${k + 1}` : ''}重量" placeholder="重量" value="${d.w == null ? '' : fmtW(d.w)}"><span class="unit">${unit}</span></div>
+        <div class="field"><input data-field="dw" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" aria-label="${L(`第 ${si + 1} 組遞減`, `Set ${si + 1} drop`)}${s.d.length > 1 ? ` ${k + 1}` : ''}${L(`重量`, ` weight`)}" placeholder="${L(`重量`, `Wt`)}" value="${d.w == null ? '' : fmtW(d.w)}"><span class="unit">${unit}</span></div>
         <span class="times">×</span>
-        <div class="field"><input data-field="dr" data-k="${k}" type="text" inputmode="numeric" autocomplete="off" aria-label="第 ${si + 1} 組遞減${s.d.length > 1 ? ` ${k + 1}` : ''}次數" value="${d.r ?? ''}"><span class="unit">下</span></div>
-        <span class="drop-tag">遞減</span>
+        <div class="field"><input data-field="dr" data-k="${k}" type="text" inputmode="numeric" autocomplete="off" aria-label="${L(`第 ${si + 1} 組遞減`, `Set ${si + 1} drop`)}${s.d.length > 1 ? ` ${k + 1}` : ''}${L(`次數`, ` reps`)}" value="${d.r ?? ''}"><span class="unit">${L(`下`, ``)}</span></div>
+        <span class="drop-tag">${L(`遞減`, `Drop`)}</span>
       </div>`).join('')}`;
 }
 const TICK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -1452,10 +1452,10 @@ function ssCardHtml(a, b) {
   const names = members.map((it, m) => `<span class="ss-name"><i class="ss-letter">${SS_LETTERS[m]}</i>${esc(exById(it.exId).name)}</span>`).join('');
 
   let sub = members.map((it, m) => `${SS_LETTERS[m]} ${it.planned}×${it.target}`).join(' ＋ ');
-  if (allDone && !open) sub = members.map((it, m) => `${SS_LETTERS[m]} ${it.sets.filter((x) => x.done).map((x) => setText(x)).join('、')}`).join(' ＋ ');
+  if (allDone && !open) sub = members.map((it, m) => `${SS_LETTERS[m]} ${it.sets.filter((x) => x.done).map((x) => setText(x)).join(L('、', ', '))}`).join(' ＋ ');
 
   const status = allDone
-    ? '<span class="ex-status ok" aria-label="完成">✓</span>'
+    ? L('<span class="ex-status ok" aria-label="完成">✓</span>', '<span class="ex-status ok" aria-label="Done">✓</span>')
     : `<span class="ex-status${doneRounds ? ' part' : ''}">${doneRounds}/${planned}</span>`;
 
   let body = '';
@@ -1464,8 +1464,8 @@ function ssCardHtml(a, b) {
       const last = lastFor(it.exId, state.active.startedAt);
       const unit = itUnit(state.active, it);
       return `<div class="ex-last"><i class="ss-letter">${SS_LETTERS[m]}</i>${last
-        ? `上次 ${md(last.session.startedAt)}：<span class="num">${last.sets.map((x) => setText(x, (w) => convert(w, exUnit(it.exId), unit))).join('、')}</span> ${unit}`
-        : '第一次做，先用輕重量找感覺'}</div>`;
+        ? `${L(`上次 ${md(last.session.startedAt)}：`, `Last time ${md(last.session.startedAt)}: `)}<span class="num">${last.sets.map((x) => setText(x, (w) => convert(w, exUnit(it.exId), unit))).join(L('、', ', '))}</span> ${unit}`
+        : L('第一次做，先用輕重量找感覺', 'First time. Start light to get a feel for it')}</div>`;
     }).join('');
     const notes = members.map((it, m) => exNoteHtml(it.exId, SS_LETTERS[m]));
     const info2 = info + (notes.some((h) => h.includes('ex-note"')) ? notes.join('') : `<div class="ex-note-adds">${notes.join('')}</div>`);
@@ -1475,16 +1475,16 @@ function ssCardHtml(a, b) {
       const rows = members.map((it, m) => (it.sets[k] ? setRowHtml(it, a + m, it.sets[k], k, itUnit(state.active, it), `<i class="ss-letter">${SS_LETTERS[m]}</i>`, '') : '')).join('');
       return `
         <div class="ss-round${done ? ' is-done' : ''}${k >= planned ? ' extra' : ''}" data-a="${a}" data-s="${k}">
-          <div class="ss-round-no">第 ${k + 1} 輪</div>
+          <div class="ss-round-no">${L(`第 ${k + 1} 輪`, `Round ${k + 1}`)}</div>
           <div class="ss-rows">${rows}</div>
-          <button type="button" class="tick" data-action="tick-round" data-a="${a}" data-b="${b}" data-s="${k}" aria-label="${done ? '取消完成' : `完成第 ${k + 1} 輪`}">${TICK_SVG}</button>
+          <button type="button" class="tick" data-action="tick-round" data-a="${a}" data-b="${b}" data-s="${k}" aria-label="${done ? L('取消完成', 'Undo') : `${L(`完成第 ${k + 1} 輪`, `Finish round ${k + 1}`)}`}">${TICK_SVG}</button>
         </div>`;
     }).join('');
     body = `
       <div class="ex-body">
         ${info2}
         <div class="sets">${roundsHtml}</div>
-        <button type="button" class="link-btn small" data-action="add-round" data-a="${a}" data-b="${b}">＋ 加一輪</button>
+        <button type="button" class="link-btn small" data-action="add-round" data-a="${a}" data-b="${b}">${L(`＋ 加一輪`, `＋ Add a round`)}</button>
       </div>`;
   }
 
@@ -1493,7 +1493,7 @@ function ssCardHtml(a, b) {
       <button type="button" class="ex-head" data-action="toggle-ex" data-i="${a}" aria-expanded="${open}">
         <span class="ex-num">${cardNum(a)}</span>
         <span class="ex-main">
-          <b><span class="ss-badge">超級組</span><span class="ss-hint">一輪一個勾</span></b>
+          <b><span class="ss-badge">${L(`超級組`, `Superset`)}</span><span class="ss-hint">${L(`一輪一個勾`, `One tick per round`)}</span></b>
           <span class="ss-names">${names}</span>
           <span class="ex-sub num">${sub}</span>
         </span>
@@ -1507,18 +1507,18 @@ function ssCardHtml(a, b) {
 function exNoteHtml(id, label = '') {
   const note = exById(id).note;
   return note
-    ? `<button type="button" class="ex-note" data-action="ex-note" data-id="${esc(id)}"><span>📝 ${label ? `<b>${esc(label)}</b> ` : ''}${esc(note)}</span><i>改</i></button>`
-    : `<button type="button" class="link-btn small ex-note-add" data-action="ex-note" data-id="${esc(id)}">＋ 備註${label ? `（${esc(label)}）` : ''}</button>`;
+    ? `<button type="button" class="ex-note" data-action="ex-note" data-id="${esc(id)}"><span>📝 ${label ? `<b>${esc(label)}</b> ` : ''}${esc(note)}</span><i>${L(`改`, `Edit`)}</i></button>`
+    : `<button type="button" class="link-btn small ex-note-add" data-action="ex-note" data-id="${esc(id)}">${L(`＋ 備註`, `＋ Note`)}${label ? `（${esc(label)}）` : ''}</button>`;
 }
 function openNoteEdit(id) {
   const ex = exById(id);
   openModal(`
-    <h2>${esc(ex.name)} 的備註</h2>
-    <p class="small muted">每次練這個動作都會看到，例如插銷格數、動作要點。</p>
-    <textarea class="inp ef-note" id="note-edit" maxlength="${NOTE_MAX}" placeholder="例如 插銷第 5 格、手肘夾緊、慢放 3 秒">${esc(ex.note || '')}</textarea>
+    <h2>${L(`${esc(ex.name)} 的備註`, `Note for ${esc(ex.name)}`)}</h2>
+    <p class="small muted">${L(`每次練這個動作都會看到，例如插銷格數、動作要點。`, `You'll see this every time you do this exercise, e.g. seat pin, form cues.`)}</p>
+    <textarea class="inp ef-note" id="note-edit" maxlength="${NOTE_MAX}" placeholder="${L(`例如 插銷第 5 格、手肘夾緊、慢放 3 秒`, `e.g. seat pin 5, elbows in, 3-second lower`)}">${esc(ex.note || '')}</textarea>
     <div class="btn-row">
-      <button type="button" class="btn btn-ghost" data-action="close-modal">取消</button>
-      <button type="button" class="btn btn-primary" data-action="note-save" data-id="${esc(id)}">儲存</button>
+      <button type="button" class="btn btn-ghost" data-action="close-modal">${L(`取消`, `Cancel`)}</button>
+      <button type="button" class="btn btn-primary" data-action="note-save" data-id="${esc(id)}">${L(`儲存`, `Save`)}</button>
     </div>`);
   setTimeout(() => { const t = $('#note-edit'); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }, 50);
 }
@@ -1532,33 +1532,33 @@ function exCardHtml(it, i) {
   const open = i === cur || openCards.has(i);
 
   let sub;
-  const dropText = it.sets[0] && it.sets[0].d ? ` · 遞減 ${it.sets[0].d.length} 次` : '';
-  if (allDone && !open) sub = doneSets.map((s) => setText(s)).join('、') + ` ${unit}`;
-  else if (!open && last) sub = `${it.planned} 組 × ${it.target}${dropText} · 上次 ${fmtW(convert(last.sets[0].w, exUnit(it.exId), unit))}${unit}`;
-  else sub = `${it.planned} 組 × ${it.target}${dropText}`;
+  const dropText = it.sets[0] && it.sets[0].d ? ` ${L(`· 遞減 ${it.sets[0].d.length} 次`, ` · drop set ${it.sets[0].d.length} reps`)}` : '';
+  if (allDone && !open) sub = doneSets.map((s) => setText(s)).join(L('、', ', ')) + ` ${unit}`;
+  else if (!open && last) sub = `${L(`${it.planned} 組 × ${it.target}${dropText} · 上次 ${fmtW(convert(last.sets[0].w, exUnit(it.exId), unit))}${unit}`, `${it.planned} sets × ${it.target}${dropText} · last ${fmtW(convert(last.sets[0].w, exUnit(it.exId), unit))}${unit}`)}`;
+  else sub = `${L(`${it.planned} 組 × ${it.target}${dropText}`, `${it.planned} sets × ${it.target}${dropText}`)}`;
 
   const status = allDone
-    ? '<span class="ex-status ok" aria-label="完成">✓</span>'
+    ? L('<span class="ex-status ok" aria-label="完成">✓</span>', '<span class="ex-status ok" aria-label="Done">✓</span>')
     : `<span class="ex-status${doneSets.length ? ' part' : ''}">${doneSets.length}/${it.planned}</span>`;
 
   let body = '';
   if (open) {
-    let info = '<div class="ex-last">第一次做，先用輕重量找感覺</div>';
+    let info = L('<div class="ex-last">第一次做，先用輕重量找感覺</div>', '<div class="ex-last">First time. Start light to get a feel for it</div>');
     if (last) {
-      const sets = last.sets.map((s) => setText(s, (w) => convert(w, exUnit(it.exId), unit))).join('、');
+      const sets = last.sets.map((s) => setText(s, (w) => convert(w, exUnit(it.exId), unit))).join(L('、', ', '));
       const hitAll = last.sets.length >= Math.min(it.planned, 2) && last.sets.every((s) => s.r >= it.target);
       info = `
-        <div class="ex-last">上次 ${md(last.session.startedAt)}：<span class="num">${sets}</span> ${unit}</div>
-        ${hitAll ? '<div class="hint hint-up">上次全組達標 → 這次試著加重 💪</div>' : '<div class="hint hint-keep">上次有組沒做滿 → 先維持重量</div>'}`;
+        <div class="ex-last">${L(`上次 ${md(last.session.startedAt)}：`, `Last time ${md(last.session.startedAt)}: `)}<span class="num">${sets}</span> ${unit}</div>
+        ${hitAll ? L('<div class="hint hint-up">上次全組達標 → 這次試著加重 💪</div>', '<div class="hint hint-up">Hit every set last time → try adding weight 💪</div>') : L('<div class="hint hint-keep">上次有組沒做滿 → 先維持重量</div>', '<div class="hint hint-keep">Missed some reps last time → keep the weight</div>')}`;
     }
     info += exNoteHtml(it.exId);
     const rows = it.sets.map((s, si) => setRowHtml(it, i, s, si, unit, si + 1,
-      `<button type="button" class="tick" data-action="tick" aria-label="${s.done ? '取消完成' : '完成這組'}">${TICK_SVG}</button>`)).join('');
+      `<button type="button" class="tick" data-action="tick" aria-label="${s.done ? L('取消完成', 'Undo') : L('完成這組', 'Finish this set')}">${TICK_SVG}</button>`)).join('');
     body = `
       <div class="ex-body">
         ${info}
         <div class="sets">${rows}</div>
-        <button type="button" class="link-btn small" data-action="add-set" data-i="${i}">＋ 加一組</button>
+        <button type="button" class="link-btn small" data-action="add-set" data-i="${i}">${L(`＋ 加一組`, `＋ Add a set`)}</button>
       </div>`;
   }
 
@@ -1594,12 +1594,12 @@ function tickClock() {
   const sub = $('#topbar-sub');
   if (state.active && state.active.backfill) {
     const { done, planned } = activeCounts();
-    sub.textContent = tab === 'train' ? `補記 ${md(state.active.startedAt)} · ${done}/${planned} 組` : `補記 ${md(state.active.startedAt)} 中`;
+    sub.textContent = tab === 'train' ? `${L(`補記 ${md(state.active.startedAt)} · ${done}/${planned} 組`, `Logging ${md(state.active.startedAt)} · ${done}/${planned} sets`)}` : `${L(`補記 ${md(state.active.startedAt)} 中`, `Logging ${md(state.active.startedAt)}`)}`;
     sub.classList.remove('over');
   } else if (state.active) {
     const sec = (Date.now() - state.active.startedAt) / 1000;
     const { done, planned } = activeCounts();
-    sub.textContent = tab === 'train' ? `${clock(sec)} · ${done}/${planned} 組` : `訓練中 ${clock(sec)}`;
+    sub.textContent = tab === 'train' ? `${L(`${clock(sec)} · ${done}/${planned} 組`, `${clock(sec)} · ${done}/${planned} sets`)}` : `${L(`訓練中 ${clock(sec)}`, `Training ${clock(sec)}`)}`;
     sub.classList.toggle('over', sec > TARGET_MIN * 60);
   } else {
     sub.textContent = '';
@@ -1621,27 +1621,27 @@ function confettiHtml() {
 function showSummary(session, prs) {
   const d = sessionDay(session);
   const prHtml = prs.length
-    ? `<div class="pr-banner">🏆 新紀錄！<br>${prs.map((p) => `<b>${esc(exById(p.exId).name)}</b> ${fmtW(p.prev)} → ${fmtW(p.w)} ${exUnit(p.exId)}`).join('<br>')}</div>`
+    ? `<div class="pr-banner">${L(`🏆 新紀錄！`, `🏆 New record!`)}<br>${prs.map((p) => `<b>${esc(exById(p.exId).name)}</b> ${fmtW(p.prev)} → ${fmtW(p.w)} ${exUnit(p.exId)}`).join('<br>')}</div>`
     : '';
   openModal(`
     ${confettiHtml()}
     <div class="sum-head">
       <div class="sum-emoji">🎉</div>
       <div class="mascot mascot-duo" aria-hidden="true"><img src="mascots/lulu.png" alt=""><img src="mascots/mimi.png" alt=""></div>
-      <h2>練完了！</h2>
-      <p class="muted">${esc(d.name)} · ${md(session.startedAt)} 週${WEEKDAY[new Date(session.startedAt).getDay()]}</p>
+      <h2>${L(`練完了！`, `Done!`)}</h2>
+      <p class="muted">${L(`${esc(d.name)} · ${md(session.startedAt)} 週${WEEKDAY[new Date(session.startedAt).getDay()]}`, `${esc(d.name)} · ${md(session.startedAt)} ${WEEKDAY[new Date(session.startedAt).getDay()]}`)}</p>
     </div>
     <div class="summary-grid">
-      <div><div class="v">${minutes(session.endedAt - session.startedAt)}</div><div class="k">分鐘</div></div>
-      <div><div class="v">${sessionSetCount(session)}</div><div class="k">組</div></div>
-      <div><div class="v">${fmtVolume(sessionVolume(session))}</div><div class="k">訓練量 ${volUnit(session)}</div></div>
+      <div><div class="v">${minutes(session.endedAt - session.startedAt)}</div><div class="k">${L(`分鐘`, `min`)}</div></div>
+      <div><div class="v">${sessionSetCount(session)}</div><div class="k">${L(`組`, `sets`)}</div></div>
+      <div><div class="v">${fmtVolume(sessionVolume(session))}</div><div class="k">${L(`訓練量 ${volUnit(session)}`, `Volume ${volUnit(session)}`)}</div></div>
     </div>
     ${prHtml}
-    <p class="small muted" style="margin-top:18px;text-align:center">今天感覺如何？</p>
+    <p class="small muted" style="margin-top:18px;text-align:center">${L(`今天感覺如何？`, `How did it feel today?`)}</p>
     <div class="mood">${MOODS.map((m, i) => `<button type="button" data-action="mood" data-id="${session.id}" data-v="${i}">${m}</button>`).join('')}</div>
     <div class="btn-row">
-      <button type="button" class="btn btn-ghost" data-action="train-share" data-v="d:${ymd(session.startedAt)}">分享成果</button>
-      <button type="button" class="btn btn-primary" data-action="close-modal" style="flex:1.4">好</button>
+      <button type="button" class="btn btn-ghost" data-action="train-share" data-v="d:${ymd(session.startedAt)}">${L(`分享成果`, `Share results`)}</button>
+      <button type="button" class="btn btn-primary" data-action="close-modal" style="flex:1.4">${L(`好`, `OK`)}</button>
     </div>`);
 }
 
@@ -1652,7 +1652,7 @@ function renderHistory() {
   const sessions = state.sessions;
   const acts = state.activities || [];
   if (!sessions.length && !acts.length) {
-    return `<div class="empty"><b>還沒有紀錄</b>練完第一次之後，紀錄會出現在這裡</div>`;
+    return `<div class="empty"><b>${L(`還沒有紀錄`, `No records yet`)}</b>${L(`練完第一次之後，紀錄會出現在這裡`, `Your records show up here after your first workout`)}</div>`;
   }
   const totalSets = sessions.reduce((n, s) => n + sessionSetCount(s), 0);
   const days = prog().days;
@@ -1678,40 +1678,40 @@ function renderHistory() {
     const mins = ss.length ? ss.reduce((n, s) => n + (s.endedAt - s.startedAt), 0) / ss.length : 0;
     const sets = ss.reduce((n, s) => n + sessionSetCount(s), 0);
     const parts = [
-      ss.length ? `重訓 ${ss.length} 次 · ${sets} 組 · 平均 ${minutes(mins)} 分` : '',
-      as.length ? `其他運動 ${as.length} 次 · ${as.reduce((n, a) => n + a.min, 0)} 分` : '',
+      ss.length ? `${L(`重訓 ${ss.length} 次 · ${sets} 組 · 平均 ${minutes(mins)} 分`, `${ss.length} workouts · ${sets} sets · avg ${minutes(mins)} min`)}` : '',
+      as.length ? `${L(`其他運動 ${as.length} 次 · ${as.reduce((n, a) => n + a.min, 0)} 分`, `Other activities: ${as.length}× · ${as.reduce((n, a) => n + a.min, 0)} min`)}` : '',
     ].filter(Boolean).join('<br>');
     return `
       <div class="h-month">
-        <div class="h-mhead"><b>${g.y !== thisYear ? `${g.y} 年 ` : ''}${g.m} 月</b><span>${parts}</span></div>
+        <div class="h-mhead"><b>${g.y !== thisYear ? `${L(`${g.y} 年`, `${g.y} `)} ` : ''}${L(`${g.m} 月`, `${MONTHS_EN[g.m - 1]}`)}</b><span>${parts}</span></div>
         <div class="h-list">${g.list.map((e) => (e.s ? sessionDetailHtml(e.s) : activityRowHtml(e.a))).join('')}</div>
       </div>`;
   }).join('');
   const restMonths = months.slice(histMonths);
   const restCount = restMonths.reduce((n, g) => n + g.list.length, 0);
   const more = restCount
-    ? `<button type="button" class="btn btn-ghost btn-block h-more" data-action="hist-more">顯示更早的紀錄（還有 ${restCount} 筆）</button>`
+    ? `<button type="button" class="btn btn-ghost btn-block h-more" data-action="hist-more">${L(`顯示更早的紀錄（還有 ${restCount} 筆）`, `Show earlier records (${restCount} more)`)}</button>`
     : '';
   const filter = days.length > 1 || acts.length ? `
     <div class="chips h-filter">
-      <button type="button" class="pick ${histDay === 'all' ? 'active' : ''}" data-action="hist-day" data-v="all">全部</button>
+      <button type="button" class="pick ${histDay === 'all' ? 'active' : ''}" data-action="hist-day" data-v="all">${L(`全部`, `All`)}</button>
       ${days.map((d) => `<button type="button" class="pick ${dayCls(d)} ${histDay === d.id ? 'active' : ''}" data-action="hist-day" data-v="${esc(d.id)}">${esc(d.name)}</button>`).join('')}
-      ${acts.length ? `<button type="button" class="pick pick-act ${histDay === 'act' ? 'active' : ''}" data-action="hist-day" data-v="act">其他運動</button>` : ''}
+      ${acts.length ? `<button type="button" class="pick pick-act ${histDay === 'act' ? 'active' : ''}" data-action="hist-day" data-v="act">${L(`其他運動`, `Other activities`)}</button>` : ''}
     </div>` : '';
-  const list = (shown.length ? monthHtml + more : `<div class="empty small">${histDay === 'act' ? '還沒有其他運動的紀錄' : '這個課表還沒有紀錄'}</div>`);
+  const list = (shown.length ? monthHtml + more : `<div class="empty small">${histDay === 'act' ? L('還沒有其他運動的紀錄', 'No other activities yet') : L('這個課表還沒有紀錄', 'Nothing logged for this program day yet')}</div>`);
   const weekStart = ymd(startOfWeek(Date.now()));
   const weekActs = acts.filter((a) => a.date >= weekStart).length;
 
   return `
     <div class="stats">
-      <div class="stat"><div class="v">${weekDone()}<span class="muted" style="font-size:calc(14px * var(--fs))"> / ${perWeek()}</span></div><div class="k">本週訓練</div></div>
-      <div class="stat"><div class="v">${weekActs}</div><div class="k">本週其他運動</div></div>
-      <div class="stat"><div class="v">${totalSets}</div><div class="k">累計組數</div></div>
+      <div class="stat"><div class="v">${weekDone()}<span class="muted" style="font-size:calc(14px * var(--fs))"> / ${perWeek()}</span></div><div class="k">${L(`本週訓練`, `Workouts this week`)}</div></div>
+      <div class="stat"><div class="v">${weekActs}</div><div class="k">${L(`本週其他運動`, `Other activities this week`)}</div></div>
+      <div class="stat"><div class="v">${totalSets}</div><div class="k">${L(`累計組數`, `Total sets`)}</div></div>
     </div>
-    <button type="button" class="btn btn-ghost btn-block share-open" data-action="train-share">分享訓練成果（今天、昨天、本週、本月）</button>
-    <div class="section-title">最近 12 週</div>
+    <button type="button" class="btn btn-ghost btn-block share-open" data-action="train-share">${L(`分享訓練成果（今天、昨天、本週、本月）`, `Share workout results (today, yesterday, this week, this month)`)}</button>
+    <div class="section-title">${L(`最近 12 週`, `Last 12 weeks`)}</div>
     <div class="card">${heatHtml()}</div>
-    <div class="section-title">每次紀錄</div>
+    <div class="section-title">${L(`每次紀錄`, `Every workout`)}</div>
     ${filter}
     ${list}`;
 }
@@ -1728,9 +1728,9 @@ function heatHtml() {
   const today = ymd(Date.now());
   const now = new Date();
   // 本週那一欄：底色帶 + 下方「本週」字樣（放最前面，才會在格子後面）
-  const out = ['<span class="heat-now" aria-hidden="true"></span><span class="heat-now-label">本週</span>'];
+  const out = [L('<span class="heat-now" aria-hidden="true"></span><span class="heat-now-label">本週</span>', '<span class="heat-now" aria-hidden="true"></span><span class="heat-now-label">This week</span>')];
   // 星期標示（第 1 欄）
-  ['一', '二', '三', '四', '五', '六', '日'].forEach((w, r) => out.push(`<span class="heat-wd" style="grid-row:${r + 2}">${w}</span>`));
+  [L('一', 'M'), L('二', 'T'), L('三', 'W'), L('四', 'T'), L('五', 'F'), L('六', 'S'), L('日', 'S')].forEach((w, r) => out.push(`<span class="heat-wd" style="grid-row:${r + 2}">${w}</span>`));
   // 月份標示：這一週裡有某月 1 號就標那個月；第一欄標起始月份（下週馬上換月就不標，避免擠在一起）
   let lastMonth = -1;
   for (let w = 0; w < 12; w++) {
@@ -1746,7 +1746,7 @@ function heatHtml() {
       if (m < 0 && !soon) m = d0.getMonth();
     }
     if (m >= 0 && m !== lastMonth) {
-      out.push(`<span class="heat-mo" style="grid-column:${w + 2} / span 3">${m + 1}月</span>`);
+      out.push(`<span class="heat-mo" style="grid-column:${w + 2} / span 3">${L(`${m + 1}月`, `${MONTHS_EN[m]}`)}</span>`);
       lastMonth = m;
     }
   }
@@ -1757,40 +1757,40 @@ function heatHtml() {
     const a = actDays.get(key);
     const planDay = a && a.dayId && a.programId === prog().id && isActDay(dayById(a.dayId)) ? dayById(a.dayId) : null; // 課表的其他運動日：用那天的顏色
     const cls = [s ? `on ${colored ? dayCls(sessionDay(s)) : ''}` : planDay ? `on ${colored ? dayCls(planDay) : ''}` : a ? 'on act' : '', s && a ? 'plus' : '', d > now ? 'future' : '', key === today ? 'today' : ''].join(' ');
-    const label = `${d.getMonth() + 1}/${d.getDate()} 週${WEEKDAY[d.getDay()]}${s ? ' ' + sessionDay(s).name : ''}${a ? ' ' + actName(a) : ''}`;
+    const label = `${L(`${d.getMonth() + 1}/${d.getDate()} 週${WEEKDAY[d.getDay()]}${s ? ' ' + sessionDay(s).name : ''}${a ? ' ' + actName(a) : ''}`, `${d.getMonth() + 1}/${d.getDate()} ${WEEKDAY[d.getDay()]}${s ? ' ' + sessionDay(s).name : ''}${a ? ' ' + actName(a) : ''}`)}`;
     out.push(`<i class="${cls}" style="grid-column:${Math.floor(i / 7) + 2};grid-row:${(i % 7) + 2}" title="${esc(label)}"></i>`);
   }
   const legend = colored
     ? prog().days.map((d) => `<span class="${dayCls(d)}">${esc(d.name)}</span>`).join('')
-    : '<span>有訓練</span>';
-  const actLegend = (state.activities || []).length ? '<span class="act">其他運動</span>' : '';
-  return `<div class="heat" role="img" aria-label="最近 12 週訓練日曆">${out.join('')}</div>
-    <div class="heat-legend">${legend}${actLegend}<span class="heat-today">今天</span></div>`;
+    : L('<span>有訓練</span>', '<span>Trained</span>');
+  const actLegend = (state.activities || []).length ? L('<span class="act">其他運動</span>', '<span class="act">Other activity</span>') : '';
+  return `<div class="heat" role="img" aria-label="${L(`最近 12 週訓練日曆`, `Training calendar, last 12 weeks`)}">${out.join('')}</div>
+    <div class="heat-legend">${legend}${actLegend}<span class="heat-today">${L(`今天`, `Today`)}</span></div>`;
 }
 
 function sessionDetailHtml(s) {
   const d = sessionDay(s);
   const dt = new Date(s.startedAt);
   const exRows = s.items.map((it) => {
-    const sets = it.sets.map((x) => setText(x, (w) => convert(w, itUnit(s, it), exUnit(it.exId)))).join('、');
-    return `<div class="s-ex"><b>${esc(exById(it.exId).name)}${it.ss ? ' <small class="muted">超級組</small>' : ''}</b><span>${sets} <small class="muted">${exUnit(it.exId)}</small></span></div>`;
+    const sets = it.sets.map((x) => setText(x, (w) => convert(w, itUnit(s, it), exUnit(it.exId)))).join(L('、', ', '));
+    return `<div class="s-ex"><b>${esc(exById(it.exId).name)}${it.ss ? L(' <small class="muted">超級組</small>', ' <small class="muted">superset</small>') : ''}</b><span>${sets} <small class="muted">${exUnit(it.exId)}</small></span></div>`;
   }).join('');
   return `
     <details class="card session ${dayCls(d)}">
       <summary>
-        <div class="s-date">${dt.getDate()}<small>週${WEEKDAY[dt.getDay()]}</small></div>
-        <div class="s-name"><span class="chip">${esc(d.name)}</span>${s.mood != null ? `<span aria-label="心情">${MOODS[s.mood]}</span>` : ''}</div>
-        <div class="s-meta">${minutes(s.endedAt - s.startedAt)} 分 · ${sessionSetCount(s)} 組</div>
+        <div class="s-date">${dt.getDate()}<small>${L(`週${WEEKDAY[dt.getDay()]}`, `${WEEKDAY[dt.getDay()]}`)}</small></div>
+        <div class="s-name"><span class="chip">${esc(d.name)}</span>${s.mood != null ? `<span aria-label="${L(`心情`, `Mood`)}">${MOODS[s.mood]}</span>` : ''}</div>
+        <div class="s-meta">${L(`${minutes(s.endedAt - s.startedAt)} 分 · ${sessionSetCount(s)} 組`, `${minutes(s.endedAt - s.startedAt)} min · ${sessionSetCount(s)} sets`)}</div>
         <svg class="s-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
       </summary>
       <div class="s-body">
         ${exRows}
         ${s.note ? `<div class="s-note">${esc(s.note)}</div>` : ''}
         <div class="row small muted" style="margin-top:8px">
-          <span>訓練量 ${fmtVolume(sessionVolume(s))} ${volUnit(s)}</span>
+          <span>${L(`訓練量 ${fmtVolume(sessionVolume(s))} ${volUnit(s)}`, `Volume ${fmtVolume(sessionVolume(s))} ${volUnit(s)}`)}</span>
           <span class="spacer"></span>
-          <button type="button" class="link-btn" data-action="train-share" data-v="d:${ymd(s.startedAt)}">分享</button>
-          <button type="button" class="link-btn" style="color:var(--danger)" data-action="delete-session" data-id="${s.id}">刪除</button>
+          <button type="button" class="link-btn" data-action="train-share" data-v="d:${ymd(s.startedAt)}">${L(`分享`, `Share`)}</button>
+          <button type="button" class="link-btn" style="color:var(--danger)" data-action="delete-session" data-id="${s.id}">${L(`刪除`, `Delete`)}</button>
         </div>
       </div>
     </details>`;
@@ -1846,17 +1846,17 @@ function exChange(s, exId) {
 // 進步了多少（短字）：+2.5 kg、+2 下、總量 +8%
 function gainText(c) {
   if (c.kind === 'w') return `+${fmtW(Math.round((c.top.w - c.prevTop.w) * 100) / 100)} ${c.u}`;
-  if (c.kind === 'r') return `+${c.top.r - c.prevTop.r} 下`;
-  if (c.kind === 'v') return `總量 +${Math.round((c.vol / c.prevVol - 1) * 100)}%`;
+  if (c.kind === 'r') return `${L(`+${c.top.r - c.prevTop.r} 下`, `+${c.top.r - c.prevTop.r} reps`)}`;
+  if (c.kind === 'v') return `${L(`總量 +${Math.round((c.vol / c.prevVol - 1) * 100)}%`, `Volume +${Math.round((c.vol / c.prevVol - 1) * 100)}%`)}`;
   return '';
 }
 // 從多少到多少
 function fromToText(c) {
-  const t = (x) => (x.w ? `${fmtW(x.w)}${c.u === 'kg' || c.u === 'lb' ? '' : ''} × ${x.r}` : `${x.r} 下`);
+  const t = (x) => (x.w ? `${fmtW(x.w)}${c.u === 'kg' || c.u === 'lb' ? '' : ''} × ${x.r}` : `${L(`${x.r} 下`, `${x.r} reps`)}`);
   if (c.kind === 'w') return c.top.w && c.prevTop.w ? `${fmtW(c.prevTop.w)} → ${fmtW(c.top.w)} ${c.u}` : `${t(c.prevTop)} → ${t(c.top)}`;
-  if (c.kind === 'r') return c.top.w ? `${fmtW(c.top.w)} ${c.u}：${c.prevTop.r} → ${c.top.r} 下` : `${c.prevTop.r} → ${c.top.r} 下`;
+  if (c.kind === 'r') return c.top.w ? `${L(`${fmtW(c.top.w)} ${c.u}：${c.prevTop.r} → ${c.top.r} 下`, `${fmtW(c.top.w)} ${c.u}: ${c.prevTop.r} → ${c.top.r} reps`)}` : `${L(`${c.prevTop.r} → ${c.top.r} 下`, `${c.prevTop.r} → ${c.top.r} reps`)}`;
   if (c.kind === 'v') return `${fmtVolume(c.prevVol)} → ${fmtVolume(c.vol)} ${c.u}`;
-  return c.top.w ? `${fmtW(c.top.w)} ${c.u} × ${c.top.r}` : `${c.top.r} 下`;
+  return c.top.w ? `${fmtW(c.top.w)} ${c.u} × ${c.top.r}` : `${L(`${c.top.r} 下`, `${c.top.r} reps`)}`;
 }
 
 /* ---------- 動作進度 → 總覽 ---------- */
@@ -1923,40 +1923,40 @@ function exOverviewHtml() { // 不能叫 overviewHtml：diet.js 的飲食體重�
       <span class="an-ex-name">${esc(exById(id).name)}${sub ? `<small>${sub}</small>` : ''}</span>
       <span class="an-ex-w num">${right}</span><span class="chev" aria-hidden="true">›</span>
     </button>`;
-  const delta = (a, b, fmt = (v) => v) => (b ? (a > b ? `<small class="ov-up">▲ ${fmt(a - b)}</small>` : a < b ? `<small class="ov-down">▼ ${fmt(b - a)}</small>` : '<small class="muted">持平</small>') : '');
-  const W = O.week, L = O.lastWeek;
+  const delta = (a, b, fmt = (v) => v) => (b ? (a > b ? `<small class="ov-up">▲ ${fmt(a - b)}</small>` : a < b ? `<small class="ov-down">▼ ${fmt(b - a)}</small>` : L('<small class="muted">持平</small>', '<small class="muted">no change</small>')) : '');
+  const W = O.week, LW = O.lastWeek;
   const head = `
     <div class="an-stats ov-stats">
-      <div class="stat"><div class="v num">${W.n}<small> / ${O.goal} 次</small></div><div class="k">本週訓練 ${delta(W.n, L.n)}</div></div>
-      <div class="stat"><div class="v num">${W.sets}<small> 組</small></div><div class="k">本週組數 ${delta(W.sets, L.sets)}</div></div>
-      <div class="stat"><div class="v num">${fmtVolume(W.vol)}<small> ${state.unit}</small></div><div class="k">本週訓練量 ${delta(W.vol, L.vol, fmtVolume)}</div></div>
+      <div class="stat"><div class="v num">${W.n}<small> ${L(`/ ${O.goal} 次`, `/ ${O.goal}`)}</small></div><div class="k">${L(`本週訓練 ${delta(W.n, LW.n)}`, `Workouts this week ${delta(W.n, LW.n)}`)}</div></div>
+      <div class="stat"><div class="v num">${W.sets}<small> ${L(`組`, `sets`)}</small></div><div class="k">${L(`本週組數 ${delta(W.sets, LW.sets)}`, `Sets this week ${delta(W.sets, LW.sets)}`)}</div></div>
+      <div class="stat"><div class="v num">${fmtVolume(W.vol)}<small> ${state.unit}</small></div><div class="k">${L(`本週訓練量 ${delta(W.vol, LW.vol, fmtVolume)}`, `Volume this week ${delta(W.vol, LW.vol, fmtVolume)}`)}</div></div>
     </div>
-    <p class="small muted ov-vs">▲▼ 跟上週整週比${L.n ? `（上週 ${L.n} 次、${L.sets} 組）` : ''}</p>`;
+    <p class="small muted ov-vs">${L(`▲▼ 跟上週整週比`, `▲▼ vs. all of last week`)}${LW.n ? `${L(`（上週 ${LW.n} 次、${LW.sets} 組）`, ` (last week: ${LW.n} workouts, ${LW.sets} sets)`)}` : ''}</p>`;
   const up = O.up.length ? `
-    <div class="section-title">本週變強的動作 <small class="an-sub">跟本週以前最後一次比</small></div>
+    <div class="section-title">${L(`本週變強的動作`, `Got stronger this week`)} <small class="an-sub">${L(`跟本週以前最後一次比`, `vs. the last time before this week`)}</small></div>
     <div class="card list-card an-exs ov-up-list">${(() => {
-      const row = (c) => exBtn(c.id, `<b>${gainText(c)}</b>`, `${c.pr ? '🏆 新紀錄 · ' : ''}${fromToText(c)}`);
-      return O.up.slice(0, 6).map(row).join('') + (O.up.length > 6 ? `<details class="ov-more"><summary>還有 ${O.up.length - 6} 個</summary>${O.up.slice(6).map(row).join('')}</details>` : '');
+      const row = (c) => exBtn(c.id, `<b>${gainText(c)}</b>`, `${c.pr ? L('🏆 新紀錄 · ', '🏆 New record · ') : ''}${fromToText(c)}`);
+      return O.up.slice(0, 6).map(row).join('') + (O.up.length > 6 ? `<details class="ov-more"><summary>${L(`還有 ${O.up.length - 6} 個`, `${O.up.length - 6} more`)}</summary>${O.up.slice(6).map(row).join('')}</details>` : '');
     })()}</div>`
-    : W.n ? '<div class="card empty ov-empty"><b>本週還沒有變重的動作</b>上次全組做滿的，這次試著加一點重量</div>' : '';
+    : W.n ? L('<div class="card empty ov-empty"><b>本週還沒有變重的動作</b>上次全組做滿的，這次試著加一點重量</div>', '<div class="card empty ov-empty"><b>Nothing got heavier this week yet</b>If you hit every set last time, try adding a little weight</div>') : '';
   const sec = (title, sub, list) => (list.length ? `<div class="section-title">${title}${sub ? ` <small class="an-sub">${sub}</small>` : ''}</div><div class="card list-card an-exs">${list.join('')}</div>` : '');
   const gmax = Math.max(1, ...O.groups.map((x) => Math.max(x.now, x.avg)));
   const groups = O.groups.length ? `
-    <div class="section-title">各肌群 <small class="an-sub">本週組數 · 直線是前 4 週平均</small></div>
+    <div class="section-title">${L(`各肌群`, `Muscle groups`)} <small class="an-sub">${L(`本週組數 · 直線是前 4 週平均`, `Sets this week · the line is the previous 4-week average`)}</small></div>
     <div class="card ov-groups">${O.groups.map((x) => `
       <button type="button" class="ov-g" data-action="pick-grp" data-v="${esc(x.g)}">
-        <span>${esc(x.g)}</span>
+        <span>${esc(groupName(x.g))}</span>
         <span class="ov-g-track"><i style="width:${(x.now / gmax) * 100}%"></i>${x.avg ? `<u style="left:${(x.avg / gmax) * 100}%"></u>` : ''}</span>
         <b class="num">${x.now}</b>
       </button>`).join('')}</div>` : '';
-  if (!state.sessions.some((s) => s.items.length)) return '<div class="card empty"><b>還沒有訓練紀錄</b>練過之後，這裡會整理每週的進步</div>';
+  if (!state.sessions.some((s) => s.items.length)) return L('<div class="card empty"><b>還沒有訓練紀錄</b>練過之後，這裡會整理每週的進步</div>', '<div class="card empty"><b>No workouts yet</b>After you train, your weekly progress shows up here</div>');
   return head + up
-    + sec('下次可以加重', '上次每組都做到課表的次數', O.ready.slice(0, 6).map((r) => exBtn(r.id, `${fmtW(r.top.w)} ${r.u} × ${r.top.r}`, `目標 ${r.target} 下都做到了 → 試試加重`)))
-    + sec('近 4 週進步最多', '最重那組', O.best4.map((b) => exBtn(b.id, `<b>+${Math.round(b.pct)}%</b>`, `${fmtW(b.from)} → ${fmtW(b.to)} ${b.u}`)))
+    + sec(L('下次可以加重', 'Ready to add weight'), L('上次每組都做到課表的次數', 'Hit the program\'s reps on every set last time'), O.ready.slice(0, 6).map((r) => exBtn(r.id, `${fmtW(r.top.w)} ${r.u} × ${r.top.r}`, `${L(`目標 ${r.target} 下都做到了 → 試試加重`, `Hit all ${r.target} reps → try adding weight`)}`)))
+    + sec(L('近 4 週進步最多', 'Most improved, last 4 weeks'), L('最重那組', 'Heaviest set'), O.best4.map((b) => exBtn(b.id, `<b>+${Math.round(b.pct)}%</b>`, `${fmtW(b.from)} → ${fmtW(b.to)} ${b.u}`)))
     + groups
-    + sec('卡關了', '最近 4 次都沒變重', O.stuck.slice(0, 5).map((x) => exBtn(x.id, `${fmtW(x.top.w)} ${x.u} × ${x.top.r}`, '試試多做 1 下、加 1 組，或換個變化式')))
-    + sec('好一陣子沒練', '課表裡有、14 天以上沒練', O.idle.slice(0, 5).map((x) => exBtn(x.id, `${x.days} 天`)))
-    + sec('本週退步的', '可能是累了，注意休息', O.down.map((c) => exBtn(c.id, fromToText(c))));
+    + sec(L('卡關了', 'Stuck'), L('最近 4 次都沒變重', 'No heavier in the last 4 times'), O.stuck.slice(0, 5).map((x) => exBtn(x.id, `${fmtW(x.top.w)} ${x.u} × ${x.top.r}`, L('試試多做 1 下、加 1 組，或換個變化式', 'Try 1 more rep, 1 more set, or a variation'))))
+    + sec(L('好一陣子沒練', 'Not trained in a while'), L('課表裡有、14 天以上沒練', 'In your program but not trained for 14+ days'), O.idle.slice(0, 5).map((x) => exBtn(x.id, `${L(`${x.days} 天`, `${x.days} days`)}`)))
+    + sec(L('本週退步的', 'Went down this week'), L('可能是累了，注意休息', 'Maybe you\'re tired. Get some rest'), O.down.map((c) => exBtn(c.id, fromToText(c))));
 }
 
 function renderProgress() {
@@ -1964,15 +1964,15 @@ function renderProgress() {
   const inPlan = new Set(prog().days.flatMap((d) => d.items.map(([id]) => id)));
   const ids = Object.keys(prog().exercises).filter((id) => inPlan.has(id) || progressPoints(id).length);
   if (progressEx && progressEx !== AN && !ids.includes(progressEx)) progressEx = null;
-  if (!ids.length) return `<div class="empty"><b>還沒有動作</b>先到「我的」→ 課表加動作</div>`;
+  if (!ids.length) return `<div class="empty"><b>${L(`還沒有動作`, `No exercises yet`)}</b>${L(`先到「我的」→ 課表加動作`, `Add exercises under Me → Program first`)}</div>`;
   // 肌群：照 GROUPS 的順序，只列有動作的
   const groupOf = (id) => exById(id).group;
   const groups = GROUPS.filter((g) => ids.some((id) => groupOf(id) === g));
   if (!progressGroup && !progressEx) progressGroup = OV; // 預設先看總覽
-  const ovTab = `<button type="button" role="tab" aria-selected="${progressGroup === OV}" class="grp grp-ov${progressGroup === OV ? ' active' : ''}" data-action="pick-grp" data-v="${OV}">📈 總覽</button>`;
+  const ovTab = `<button type="button" role="tab" aria-selected="${progressGroup === OV}" class="grp grp-ov${progressGroup === OV ? ' active' : ''}" data-action="pick-grp" data-v="${OV}">${L(`📈 總覽`, `📈 Overview`)}</button>`;
   if (progressGroup === OV) {
-    const tabsOv = groups.map((g) => `<button type="button" role="tab" aria-selected="false" class="grp" data-action="pick-grp" data-v="${esc(g)}">${esc(g)}<small class="num">${ids.filter((id) => groupOf(id) === g).length}</small></button>`).join('');
-    return `<div class="grp-tabs" role="tablist" aria-label="肌群">${ovTab}${tabsOv}</div>${exOverviewHtml()}`;
+    const tabsOv = groups.map((g) => `<button type="button" role="tab" aria-selected="false" class="grp" data-action="pick-grp" data-v="${esc(g)}">${esc(groupName(g))}<small class="num">${ids.filter((id) => groupOf(id) === g).length}</small></button>`).join('');
+    return `<div class="grp-tabs" role="tablist" aria-label="${L(`肌群`, `Muscle groups`)}">${ovTab}${tabsOv}</div>${exOverviewHtml()}`;
   }
   if (progressEx && progressEx !== AN && progressGroup && groupOf(progressEx) !== progressGroup) progressEx = null;
   if (!progressGroup || !groups.includes(progressGroup)) {
@@ -1980,10 +1980,10 @@ function renderProgress() {
   }
   const inGroup = ids.filter((id) => groupOf(id) === progressGroup);
   if (!progressEx) progressEx = AN; // 選了肌群，先看這個肌群的分析
-  const tabs = groups.map((g) => `<button type="button" role="tab" aria-selected="${g === progressGroup}" class="grp${g === progressGroup ? ' active' : ''}" data-action="pick-grp" data-v="${esc(g)}">${esc(g)}<small class="num">${ids.filter((id) => groupOf(id) === g).length}</small></button>`).join('');
-  const chips = `<button type="button" class="pick pick-an${progressEx === AN ? ' active' : ''}" data-action="pick-ex" data-id="${AN}">📊 分析</button>`
+  const tabs = groups.map((g) => `<button type="button" role="tab" aria-selected="${g === progressGroup}" class="grp${g === progressGroup ? ' active' : ''}" data-action="pick-grp" data-v="${esc(g)}">${esc(groupName(g))}<small class="num">${ids.filter((id) => groupOf(id) === g).length}</small></button>`).join('');
+  const chips = `<button type="button" class="pick pick-an${progressEx === AN ? ' active' : ''}" data-action="pick-ex" data-id="${AN}">${L(`📊 分析`, `📊 Analysis`)}</button>`
     + inGroup.map((id) => `<button type="button" class="pick${id === progressEx ? ' active' : ''}${progressPoints(id).length ? '' : ' no-data'}" data-action="pick-ex" data-id="${id}">${esc(exById(id).name)}</button>`).join('');
-  const head = `<div class="grp-tabs" role="tablist" aria-label="肌群">${ovTab}${tabs}</div><div class="chips chips-wrap">${chips}</div>`;
+  const head = `<div class="grp-tabs" role="tablist" aria-label="${L(`肌群`, `Muscle groups`)}">${ovTab}${tabs}</div><div class="chips chips-wrap">${chips}</div>`;
   if (progressEx === AN) return head + groupAnalysisHtml(progressGroup);
   const pts = progressPoints(progressEx);
   const unit = exUnit(progressEx);
@@ -1991,7 +1991,7 @@ function renderProgress() {
 
   let body;
   if (!pts.length) {
-    body = `<div class="card empty"><b>還沒有這個動作的紀錄</b>練過之後就會畫出進步曲線</div>`;
+    body = `<div class="card empty"><b>${L(`還沒有這個動作的紀錄`, `No records for this exercise yet`)}</b>${L(`練過之後就會畫出進步曲線`, `Your progress curve appears after you train`)}</div>`;
   } else {
     const series = pts.map((p) => ({
       t: p.t,
@@ -2001,31 +2001,31 @@ function renderProgress() {
     }));
     const d0 = series[0].v, d1 = series[series.length - 1].v;
     const diff = d1 - d0;
-    const deltaHtml = series.length < 2 ? '' : `<span class="pg-delta ${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${diff > 0 ? '▲ +' : diff < 0 ? '▼ ' : '持平 '}${diff ? (progressMetric === 'top' ? fmtW(Math.round(diff * 10) / 10) : fmtVolume(diff)) + ' ' + unit : ''} <small>從 ${md(series[0].t)} 起</small></span>`;
+    const deltaHtml = series.length < 2 ? '' : `<span class="pg-delta ${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${diff > 0 ? '▲ +' : diff < 0 ? '▼ ' : L('持平 ', 'No change ')}${diff ? (progressMetric === 'top' ? fmtW(Math.round(diff * 10) / 10) : fmtVolume(diff)) + ' ' + unit : ''} <small>${L(`從 ${md(series[0].t)} 起`, `since ${md(series[0].t)}`)}</small></span>`;
     const recent = [...pts].reverse().slice(0, 8).map((p) => `
-      <div class="pr-row"><span>${md(p.t)}</span><span class="muted">${p.sets.map((x) => setText(x)).join('、')}</span></div>`).join('');
+      <div class="pr-row"><span>${md(p.t)}</span><span class="muted">${p.sets.map((x) => setText(x)).join(L('、', ', '))}</span></div>`).join('');
 
     body = `
       <div class="card">
         <div class="row pg-head">
           <div>
-            <div class="small muted">${progressMetric === 'top' ? '每次最重的一組' : '每次總訓練量（重量 × 次數）'}</div>
+            <div class="small muted">${progressMetric === 'top' ? L('每次最重的一組', 'Heaviest set each time') : L('每次總訓練量（重量 × 次數）', 'Total volume each time (weight × reps)')}</div>
             <div class="pg-now"><b class="num">${series[series.length - 1].label}</b><small>${unit}</small>${deltaHtml}</div>
           </div>
           <span class="spacer"></span>
           <div class="seg">
-            <button type="button" class="${progressMetric === 'top' ? 'active' : ''}" data-action="metric" data-v="top">重量</button>
-            <button type="button" class="${progressMetric === 'vol' ? 'active' : ''}" data-action="metric" data-v="vol">訓練量</button>
+            <button type="button" class="${progressMetric === 'top' ? 'active' : ''}" data-action="metric" data-v="top">${L(`重量`, `Weight`)}</button>
+            <button type="button" class="${progressMetric === 'vol' ? 'active' : ''}" data-action="metric" data-v="vol">${L(`訓練量`, `Volume`)}</button>
           </div>
         </div>
         ${lineChartHtml(series, { pr: true })}
-        ${pts.length > 1 ? '<div class="pg-key"><i></i>突破紀錄</div>' : ''}
+        ${pts.length > 1 ? L('<div class="pg-key"><i></i>突破紀錄</div>', '<div class="pg-key"><i></i>New best</div>') : ''}
       </div>
       <div class="stats" style="grid-template-columns:1fr 1fr">
-        <div class="stat"><div class="v">${best ? fmtW(best.w) : '—'}<span class="muted" style="font-size:calc(14px * var(--fs))"> ${unit}</span></div><div class="k">最重紀錄${best ? `（${md(best.t)}，${best.r} 下）` : ''}</div></div>
-        <div class="stat"><div class="v">${pts.length}</div><div class="k">練過次數</div></div>
+        <div class="stat"><div class="v">${best ? fmtW(best.w) : '—'}<span class="muted" style="font-size:calc(14px * var(--fs))"> ${unit}</span></div><div class="k">${L(`最重紀錄`, `Best`)}${best ? `${L(`（${md(best.t)}，${best.r} 下）`, ` (${md(best.t)}, ${best.r} reps)`)}` : ''}</div></div>
+        <div class="stat"><div class="v">${pts.length}</div><div class="k">${L(`練過次數`, `Times trained`)}</div></div>
       </div>
-      <div class="section-title">最近紀錄</div>
+      <div class="section-title">${L(`最近紀錄`, `Recent records`)}</div>
       <div class="card pr-list">${recent}</div>`;
   }
 
@@ -2034,7 +2034,7 @@ function renderProgress() {
 
 // 單一序列折線圖：2px 線、漸層底色、十字準線 + 提示框。opts.pr：突破之前最高的點加大標示
 function lineChartHtml(series, opts = {}) {
-  const W = 340, H = 196, L = 34, R = 20, T = 22, B = 26;
+  const W = 340, H = 196, PL = 34, R = 20, T = 22, B = 26;
   const vals = series.map((p) => p.v);
   let lo = Math.min(...vals), hi = Math.max(...vals);
   if (lo === hi) { lo -= Math.max(1, lo * 0.1); hi += Math.max(1, hi * 0.1); }
@@ -2044,13 +2044,13 @@ function lineChartHtml(series, opts = {}) {
   const yMin = Math.max(0, Math.floor(lo / step) * step);
   const yMax = Math.ceil(hi / step) * step;
   const t0 = series[0].t, t1 = series[series.length - 1].t;
-  const x = (t) => (t1 === t0 ? (L + W - R) / 2 : L + ((t - t0) / (t1 - t0)) * (W - L - R));
+  const x = (t) => (t1 === t0 ? (PL + W - R) / 2 : PL + ((t - t0) / (t1 - t0)) * (W - PL - R));
   const y = (v) => T + (1 - (v - yMin) / (yMax - yMin)) * (H - T - B);
 
   const grid = [], yText = [];
   for (let v = yMin; v <= yMax + step / 2; v += step) {
-    grid.push(`<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>`);
-    yText.push(`<text x="${L - 7}" y="${y(v) + 4}" text-anchor="end">${step < 1 ? v.toFixed(1) : fmtVolume(v)}</text>`);
+    grid.push(`<line x1="${PL}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>`);
+    yText.push(`<text x="${PL - 7}" y="${y(v) + 4}" text-anchor="end">${step < 1 ? v.toFixed(1) : fmtVolume(v)}</text>`);
   }
   // 時間軸：最多 4 個日期，平均分布
   let xText = '';
@@ -2075,13 +2075,13 @@ function lineChartHtml(series, opts = {}) {
   const last = pts[pts.length - 1];
   const lastLabel = esc(series[series.length - 1].label);
   const lw = lastLabel.length * 7.5 + 14;
-  const lx = Math.min(W - lw / 2, Math.max(L + lw / 2, last[0]));
+  const lx = Math.min(W - lw / 2, Math.max(PL + lw / 2, last[0]));
   const ly = last[1] - 22 < 2 ? last[1] + 12 : last[1] - 22;
 
   lineChartHtml.data = { series, pts, W, H };
   return `
     <div class="chart-wrap" id="chart-wrap">
-      <svg class="chart" id="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="進步曲線">
+      <svg class="chart" id="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${L(`進步曲線`, `Progress curve`)}">
         <defs><linearGradient id="lc-grad" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" class="g0"/><stop offset="1" class="g1"/></linearGradient></defs>
         <g class="grid">${grid.join('')}</g>
@@ -2150,8 +2150,8 @@ function groupAnalysis(g, weeks) {
 function groupAnalysisHtml(g) {
   const A = groupAnalysis(g, anWeeks);
   const r1 = (v) => fmtW(Math.round(v * 10) / 10);
-  const period = `<div class="seg an-weeks" role="group" aria-label="期間">${[1, 4, 12].map((w) => `<button type="button" class="${anWeeks === w ? 'active' : ''}" aria-pressed="${anWeeks === w}" data-action="an-weeks" data-v="${w}">${periodName(w)}</button>`).join('')}</div>`;
-  if (!A.sets) return `${period}<div class="card empty"><b>${periodName(anWeeks)}還沒練到${esc(g)}</b>練過之後，這裡會整理${esc(g)}的組數和訓練量</div>`;
+  const period = `<div class="seg an-weeks" role="group" aria-label="${L(`期間`, `Period`)}">${[1, 4, 12].map((w) => `<button type="button" class="${anWeeks === w ? 'active' : ''}" aria-pressed="${anWeeks === w}" data-action="an-weeks" data-v="${w}">${periodName(w)}</button>`).join('')}</div>`;
+  if (!A.sets) return `${period}<div class="card empty"><b>${L(`${periodName(anWeeks)}還沒練到${esc(g)}`, `${periodName(anWeeks)}: no ${esc(groupName(g))} sets yet`)}</b>${L(`練過之後，這裡會整理${esc(g)}的組數和訓練量`, `After you train, sets and volume for ${esc(groupName(g))} show up here`)}</div>`;
   const one = A.weeks === 1; // 本週：數字就是這週練的，不用平均，也不畫只有一根的每週長條
 
   const cols = (key, fmt) => {
@@ -2161,18 +2161,18 @@ function groupAnalysisHtml(g) {
       // 12 週時欄太窄：數字只標本週和最高的那週，其他點一下看
       const many = A.weekly.length > 4;
       const showV = w[key] && (!many || last || w[key] === max);
-      const tip = `${md(w.t)} 那週：${key === 'sets' ? `${w.sets} 組` : `${fmtVolume(w.vol)} ${A.unit}`}`;
+      const tip = `${L(`${md(w.t)} 那週：`, `Week of ${md(w.t)}: `)}${key === 'sets' ? `${L(`${w.sets} 組`, `${w.sets} sets`)}` : `${fmtVolume(w.vol)} ${A.unit}`}`;
       return `
       <button type="button" class="an-col${last ? ' now' : ''}" data-action="an-col" data-tip="${esc(tip)}" aria-label="${esc(tip)}">
         <b class="num">${showV ? fmt(w[key]) : ''}</b>
         <em><i style="height:${w[key] ? Math.max(3, (w[key] / max) * 100) : 0}%"></i></em>
-        <span>${last ? '本週' : !many || k % 3 === 0 ? md(w.t) : ''}</span>
+        <span>${last ? L('本週', 'This week') : !many || k % 3 === 0 ? md(w.t) : ''}</span>
       </button>`;
     }).join('');
   };
   const rows = A.list.map((e) => `
     <button type="button" class="an-ex" data-action="pick-ex" data-id="${esc(e.id)}">
-      <span class="an-ex-name">${esc(exById(e.id).name)}<small>${e.sub ? `<i class="an-tag">${e.sub}</i>` : ''}<span>${e.sets} 組</span> · <span>${fmtVolume(e.vol)} ${A.unit}</span></small></span>
+      <span class="an-ex-name">${esc(exById(e.id).name)}<small>${e.sub ? `<i class="an-tag">${esc(subName(e.sub))}</i>` : ''}<span>${L(`${e.sets} 組`, `${e.sets} sets`)}</span> · <span>${fmtVolume(e.vol)} ${A.unit}</span></small></span>
       <span class="an-ex-w num">${e.best == null ? '—' : e.prev != null && e.best !== e.prev ? `${fmtW(e.prev)} → <b>${fmtW(e.best)}</b>` : `<b>${fmtW(e.best)}</b>`} <small>${exUnit(e.id)}</small></span>
       <span class="chev" aria-hidden="true">›</span>
     </button>`).join('');
@@ -2180,27 +2180,27 @@ function groupAnalysisHtml(g) {
   return `
     ${period}
     <div class="an-stats">
-      <div class="stat"><div class="v num">${r1(A.sets / A.weeks)}<small> 組</small></div><div class="k">${one ? '本週組數' : '每週平均'}${A.plan ? `<br><small>課表 ${A.plan} 組</small>` : ''}</div></div>
-      <div class="stat"><div class="v num">${fmtVolume(A.vol)}<small> ${A.unit}</small></div><div class="k">總訓練量</div></div>
-      <div class="stat"><div class="v num">${A.days}<small> 次</small></div><div class="k">訓練次數</div></div>
+      <div class="stat"><div class="v num">${r1(A.sets / A.weeks)}<small> ${L(`組`, `sets`)}</small></div><div class="k">${one ? L('本週組數', 'Sets this week') : L('每週平均', 'Weekly average')}${A.plan ? `<br><small>${L(`課表 ${A.plan} 組`, `Program ${A.plan} sets`)}</small>` : ''}</div></div>
+      <div class="stat"><div class="v num">${fmtVolume(A.vol)}<small> ${A.unit}</small></div><div class="k">${L(`總訓練量`, `Total volume`)}</div></div>
+      <div class="stat"><div class="v num">${A.days}<small> ${L(`次`, `×`)}</small></div><div class="k">${L(`訓練次數`, `Workouts`)}</div></div>
     </div>
-    ${A.subs.length ? `<div class="section-title">各部位<small class="an-sub">${one ? '本週組數' : '每週平均組數'} · 訓練量</small></div>
+    ${A.subs.length ? `<div class="section-title">${L(`各部位`, `By part`)}<small class="an-sub">${one ? L('本週組數', 'sets this week') : L('每週平均組數', 'avg sets per week')} ${L(`· 訓練量`, ` · volume`)}</small></div>
     <div class="card an-parts">${(() => {
       const max = Math.max(1, ...A.subs.map((x) => Math.max(x.sets / A.weeks, x.plan)));
       return A.subs.map((x) => `
         <div class="an-part${x.sets ? '' : ' zero'}">
-          <div class="an-part-head"><b>${esc(x.n)}</b><span class="num"><b>${r1(x.sets / A.weeks)}</b> ${one ? '組' : '組/週'}${x.plan ? ` <small>目標 ${x.plan}</small>` : ''}</span></div>
-          <div class="an-part-track"><i style="width:${(x.sets / A.weeks / max) * 100}%"></i>${x.plan ? `<u style="left:${(x.plan / max) * 100}%" title="目標：課表每週排 ${x.plan} 組"></u>` : ''}</div>
-          <div class="an-part-sub">${x.sets ? `${x.sets} 組 · ${fmtVolume(x.vol)} ${A.unit} · ${x.ex.map((e) => esc(exById(e.id).name)).join('、')}` : one ? '本週還沒練到' : '這段期間沒練到'}</div>
+          <div class="an-part-head"><b>${esc(subName(x.n))}</b><span class="num"><b>${r1(x.sets / A.weeks)}</b> ${one ? L('組', 'sets') : L('組/週', 'sets/wk')}${x.plan ? ` <small>${L(`目標 ${x.plan}`, `goal ${x.plan}`)}</small>` : ''}</span></div>
+          <div class="an-part-track"><i style="width:${(x.sets / A.weeks / max) * 100}%"></i>${x.plan ? `<u style="left:${(x.plan / max) * 100}%" title="${L(`目標：課表每週排 ${x.plan} 組`, `Goal: ${x.plan} sets a week in your program`)}"></u>` : ''}</div>
+          <div class="an-part-sub">${x.sets ? `${L(`${x.sets} 組 · ${fmtVolume(x.vol)} ${A.unit} · ${x.ex.map((e) => esc(exById(e.id).name)).join(L('、', ', '))}`, `${x.sets} sets · ${fmtVolume(x.vol)} ${A.unit} · ${x.ex.map((e) => esc(exById(e.id).name)).join(L('、', ', '))}`)}` : one ? L('本週還沒練到', 'Not trained this week') : L('這段期間沒練到', 'Not trained in this period')}</div>
         </div>`).join('');
     })()}
-    <div class="an-legend"><span class="l-bar">${one ? '本週實際練的' : '實際每週平均'}</span>${A.subs.some((x) => x.plan) ? '<span class="l-plan">目標（課表每週排的組數）</span>' : ''}</div>
-    ${A.subs.some((x) => x.plan) ? '<p class="an-legend-tip">長條碰到直線，就是有照課表練到；沒碰到代表比課表少練。</p>' : ''}</div>` : ''}
-    ${one ? '' : `<div class="section-title">每週組數</div>
+    <div class="an-legend"><span class="l-bar">${one ? L('本週實際練的', 'Actual this week') : L('實際每週平均', 'Actual weekly average')}</span>${A.subs.some((x) => x.plan) ? L('<span class="l-plan">目標（課表每週排的組數）</span>', '<span class="l-plan">Goal (sets per week in your program)</span>') : ''}</div>
+    ${A.subs.some((x) => x.plan) ? L('<p class="an-legend-tip">長條碰到直線，就是有照課表練到；沒碰到代表比課表少練。</p>', '<p class="an-legend-tip">If the bar reaches the line, you trained as planned. If not, you did less than your program.</p>') : ''}</div>` : ''}
+    ${one ? '' : `<div class="section-title">${L(`每週組數`, `Sets per week`)}</div>
     <div class="card"><div class="an-cols${A.weeks > 4 ? ' many' : ''}">${cols('sets', (v) => v)}</div></div>
-    <div class="section-title">每週訓練量（${A.unit}）</div>
+    <div class="section-title">${L(`每週訓練量（${A.unit}）`, `Volume per week (${A.unit})`)}</div>
     <div class="card"><div class="an-cols${A.weeks > 4 ? ' many' : ''}">${cols('vol', fmtVolume)}</div></div>`}
-    <div class="section-title">各動作<small class="an-sub">組數 · 訓練量 · 最重</small></div>
+    <div class="section-title">${L(`各動作`, `By exercise`)}<small class="an-sub">${L(`組數 · 訓練量 · 最重`, `sets · volume · heaviest`)}</small></div>
     <div class="card list-card an-exs">${rows}</div>`;
 }
 
@@ -2251,70 +2251,75 @@ function renderMe() {
   return `
     <div class="mascot mascot-banner" aria-hidden="true">
       <img src="mascots/lulu.png" alt="">
-      <div><b>Lulu &amp; Mimi</b><span>陪你一起變強 ♡</span></div>
+      <div><b>Lulu &amp; Mimi</b><span>${L(`陪你一起變強 ♡`, `Getting stronger with you ♡`)}</span></div>
       <img src="mascots/mimi.png" alt="">
     </div>
-    <div class="section-title" style="margin-top:4px">帳號與同步</div>
-    <div class="card" id="cloud-card">${window.cloud ? window.cloud.html() : '<p class="small muted">雲端同步載入中…（沒網路時只存在這支手機）</p>'}</div>
+    <div class="section-title" style="margin-top:4px">${L(`帳號與同步`, `Account & sync`)}</div>
+    <div class="card" id="cloud-card">${window.cloud ? window.cloud.html() : L('<p class="small muted">雲端同步載入中…（沒網路時只存在這支手機）</p>', '<p class="small muted">Loading cloud sync… (without internet, records stay on this phone)</p>')}</div>
     ${friendSettingsHtml()}
 
 
-    <div class="section-title">運動</div>
+    <div class="section-title">${L(`運動`, `Training`)}</div>
     <button type="button" class="card plan-link me-link" data-action="me-view" data-v="plan">
       <span class="plan-link-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 14h7M8.5 18h4"/></svg></span>
-      <span class="plan-link-main"><b>我的課表</b><span>${esc(prog().title)} · ${prog().days.length} 天 · 編輯、匯入</span></span>
+      <span class="plan-link-main"><b>${L(`我的課表`, `My program`)}</b><span>${L(`${esc(prog().title)} · ${prog().days.length} 天 · 編輯、匯入`, `${esc(prog().title)} · ${prog().days.length} days · edit, import`)}</span></span>
       <span class="chev" aria-hidden="true">›</span>
     </button>
     ${restCardHtml()}
 
-    ${dietOn() ? `<div class="section-title">飲食</div>
+    ${dietOn() ? `<div class="section-title">${L(`飲食`, `Food`)}</div>
     <button type="button" class="card plan-link me-link" data-action="diet-settings" style="${typeStyle(today)}">
       <span class="plan-link-ico me-goal-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8"/></svg></span>
-      <span class="plan-link-main"><b>目標與日子類型</b><span>${st.order.length} 種日子 · 今天${esc(typeName(today))} ${st.types[today].kcal} kcal</span></span>
+      <span class="plan-link-main"><b>${L(`目標與日子類型`, `Targets & day types`)}</b><span>${L(`${st.order.length} 種日子 · 今天${esc(typeName(today))} ${st.types[today].kcal} kcal`, `${st.order.length} day types · today ${esc(typeName(today))} ${st.types[today].kcal} kcal`)}</span></span>
       <span class="chev" aria-hidden="true">›</span>
     </button>` : ''}
 
-    <div class="section-title">使用的功能</div>
+    <div class="section-title">${L(`使用的功能`, `Features`)}</div>
     <div class="card feat-card">
       <label class="feat-row">
-        <span class="feat-main"><b>飲食紀錄</b><small>餐點、熱量、體重、飲食目標。關掉後只剩運動，資料都會留著</small></span>
+        <span class="feat-main"><b>${L(`飲食紀錄`, `Food tracking`)}</b><small>${L(`餐點、熱量、體重、飲食目標。關掉後只剩運動，資料都會留著`, `Meals, calories, weight and food targets. Turn off to keep only training. Your data stays`)}</small></span>
         <input type="checkbox" class="switch" id="feat-diet" role="switch"${dietOn() ? ' checked' : ''}>
       </label>
     </div>
 
-    <div class="section-title">外觀</div>
-    <div class="theme-pick" role="radiogroup" aria-label="外觀">
-      ${[['light', '簡約白', 'sw-light'], ['dark', '黑金', 'sw-dark'], ['cute', '可愛動物', 'sw-cute'], ['auto', '跟隨系統', 'sw-auto']].map(([v, label, sw]) => `
+    <div class="section-title">語言 · Language</div>
+    <div class="seg lang-pick" role="radiogroup" aria-label="Language">
+      ${[['zh', '中文'], ['en', 'English']].map(([v, t]) => `<button type="button" role="radio" aria-checked="${LANG === v}" class="${LANG === v ? 'active' : ''}" data-action="set-lang" data-v="${v}">${t}</button>`).join('')}
+    </div>
+
+    <div class="section-title">${L(`外觀`, `Appearance`)}</div>
+    <div class="theme-pick" role="radiogroup" aria-label="${L(`外觀`, `Appearance`)}">
+      ${[['light', L('簡約白', 'Clean white'), 'sw-light'], ['dark', L('黑金', 'Black gold'), 'sw-dark'], ['cute', L('可愛動物', 'Cute animals'), 'sw-cute'], ['auto', L('跟隨系統', 'Match system'), 'sw-auto']].map(([v, label, sw]) => `
         <button type="button" class="theme-opt${themePref() === v ? ' active' : ''}" role="radio" aria-checked="${themePref() === v}" data-action="theme" data-v="${v}">
           <span class="theme-sw ${sw}" aria-hidden="true"><i></i><i></i><i></i></span><b>${label}</b>
         </button>`).join('')}
     </div>
     <div class="card me-sub-card">
-      <b>字體大小</b>
-      <div class="fs-pick" role="radiogroup" aria-label="字體大小">
+      <b>${L(`字體大小`, `Text size`)}</b>
+      <div class="fs-pick" role="radiogroup" aria-label="${L(`字體大小`, `Text size`)}">
         ${FS_OPTS.map(([v, label]) => `<button type="button" class="fs-opt${fsPref() === v ? ' active' : ''}" role="radio" aria-checked="${fsPref() === v}" data-action="font-size" data-v="${v}" style="font-size:calc(15px * ${v})">${label}</button>`).join('')}
       </div>
     </div>
     <div class="card me-sub-card">
-      <b>主畫面圖示</b>
-      <div class="icon-pick" role="radiogroup" aria-label="主畫面圖示顏色">
+      <b>${L(`主畫面圖示`, `Home screen icon`)}</b>
+      <div class="icon-pick" role="radiogroup" aria-label="${L(`主畫面圖示顏色`, `Home screen icon color`)}">
         ${ICON_OPTS.map(([k, label]) => `<button type="button" class="icon-opt${iconPref() === k ? ' active' : ''}" role="radio" aria-checked="${iconPref() === k}" aria-label="${label}" data-action="app-icon" data-v="${k}"><img src="icons/${k}-180.png" alt=""><span>${label}</span></button>`).join('')}
       </div>
-      <p class="small muted icon-note">換主題時圖示會跟著換（簡約白 → 焦糖、黑金 → 黑金、可愛動物 → Lulu&amp;Mimi），也可以自己選。已經在主畫面上的圖示要重新加入一次才會變。<button type="button" class="link-btn small" data-action="icon-steps">怎麼做</button></p>
+      <p class="small muted icon-note">${L(`換主題時圖示會跟著換（簡約白 → 焦糖、黑金 → 黑金、可愛動物 → Lulu&amp;Mimi），也可以自己選。已經在主畫面上的圖示要重新加入一次才會變。`, `The icon follows the theme (Clean white → Caramel, Black gold → Black gold, Cute animals → Lulu&amp;Mimi), or pick your own. An icon already on your home screen only changes after you add it again.`)}<button type="button" class="link-btn small" data-action="icon-steps">${L(`怎麼做`, `How`)}</button></p>
     </div>
     ${settingsHtml()}`;
 }
 
 // 字體大小、主畫面圖示：跟著這支手機（像外觀一樣不同步）
 const FS_KEY = 'fitapp.fs';
-const FS_OPTS = [[1, '標準'], [1.12, '大'], [1.25, '特大']];
+const FS_OPTS = [[1, L('標準', 'Standard')], [1.12, L('大', 'Large')], [1.25, L('特大', 'Extra large')]];
 const fsPref = () => { const v = parseFloat(localStorage.getItem(FS_KEY)); return FS_OPTS.some(([x]) => x === v) ? v : 1.12; };
 function setFontSize(v) {
   try { localStorage.setItem(FS_KEY, String(v)); } catch (e) { /* 存不了就只套這次 */ }
   document.documentElement.style.setProperty('--fs', v);
 }
 const ICON_KEY = 'fitapp.icon';
-const ICON_OPTS = [['caramel', '焦糖'], ['gold', '黑金'], ['pets', 'Lulu&Mimi'], ['navy', '海軍藍'], ['forest', '森林綠'], ['lavender', '薰衣草'], ['red', '鮮紅'], ['graphite', '石墨']];
+const ICON_OPTS = [['caramel', L('焦糖', 'Caramel')], ['gold', L('黑金', 'Black gold')], ['pets', 'Lulu&Mimi'], ['navy', L('海軍藍', 'Navy')], ['forest', L('森林綠', 'Forest green')], ['lavender', L('薰衣草', 'Lavender')], ['red', L('鮮紅', 'Red')], ['graphite', L('石墨', 'Graphite')]];
 const iconPref = () => { const k = localStorage.getItem(ICON_KEY); return ICON_OPTS.some(([x]) => x === k) ? k : 'caramel'; }; // 舊的玫瑰、奶油 → 焦糖
 // 選主題時，主畫面圖示跟著換（跟隨系統不換）
 const THEME_ICON = { light: 'caramel', dark: 'gold', cute: 'pets' };
@@ -2335,18 +2340,18 @@ function iconSteps(k = iconPref()) {
   const name = ICON_OPTS.find(([x]) => x === k)[1];
   const steps = isIos()
     ? (isStandalone()
-      ? ['按下面「複製網址」，打開 Safari 貼上前往', '按分享 → 加入主畫面', '打開新的圖示，到「我的」登入雲端同步，紀錄會同步回來', '確定紀錄都在了，再刪掉舊的圖示']
-      : ['按 Safari 的分享 → 加入主畫面', '打開新的圖示，到「我的」登入雲端同步，紀錄會同步回來', '確定紀錄都在了，再刪掉舊的圖示'])
-    : ['長按主畫面上舊的圖示，移除', '按下面「複製網址」，用 Chrome 打開', 'Chrome 選單 → 加到主畫面（或安裝應用程式）'];
+      ? [L('按下面「複製網址」，打開 Safari 貼上前往', 'Tap Copy link below, then open Safari and paste it'), L('按分享 → 加入主畫面', 'Tap Share → Add to Home Screen'), L('打開新的圖示，到「我的」登入雲端同步，紀錄會同步回來', 'Open the new icon and sign in to cloud sync under Me. Your records sync back'), L('確定紀錄都在了，再刪掉舊的圖示', 'Once your records are all there, delete the old icon')]
+      : [L('按 Safari 的分享 → 加入主畫面', 'Tap Share in Safari → Add to Home Screen'), L('打開新的圖示，到「我的」登入雲端同步，紀錄會同步回來', 'Open the new icon and sign in to cloud sync under Me. Your records sync back'), L('確定紀錄都在了，再刪掉舊的圖示', 'Once your records are all there, delete the old icon')])
+    : [L('長按主畫面上舊的圖示，移除', 'Long-press the old icon on your home screen and remove it'), L('按下面「複製網址」，用 Chrome 打開', 'Tap Copy link below and open it in Chrome'), L('Chrome 選單 → 加到主畫面（或安裝應用程式）', 'Chrome menu → Add to Home screen (or Install app)')];
   openModal(`
-    <h2>圖示換成「${esc(name)}」</h2>
+    <h2>${L(`圖示換成「${esc(name)}」`, `Change the icon to ${esc(name)}`)}</h2>
     <div class="icon-preview"><img src="icons/${k}-180.png" alt=""></div>
-    <p class="muted small">手機不讓網頁直接改主畫面上的圖示，要重新加入一次：</p>
+    <p class="muted small">${L(`手機不讓網頁直接改主畫面上的圖示，要重新加入一次：`, `Phones don't let websites change home screen icons, so add it again:`)}</p>
     <ol class="icon-steps">${steps.map((t) => `<li>${t}</li>`).join('')}</ol>
-    ${isIos() ? '<p class="small" style="margin:8px 0 0">iPhone 每個主畫面圖示的資料是分開的：還沒登入雲端同步的話，先到「我的」匯出備份，不然刪掉舊圖示會連紀錄一起刪掉。</p>' : ''}
+    ${isIos() ? L('<p class="small" style="margin:8px 0 0">iPhone 每個主畫面圖示的資料是分開的：還沒登入雲端同步的話，先到「我的」匯出備份，不然刪掉舊圖示會連紀錄一起刪掉。</p>', '<p class="small" style="margin:8px 0 0">On iPhone each home screen icon keeps its own data. If you haven\'t signed in to cloud sync, export a backup under Me first, or deleting the old icon deletes your records too.</p>') : ''}
     <div class="btn-row">
-      <button type="button" class="btn btn-ghost" data-action="close-modal">好</button>
-      ${!isIos() || isStandalone() ? `<button type="button" class="btn btn-primary" data-action="copy-icon-url" data-v="${k}" style="flex:2">複製網址</button>` : ''}
+      <button type="button" class="btn btn-ghost" data-action="close-modal">${L(`好`, `OK`)}</button>
+      ${!isIos() || isStandalone() ? `<button type="button" class="btn btn-primary" data-action="copy-icon-url" data-v="${k}" style="flex:2">${L(`複製網址`, `Copy link`)}</button>` : ''}
     </div>`);
 }
 
@@ -2396,15 +2401,15 @@ function planExHtml(ex, n, r, o = {}, id = null) {
   let weight = ex.w ? `<span>${fmtW(ex.w)} ${u}</span>` : '';
   let dropW = (o.drop || []).map((d) => d.w);
   const set = id ? setW(id, last) : null;
-  if (set) weight = `<span title="在課表改的重量">${fmtW(set)} ${u}<small>已改</small></span>`;
+  if (set) weight = `<span title="${L(`在課表改的重量`, `Weight changed in your program`)}">${fmtW(set)} ${u}<small>${L(`已改`, `edited`)}</small></span>`;
   else if (last) {
-    weight = top && top.w ? `<span title="最近一次紀錄">${fmtW(top.w)} ${u}<small>${md(last.session.startedAt)}</small></span>` : '';
+    weight = top && top.w ? `<span title="${L(`最近一次紀錄`, `Most recent`)}">${fmtW(top.w)} ${u}<small>${md(last.session.startedAt)}</small></span>` : '';
     if (top && top.d) dropW = (o.drop || []).map((d, k) => (top.d[k] && top.d[k].w ? top.d[k].w : d.w));
   }
-  const drops = (o.drop || []).map((d, k) => `<span class="pe-drop">↳ 遞減${dropW[k] ? ` ${fmtW(dropW[k])} ${u}` : ''} × ${d.r}</span>`).join('');
+  const drops = (o.drop || []).map((d, k) => `<span class="pe-drop">${L(`↳ 遞減`, `↳ Drop`)}${dropW[k] ? ` ${fmtW(dropW[k])} ${u}` : ''} × ${d.r}</span>`).join('');
   return `<div class="plan-ex">
-    <div class="pe-main"><b>${esc(ex.name)}</b>${sub ? `<span>${sub}</span>` : ''}${ex.note ? `<span class="pe-note"><em>備註</em>${esc(ex.note)}</span>` : ''}</div>
-    <div class="pe-num"><b>${n} 組 × ${r}</b>${weight}${drops}</div>
+    <div class="pe-main"><b>${esc(ex.name)}</b>${sub ? `<span>${sub}</span>` : ''}${ex.note ? `<span class="pe-note"><em>${L(`備註`, `Note`)}</em>${esc(ex.note)}</span>` : ''}</div>
+    <div class="pe-num"><b>${L(`${n} 組 × ${r}`, `${n} sets × ${r}`)}</b>${weight}${drops}</div>
   </div>`;
 }
 // 一天的動作清單：超級組用框框包起來
@@ -2414,13 +2419,13 @@ function planItemsHtml(items, exOf, live = false) {
   for (let i = 0; i < items.length; i++) {
     const [a, b] = ssRange(items, i, planSs);
     const rows = items.slice(a, b + 1).map(([id, n, r, o]) => planExHtml(exOf(id), n, r, o, live ? id : null)).join('');
-    html += a === b ? rows : `<div class="ss-plan"><span class="ss-tag">超級組 · 輪流做</span>${rows}</div>`;
+    html += a === b ? rows : `<div class="ss-plan"><span class="ss-tag">${L(`超級組 · 輪流做`, `Superset · alternate`)}</span>${rows}</div>`;
     i = b;
   }
   return html;
 }
 function dayHeadHtml(d) {
-  const right = isActDay(d) ? (d.act.wd != null ? `每週${WD_NAMES[d.act.wd]}` : '其他運動') : `${d.items.reduce((n, [, x]) => n + x, 0)} 組`;
+  const right = isActDay(d) ? (d.act.wd != null ? `${L(`每週${WD_NAMES[d.act.wd]}`, `Every ${WD_NAMES[d.act.wd]}`)}` : L('其他運動', 'Other activity')) : `${L(`${d.items.reduce((n, [, x]) => n + x, 0)} 組`, `${d.items.reduce((n, [, x]) => n + x, 0)} sets`)}`;
   return `<div class="day-head"><span class="chip">${esc(d.name)}</span><span class="dh-focus">${esc(d.focus)}</span><span class="dh-sets num">${right}</span></div>`;
 }
 const dayActsHtml = (d) => `<div class="act-day-types">${d.act.types.map((t) => `<span>${ACT_TYPES[t].ico} ${ACT_TYPES[t].name}</span>`).join('')}</div>`;
@@ -2430,12 +2435,12 @@ function planViewHtml() {
   const max = sorted.length ? sorted[0][1] : 1;
   const total = sorted.reduce((n, [, v]) => n + v, 0);
   const bars = sorted.map(([g, v]) => `
-    <div class="bar-row"><span>${esc(g)}</span><div class="bar-track"><div class="bar" style="width:${(v / max) * 100}%"></div></div><span class="v">${v}</span></div>`).join('');
+    <div class="bar-row"><span>${esc(groupName(g))}</span><div class="bar-track"><div class="bar" style="width:${(v / max) * 100}%"></div></div><span class="v">${v}</span></div>`).join('');
 
   const days = prog().days.map((d) => `
     <div class="card ${dayCls(d)}" style="border-left:6px solid var(--day)">
       ${dayHeadHtml(d)}
-      <div style="margin-top:6px">${isActDay(d) ? dayActsHtml(d) : planItemsHtml(d.items, exById, true) || '<p class="small muted" style="padding:8px 0">還沒有動作</p>'}</div>
+      <div style="margin-top:6px">${isActDay(d) ? dayActsHtml(d) : planItemsHtml(d.items, exById, true) || L('<p class="small muted" style="padding:8px 0">還沒有動作</p>', '<p class="small muted" style="padding:8px 0">No exercises yet</p>')}</div>
     </div>`).join('');
 
   const notes = prog().notes.filter((n) => n.title || n.body)
@@ -2447,28 +2452,28 @@ function planViewHtml() {
       <div>
         <h2 style="font-size:calc(22px * var(--fs))">${esc(prog().title)}</h2>
         <p class="muted small">${esc(prog().subtitle)}</p>
-        <p class="small muted plan-usage">${(() => { const u = programUsage(prog().id); return u.n ? `${ymdSlash(u.from)} 開始 · 練了 ${u.n} 次` : '還沒用這份課表練過'; })()}</p>
+        <p class="small muted plan-usage">${(() => { const u = programUsage(prog().id); return u.n ? `${L(`${ymdSlash(u.from)} 開始 · 練了 ${u.n} 次`, `Since ${ymdSlash(u.from)} · trained ${u.n} times`)}` : L('還沒用這份課表練過', 'Not used for training yet'); })()}</p>
       </div>
       <div class="plan-head-btns">
-        <button type="button" class="btn btn-ghost" data-action="arch-hub">封存${(state.archived || []).length ? `<small class="num arch-n">${state.archived.length}</small>` : ''}</button>
-        <button type="button" class="btn btn-ghost" data-action="plan-import">匯入</button>
-        <button type="button" class="btn btn-primary" data-action="plan-edit">編輯</button>
+        <button type="button" class="btn btn-ghost" data-action="arch-hub">${L(`封存`, `Archive`)}${(state.archived || []).length ? `<small class="num arch-n">${state.archived.length}</small>` : ''}</button>
+        <button type="button" class="btn btn-ghost" data-action="plan-import">${L(`匯入`, `Import`)}</button>
+        <button type="button" class="btn btn-primary" data-action="plan-edit">${L(`編輯`, `Edit`)}</button>
       </div>
     </div></div>
     ${days}
-    ${total ? `<div class="section-title">每週各肌群組數（共 ${total} 組）</div><div class="card bars">${bars}</div>` : ''}
+    ${total ? `<div class="section-title">${L(`每週各肌群組數（共 ${total} 組）`, `Weekly sets per muscle group (${total} in total)`)}</div><div class="card bars">${bars}</div>` : ''}
     ${notes}
     ${archiveListHtml()}
-    <p class="small muted arch-hint">要換課表：按上面的「封存」。現在這份會收進「以前的課表」，過去的紀錄、進步曲線和分析都會留著，之後也可以改回來用。</p>`;
+    <p class="small muted arch-hint">${L(`要換課表：按上面的「封存」。現在這份會收進「以前的課表」，過去的紀錄、進步曲線和分析都會留著，之後也可以改回來用。`, `To switch programs, tap Archive above. This one moves to Past programs, and its records, progress curves and analysis stay. You can switch back later.`)}</p>`;
 }
 
 function stepperHtml(d, i, k, v, label) {
   return `
     <div class="stepper">
       <span class="small muted">${label}</span>
-      <button type="button" class="icon-btn" data-action="item-step" data-d="${d}" data-i="${i}" data-k="${k}" data-v="-1" aria-label="${label}減一">−</button>
+      <button type="button" class="icon-btn" data-action="item-step" data-d="${d}" data-i="${i}" data-k="${k}" data-v="-1" aria-label="${L(`${label}減一`, `${label} minus one`)}">−</button>
       <b class="num">${v}</b>
-      <button type="button" class="icon-btn" data-action="item-step" data-d="${d}" data-i="${i}" data-k="${k}" data-v="1" aria-label="${label}加一">＋</button>
+      <button type="button" class="icon-btn" data-action="item-step" data-d="${d}" data-i="${i}" data-k="${k}" data-v="1" aria-label="${L(`${label}加一`, `${label} plus one`)}">＋</button>
     </div>`;
 }
 
@@ -2482,56 +2487,56 @@ function planEditorHtml() {
           <div class="row">
             <button type="button" class="ex-name-btn" data-action="ex-edit" data-id="${esc(id)}">${esc(ex.name)} <span class="m">✎</span></button>
             <span class="spacer"></span>
-            <div class="seg ex-unit" role="group" aria-label="${esc(ex.name)} 的重量單位">${['kg', 'lb'].map((u) => `<button type="button" class="${exUnit(id) === u ? 'active' : ''}" aria-pressed="${exUnit(id) === u}" data-action="ex-unit" data-id="${esc(id)}" data-v="${u}">${u}</button>`).join('')}</div>
-            <button type="button" class="icon-btn" data-action="item-move" data-d="${di}" data-i="${ii}" data-v="-1" aria-label="上移"${ii === 0 ? ' disabled' : ''}>↑</button>
-            <button type="button" class="icon-btn" data-action="item-move" data-d="${di}" data-i="${ii}" data-v="1" aria-label="下移"${ii === d.items.length - 1 ? ' disabled' : ''}>↓</button>
-            <button type="button" class="icon-btn danger" data-action="item-del" data-d="${di}" data-i="${ii}" aria-label="移除">✕</button>
+            <div class="seg ex-unit" role="group" aria-label="${L(`${esc(ex.name)} 的重量單位`, `Weight unit for ${esc(ex.name)}`)}">${['kg', 'lb'].map((u) => `<button type="button" class="${exUnit(id) === u ? 'active' : ''}" aria-pressed="${exUnit(id) === u}" data-action="ex-unit" data-id="${esc(id)}" data-v="${u}">${u}</button>`).join('')}</div>
+            <button type="button" class="icon-btn" data-action="item-move" data-d="${di}" data-i="${ii}" data-v="-1" aria-label="${L(`上移`, `Move up`)}"${ii === 0 ? ' disabled' : ''}>↑</button>
+            <button type="button" class="icon-btn" data-action="item-move" data-d="${di}" data-i="${ii}" data-v="1" aria-label="${L(`下移`, `Move down`)}"${ii === d.items.length - 1 ? ' disabled' : ''}>↓</button>
+            <button type="button" class="icon-btn danger" data-action="item-del" data-d="${di}" data-i="${ii}" aria-label="${L(`移除`, `Remove`)}">✕</button>
           </div>
-          <div class="row" style="gap:16px;margin-top:6px">${stepperHtml(di, ii, 1, n, '組數')}${stepperHtml(di, ii, 2, r, '次數')}</div>
-          <label class="row edit-w"><span class="small muted">目前重量</span><input class="inp num" data-pe="ex-w" data-id="${esc(id)}" type="text" inputmode="decimal" autocomplete="off" value="${currentW(id) ? fmtW(currentW(id)) : ''}" placeholder="未設定" aria-label="${esc(ex.name)} 目前重量"><span class="small muted">${exUnit(id)}</span></label>
+          <div class="row" style="gap:16px;margin-top:6px">${stepperHtml(di, ii, 1, n, L('組數', 'Sets'))}${stepperHtml(di, ii, 2, r, L('次數', 'Reps'))}</div>
+          <label class="row edit-w"><span class="small muted">${L(`目前重量`, `Current weight`)}</span><input class="inp num" data-pe="ex-w" data-id="${esc(id)}" type="text" inputmode="decimal" autocomplete="off" value="${currentW(id) ? fmtW(currentW(id)) : ''}" placeholder="${L(`未設定`, `Not set`)}" aria-label="${L(`${esc(ex.name)} 目前重量`, `Current weight for ${esc(ex.name)}`)}"><span class="small muted">${exUnit(id)}</span></label>
           <div class="edit-note">${exNoteHtml(id)}</div>
           <div class="row edit-opts">
             ${opt.drop ? `
               <div class="stepper">
-                <span class="small muted">遞減次數</span>
-                <button type="button" class="icon-btn" data-action="item-drop" data-d="${di}" data-i="${ii}" data-v="-1" aria-label="遞減次數減一">−</button>
+                <span class="small muted">${L(`遞減次數`, `Drop set reps`)}</span>
+                <button type="button" class="icon-btn" data-action="item-drop" data-d="${di}" data-i="${ii}" data-v="-1" aria-label="${L(`遞減次數減一`, `Drop set reps minus one`)}">−</button>
                 <b class="num">${opt.drop[0].r}</b>
-                <button type="button" class="icon-btn" data-action="item-drop" data-d="${di}" data-i="${ii}" data-v="1" aria-label="遞減次數加一">＋</button>
+                <button type="button" class="icon-btn" data-action="item-drop" data-d="${di}" data-i="${ii}" data-v="1" aria-label="${L(`遞減次數加一`, `Drop set reps plus one`)}">＋</button>
               </div>
-              <button type="button" class="link-btn small" data-action="item-drop-off" data-d="${di}" data-i="${ii}">取消遞減</button>`
-              : `<button type="button" class="opt-btn" data-action="item-drop-on" data-d="${di}" data-i="${ii}">＋ 遞減組</button>`}
-            ${ii < d.items.length - 1 ? `<button type="button" class="opt-btn${opt.ss ? ' on' : ''}" data-action="item-ss" data-d="${di}" data-i="${ii}" aria-pressed="${!!opt.ss}">${opt.ss ? '✓ ' : ''}跟下一個做超級組</button>` : ''}
+              <button type="button" class="link-btn small" data-action="item-drop-off" data-d="${di}" data-i="${ii}">${L(`取消遞減`, `Remove drop set`)}</button>`
+              : `<button type="button" class="opt-btn" data-action="item-drop-on" data-d="${di}" data-i="${ii}">${L(`＋ 遞減組`, `＋ Drop set`)}</button>`}
+            ${ii < d.items.length - 1 ? `<button type="button" class="opt-btn${opt.ss ? ' on' : ''}" data-action="item-ss" data-d="${di}" data-i="${ii}" aria-pressed="${!!opt.ss}">${L(`${opt.ss ? '✓ ' : ''}跟下一個做超級組`, `${opt.ss ? '✓ ' : ''}Superset with the next one`)}</button>` : ''}
           </div>
         </div>`;
     }).join('');
     const colors = Array.from({ length: DAY_COLORS }, (_, c) =>
-      `<button type="button" class="color-dot dc-${c}${d.color === c ? ' active' : ''}" data-action="day-color" data-d="${di}" data-v="${c}" aria-label="顏色 ${c + 1}"></button>`).join('');
+      `<button type="button" class="color-dot dc-${c}${d.color === c ? ' active' : ''}" data-action="day-color" data-d="${di}" data-v="${c}" aria-label="${L(`顏色 ${c + 1}`, `Color ${c + 1}`)}"></button>`).join('');
     return `
       <div class="card ${dayCls(d)}" style="border-left:6px solid var(--day)">
         <div class="row">
-          <input class="inp" data-pe="day-name" data-d="${di}" value="${esc(d.name)}" placeholder="名稱" maxlength="20" style="flex:1.2">
-          <input class="inp" data-pe="day-focus" data-d="${di}" value="${esc(d.focus)}" placeholder="重點（選填）" maxlength="30" style="flex:1.5">
+          <input class="inp" data-pe="day-name" data-d="${di}" value="${esc(d.name)}" placeholder="${L(`名稱`, `Name`)}" maxlength="20" style="flex:1.2">
+          <input class="inp" data-pe="day-focus" data-d="${di}" value="${esc(d.focus)}" placeholder="${L(`重點（選填）`, `Focus (optional)`)}" maxlength="30" style="flex:1.5">
         </div>
         <div class="row" style="margin-top:8px">
           <div class="color-dots">${colors}</div>
           <span class="spacer"></span>
-          <button type="button" class="icon-btn" data-action="day-move" data-d="${di}" data-v="-1" aria-label="這天往前"${di === 0 ? ' disabled' : ''}>↑</button>
-          <button type="button" class="icon-btn" data-action="day-move" data-d="${di}" data-v="1" aria-label="這天往後"${di === p.days.length - 1 ? ' disabled' : ''}>↓</button>
+          <button type="button" class="icon-btn" data-action="day-move" data-d="${di}" data-v="-1" aria-label="${L(`這天往前`, `Move this day earlier`)}"${di === 0 ? ' disabled' : ''}>↑</button>
+          <button type="button" class="icon-btn" data-action="day-move" data-d="${di}" data-v="1" aria-label="${L(`這天往後`, `Move this day later`)}"${di === p.days.length - 1 ? ' disabled' : ''}>↓</button>
         </div>
         ${isActDay(d) ? `
         <div class="act-day-edit">
-          <div class="small muted">可以選的運動（記錄時再挑當天做哪個）</div>
+          <div class="small muted">${L(`可以選的運動（記錄時再挑當天做哪個）`, `Activities to choose from (pick one when you log it)`)}</div>
           <div class="act-types act-types-sm">${Object.entries(ACT_TYPES).filter(([k]) => k !== 'other').map(([k, t]) => `<button type="button" class="act-type${d.act.types.includes(k) ? ' active' : ''}" aria-pressed="${d.act.types.includes(k)}" data-action="day-act-type" data-d="${di}" data-v="${k}"><span>${t.ico}</span>${t.name}</button>`).join('')}</div>
-          <label class="setting act-day-wd"><span>哪一天</span>
+          <label class="setting act-day-wd"><span>${L(`哪一天`, `Which day`)}</span>
             <select class="inp" data-pe="day-wd" data-d="${di}">
-              <option value=""${d.act.wd == null ? ' selected' : ''}>跟其他天一起輪流</option>
-              ${[1, 2, 3, 4, 5, 6, 0].map((w) => `<option value="${w}"${d.act.wd === w ? ' selected' : ''}>固定每週${WD_NAMES[w]}</option>`).join('')}
+              <option value=""${d.act.wd == null ? ' selected' : ''}>${L(`跟其他天一起輪流`, `Rotate with the other days`)}</option>
+              ${[1, 2, 3, 4, 5, 6, 0].map((w) => `<option value="${w}"${d.act.wd === w ? ' selected' : ''}>${L(`固定每週${WD_NAMES[w]}`, `Every ${WD_NAMES[w]}`)}</option>`).join('')}
             </select></label>
         </div>` : items}
         <div class="row" style="margin-top:6px">
-          ${isActDay(d) ? '' : `<button type="button" class="link-btn" data-action="item-add" data-d="${di}">＋ 加動作</button>`}
+          ${isActDay(d) ? '' : `<button type="button" class="link-btn" data-action="item-add" data-d="${di}">${L(`＋ 加動作`, `＋ Add exercise`)}</button>`}
           <span class="spacer"></span>
-          <button type="button" class="link-btn danger-text" data-action="day-del" data-d="${di}">刪除這天</button>
+          <button type="button" class="link-btn danger-text" data-action="day-del" data-d="${di}">${L(`刪除這天`, `Delete this day`)}</button>
         </div>
       </div>`;
   }).join('');
@@ -2539,65 +2544,65 @@ function planEditorHtml() {
   const notes = p.notes.map((n, ni) => `
     <div class="card">
       <div class="row">
-        <input class="inp" data-pe="note-title" data-n="${ni}" value="${esc(n.title)}" placeholder="標題" maxlength="30" style="flex:1">
-        <button type="button" class="icon-btn danger" data-action="note-del" data-n="${ni}" aria-label="刪除說明">✕</button>
+        <input class="inp" data-pe="note-title" data-n="${ni}" value="${esc(n.title)}" placeholder="${L(`標題`, `Title`)}" maxlength="30" style="flex:1">
+        <button type="button" class="icon-btn danger" data-action="note-del" data-n="${ni}" aria-label="${L(`刪除說明`, `Delete note`)}">✕</button>
       </div>
-      <textarea data-pe="note-body" data-n="${ni}" placeholder="內容" style="margin-top:8px;min-height:140px">${esc(n.body)}</textarea>
+      <textarea data-pe="note-body" data-n="${ni}" placeholder="${L(`內容`, `Text`)}" style="margin-top:8px;min-height:140px">${esc(n.body)}</textarea>
     </div>`).join('');
 
   return `
     <div class="card">
       <div class="row">
-        <b>編輯課表</b>
+        <b>${L(`編輯課表`, `Edit program`)}</b>
         <span class="spacer"></span>
-        <button type="button" class="btn btn-primary" data-action="plan-done">完成</button>
+        <button type="button" class="btn btn-primary" data-action="plan-done">${L(`完成`, `Done`)}</button>
       </div>
-      <p class="small muted" style="margin:6px 0 10px">修改會自動儲存，過去的紀錄不受影響。</p>
-      <input class="inp" data-pe="title" value="${esc(p.title)}" placeholder="課表名稱" maxlength="40">
-      <input class="inp" data-pe="subtitle" value="${esc(p.subtitle)}" placeholder="說明（選填）" maxlength="80" style="margin-top:8px">
+      <p class="small muted" style="margin:6px 0 10px">${L(`修改會自動儲存，過去的紀錄不受影響。`, `Changes save automatically. Past records aren't affected.`)}</p>
+      <input class="inp" data-pe="title" value="${esc(p.title)}" placeholder="${L(`課表名稱`, `Program name`)}" maxlength="40">
+      <input class="inp" data-pe="subtitle" value="${esc(p.subtitle)}" placeholder="${L(`說明（選填）`, `Description (optional)`)}" maxlength="80" style="margin-top:8px">
     </div>
-    <div class="section-title">訓練日（依順序輪流）</div>
+    <div class="section-title">${L(`訓練日（依順序輪流）`, `Training days (in rotation)`)}</div>
     ${days}
     ${p.days.length < DAY_COLORS ? `<div class="btn-row day-add-row">
-      <button type="button" class="btn btn-ghost" data-action="day-add">＋ 新增一天</button>
-      <button type="button" class="btn btn-ghost" data-action="day-add-act">＋ 其他運動日</button>
+      <button type="button" class="btn btn-ghost" data-action="day-add">${L(`＋ 新增一天`, `＋ Add a day`)}</button>
+      <button type="button" class="btn btn-ghost" data-action="day-add-act">${L(`＋ 其他運動日`, `＋ Activity day`)}</button>
     </div>
-    <p class="small muted" style="margin:6px 4px 0">其他運動日：游泳、跳舞、和朋友去健身……可以固定每週哪一天，記下來會算進本週的次數。</p>` : ''}
-    <div class="section-title">課表說明</div>
+    <p class="small muted" style="margin:6px 4px 0">${L(`其他運動日：游泳、跳舞、和朋友去健身……可以固定每週哪一天，記下來會算進本週的次數。`, `Activity days: swimming, dancing, going to the gym with friends… You can fix them to a day of the week, and logging one counts toward this week.`)}</p>` : ''}
+    <div class="section-title">${L(`課表說明`, `Program notes`)}</div>
     ${notes}
-    <button type="button" class="btn btn-ghost btn-block" data-action="note-add">＋ 新增說明</button>
-    <button type="button" class="btn btn-danger btn-block" data-action="plan-reset" style="margin-top:24px">還原成預設課表</button>
-    <button type="button" class="btn btn-primary btn-block" data-action="plan-done" style="margin-top:10px">完成</button>`;
+    <button type="button" class="btn btn-ghost btn-block" data-action="note-add">${L(`＋ 新增說明`, `＋ Add a note`)}</button>
+    <button type="button" class="btn btn-danger btn-block" data-action="plan-reset" style="margin-top:24px">${L(`還原成預設課表`, `Reset to the default program`)}</button>
+    <button type="button" class="btn btn-primary btn-block" data-action="plan-done" style="margin-top:10px">${L(`完成`, `Done`)}</button>`;
 }
 
 function subOptions(g, ex = {}) {
   const auto = exSub({ ...ex, group: g, sub: '' });
-  return `<option value="">自動${auto ? `（${auto}）` : ''}</option>` + subNames(g).map((n) => `<option${n === ex.sub ? ' selected' : ''}>${n}</option>`).join('');
+  return `<option value="">${L(`自動`, `Automatic`)}${auto ? L(`（${subName(auto)}）`, ` (${subName(auto)})`) : ''}</option>` + subNames(g).map((n) => `<option value="${n}"${n === ex.sub ? ' selected' : ''}>${subName(n)}</option>`).join('');
 }
 function exFormHtml(ex = {}, id = null) {
-  const groups = GROUPS.map((g) => `<option${g === (ex.group || '其他') ? ' selected' : ''}>${g}</option>`).join('');
+  const groups = GROUPS.map((g) => `<option${g === (ex.group || '其他') ? ' selected' : ''} value="${g}">${groupName(g)}</option>`).join('');
   const g0 = ex.group || '其他';
   return `
-    <label class="ef-l" for="ef-name">動作名稱</label>
-    <input class="inp" id="ef-name" value="${esc(ex.name || '')}" placeholder="例如 啞鈴臥推" maxlength="40">
+    <label class="ef-l" for="ef-name">${L(`動作名稱`, `Exercise name`)}</label>
+    <input class="inp" id="ef-name" value="${esc(ex.name || '')}" placeholder="${L(`例如 啞鈴臥推`, `e.g. dumbbell bench press`)}" maxlength="40">
     <div class="ef-two">
-      <div><label class="ef-l" for="ef-group">肌群</label><select class="inp" id="ef-group">${groups}</select></div>
-      <div class="ef-sub-row"${SUBS[g0] ? '' : ' hidden'}><label class="ef-l" for="ef-sub">細分部位</label><select class="inp" id="ef-sub">${subOptions(g0, ex)}</select></div>
+      <div><label class="ef-l" for="ef-group">${L(`肌群`, `Muscle group`)}</label><select class="inp" id="ef-group">${groups}</select></div>
+      <div class="ef-sub-row"${SUBS[g0] ? '' : ' hidden'}><label class="ef-l" for="ef-sub">${L(`細分部位`, `Specific part`)}</label><select class="inp" id="ef-sub">${subOptions(g0, ex)}</select></div>
     </div>
-    <label class="ef-l" for="ef-muscle">部位說明 <small>選填</small></label>
-    <input class="inp" id="ef-muscle" value="${esc(ex.muscle || '')}" placeholder="例如 胸大肌上束" maxlength="20">
-    <label class="ef-l" for="ef-note">備註 <small>選填</small></label>
-    <textarea class="inp ef-note" id="ef-note" placeholder="例如 插銷第 5 格、手肘夾緊、慢放 3 秒" maxlength="${NOTE_MAX}">${esc(ex.note || '')}</textarea>
-    <label class="ef-l" for="ef-w">目前重量 <small>${id ? '改了下次訓練就從這個重量開始' : '選填，還沒練過時先填'}</small></label>
+    <label class="ef-l" for="ef-muscle">${L(`部位說明`, `Muscles `)} <small>${L(`選填`, `optional`)}</small></label>
+    <input class="inp" id="ef-muscle" value="${esc(ex.muscle || '')}" placeholder="${L(`例如 胸大肌上束`, `e.g. upper chest`)}" maxlength="20">
+    <label class="ef-l" for="ef-note">${L(`備註`, `Note `)} <small>${L(`選填`, `optional`)}</small></label>
+    <textarea class="inp ef-note" id="ef-note" placeholder="${L(`例如 插銷第 5 格、手肘夾緊、慢放 3 秒`, `e.g. seat pin 5, elbows in, 3-second lower`)}" maxlength="${NOTE_MAX}">${esc(ex.note || '')}</textarea>
+    <label class="ef-l" for="ef-w">${L(`目前重量`, `Current weight `)} <small>${id ? L('改了下次訓練就從這個重量開始', 'Your next workout starts from this weight') : L('選填，還沒練過時先填', 'Optional. Fill in if you haven\'t trained it yet')}</small></label>
     <div class="row">
-      <input class="inp" id="ef-w" type="number" inputmode="decimal" min="0" max="1000" step="any" value="${(id ? currentW(id) : ex.w) || ''}" placeholder="重量" style="flex:1">
+      <input class="inp" id="ef-w" type="number" inputmode="decimal" min="0" max="1000" step="any" value="${(id ? currentW(id) : ex.w) || ''}" placeholder="${L(`重量`, `Wt`)}" style="flex:1">
       <span class="small muted">${ex.unit || state.unit}</span>
     </div>`;
 }
 
 function readExForm() {
   const name = $('#ef-name').value.trim();
-  if (!name) { $('#ef-name').focus(); toast('要填動作名稱'); return null; }
+  if (!name) { $('#ef-name').focus(); toast(L('要填動作名稱', 'Enter an exercise name')); return null; }
   const ex = { name, muscle: $('#ef-muscle').value.trim(), group: $('#ef-group').value };
   const sub = $('#ef-sub') && $('#ef-sub').value;
   if (sub && subNames(ex.group).includes(sub)) ex.sub = sub;
@@ -2614,25 +2619,25 @@ function openAddExercise(di) {
     .sort((a, b) => GROUPS.indexOf(a[1].group) - GROUPS.indexOf(b[1].group))
     .map(([id, ex]) => `<button type="button" class="pick" data-action="item-pick" data-d="${di}" data-id="${esc(id)}">${esc(ex.name)}</button>`).join('');
   openModal(`
-    <h2>加動作到「${esc(day.name)}」</h2>
-    <p class="small muted">選一個做過的動作（紀錄會接續）</p>
+    <h2>${L(`加動作到「${esc(day.name)}」`, `Add an exercise to ${esc(day.name)}`)}</h2>
+    <p class="small muted">${L(`選一個做過的動作（紀錄會接續）`, `Pick one you've done before (its records continue)`)}</p>
     <div class="lib">${lib}</div>
-    <p class="small muted" style="margin-top:16px">或新增一個動作</p>
+    <p class="small muted" style="margin-top:16px">${L(`或新增一個動作`, `Or add a new exercise`)}</p>
     ${exFormHtml()}
     <div class="btn-row">
-      <button type="button" class="btn btn-ghost" data-action="close-modal">取消</button>
-      <button type="button" class="btn btn-primary" data-action="item-new" data-d="${di}">新增</button>
+      <button type="button" class="btn btn-ghost" data-action="close-modal">${L(`取消`, `Cancel`)}</button>
+      <button type="button" class="btn btn-primary" data-action="item-new" data-d="${di}">${L(`新增`, `Add`)}</button>
     </div>`);
 }
 
 function openEditExercise(id) {
   openModal(`
-    <h2>編輯動作</h2>
-    <p class="small muted">改名會套用到每一天和過去的紀錄。</p>
+    <h2>${L(`編輯動作`, `Edit exercise`)}</h2>
+    <p class="small muted">${L(`改名會套用到每一天和過去的紀錄。`, `Renaming applies to every day and to past records.`)}</p>
     <div style="margin-top:12px">${exFormHtml(exById(id), id)}</div>
     <div class="btn-row">
-      <button type="button" class="btn btn-ghost" data-action="close-modal">取消</button>
-      <button type="button" class="btn btn-primary" data-action="ex-save" data-id="${esc(id)}">儲存</button>
+      <button type="button" class="btn btn-ghost" data-action="close-modal">${L(`取消`, `Cancel`)}</button>
+      <button type="button" class="btn btn-primary" data-action="ex-save" data-id="${esc(id)}">${L(`儲存`, `Save`)}</button>
     </div>`);
 }
 
@@ -2682,20 +2687,20 @@ function programUsage(id) {
   const list = state.sessions.filter((x) => x.programId === id);
   return { n: list.length, from: list.length ? list[0].startedAt : null, to: list.length ? list[list.length - 1].startedAt : null };
 }
-const usageText = (u) => (u.n ? `${ymdSlash(u.from)}${u.to !== u.from ? ` – ${ymdSlash(u.to)}` : ''} · 練了 ${u.n} 次` : '沒有用這份課表練過');
+const usageText = (u) => (u.n ? `${ymdSlash(u.from)}${u.to !== u.from ? ` – ${ymdSlash(u.to)}` : ''} ${L(`· 練了 ${u.n} 次`, ` · trained ${u.n} times`)}` : L('沒有用這份課表練過', 'Never used for training'));
 function ymdSlash(t) { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; }
 
 function archiveListHtml() {
   const list = state.archived || [];
   if (!list.length) return '';
   return `
-    <div class="section-title">以前的課表</div>
+    <div class="section-title">${L(`以前的課表`, `Past programs`)}</div>
     <div class="card list-card arch-list">${list.map((p) => `
       <div class="arch-row">
         <button type="button" class="arch-main" data-action="arch-view" data-id="${esc(p.id)}">
           <b>${esc(p.title)}</b>
           <span>${usageText(programUsage(p.id))}</span>
-          <span>封存於 ${ymdSlash(p.archivedAt)}</span>
+          <span>${L(`封存於 ${ymdSlash(p.archivedAt)}`, `Archived ${ymdSlash(p.archivedAt)}`)}</span>
         </button>
         <span class="chev" aria-hidden="true">›</span>
       </div>`).join('')}
@@ -2706,22 +2711,22 @@ function openArchiveHub() {
   const list = state.archived || [];
   const isDefault = prog().id === DEFAULT_PROGRAM.id;
   openModal(`
-    <h2>封存課表</h2>
+    <h2>${L(`封存課表`, `Archive program`)}</h2>
     <div class="arch-now"><b>${esc(prog().title)}</b><span>${usageText(programUsage(prog().id))}</span></div>
-    <p class="small muted">封存後換成新的課表。這份課表練的紀錄、進步曲線和分析都會留著，之後也可以改回來用。</p>
+    <p class="small muted">${L(`封存後換成新的課表。這份課表練的紀錄、進步曲線和分析都會留著，之後也可以改回來用。`, `Archive this and switch to a new program. Its records, progress curves and analysis stay, and you can switch back later.`)}</p>
     <div class="choice-list">
-      <button type="button" class="btn btn-primary btn-block" data-action="arch-import">封存，匯入新課表</button>
-      ${isDefault ? '' : '<button type="button" class="btn btn-block" data-action="arch-default">封存，改用預設課表</button>'}
+      <button type="button" class="btn btn-primary btn-block" data-action="arch-import">${L(`封存，匯入新課表`, `Archive and import a new program`)}</button>
+      ${isDefault ? '' : L('<button type="button" class="btn btn-block" data-action="arch-default">封存，改用預設課表</button>', '<button type="button" class="btn btn-block" data-action="arch-default">Archive and use the default program</button>')}
     </div>
-    <div class="section-title" style="margin-top:18px">以前的課表</div>
+    <div class="section-title" style="margin-top:18px">${L(`以前的課表`, `Past programs`)}</div>
     ${list.length ? `<div class="arch-list arch-in-modal">${list.map((p) => `
       <div class="arch-row">
         <button type="button" class="arch-main" data-action="arch-view" data-id="${esc(p.id)}">
-          <b>${esc(p.title)}</b><span>${usageText(programUsage(p.id))}</span><span>封存於 ${ymdSlash(p.archivedAt)}</span>
+          <b>${esc(p.title)}</b><span>${usageText(programUsage(p.id))}</span><span>${L(`封存於 ${ymdSlash(p.archivedAt)}`, `Archived ${ymdSlash(p.archivedAt)}`)}</span>
         </button>
         <span class="chev" aria-hidden="true">›</span>
-      </div>`).join('')}</div>` : '<p class="small muted">還沒有封存的課表</p>'}
-    <button type="button" class="btn btn-ghost btn-block" data-action="close-modal" style="margin-top:12px">關閉</button>`);
+      </div>`).join('')}</div>` : L('<p class="small muted">還沒有封存的課表</p>', '<p class="small muted">No archived programs</p>')}
+    <button type="button" class="btn btn-ghost btn-block" data-action="close-modal" style="margin-top:12px">${L(`關閉`, `Close`)}</button>`);
 }
 
 function openArchived(id) {
@@ -2733,12 +2738,12 @@ function openArchived(id) {
     <h2>${esc(p.title)}</h2>
     <p class="small muted">${esc(p.subtitle)}${p.subtitle ? '<br>' : ''}${usageText(programUsage(p.id))}</p>
     <div class="arch-days">${days}</div>
-    <p class="small muted">改回用這份課表時，現在的課表會收進「以前的課表」。紀錄都不會動。</p>
+    <p class="small muted">${L(`改回用這份課表時，現在的課表會收進「以前的課表」。紀錄都不會動。`, `Switching back moves your current program to Past programs. Your records stay as they are.`)}</p>
     <div class="btn-row">
-      <button type="button" class="btn btn-danger" data-action="arch-del" data-id="${esc(p.id)}">移除</button>
-      <button type="button" class="btn btn-primary" data-action="arch-restore" data-id="${esc(p.id)}" style="flex:2">改回用這份</button>
+      <button type="button" class="btn btn-danger" data-action="arch-del" data-id="${esc(p.id)}">${L(`移除`, `Remove`)}</button>
+      <button type="button" class="btn btn-primary" data-action="arch-restore" data-id="${esc(p.id)}" style="flex:2">${L(`改回用這份`, `Use this one again`)}</button>
     </div>
-    <button type="button" class="btn btn-ghost btn-block" data-action="close-modal" style="margin-top:8px">關閉</button>`);
+    <button type="button" class="btn btn-ghost btn-block" data-action="close-modal" style="margin-top:8px">${L(`關閉`, `Close`)}</button>`);
 }
 
 function resetProgram() {
@@ -2752,30 +2757,30 @@ function resetProgram() {
 
 function settingsHtml() {
   return `
-    <div class="section-title">意見回饋</div>
+    <div class="section-title">${L(`意見回饋`, `Feedback`)}</div>
     <div class="card">
-      <p class="small muted" style="margin:0 0 10px">遇到問題、想要什麼功能，都可以跟我們說。</p>
-      <button type="button" class="btn btn-block" data-action="cloud-fb">寫意見回饋</button>
-      ${window.cloud && window.cloud.isAdmin && window.cloud.isAdmin() ? '<button type="button" class="btn btn-ghost btn-block" data-action="cloud-fb-list" style="margin-top:8px">看大家的回饋（管理者）</button>' : ''}
+      <p class="small muted" style="margin:0 0 10px">${L(`遇到問題、想要什麼功能，都可以跟我們說。`, `Tell us about problems or features you'd like.`)}</p>
+      <button type="button" class="btn btn-block" data-action="cloud-fb">${L(`寫意見回饋`, `Send feedback`)}</button>
+      ${window.cloud && window.cloud.isAdmin && window.cloud.isAdmin() ? L('<button type="button" class="btn btn-ghost btn-block" data-action="cloud-fb-list" style="margin-top:8px">看大家的回饋（管理者）</button>', '<button type="button" class="btn btn-ghost btn-block" data-action="cloud-fb-list" style="margin-top:8px">See everyone\'s feedback (admin)</button>') : ''}
     </div>
 
-    <div class="section-title">備份與資料</div>
+    <div class="section-title">${L(`備份與資料`, `Backup & data`)}</div>
     <div class="card">
-      <p class="small muted">${window.cloud && window.cloud.signedIn() ? '資料已存在雲端；備份檔是多一份保險。' : '沒登入時，紀錄只存在這支手機的瀏覽器，換手機前記得匯出。'}</p>
+      <p class="small muted">${window.cloud && window.cloud.signedIn() ? L('資料已存在雲端；備份檔是多一份保險。', 'Your data is in the cloud. A backup file is extra insurance.') : L('沒登入時，紀錄只存在這支手機的瀏覽器，換手機前記得匯出。', 'When you\'re not signed in, records only live in this phone\'s browser. Export them before changing phones.')}</p>
       <div class="btn-row">
-        <button type="button" class="btn" data-action="export">匯出備份</button>
-        <button type="button" class="btn" data-action="import">匯入備份</button>
+        <button type="button" class="btn" data-action="export">${L(`匯出備份`, `Export backup`)}</button>
+        <button type="button" class="btn" data-action="import">${L(`匯入備份`, `Import backup`)}</button>
       </div>
-      <button type="button" class="btn btn-danger btn-block" data-action="wipe" style="margin-top:10px">清除所有紀錄</button>
+      <button type="button" class="btn btn-danger btn-block" data-action="wipe" style="margin-top:10px">${L(`清除所有紀錄`, `Delete all records`)}</button>
     </div>
 
-    <div class="section-title">關於與隱私</div>
+    <div class="section-title">${L(`關於與隱私`, `About & privacy`)}</div>
     <div class="card">
       <div class="btn-row">
-        <a class="btn" href="privacy.html" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">隱私權政策</a>
-        <a class="btn" href="delete-account.html" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">刪除帳號說明</a>
+        <a class="btn" href="privacy.html" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">${L(`隱私權政策`, `Privacy policy`)}</a>
+        <a class="btn" href="delete-account.html" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">${L(`刪除帳號說明`, `Deleting your account`)}</a>
       </div>
-      <a class="btn btn-ghost btn-block" href="#welcome" style="display:flex;align-items:center;justify-content:center;margin-top:8px;text-decoration:none">看介紹頁</a>
+      <a class="btn btn-ghost btn-block" href="#welcome" style="display:flex;align-items:center;justify-content:center;margin-top:8px;text-decoration:none">${L(`看介紹頁`, `See the intro page`)}</a>
       <p class="small muted" style="margin:10px 0 0">Isaac Lab · <a href="mailto:isaaclab.dev@gmail.com" style="color:inherit">isaaclab.dev@gmail.com</a></p>
     </div>`;
 }
@@ -2784,12 +2789,12 @@ function exportData() {
   const blob = new Blob([JSON.stringify({ ...state, active: null, exportedAt: Date.now() }, null, 1)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `FitApp備份_${ymd(Date.now()).replaceAll('-', '')}.json`;
+  a.download = `${L(`FitApp備份_${ymd(Date.now()).replaceAll('-', '')}.json`, `FitApp-backup_${ymd(Date.now()).replaceAll('-', '')}.json`)}`;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  toast('已匯出備份檔');
+  toast(L('已匯出備份檔', 'Backup exported'));
 }
 
 // 備份檔是外部資料：只留下認得的欄位，id 類欄位限制成安全字元
@@ -2831,17 +2836,17 @@ let planImportDraft = null;
 let planImportMode = ''; // 'notes'：只補備註
 
 // 「用自己的 AI 轉換」複製的指令：貼給 ChatGPT / Gemini，後面接上課表
-const PLAN_PROMPT = `請把我貼在最後的健身課表轉成下面的 JSON 格式，只回 JSON，不要其他文字。
-規則：
-- exercises：每個動作一個。key 用英文小寫加連字號（例如 lat-pulldown）；name 動作名稱（照我的叫法）；muscle 主要肌肉，盡量寫到部位（例如 胸大肌上束、背闊肌、後三角肌、二頭肌長頭）；group 只能是 ${GROUPS.join('、')}；note 這個動作的備註（插銷或座椅格數、動作要點、單邊、節奏等，照我寫的，100 字內），沒有就省略；unit 重量用磅填 "lb"，其他一律填 "kg"；w 這個動作目前用的重量（只填數字，寫了好幾個就填最重的），沒寫就省略
-- days：每個訓練日一個，照順序。id 用英文小寫（例如 push1）；name 這天的名稱；focus 練的部位；items 是 [動作 key, 組數, 次數]，組數 1–10、次數 1–50，次數寫範圍（8-12）就填較大的數字；遞減組（例如 6×8 接著 2×10）在後面加第 4 格 {"drop":[{"r":10,"w":2}]}（遞減那段的次數、重量，可以有好幾段）；跟下一個動作做超級組（輪流做）就在第 4 格加 "ss":true
-- 同一個動作出現在不同天，用同一個 key
-- notes：設計理念、動作要點等說明，格式 [{"title": "標題", "body": "內容"}]，不要丟掉原文的說明
-- 不要自己新增我沒寫的動作或訓練日
-範例：
-{"title":"推拉二分化","subtitle":"一週四練 · 每次 12 組","exercises":{"lat-pulldown":{"name":"闊背下拉","muscle":"背闊肌","group":"背部","unit":"kg"},"lateral-raise":{"name":"側平舉","muscle":"中三角肌","group":"肩膀","note":"慢放","unit":"kg","w":6}},"days":[{"id":"pull1","name":"拉1","focus":"背 ＋ 二頭","items":[["lat-pulldown",4,12]]},{"id":"push1","name":"推1","focus":"胸 ＋ 肩","items":[["lateral-raise",2,8,{"drop":[{"r":10,"w":2}]}]]}],"notes":[{"title":"設計理念","body":"……"}]}
+const PLAN_PROMPT = `${L(`請把我貼在最後的健身課表轉成下面的 JSON 格式，只回 JSON，不要其他文字。`, `Turn the workout program I paste at the end into the JSON format below. Reply with JSON only, no other text.`)}
+${L(`規則：`, `Rules:`)}
+${L(`- exercises：每個動作一個。key 用英文小寫加連字號（例如 lat-pulldown）；name 動作名稱（照我的叫法）；muscle 主要肌肉，盡量寫到部位（例如 胸大肌上束、背闊肌、後三角肌、二頭肌長頭）；group 只能是 ${GROUPS.join(L('、', ', '))}；note 這個動作的備註（插銷或座椅格數、動作要點、單邊、節奏等，照我寫的，100 字內），沒有就省略；unit 重量用磅填 "lb"，其他一律填 "kg"；w 這個動作目前用的重量（只填數字，寫了好幾個就填最重的），沒寫就省略`, `- exercises: one per exercise. key in lowercase English with hyphens (e.g. lat-pulldown); name the exercise name (as I call it); muscle the main muscle, as specific as possible (e.g. upper chest, lats, rear delts, biceps long head); group must be one of ${GROUPS.map(groupName).join(', ')}; note any note for this exercise (seat or pin setting, form cues, one side, tempo, as I wrote it, under 100 characters), omit if none; unit "lb" if the weight is in pounds, otherwise "kg"; w the weight currently used (number only; if several, the heaviest), omit if not given`)}
+${L(`- days：每個訓練日一個，照順序。id 用英文小寫（例如 push1）；name 這天的名稱；focus 練的部位；items 是 [動作 key, 組數, 次數]，組數 1–10、次數 1–50，次數寫範圍（8-12）就填較大的數字；遞減組（例如 6×8 接著 2×10）在後面加第 4 格 {"drop":[{"r":10,"w":2}]}（遞減那段的次數、重量，可以有好幾段）；跟下一個動作做超級組（輪流做）就在第 4 格加 "ss":true`, `- days: one per training day, in order. id in lowercase English (e.g. push1); name the day's name; focus the body parts; items are [exercise key, sets, reps], sets 1–10, reps 1–50, for a range (8-12) use the larger number; for a drop set (e.g. 6×8 then 2×10) add a 4th item {"drop":[{"r":10,"w":2}]} (reps and weight of each drop, can be several); for a superset with the next exercise (alternating) add "ss":true to the 4th item`)}
+${L(`- 同一個動作出現在不同天，用同一個 key`, `- Use the same key when an exercise appears on different days`)}
+${L(`- notes：設計理念、動作要點等說明，格式 [{"title": "標題", "body": "內容"}]，不要丟掉原文的說明`, `- notes: explanations like design rationale or form cues, as [{"title": "Title", "body": "Text"}]. Don't drop any explanation from the original`)}
+${L(`- 不要自己新增我沒寫的動作或訓練日`, `- Don't add exercises or training days I didn't write`)}
+${L(`範例：`, `Example:`)}
+${L(`{"title":"推拉二分化","subtitle":"一週四練 · 每次 12 組","exercises":{"lat-pulldown":{"name":"闊背下拉","muscle":"背闊肌","group":"背部","unit":"kg"},"lateral-raise":{"name":"側平舉","muscle":"中三角肌","group":"肩膀","note":"慢放","unit":"kg","w":6}},"days":[{"id":"pull1","name":"拉1","focus":"背 ＋ 二頭","items":[["lat-pulldown",4,12]]},{"id":"push1","name":"推1","focus":"胸 ＋ 肩","items":[["lateral-raise",2,8,{"drop":[{"r":10,"w":2}]}]]}],"notes":[{"title":"設計理念","body":"……"}]}`, `{"title":"Push/pull split","subtitle":"4 days a week · 12 sets each","exercises":{"lat-pulldown":{"name":"Lat pulldown","muscle":"Lats","group":"Back","unit":"kg"},"lateral-raise":{"name":"Lateral raise","muscle":"Side delts","group":"Shoulders","note":"Slow lowering","unit":"kg","w":6}},"days":[{"id":"pull1","name":"Pull 1","focus":"Back + biceps","items":[["lat-pulldown",4,12]]},{"id":"push1","name":"Push 1","focus":"Chest + shoulders","items":[["lateral-raise",2,8,{"drop":[{"r":10,"w":2}]}]]}],"notes":[{"title":"Design","body":"…"}]}`)}
 
-我的課表：
+${L(`我的課表：`, `My program:`)}
 `;
 
 // 貼上的是 JSON（別的 AI 轉好的、課表檔、備份檔）就直接讀，不用 AI
@@ -2896,26 +2901,26 @@ function adoptProgram(p) {
 }
 
 function planImportHtml(msg = '') {
-  const aiHint = !(window.cloud && window.cloud.signedIn()) ? '要先在「我的」登入雲端同步才能用 AI 整理。'
-    : aiMine() === false ? `${aiNoAccessMsg}。` : !aiOn() ? 'AI 整理現在連不上，等一下再試。' : '';
+  const aiHint = !(window.cloud && window.cloud.signedIn()) ? L('要先在「我的」登入雲端同步才能用 AI 整理。', 'Sign in to cloud sync under Me to use AI import.')
+    : aiMine() === false ? `${aiNoAccessMsg}。` : !aiOn() ? L('AI 整理現在連不上，等一下再試。', 'AI import can\'t connect right now. Try again later.') : '';
   return `
-    <h2>匯入課表</h2>
-    <p class="muted small" style="margin:0 0 10px">把課表貼在下面，格式不拘（從記事本、LINE、網頁複製都可以），AI 會整理成 App 的課表，先給你看過再套用。</p>
-    <textarea id="pi-text" rows="9" maxlength="${PLAN_TEXT_MAX}" placeholder="例如：&#10;推1（胸＋肩＋三頭）&#10;啞鈴上胸推 4×10&#10;側平舉 3×12-15&#10;&#10;拉1（背＋二頭）&#10;闊背下拉 4×10">${esc(planImportText)}</textarea>
+    <h2>${L(`匯入課表`, `Import a program`)}</h2>
+    <p class="muted small" style="margin:0 0 10px">${L(`把課表貼在下面，格式不拘（從記事本、LINE、網頁複製都可以），AI 會整理成 App 的課表，先給你看過再套用。`, `Paste your program below in any format (from notes, LINE or a web page). AI turns it into a program for the app and shows you before applying it.`)}</p>
+    <textarea id="pi-text" rows="9" maxlength="${PLAN_TEXT_MAX}" placeholder="${L(`例如：&#10;推1（胸＋肩＋三頭）&#10;啞鈴上胸推 4×10&#10;側平舉 3×12-15&#10;&#10;拉1（背＋二頭）&#10;闊背下拉 4×10`, `e.g.&#10;Push 1 (chest + shoulders + triceps)&#10;Incline dumbbell press 4×10&#10;Lateral raise 3×12-15&#10;&#10;Pull 1 (back + biceps)&#10;Lat pulldown 4×10`)}">${esc(planImportText)}</textarea>
     <p id="pi-msg" class="small pi-msg${msg ? ' show' : ''}" role="status">${esc(msg)}</p>
-    ${aiHint ? `<p class="small muted" style="margin:6px 0 0">${aiHint}也可以用下面「用自己的 AI 轉換」。</p>` : ''}
+    ${aiHint ? `<p class="small muted" style="margin:6px 0 0">${L(`${aiHint}也可以用下面「用自己的 AI 轉換」。`, `${aiHint}You can also use "Convert with your own AI" below.`)}</p>` : ''}
     <div class="btn-row">
-      <button type="button" class="btn btn-ghost" data-action="close-modal">取消</button>
-      <button type="button" class="btn btn-primary" data-action="plan-import-go" style="flex:2">整理課表</button>
+      <button type="button" class="btn btn-ghost" data-action="close-modal">${L(`取消`, `Cancel`)}</button>
+      <button type="button" class="btn btn-primary" data-action="plan-import-go" style="flex:2">${L(`整理課表`, `Convert program`)}</button>
     </div>
-    <button type="button" class="btn btn-ghost btn-block" data-action="plan-import-notes-go" style="margin-top:10px">📝 只補上動作備註（課表不換）</button>
-    <p class="small muted" style="margin:6px 2px 0">貼上整份課表按這個：只把裡面的備註（插銷格數、動作要點）加到現在課表對應的動作，會先給你看要加哪些。</p>
+    <button type="button" class="btn btn-ghost btn-block" data-action="plan-import-notes-go" style="margin-top:10px">${L(`📝 只補上動作備註（課表不換）`, `📝 Only add exercise notes (keep the program)`)}</button>
+    <p class="small muted" style="margin:6px 2px 0">${L(`貼上整份課表按這個：只把裡面的備註（插銷格數、動作要點）加到現在課表對應的動作，會先給你看要加哪些。`, `Paste your whole program and tap this: it only adds its notes (seat pin, form cues) to matching exercises in your current program, and shows you what it'll add first.`)}</p>
     <div class="pi-alt">
-      <b>用自己的 AI 轉換</b>
-      <p class="small muted">複製轉換指令，貼到 ChatGPT 或 Gemini，後面接上你的課表；再把它回的內容整段貼到上面，按「整理課表」。</p>
+      <b>${L(`用自己的 AI 轉換`, `Convert with your own AI`)}</b>
+      <p class="small muted">${L(`複製轉換指令，貼到 ChatGPT 或 Gemini，後面接上你的課表；再把它回的內容整段貼到上面，按「整理課表」。`, `Copy the instructions, paste them into ChatGPT or Gemini followed by your program, then paste its whole reply above and tap Convert program.`)}</p>
       <div class="row" style="gap:8px">
-        <button type="button" class="btn btn-ghost" data-action="plan-import-copy">複製轉換指令</button>
-        <button type="button" class="btn btn-ghost" data-action="plan-import-file">選擇檔案</button>
+        <button type="button" class="btn btn-ghost" data-action="plan-import-copy">${L(`複製轉換指令`, `Copy instructions`)}</button>
+        <button type="button" class="btn btn-ghost" data-action="plan-import-file">${L(`選擇檔案`, `Choose file`)}</button>
       </div>
     </div>`;
 }
@@ -2935,18 +2940,18 @@ function planPreviewHtml(p, kept) {
   const notes = p.notes.filter((n) => n.title || n.body);
   return `
     <h2>${esc(p.title)}</h2>
-    <p class="muted small" style="margin:0 0 10px">${esc(p.subtitle) || `${p.days.length} 天 · ${Object.keys(p.exercises).length} 個動作`}</p>
+    <p class="muted small" style="margin:0 0 10px">${esc(p.subtitle) || `${L(`${p.days.length} 天 · ${Object.keys(p.exercises).length} 個動作`, `${p.days.length} days · ${Object.keys(p.exercises).length} exercises`)}`}</p>
     ${days}
-    ${notes.length ? `<p class="small muted" style="margin:8px 2px">另有說明：${notes.map((n) => esc(n.title || '說明')).join('、')}</p>` : ''}
-    <p class="small" style="margin:10px 2px 0">套用後會取代目前的「${esc(prog().title)}」，過去的訓練紀錄都會留著。${kept ? `有 ${kept} 個動作跟現在的同名，進度會接著算。` : ''}套用後也可以再按「編輯」調整。</p>
+    ${notes.length ? `<p class="small muted" style="margin:8px 2px">${L(`另有說明：`, `Also has notes: `)}${notes.map((n) => esc(n.title || L('說明', 'Note'))).join(L('、', ', '))}</p>` : ''}
+    <p class="small" style="margin:10px 2px 0">${L(`套用後會取代目前的「${esc(prog().title)}」，過去的訓練紀錄都會留著。`, `Applying replaces your current "${esc(prog().title)}". Past workouts are kept.`)}${kept ? `${L(`有 ${kept} 個動作跟現在的同名，進度會接著算。`, ` ${kept} exercises have the same name as now, so their progress continues.`)}` : ''}${L(`套用後也可以再按「編輯」調整。`, ` You can tap Edit to adjust it afterwards.`)}</p>
     <div class="btn-row">
-      <button type="button" class="btn btn-ghost" data-action="plan-import-back">回去修改</button>
-      <button type="button" class="btn btn-primary" data-action="plan-import-apply" style="flex:2">套用課表</button>
+      <button type="button" class="btn btn-ghost" data-action="plan-import-back">${L(`回去修改`, `Go back`)}</button>
+      <button type="button" class="btn btn-primary" data-action="plan-import-apply" style="flex:2">${L(`套用課表`, `Apply program`)}</button>
     </div>
-    <button type="button" class="btn btn-ghost btn-block" data-action="plan-import-notes" style="margin-top:8px"${notesFor(p).length ? '' : ' disabled'}>只更新動作備註（課表不換）</button>
+    <button type="button" class="btn btn-ghost btn-block" data-action="plan-import-notes" style="margin-top:8px"${notesFor(p).length ? '' : ' disabled'}>${L(`只更新動作備註（課表不換）`, `Only update exercise notes (keep the program)`)}</button>
     <p class="small muted" style="margin:6px 2px 0">${notesFor(p).length
-      ? `同一份課表只是要補上備註就按這個：會把上面 ${notesFor(p).length} 個動作的備註加到現在課表裡對應的動作，其他都不動。`
-      : '這份課表裡沒有讀到能對上現在課表的動作備註。'}</p>`;
+      ? `${L(`同一份課表只是要補上備註就按這個：會把上面 ${notesFor(p).length} 個動作的備註加到現在課表裡對應的動作，其他都不動。`, `Same program and just want the notes? This adds the notes for the ${notesFor(p).length} exercises above to the matching ones in your program. Nothing else changes.`)}`
+      : L('這份課表裡沒有讀到能對上現在課表的動作備註。', 'No notes in this program match exercises in your current one.')}</p>`;
 }
 
 // 匯入的課表裡每個有備註的動作，對到現在課表的哪個動作：先比名字（測／側 當成一樣），再比同一天同一個位置、名字有一半以上的字一樣
@@ -2978,16 +2983,16 @@ function notesPreviewHtml(p) {
     const ex = prog().exercises[id];
     const merged = mergeNote(ex.note, note);
     const same = merged === (ex.note || '');
-    return `<li class="np-row${same ? ' np-same' : ''}"><b>${esc(ex.name)}</b>${same ? ' <span class="muted small">（已經有了）</span>' : ''}<div class="np-note">📝 ${esc(merged).replace(/\n/g, '<br>')}</div></li>`;
+    return `<li class="np-row${same ? ' np-same' : ''}"><b>${esc(ex.name)}</b>${same ? L(' <span class="muted small">（已經有了）</span>', ' <span class="muted small">(already there)</span>') : ''}<div class="np-note">📝 ${esc(merged).replace(/\n/g, '<br>')}</div></li>`;
   }).join('');
   const n = list.filter(({ id, note }) => mergeNote(prog().exercises[id].note, note) !== (prog().exercises[id].note || '')).length;
   return `
-    <h2>要補上的備註</h2>
-    <p class="muted small" style="margin:0 0 10px">${list.length ? `加到「${esc(prog().title)}」裡這些動作，課表、重量、紀錄都不動。你原本寫的備註會留在前面。` : '這份課表裡沒有讀到能對上現在課表的動作備註。'}</p>
+    <h2>${L(`要補上的備註`, `Notes to add`)}</h2>
+    <p class="muted small" style="margin:0 0 10px">${list.length ? `${L(`加到「${esc(prog().title)}」裡這些動作，課表、重量、紀錄都不動。你原本寫的備註會留在前面。`, `These go on the exercises in "${esc(prog().title)}". Program, weights and records stay the same. Notes you already wrote stay first.`)}` : L('這份課表裡沒有讀到能對上現在課表的動作備註。', 'No notes in this program match exercises in your current one.')}</p>
     ${list.length ? `<ul class="np-list">${rows}</ul>` : ''}
     <div class="btn-row">
-      <button type="button" class="btn btn-ghost" data-action="plan-import-back">回去修改</button>
-      <button type="button" class="btn btn-primary" data-action="plan-import-notes" style="flex:2"${n ? '' : ' disabled'}>${n ? `加上 ${n} 個備註` : '沒有要加的'}</button>
+      <button type="button" class="btn btn-ghost" data-action="plan-import-back">${L(`回去修改`, `Go back`)}</button>
+      <button type="button" class="btn btn-primary" data-action="plan-import-notes" style="flex:2"${n ? '' : ' disabled'}>${n ? `${L(`加上 ${n} 個備註`, `Add ${n} notes`)}` : L('沒有要加的', 'Nothing to add')}</button>
     </div>`;
 }
 function applyImportNotes() {
@@ -3004,7 +3009,7 @@ function applyImportNotes() {
   saveState();
   closeModal();
   render();
-  toast(n ? `更新了 ${n} 個動作的備註` : '備註都已經是最新的了');
+  toast(n ? `${L(`更新了 ${n} 個動作的備註`, `Updated notes for ${n} exercises`)}` : L('備註都已經是最新的了', 'Notes are already up to date'));
 }
 
 function showPlanPreview(raw) {
@@ -3023,7 +3028,7 @@ async function aiProgram(text) {
     res = await aiFetch('/program', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, lang: LANG }),
     });
   } catch (err) {
     throw Object.assign(new Error('net'), { net: true }); // 連線被切斷（例如切到別的 App）
@@ -3039,32 +3044,32 @@ async function runPlanImport() {
   const text = box.value.trim();
   planImportText = box.value;
   const say = (m) => { const el = $('#pi-msg'); if (el) { el.textContent = m; el.classList.toggle('show', !!m); } };
-  if (!text) { say('先把課表貼上來'); box.focus(); return; }
+  if (!text) { say(L('先把課表貼上來', 'Paste your program first')); box.focus(); return; }
   const fromJson = programFromJson(text);
   if (fromJson) { showPlanPreview(fromJson); return; }
-  if (text.length < 10) { say('內容太短了，看不出是課表'); return; }
-  if (!(window.cloud && window.cloud.signedIn())) { say('AI 整理要先在「我的」登入雲端同步；也可以用下面「用自己的 AI 轉換」'); return; }
-  if (aiMine() === false) { say(`${aiNoAccessMsg}，可以用下面「用自己的 AI 轉換」`); return; }
-  if (!aiOn()) { say('AI 整理現在連不上，等一下再試，或用下面「用自己的 AI 轉換」'); return; }
+  if (text.length < 10) { say(L('內容太短了，看不出是課表', 'That\'s too short to be a program')); return; }
+  if (!(window.cloud && window.cloud.signedIn())) { say(L('AI 整理要先在「我的」登入雲端同步；也可以用下面「用自己的 AI 轉換」', 'AI import needs you signed in to cloud sync under Me. You can also use "Convert with your own AI" below')); return; }
+  if (aiMine() === false) { say(`${L(`${aiNoAccessMsg}，可以用下面「用自己的 AI 轉換」`, `${aiNoAccessMsg}. You can use "Convert with your own AI" below`)}`); return; }
+  if (!aiOn()) { say(L('AI 整理現在連不上，等一下再試，或用下面「用自己的 AI 轉換」', 'AI import can\'t connect right now. Try again later, or use "Convert with your own AI" below')); return; }
   const btn = $(planImportMode === 'notes' ? '[data-action="plan-import-notes-go"]' : '[data-action="plan-import-go"]');
   const label = btn.textContent;
   planImportBusy = true;
   document.querySelectorAll('[data-action="plan-import-go"],[data-action="plan-import-notes-go"]').forEach((b) => { b.disabled = true; });
-  btn.textContent = '✨ AI 整理中…';
-  say('大約要 10～30 秒，先不要關掉');
+  btn.textContent = L('✨ AI 整理中…', '✨ AI is converting…');
+  say(L('大約要 10～30 秒，先不要關掉', 'About 10–30 seconds. Please don\'t close it'));
   try {
     const raw = cleanProgram(await aiProgram(text));
     if (!$('#pi-text')) return; // 已經關掉了
     if (!raw) throw Object.assign(new Error('empty'), { status: 422 });
     showPlanPreview(raw);
   } catch (e) {
-    say(e.status === 429 ? '今天的 AI 次數用完了，明天再試，或用下面「用自己的 AI 轉換」'
-      : e.status === 422 ? '看不出這是課表，檢查一下內容再試'
-      : e.status === 401 ? '登入過期了，到「我的」重新登入'
-      : e.status === 403 ? '這個帳號沒有開通 AI'
-      : !navigator.onLine ? '沒有網路，等一下再試'
-      : e.net ? '連線中斷了（整理時先停在這個畫面，不要切到別的 App），再按一次試試'
-      : 'AI 這次沒整理好，再按一次試試；一直不行就用下面「用自己的 AI 轉換」');
+    say(e.status === 429 ? L('今天的 AI 次數用完了，明天再試，或用下面「用自己的 AI 轉換」', 'You\'ve used today\'s AI imports. Try again tomorrow, or use "Convert with your own AI" below')
+      : e.status === 422 ? L('看不出這是課表，檢查一下內容再試', 'That doesn\'t look like a program. Check it and try again')
+      : e.status === 401 ? L('登入過期了，到「我的」重新登入', 'You\'ve been signed out. Sign in again under Me')
+      : e.status === 403 ? L('這個帳號沒有開通 AI', 'This account doesn\'t have AI')
+      : !navigator.onLine ? L('沒有網路，等一下再試', 'No internet. Try again later')
+      : e.net ? L('連線中斷了（整理時先停在這個畫面，不要切到別的 App），再按一次試試', 'The connection dropped (stay on this screen while it converts, don\'t switch apps). Try again')
+      : L('AI 這次沒整理好，再按一次試試；一直不行就用下面「用自己的 AI 轉換」', 'The AI didn\'t get it right this time. Try again. If it keeps failing, use "Convert with your own AI" below'));
   } finally {
     planImportBusy = false;
     document.querySelectorAll('[data-action="plan-import-go"],[data-action="plan-import-notes-go"]').forEach((b) => { b.disabled = false; });
@@ -3084,9 +3089,9 @@ async function copyPlanPrompt() {
     $('#modal').appendChild(ta); ta.select();
     const ok = document.execCommand('copy');
     ta.remove();
-    if (!ok) { say('這個瀏覽器不能自動複製'); return; }
+    if (!ok) { say(L('這個瀏覽器不能自動複製', 'This browser can\'t copy automatically')); return; }
   }
-  say('已複製轉換指令。貼到 ChatGPT 或 Gemini，後面接上你的課表送出，再把它回的內容整段貼到上面');
+  say(L('已複製轉換指令。貼到 ChatGPT 或 Gemini，後面接上你的課表送出，再把它回的內容整段貼到上面', 'Instructions copied. Paste them into ChatGPT or Gemini followed by your program, send it, then paste its whole reply above'));
 }
 
 // 新課表裡跟舊課表同名的動作，改用舊的 id（沒寫的部位、肌群、重量沿用舊的）
@@ -3133,12 +3138,12 @@ function applyPlanImport() {
   meView = 'plan';
   if (tab !== 'me') setTab('me'); else render();
   window.scrollTo(0, 0);
-  toast(`已換成「${p.title}」`);
+  toast(`${L(`已換成「${p.title}」`, `Switched to "${p.title}"`)}`);
 }
 
 async function importData(file) {
   // iPhone 的檔案選單不篩副檔名（不然 .json 會變灰色選不了），所以這裡自己檢查
-  if (file.size > 30e6) { toast('這不是 Fit App 的備份檔'); return; }
+  if (file.size > 30e6) { toast(L('這不是 Fit App 的備份檔', 'This isn\'t a Fit App backup file')); return; }
   let text = '';
   try { text = await file.text(); } catch (e) { /* 讀不到就當成不是備份檔 */ }
   return importText(text);
@@ -3147,13 +3152,13 @@ async function importData(file) {
 // 匯入：選檔案或直接貼上文字都走這裡
 function openDataImport(msg = '') {
   openModal(`
-    <h2>匯入</h2>
-    <p class="muted small" style="margin:0 0 10px">把內容貼在下面，或選擇檔案。可以是 Fit App 的備份、別的 AI 轉好的課表，或課表文字（會交給「匯入課表」整理）。已存在的紀錄不會重複。</p>
-    <textarea id="di-text" rows="8" placeholder="在這裡貼上…"></textarea>
+    <h2>${L(`匯入`, `Import`)}</h2>
+    <p class="muted small" style="margin:0 0 10px">${L(`把內容貼在下面，或選擇檔案。可以是 Fit App 的備份、別的 AI 轉好的課表，或課表文字（會交給「匯入課表」整理）。已存在的紀錄不會重複。`, `Paste below or choose a file. It can be a Fit App backup, a program converted by another AI, or program text (sent to Import a program). Existing records aren't duplicated.`)}</p>
+    <textarea id="di-text" rows="8" placeholder="${L(`在這裡貼上…`, `Paste here…`)}"></textarea>
     <p id="di-msg" class="small pi-msg${msg ? ' show' : ''}" role="status">${esc(msg)}</p>
     <div class="btn-row">
-      <button type="button" class="btn btn-ghost" data-action="data-import-file">選擇檔案</button>
-      <button type="button" class="btn btn-primary" data-action="data-import-go" style="flex:2">匯入</button>
+      <button type="button" class="btn btn-ghost" data-action="data-import-file">${L(`選擇檔案`, `Choose file`)}</button>
+      <button type="button" class="btn btn-primary" data-action="data-import-go" style="flex:2">${L(`匯入`, `Import`)}</button>
     </div>`);
 }
 
@@ -3167,7 +3172,7 @@ async function importText(text) {
     const p = text && programFromJson(text);
     if (p) { showPlanPreview(p); return; }
     if (text && text.length < 40000 && !/[\u0000-\u0008]/.test(text.slice(0, 2000))) { openPlanImport(text); return; }
-    toast('這不是 Fit App 的備份檔');
+    toast(L('這不是 Fit App 的備份檔', 'This isn\'t a Fit App backup file'));
     return;
   }
   const known = new Set(state.sessions.map((s) => s.id));
@@ -3183,29 +3188,29 @@ async function importText(text) {
   const newBody = Object.entries(cleanBody(data.body)).filter(([k]) => !state.body[k]);
   const goalsDiffer = !!(data.diet && data.diet.settings) && JSON.stringify(inDiet.settings) !== JSON.stringify(state.diet.settings);
   const hasNewArch = cleanArchived(data.archived).some((p) => !(state.archived || []).some((x) => x.id === p.id) && p.id !== prog().id);
-  if (!added.length && !addedActs.length && !programDiffers && !newMeals.length && !newWeights.length && !newBody.length && !goalsDiffer && !hasNewArch) { toast('沒有新的資料可以匯入'); return; }
+  if (!added.length && !addedActs.length && !programDiffers && !newMeals.length && !newWeights.length && !newBody.length && !goalsDiffer && !hasNewArch) { toast(L('沒有新的資料可以匯入', 'Nothing new to import')); return; }
 
   if (added.length || addedActs.length) {
-    if (!(await confirmDialog('匯入紀錄', `會新增 ${added.length + addedActs.length} 筆運動紀錄（已存在的不會重複）。`, '匯入'))) return;
+    if (!(await confirmDialog(L('匯入紀錄', 'Import records'), `${L(`會新增 ${added.length + addedActs.length} 筆運動紀錄（已存在的不會重複）。`, `Adds ${added.length + addedActs.length} workout records (existing ones aren't duplicated).`)}`, L('匯入', 'Import')))) return;
     state.sessions = [...state.sessions, ...added].sort((a, b) => a.startedAt - b.startedAt);
     state.activities = cleanActivities([...(state.activities || []), ...addedActs]);
     saveState();
   }
   if ((newMeals.length || newWeights.length)
-    && (await confirmDialog('匯入飲食紀錄', `會新增 ${newMeals.length} 筆餐點、${newWeights.length} 天體重（已存在的不會重複）。`, '匯入'))) {
+    && (await confirmDialog(L('匯入飲食紀錄', 'Import food records'), `${L(`會新增 ${newMeals.length} 筆餐點、${newWeights.length} 天體重（已存在的不會重複）。`, `Adds ${newMeals.length} meals and ${newWeights.length} days of weight (existing ones aren't duplicated).`)}`, L('匯入', 'Import')))) {
     state.diet.meals.push(...newMeals);
     for (const [k, v] of newWeights) state.diet.weights[k] = v;
     for (const [k, v] of Object.entries(inDiet.dayTypes)) if (!(k in state.diet.dayTypes)) state.diet.dayTypes[k] = v;
     saveState();
   }
-  if (newBody.length && (await confirmDialog('匯入身體組成', `會新增 ${newBody.length} 筆 InBody 紀錄（已存在的不會重複）。`, '匯入'))) {
+  if (newBody.length && (await confirmDialog(L('匯入身體組成', 'Import body composition'), `${L(`會新增 ${newBody.length} 筆 InBody 紀錄（已存在的不會重複）。`, `Adds ${newBody.length} InBody records (existing ones aren't duplicated).`)}`, L('匯入', 'Import')))) {
     state.body = cleanBody({ ...Object.fromEntries(newBody), ...state.body });
     saveState();
   }
   if (goalsDiffer) {
     const st = inDiet.settings;
-    const lines = st.order.map((id) => `${st.types[id].name} ${st.types[id].kcal}`).join('、');
-    if (await confirmDialog('也套用備份裡的飲食目標？', `${lines} kcal，還有每週哪天是什麼日子，會取代目前的設定。`, '套用')) {
+    const lines = st.order.map((id) => `${st.types[id].name} ${st.types[id].kcal}`).join(L('、', ', '));
+    if (await confirmDialog(L('也套用備份裡的飲食目標？', 'Also use the food targets in the backup?'), `${L(`${lines} kcal，還有每週哪天是什麼日子，會取代目前的設定。`, `${lines} kcal, and which day of the week is which type. This replaces your current settings.`)}`, L('套用', 'Apply'))) {
       state.diet.settings = inDiet.settings;
       saveState();
     }
@@ -3215,14 +3220,14 @@ async function importText(text) {
     state.archived = [...(state.archived || []), ...inArch].sort((a, b) => b.archivedAt - a.archivedAt).slice(0, ARCHIVE_MAX);
     saveState();
   }
-  if (programDiffers && (await confirmDialog('也套用備份裡的課表？', `「${program.title}」會取代目前的課表。`, '套用'))) {
+  if (programDiffers && (await confirmDialog(L('也套用備份裡的課表？', 'Also use the program in the backup?'), `${L(`「${program.title}」會取代目前的課表。`, `"${program.title}" will replace your current program.`)}`, L('套用', 'Apply')))) {
     program.exercises = { ...prog().exercises, ...program.exercises };
     if (program.id !== prog().id) archiveProgram();
     state.program = program;
     saveState();
   }
   render();
-  toast('匯入完成');
+  toast(L('匯入完成', 'Import complete'));
 }
 
 /* =========================================================
@@ -3243,7 +3248,7 @@ function choiceDialog(title, body, choices) {
       <p class="muted">${esc(body)}</p>
       <div class="choice-list">
         ${choices.map(([v, label, cls]) => `<button type="button" class="btn btn-block ${cls || ''}" data-choice="${esc(v)}">${esc(label)}</button>`).join('')}
-        <button type="button" class="btn btn-ghost btn-block" data-choice="">取消</button>
+        <button type="button" class="btn btn-ghost btn-block" data-choice="">${L(`取消`, `Cancel`)}</button>
       </div>`);
     const m = $('#modal');
     const done = (v) => { m.removeEventListener('click', onClick); m.removeEventListener('close', onClose); if (m.open) m.close(); resolve(v || null); };
@@ -3254,13 +3259,13 @@ function choiceDialog(title, body, choices) {
   });
 }
 
-function confirmDialog(title, body, okText = '確定', danger = false) {
+function confirmDialog(title, body, okText = L('確定', 'OK'), danger = false) {
   return new Promise((resolve) => {
     openModal(`
       <h2>${esc(title)}</h2>
       <p class="muted">${esc(body)}</p>
       <div class="btn-row">
-        <button type="button" class="btn btn-ghost" data-confirm="0">取消</button>
+        <button type="button" class="btn btn-ghost" data-confirm="0">${L(`取消`, `Cancel`)}</button>
         <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-confirm="1">${esc(okText)}</button>
       </div>`);
     const m = $('#modal');
@@ -3277,11 +3282,11 @@ function confirmDialog(title, body, okText = '確定', danger = false) {
  * 主畫面切換與事件
  * ========================================================= */
 const TABS = {
-  diet: { title: '飲食', render: renderDiet },
-  train: { title: '運動', render: renderTrain },
-  data: { title: '統計', render: renderData },
-  friends: { title: '好友', render: renderFriends },
-  me: { title: '我的', render: renderMe },
+  diet: { title: L('飲食', 'Food'), render: renderDiet },
+  train: { title: L('運動', 'Training'), render: renderTrain },
+  data: { title: L('統計', 'Stats'), render: renderData },
+  friends: { title: L('好友', 'Friends'), render: renderFriends },
+  me: { title: L('我的', 'Me'), render: renderMe },
 };
 // 舊網址（#train、#diet…）導到新的分頁
 const OLD_TABS = { today: ['diet'], history: ['data', 'train'], progress: ['data', 'ex'], plan: ['me', 'plan'] };
@@ -3291,7 +3296,7 @@ function render() {
   if (!dietOn() && tab === 'diet') { tab = 'train'; history.replaceState(null, '', '#train'); }
   $('.tabbar [data-tab=diet]').hidden = !dietOn();
   $('#title').textContent = tab === 'train' && state.active ? sessionDay(state.active).name
-    : tab === 'me' && (planEditing || meView === 'plan') ? '課表' : TABS[tab].title;
+    : tab === 'me' && (planEditing || meView === 'plan') ? L('課表', 'Program') : TABS[tab].title;
   $('#view').innerHTML = TABS[tab].render();
   deskLayout();
   document.body.dataset.page = tab; // 可愛動物：標題旁邊換 Mimi / Lulu
@@ -3422,13 +3427,13 @@ document.addEventListener('click', async (e) => {
     }
     case 'finish': {
       const { done, planned } = activeCounts();
-      if (!done) { toast('還沒有完成任何一組喔'); return; }
-      if (done < planned && !(await confirmDialog('結束訓練？', `還有 ${planned - done} 組沒做完，沒打勾的組數不會被記錄。`, '結束'))) return;
+      if (!done) { toast(L('還沒有完成任何一組喔', 'You haven\'t finished any sets yet')); return; }
+      if (done < planned && !(await confirmDialog(L('結束訓練？', 'Finish workout?'), `${L(`還有 ${planned - done} 組沒做完，沒打勾的組數不會被記錄。`, `${planned - done} sets aren't done. Sets you didn't tick won't be saved.`)}`, L('結束', 'Finish')))) return;
       finishSession();
       break;
     }
     case 'discard':
-      if (await confirmDialog('放棄這次訓練？', '這次填的內容都不會被儲存。', '放棄', true)) discardSession();
+      if (await confirmDialog(L('放棄這次訓練？', 'Discard this workout?'), L('這次填的內容都不會被儲存。', 'Nothing you entered this time will be saved.'), L('放棄', 'Discard'), true)) discardSession();
       break;
     case 'rest-add':
       if (rest) { rest.endsAt = Math.max(rest.endsAt, Date.now()) + 30000; rest.total += 30; rest.alerted = false; $('#rest').classList.remove('ended'); tickRest(); scheduleRestPush(); }
@@ -3477,20 +3482,20 @@ document.addEventListener('click', async (e) => {
       saveActivity(el.dataset.id);
       break;
     case 'act-del': {
-      if (!(await confirmDialog('刪除這筆運動？', '刪除後無法復原。', '刪除', true))) return;
+      if (!(await confirmDialog(L('刪除這筆運動？', 'Delete this activity?'), L('刪除後無法復原。', 'This can\'t be undone.'), L('刪除', 'Delete'), true))) return;
       state.activities = (state.activities || []).filter((a) => a.id !== el.dataset.id);
       saveState();
       closeModal();
       render();
-      toast('已刪除');
+      toast(L('已刪除', 'Deleted'));
       break;
     }
     case 'delete-session': {
-      if (!(await confirmDialog('刪除這筆紀錄？', '刪除後無法復原。', '刪除', true))) return;
+      if (!(await confirmDialog(L('刪除這筆紀錄？', 'Delete this record?'), L('刪除後無法復原。', 'This can\'t be undone.'), L('刪除', 'Delete'), true))) return;
       state.sessions = state.sessions.filter((s) => s.id !== el.dataset.id);
       saveState();
       render();
-      toast('已刪除');
+      toast(L('已刪除', 'Deleted'));
       break;
     }
     case 'pick-grp':
@@ -3513,6 +3518,9 @@ document.addEventListener('click', async (e) => {
       histMonths += 6;
       render();
       break;
+    case 'set-lang':
+      if (el.dataset.v !== LANG) setLang(el.dataset.v);
+      break;
     case 'metric':
       progressMetric = el.dataset.v;
       render();
@@ -3522,7 +3530,7 @@ document.addEventListener('click', async (e) => {
       const k = THEME_ICON[el.dataset.v];
       if (k && k !== iconPref()) {
         setAppIcon(k, true);
-        toast(`主畫面圖示也換成「${ICON_OPTS.find(([x]) => x === k)[1]}」`);
+        toast(`${L(`主畫面圖示也換成「${ICON_OPTS.find(([x]) => x === k)[1]}」`, `Home screen icon also set to ${ICON_OPTS.find(([x]) => x === k)[1]}`)}`);
       } else render();
       break;
     }
@@ -3538,7 +3546,7 @@ document.addEventListener('click', async (e) => {
       break;
     case 'copy-icon-url': {
       const url = iconUrl(el.dataset.v);
-      try { await navigator.clipboard.writeText(url); el.textContent = '已複製 ✓'; } catch (e) { el.outerHTML = `<input class="inp" readonly value="${esc(url)}" style="flex:2" onfocus="this.select()">`; }
+      try { await navigator.clipboard.writeText(url); el.textContent = L('已複製 ✓', 'Copied ✓'); } catch (e) { el.outerHTML = `<input class="inp" readonly value="${esc(url)}" style="flex:2" onfocus="this.select()">`; }
       break;
     }
     case 'ex-unit':
@@ -3598,22 +3606,22 @@ document.addEventListener('click', async (e) => {
       saveState();
       render();
       window.scrollTo(0, 0);
-      toast('課表已儲存');
+      toast(L('課表已儲存', 'Program saved'));
       break;
     case 'arch-hub':
       openArchiveHub();
       break;
     case 'arch-import':
-      if (state.active) { toast('先結束目前的訓練，再換課表'); break; }
+      if (state.active) { toast(L('先結束目前的訓練，再換課表', 'Finish the current workout before switching programs')); break; }
       openPlanImport(); // 套用新課表時，目前這份會自動封存
-      toast('匯入新課表後，目前這份會自動封存');
+      toast(L('匯入新課表後，目前這份會自動封存', 'After you import a new program, this one is archived automatically'));
       break;
     case 'arch-default':
-      if (state.active) { toast('先結束目前的訓練，再換課表'); break; }
-      if (!(await confirmDialog('封存並改用預設課表？', `「${prog().title}」會收進以前的課表，紀錄都會留著。`, '封存'))) break;
+      if (state.active) { toast(L('先結束目前的訓練，再換課表', 'Finish the current workout before switching programs')); break; }
+      if (!(await confirmDialog(L('封存並改用預設課表？', 'Archive and use the default program?'), `${L(`「${prog().title}」會收進以前的課表，紀錄都會留著。`, `"${prog().title}" moves to Past programs. Your records stay.`)}`, L('封存', 'Archive')))) break;
       resetProgram();
       render();
-      toast('已封存，改用預設課表');
+      toast(L('已封存，改用預設課表', 'Archived. Using the default program'));
       break;
     case 'arch-view':
       openArchived(el.dataset.id);
@@ -3621,17 +3629,17 @@ document.addEventListener('click', async (e) => {
     case 'arch-restore': {
       const p = (state.archived || []).find((x) => x.id === el.dataset.id);
       if (!p) break;
-      if (state.active) { toast('先結束目前的訓練，再換課表'); break; }
+      if (state.active) { toast(L('先結束目前的訓練，再換課表', 'Finish the current workout before switching programs')); break; }
       restoreProgram(p.id);
       closeModal();
       render();
-      toast(`改回用「${p.title}」，原本的課表收進以前的課表`);
+      toast(`${L(`改回用「${p.title}」，原本的課表收進以前的課表`, `Switched back to "${p.title}". Your previous program moved to Past programs`)}`);
       break;
     }
     case 'arch-del': {
       const p = (state.archived || []).find((x) => x.id === el.dataset.id);
       if (!p) break;
-      if (!(await confirmDialog('從清單移除？', `「${p.title}」不會再出現在以前的課表，用它練過的紀錄都會留著。`, '移除', true))) break;
+      if (!(await confirmDialog(L('從清單移除？', 'Remove from the list?'), `${L(`「${p.title}」不會再出現在以前的課表，用它練過的紀錄都會留著。`, `"${p.title}" won't appear in Past programs anymore. Records trained with it stay.`)}`, L('移除', 'Remove'), true))) break;
       state.archived = state.archived.filter((x) => x.id !== p.id);
       saveState();
       closeModal();
@@ -3639,15 +3647,15 @@ document.addEventListener('click', async (e) => {
       break;
     }
     case 'plan-reset':
-      if (!(await confirmDialog('還原成預設課表？', '目前的修改會消失，過去的紀錄不受影響。', '還原', true))) return;
+      if (!(await confirmDialog(L('還原成預設課表？', 'Reset to the default program?'), L('目前的修改會消失，過去的紀錄不受影響。', 'Your changes will be lost. Past records aren\'t affected.'), L('還原', 'Reset'), true))) return;
       resetProgram();
       render();
-      toast('已還原預設課表');
+      toast(L('已還原預設課表', 'Default program restored'));
       break;
     case 'day-add': {
       const used = new Set(prog().days.map((d) => d.color));
       const color = [...Array(DAY_COLORS).keys()].find((c) => !used.has(c)) ?? prog().days.length % DAY_COLORS;
-      prog().days.push({ id: 'd' + uid(), color, name: `第 ${prog().days.length + 1} 天`, focus: '', items: [] });
+      prog().days.push({ id: 'd' + uid(), color, name: `${L(`第 ${prog().days.length + 1} 天`, `Day ${prog().days.length + 1}`)}`, focus: '', items: [] });
       saveState();
       render();
       break;
@@ -3655,7 +3663,7 @@ document.addEventListener('click', async (e) => {
     case 'day-add-act': {
       const used = new Set(prog().days.map((d) => d.color));
       const color = [...Array(DAY_COLORS).keys()].find((c) => !used.has(c)) ?? prog().days.length % DAY_COLORS;
-      prog().days.push({ id: 'd' + uid(), color, name: '其他運動', focus: '', items: [], act: { types: ['swim', 'dance', 'gym'], wd: null } });
+      prog().days.push({ id: 'd' + uid(), color, name: L('其他運動', 'Other activity'), focus: '', items: [], act: { types: ['swim', 'dance', 'gym'], wd: null } });
       saveState();
       render();
       break;
@@ -3664,7 +3672,7 @@ document.addEventListener('click', async (e) => {
       const d = prog().days[+el.dataset.d];
       const t = el.dataset.v;
       if (d.act.types.includes(t)) {
-        if (d.act.types.length === 1) { toast('至少留一種'); return; }
+        if (d.act.types.length === 1) { toast(L('至少留一種', 'Keep at least one')); return; }
         d.act.types = d.act.types.filter((x) => x !== t);
       } else d.act.types = [...d.act.types, t].sort((a, b) => Object.keys(ACT_TYPES).indexOf(a) - Object.keys(ACT_TYPES).indexOf(b));
       saveState();
@@ -3673,8 +3681,8 @@ document.addEventListener('click', async (e) => {
     }
     case 'day-del': {
       const di = +el.dataset.d;
-      if (prog().days.length <= 1) { toast('至少要留一天'); return; }
-      if (!(await confirmDialog(`刪除「${prog().days[di].name}」？`, '過去這天的紀錄會保留。', '刪除', true))) return;
+      if (prog().days.length <= 1) { toast(L('至少要留一天', 'Keep at least one day')); return; }
+      if (!(await confirmDialog(`${L(`刪除「${prog().days[di].name}」？`, `Delete "${prog().days[di].name}"?`)}`, L('過去這天的紀錄會保留。', 'Past records for this day are kept.'), L('刪除', 'Delete'), true))) return;
       prog().days.splice(di, 1);
       saveState();
       render();
@@ -3755,7 +3763,7 @@ document.addEventListener('click', async (e) => {
       saveState();
       closeModal();
       render();
-      toast(v ? '備註已存，下次也看得到' : '備註已刪掉');
+      toast(v ? L('備註已存，下次也看得到', 'Note saved. You\'ll see it next time') : L('備註已刪掉', 'Note deleted'));
       break;
     }
     case 'ex-save': {
@@ -3790,21 +3798,21 @@ document.addEventListener('click', async (e) => {
       break;
     case 'data-import-go': {
       const text = $('#di-text').value.trim();
-      if (!text) { const m = $('#di-msg'); m.textContent = '先把內容貼上來，或按「選擇檔案」'; m.classList.add('show'); $('#di-text').focus(); return; }
+      if (!text) { const m = $('#di-msg'); m.textContent = L('先把內容貼上來，或按「選擇檔案」', 'Paste something first, or tap Choose file'); m.classList.add('show'); $('#di-text').focus(); return; }
       closeModal();
       importText(text);
       break;
     }
     case 'wipe':
-      if (!state.sessions.length && !state.diet.meals.length && !Object.keys(state.diet.weights).length && !bodyList().length) { toast('目前沒有紀錄'); return; }
-      if (!(await confirmDialog('清除所有紀錄？', `會刪掉 ${state.sessions.length} 筆訓練、${state.diet.meals.length} 筆飲食、所有體重和身體組成紀錄，無法復原。建議先匯出備份。`, '全部清除', true))) return;
+      if (!state.sessions.length && !state.diet.meals.length && !Object.keys(state.diet.weights).length && !bodyList().length) { toast(L('目前沒有紀錄', 'No records yet')); return; }
+      if (!(await confirmDialog(L('清除所有紀錄？', 'Delete all records?'), `${L(`會刪掉 ${state.sessions.length} 筆訓練、${state.diet.meals.length} 筆飲食、所有體重和身體組成紀錄，無法復原。建議先匯出備份。`, `This deletes ${state.sessions.length} workouts, ${state.diet.meals.length} meals and all weight and body composition records. It can't be undone. Export a backup first.`)}`, L('全部清除', 'Delete everything'), true))) return;
       state.sessions = [];
       state.activities = [];
       state.body = {};
       state.diet = { ...cleanDiet(null), settings: state.diet.settings };
       saveState();
       render();
-      toast('已清除所有紀錄');
+      toast(L('已清除所有紀錄', 'All records deleted'));
       break;
   }
 });
@@ -3865,18 +3873,18 @@ document.addEventListener('change', (e) => {
     if (row) { row.hidden = !SUBS[g]; $('#ef-sub').innerHTML = subOptions(g, { name: $('#ef-name').value, muscle: $('#ef-muscle').value }); }
   }
   const input = e.target;
-  if (input.id === 'rest-sec') { state.restSec = +input.value; saveState(); toast(`組間休息改為 ${restLabel(state.restSec)}`); return; }
+  if (input.id === 'rest-sec') { state.restSec = +input.value; saveState(); toast(`${L(`組間休息改為 ${restLabel(state.restSec)}`, `Rest between sets set to ${restLabel(state.restSec)}`)}`); return; }
   if (input.id === 'rest-notify') { setRestNotify(input); return; }
   if (input.id === 'feat-diet') {
     state.features.diet = input.checked;
     saveState();
     render();
     if (input.checked && dietNeverSet()) { openSetup('diet'); return; }
-    toast(input.checked ? '已開啟飲食紀錄' : '已關閉飲食紀錄，資料都還留著');
+    toast(input.checked ? L('已開啟飲食紀錄', 'Food tracking on') : L('已關閉飲食紀錄，資料都還留著', 'Food tracking off. Your data is still there'));
     return;
   }
   if (input.dataset.pe === 'ex-w') {
-    if (changeW(input.dataset.id, input.value)) { saveState(); toast(`${exById(input.dataset.id).name}：下次從 ${fmtW(currentW(input.dataset.id)) || '—'} ${exUnit(input.dataset.id)} 開始`); }
+    if (changeW(input.dataset.id, input.value)) { saveState(); toast(`${L(`${exById(input.dataset.id).name}：下次從 ${fmtW(currentW(input.dataset.id)) || '—'} ${exUnit(input.dataset.id)} 開始`, `${exById(input.dataset.id).name}: next time starts at ${fmtW(currentW(input.dataset.id)) || '—'} ${exUnit(input.dataset.id)}`)}`); }
   }
 });
 

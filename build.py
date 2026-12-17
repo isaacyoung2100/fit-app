@@ -32,6 +32,7 @@ def build() -> Path:
     html = read("index.html")
     replacements = {
         '<link rel="stylesheet" href="style.css">': "<style>\n" + read("style.css") + "\n</style>",
+        '<script src="i18n.js"></script>': inline_script("i18n.js"),
         '<script src="program.js"></script>': inline_script("program.js"),
         '<script src="diet.js"></script>': inline_script("diet.js"),
         '<script src="body.js"></script>': inline_script("body.js"),

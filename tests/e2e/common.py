@@ -100,7 +100,14 @@ def device(b, seed=None):
 
 def sign_up(page, email, up=True):
     page.click("[data-tab=me]")
-    page.wait_for_selector("[data-action=cloud-email]", timeout=15000)
+    try:
+        # 雲端同步的程式從 Google 的網站下載（平常 0.3 秒），網路卡的時候會慢很多
+        page.wait_for_selector("[data-action=cloud-email]", timeout=30000)
+    except Exception:
+        # 留下當時的畫面和帳號卡片的字，才查得出是下載慢、下載失敗還是別的問題
+        page.screenshot(path=OUT / f"sign_up_stuck_{email.split('@')[0]}.png")
+        print("sign_up stuck:", page.evaluate("(document.querySelector('#cloud-card') || document.body).innerText.slice(0, 200)"))
+        raise
     page.click("[data-action=cloud-email]")
     page.fill("#ce-email", email)
     page.fill("#ce-pass", PW)

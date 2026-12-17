@@ -49,7 +49,7 @@ self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = {}; }
   const friend = d.tag === 'friend';
-  e.waitUntil(self.registration.showNotification(d.title || '休息結束，該上了！', {
+  e.waitUntil(self.registration.showNotification(d.title || (/^zh/i.test(self.navigator.language || '') ? '休息結束，該上了！' : "Rest's over. Time for the next set!"), {
     body: d.body || '', tag: friend ? 'friend' : 'rest', renotify: true, icon: 'icon-192.png', badge: 'icon-192.png',
     vibrate: friend ? [120, 80, 120] : [300, 120, 300], data: { url: friend ? './#friends' : './#train' },
   }));

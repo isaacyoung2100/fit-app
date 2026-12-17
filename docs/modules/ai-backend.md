@@ -18,6 +18,7 @@
 - 被依賴：`diet.js`（`/health`、`/estimate`）、`body.js`（`/inbody`）、`app.js`（`/rest/check`、`/rest`、`/program`）、`social.js`（`/friend/seal`、`/friend/nudge`）。
 
 ## 關鍵設計
+- **語言（`lang`: `zh` | `en`）**：`/estimate`、`/program`、`/rest`、`/friend/seal` 都收 `lang`，預設 `zh`。英文時 AI 回英文的餐點和課表名稱（肌群 `group` 仍是中文代號），休息通知標題用英文。好友通知的語言存在收的人加密的訂閱字串裡（`l`），舊字串沒有就是中文。
 - **雙層認證模式（Fail-Closed）**：`verify_token` 驗證任何已登入 Fit App 的 Firebase 帳號（供 `/friend/seal`、`/friend/nudge` 使用，因推播便宜且發送前會查好友關係）；`verify_user` 額外檢查 `ALLOWED_EMAILS` / `ALLOWED_UIDS` 白名單（沒設就全部拒絕，供 `/estimate`、`/program`、`/rest*` 使用）。
 - **模型降級與出錯退次數**：`ask()` 依序嘗試 `MODELS`（預設 `gemini-flash-latest,gemini-flash-lite-latest`），遇到 429/逾時/截斷 JSON 自動切換下一個模型；AI 解析失敗會透過 `refund()` 退還當天次數（每人每天最多退 3 次）。
 - **休息推播的取消驗證**：因前端可能按略過或提早打勾下一組，`POST /rest` 睡醒後會帶使用者 Token 查詢 Firestore `users/{uid}.rest`，若已不等於該次 `id` 就不發送，並將過程寫入 `users/{uid}.restLog` 供前端「測試通知」診斷。

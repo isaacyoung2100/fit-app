@@ -53,7 +53,7 @@
 <body>
 <main>
   <h1>Fit App 隱私權政策</h1>
-  <p class="meta">應用程式名稱：Fit App ｜ 開發者：Isaac Lab ｜ 生效日期：2026-12-14</p>
+  <p class="meta">應用程式名稱：Fit App ｜ 開發者：Isaac Lab ｜ 生效日期：2026-12-14 ｜ <a href="#en">English</a></p>
 
   <p>感謝您使用 <strong>Fit App</strong>（以下簡稱「本應用程式」）。我們重視您的個人隱私，本政策說明本應用程式如何收集、使用、保存與刪除您的資料。</p>
 
@@ -89,6 +89,43 @@
 
   <h2>6. 聯絡我們</h2>
   <p>若您對本隱私權政策或個人資料處理有任何疑問，請寄信至：<a href="mailto:isaaclab.dev@gmail.com">isaaclab.dev@gmail.com</a>。</p>
+
+
+  <h2 id="en">Privacy Policy (English)</h2>
+  <p class="meta">App: Fit App | Developer: Isaac Lab | Effective: 2026-12-14</p>
+  <p>Thank you for using <strong>Fit App</strong> (the "App"). This policy explains how the App collects, uses, keeps and deletes your data. If the Chinese and English versions differ, the Chinese version applies.</p>
+
+  <h3>1. Data we collect and store</h3>
+  <ul>
+    <li><strong>Use it on your device without signing in</strong>: if you don't sign in, your programs, sets, food entries, weight, body composition numbers and settings are stored only in your browser's <code>localStorage</code>, and meal photos only in your device's <code>IndexedDB</code>. Nothing is sent to our servers.</li>
+    <li><strong>Optional cloud account (Firebase Authentication)</strong>: if you sign in with Google or email to sync across devices or use friends, we receive your email address, display name (if any) and account ID (UID) through Firebase Authentication.</li>
+    <li><strong>Synced data (Cloud Firestore)</strong>: once signed in, your workouts, food entries and macros, weight, body composition numbers (such as skeletal muscle and body fat %), programs, activities and settings are stored in Cloud Firestore (<code>users/{uid}</code>) so you can use them on other devices.</li>
+    <li><strong>Friend data</strong>: if you use friends, the App creates an 8-character friend code (<code>codes</code>), friend links (<code>links</code>), a text summary of your workouts and food for friends (<code>shared</code>, without weight, body composition, notes or meal photos), 24-hour notes, sticker records (<code>stickers</code>), and, if you turn on friend notifications, a push subscription encrypted on the server.</li>
+    <li><strong>Feedback (optional)</strong>: when you send feedback, we store what you wrote, any contact details you chose to give, the app version and your browser's User-Agent (phone and browser model) in Cloud Firestore (<code>feedback</code>). Only the developer can read it. Feedback isn't linked to your account and is deleted once handled. Email us if you'd like yours deleted.</li>
+  </ul>
+
+  <h3>2. Camera, meal photos and AI features</h3>
+  <ul>
+    <li><strong>Meal photos stay on your device</strong>: meal photos you take or pick are compressed and <strong>stored only in your phone's <code>IndexedDB</code></strong>. They're never uploaded to Cloud Firestore or shared with friends.</li>
+    <li><strong>Report photos aren't kept</strong>: InBody or similar report photos are only used once to read the numbers and are not stored on your device or in the cloud, or shared with friends. If the report shows an ID or phone number, it's sent along with the photo, so you may cover it before taking the photo.</li>
+    <li><strong>AI calorie estimates, report reading and program import</strong>: only when you tap AI estimate, pick a report photo or import a program does the App send that image or text, with your Firebase sign-in token, to our back end, which passes it to the <strong>Google Gemini API</strong> and returns the result. <strong>Our back end doesn't keep your photos or text.</strong> AI features are currently available to invited accounts only.</li>
+  </ul>
+
+  <h3>3. Push notifications</h3>
+  <p>If you allow notifications and turn on rest reminders or friend notifications, your browser creates a push subscription that our back end uses to send Web Push notifications at the right time or when a friend interacts with you. You can turn notifications off any time in the App or in your device settings.</p>
+
+  <h3>4. Third-party services</h3>
+  <ul>
+    <li><strong>Google Firebase (Authentication, Cloud Firestore, Hosting)</strong>: sign-in, cloud sync and website hosting.</li>
+    <li><strong>Google Gemini API</strong>: meal photo nutrition estimates, body composition report reading and program text conversion that you start yourself.</li>
+  </ul>
+
+  <h3>5. Retention and account deletion</h3>
+  <p>We keep your cloud data only while you use your account. When you delete your account, your Firebase Auth account and all personal and friend data in Cloud Firestore are <strong>deleted immediately and permanently</strong>, with no backup copies.</p>
+  <p>For deletion steps and the self-service page, see <a href="./delete-account.html#en">Deleting your Fit App account</a>.</p>
+
+  <h3>6. Contact</h3>
+  <p>Questions about this policy or your data: <a href="mailto:isaaclab.dev@gmail.com">isaaclab.dev@gmail.com</a>.</p>
 
   <nav class="nav" aria-label="頁面導覽">
     <a href="./">返回 Fit App</a>

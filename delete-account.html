@@ -72,7 +72,7 @@
 <body>
 <main>
   <h1>刪除 Fit App 帳號與所有資料</h1>
-  <p class="meta">應用程式名稱：Fit App ｜ 開發者：Isaac Lab ｜ 聯絡信箱：<a href="mailto:isaaclab.dev@gmail.com">isaaclab.dev@gmail.com</a></p>
+  <p class="meta">應用程式名稱：Fit App ｜ 開發者：Isaac Lab ｜ 聯絡信箱：<a href="mailto:isaaclab.dev@gmail.com">isaaclab.dev@gmail.com</a> ｜ <a href="#en">English</a></p>
 
   <p>您可以透過下方網頁入口或直接在 Fit App 內永久刪除您的帳號與相關雲端資料。刪除完成後<strong>無法復原</strong>。</p>
 
@@ -103,6 +103,37 @@
     <li><strong>本機裝置資料</strong>：透過自助刪除流程執行時，亦會同步清除該瀏覽器／App 上對應帳號的本機訓練飲食紀錄與 <code>IndexedDB</code> 餐點照片。</li>
   </ul>
   <p class="note"><strong>資料保留政策</strong>：帳號刪除完成後，上述所有雲端與帳號資料皆會<strong>立即永久刪除，不保留任何備份或延遲保留期</strong>。若僅想清除手機本機資料而不刪除雲端帳號，可於「我的 → 備份與資料 → 清除所有紀錄」操作。</p>
+
+
+  <h2 id="en">Deleting your Fit App account and all data (English)</h2>
+  <p>You can permanently delete your account and its cloud data from the web page below or inside Fit App. Deletion <strong>can't be undone</strong>.</p>
+  <a class="cta" href="./?delete-account">Delete my account on the web</a>
+
+  <h3>Option 1: Delete it yourself in the browser</h3>
+  <ol>
+    <li>Tap <strong>Delete my account on the web</strong> above (it opens the <a href="./?delete-account">Fit App account deletion page</a>).</li>
+    <li>If you're not signed in, sign in with the Google or email account you want to delete.</li>
+    <li>Check what will be deleted, type <strong>DELETE</strong> and confirm it's you (sign in with Google again or enter your email password). Deletion happens right away.</li>
+  </ol>
+
+  <h3>Option 2: Delete it in Fit App</h3>
+  <ol>
+    <li>Open Fit App and go to the <strong>Me</strong> tab at the bottom.</li>
+    <li>In the <strong>Account &amp; sync</strong> card at the top, tap <strong>Delete account…</strong>.</li>
+    <li>Type <strong>DELETE</strong> and confirm it's you. Your account is deleted right away.</li>
+  </ol>
+
+  <h3>Option 3: Ask by email (if you can't sign in)</h3>
+  <p>If you can no longer sign in, email <a href="mailto:isaaclab.dev@gmail.com?subject=Fit%20App%20account%20deletion%20request">isaaclab.dev@gmail.com</a> from that account's email address with the subject "Fit App account deletion request". After confirming it's you, we'll delete it <strong>within 7 business days</strong> and reply to let you know.</p>
+
+  <h3>What gets deleted, and retention</h3>
+  <ul>
+    <li><strong>Your account</strong>: the Firebase Authentication account (UID, email, display name).</li>
+    <li><strong>Your cloud records</strong>: <code>users/{uid}</code> in Cloud Firestore and everything under it (workouts <code>sessions</code>, food <code>meals</code>, programs and settings <code>data</code>, and meal photos uploaded by older versions <code>photos</code>).</li>
+    <li><strong>Friend data</strong>: friend links (<code>links</code>), your 8-character friend code (<code>codes</code>), your summary and push key (<code>shared</code>), and stickers sent both ways (<code>stickers</code>).</li>
+    <li><strong>Data on this device</strong>: when you use the self-service deletion, that account's workouts, food records and <code>IndexedDB</code> meal photos in that browser or app are also cleared.</li>
+  </ul>
+  <p class="note"><strong>Retention</strong>: once your account is deleted, all of the above is <strong>deleted immediately and permanently, with no backups or delayed retention</strong>. To clear only the data on your phone and keep your cloud account, use Me → Backup &amp; data → Delete all records.</p>
 
   <nav class="nav" aria-label="頁面導覽">
     <a href="./">返回 Fit App</a>

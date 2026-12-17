@@ -6,7 +6,7 @@ http("DELETE", "http://127.0.0.1:8089/emulator/v1/projects/demo-gymlog/databases
 EMU_RAW = EMU.replace("localStorage.setItem('fitapp.welcome','off');", "")
 assert "fitapp.welcome" not in EMU_RAW
 R = Path(__file__).resolve().parents[2]
-names = collections.Counter(n for f in ("program", "diet", "body", "social", "app", "welcome") for n in re.findall(r"^(?:(?:async )?function|const|let) (\w+)", (R / f"{f}.js").read_text(encoding="utf-8"), re.M))
+names = collections.Counter(n for f in ("i18n", "program", "diet", "body", "social", "app", "welcome") for n in re.findall(r"^(?:(?:async )?function|const|let) (\w+)", (R / f"{f}.js").read_text(encoding="utf-8"), re.M))
 check(not [n for n, c in names.items() if c > 1], f"no duplicate globals {[n for n, c in names.items() if c > 1]}")
 def fresh(b, w=390, h=844, url=URL, init=""):
     c = b.new_context(viewport={"width": w, "height": h}); c.add_init_script(EMU_RAW + init)
