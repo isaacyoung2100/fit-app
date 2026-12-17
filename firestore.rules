@@ -40,6 +40,21 @@ service cloud.firestore {
       allow read, write: if hashing.sha256(k).toHexString().lower() == '2e1b0d9ef6aa96edc52a41b31f8eb1da6b2952bd429be7c441d158b0ebcd5fed';
     }
 
+    // 意見回饋：誰都能新增（沒登入也可以），只有管理者能讀和刪。不存帳號
+    match /feedback/{id} {
+      allow create: if validFeedback(request.resource.data);
+      allow read, delete: if isAdmin();
+      function validFeedback(d) {
+        return d.keys().hasOnly(['t', 'k', 'c', 'v', 'ua', 'at']) && d.keys().hasAll(['t', 'k', 'at'])
+          && d.t is string && d.t.size() > 0 && d.t.size() <= 1000
+          && d.k in ['bug', 'idea', 'other']
+          && d.get('c', '') is string && d.get('c', '').size() <= 100
+          && d.get('v', '') is string && d.get('v', '').size() <= 20
+          && d.get('ua', '') is string && d.get('ua', '').size() <= 300
+          && d.at == request.time;
+      }
+    }
+
     // ---------- 好友 ----------
     function okName(v) { return v is string && v.size() > 0 && v.size() <= 20; }
 

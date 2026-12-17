@@ -63,6 +63,7 @@
     <li><strong>選擇性雲端帳號（Firebase Authentication）</strong>：當您選擇以 Google 或 Email 登入以啟用跨裝置同步或好友功能時，我們會透過 Firebase Authentication 取得您的電子郵件地址、顯示名稱（若有）與帳號識別碼（UID）。</li>
     <li><strong>雲端同步資料（Cloud Firestore）</strong>：登入後，您的訓練紀錄、飲食文字與營養素數值、體重、身體組成數值（例如骨骼肌重、體脂率）、課表、活動紀錄與個人設定會同步儲存於 Cloud Firestore（<code>users/{uid}</code>），以便跨裝置使用。</li>
     <li><strong>好友互動資料</strong>：若您使用好友功能，系統會建立 8 碼好友代碼（<code>codes</code>）、好友關係（<code>links</code>）、給好友查看的訓練與飲食文字摘要（<code>shared</code>，不含體重、身體組成、備註與餐點照片）、24 小時便利貼、貼紙紀錄（<code>stickers</code>），以及您主動開啟好友推播時經伺服器端加密的推播訂閱字串。</li>
+    <li><strong>意見回饋（選擇性）</strong>：您主動送出意見回饋時，我們會儲存您填寫的內容、您選填的聯絡方式、App 版本與瀏覽器識別字串（User-Agent，含手機與瀏覽器型號），存放於 Cloud Firestore（<code>feedback</code>），僅開發者可讀取。回饋不會連結您的帳號；處理完畢後會刪除，若您希望刪除自己送出的回饋，請來信告知。</li>
   </ul>
 
   <h2>2. 相機、餐點照片與 AI 功能資料流向</h2>

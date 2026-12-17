@@ -1831,3 +1831,10 @@ html.is-new body, html.is-setup body { padding-bottom: 0; }
 }
 
 .ai-tip { margin: 8px 2px 0; text-align: center; line-height: 1.5; }
+
+/* 意見回饋 */
+.fb-kinds { display: flex; gap: 8px; margin: 4px 0 14px; }
+.fb-kinds .fb-kind { flex: 1; font-size: 14px; padding: 10px 4px; }
+.fb-list { display: flex; flex-direction: column; gap: 10px; max-height: 60vh; overflow: auto; }
+.fb-item { margin: 0; }
+.fb-body { margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; }

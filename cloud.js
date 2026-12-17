@@ -430,6 +430,7 @@ async function onUser(u) {
     openSpace(want, false, others.find((o) => o.uid === want).name);
   }
   refreshCard();
+  if (others) render(); // 管理者：「我的」多一個看回饋的按鈕
 }
 
 /* ---------- 畫面 ---------- */
@@ -1107,7 +1108,121 @@ const social = {
   ...Object.fromEntries(Object.entries({ newCode, request: socialRequest, accept: socialAccept, remove: socialRemove, setNick, setNote, setPk, setShare, lookup: lookupCode, sticker: giveSticker })
     .map(([k, fn]) => [k, (...a) => (soc && soc.cached ? Promise.reject(sayErr('還在連線，等一下再試一次')) : fn(...a))])),
 };
-window.cloud = { social, html, changed, signedIn: () => !!user, idToken, getPhoto, delPhoto, setRest, getRestLog };
+/* ---------- 意見回饋 ----------
+ * 存在 feedback/{自動 id}：任何人都能新增（沒登入也可以，登不進去的人最需要回饋），只有管理者讀得到、刪得掉。
+ * 不存帳號：只有內容、版本、裝置和使用者自己填的聯絡方式，刪帳號時不用另外清。 */
+const FB_KINDS = [['bug', '遇到問題'], ['idea', '想要的功能'], ['other', '其他']];
+const FB_TEXT_MAX = 1000;
+let fbLastSent = 0;
+let fbList = null; // 管理者看的回饋
+
+function openFeedback() {
+  openModal(`
+    <h2>意見回饋</h2>
+    <p class="small muted" style="margin-top:0">遇到問題、想要什麼功能，都可以跟我們說。</p>
+    <div class="fb-kinds" role="radiogroup" aria-label="類型">
+      ${FB_KINDS.map(([k, t], i) => `<button type="button" class="fs-opt fb-kind${i ? '' : ' active'}" role="radio" aria-checked="${!i}" data-action="cloud-fb-kind" data-v="${k}">${t}</button>`).join('')}
+    </div>
+    <label class="small muted" for="fb-text">想說的話</label>
+    <textarea class="inp" id="fb-text" rows="5" maxlength="${FB_TEXT_MAX}" placeholder="例如：按 AI 估算之後一直轉圈圈"></textarea>
+    <label class="small muted" for="fb-contact" style="display:block;margin-top:10px">聯絡方式（選填，想收到回覆再填）</label>
+    <input class="inp" id="fb-contact" maxlength="100" placeholder="Email 或 IG" autocomplete="off">
+    <p class="small muted" style="margin:10px 0 0">會一起送出：App 版本、手機和瀏覽器的型號，方便查問題。不會送出你的帳號和紀錄。</p>
+    <p class="small" id="fb-msg" style="color:var(--danger, #c0392b);min-height:1.2em"></p>
+    <div class="btn-row">
+      <button type="button" class="btn btn-ghost" data-action="close-modal">取消</button>
+      <button type="button" class="btn btn-primary" data-action="cloud-fb-send" style="flex:2">送出</button>
+    </div>`);
+  setTimeout(() => { const t = $('#fb-text'); if (t) t.focus(); }, 50);
+}
+
+async function sendFeedback(btn) {
+  const text = ($('#fb-text').value || '').trim().slice(0, FB_TEXT_MAX);
+  const say = (t) => { $('#fb-msg').textContent = t; };
+  if (!text) { say('寫一點內容再送出'); return; }
+  if (Date.now() - fbLastSent < 30e3) { say('剛送出過，等一下再送'); return; }
+  const picked = $('.fb-kind.active');
+  const doc = {
+    t: text,
+    k: picked ? picked.dataset.v : 'other',
+    c: ($('#fb-contact').value || '').trim().slice(0, 100),
+    v: String(typeof BUILD === 'string' ? BUILD : '').slice(0, 20),
+    ua: navigator.userAgent.slice(0, 300),
+    at: fb.serverTimestamp(),
+  };
+  btn.disabled = true;
+  btn.textContent = '送出中…';
+  const sent = fb.addDoc(fb.collection(db, 'feedback'), doc);
+  // 沒網路時會排隊，連上網自動送出：不用一直等
+  const res = await Promise.race([sent.then(() => 'sent', (e) => e), new Promise((r) => setTimeout(() => r('queued'), 6000))]);
+  if (res !== 'sent' && res !== 'queued') {
+    console.warn('feedback', res);
+    btn.disabled = false;
+    btn.textContent = '送出';
+    say('送不出去，等一下再試，或寄信到 isaaclab.dev@gmail.com');
+    return;
+  }
+  fbLastSent = Date.now();
+  closeModal();
+  toast(res === 'sent' ? '收到了，謝謝你的回饋！' : '現在沒網路，連上網後會自動送出');
+}
+
+async function openFeedbackList() {
+  openModal('<h2>大家的回饋</h2><p class="small muted">載入中…</p>');
+  try {
+    const snap = await fb.getDocs(fb.query(fb.collection(db, 'feedback'), fb.orderBy('at', 'desc'), fb.limit(100)));
+    fbList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch (e) {
+    console.warn('feedback list', e);
+    openModal('<h2>大家的回饋</h2><p class="small muted">讀不到（要用管理者帳號登入，而且規則要發布）。</p><button type="button" class="btn btn-block" data-action="close-modal">關閉</button>');
+    return;
+  }
+  showFeedbackList();
+}
+
+function showFeedbackList() {
+  const kind = Object.fromEntries(FB_KINDS);
+  const when = (x) => { const ms = uAt({ u: x.at }); return ms ? new Date(ms).toLocaleString('zh-TW', { hour12: false }) : ''; };
+  const device = (ua) => (/iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : '其他')
+    + (/CriOS|Chrome/.test(ua) ? ' · Chrome' : /Safari/.test(ua) ? ' · Safari' : /Firefox/.test(ua) ? ' · Firefox' : '');
+  openModal(`
+    <h2>大家的回饋（${fbList.length}）</h2>
+    ${fbList.length ? '' : '<p class="small muted">還沒有人回饋。</p>'}
+    <div class="fb-list">
+      ${fbList.map((x) => `<div class="card fb-item">
+        <div class="small muted">${esc(kind[x.k] || '其他')} · ${esc(when(x))} · ${esc(device(String(x.ua || '')))}</div>
+        <p class="fb-body">${esc(String(x.t || ''))}</p>
+        ${x.c ? `<div class="small">聯絡：${esc(String(x.c))}</div>` : ''}
+        <button type="button" class="link-btn small" data-action="cloud-fb-del" data-v="${esc(x.id)}" style="color:var(--danger, #c0392b)">刪除</button>
+      </div>`).join('')}
+    </div>
+    <button type="button" class="btn btn-block" data-action="close-modal" style="margin-top:8px">關閉</button>`);
+}
+
+document.addEventListener('click', async (e) => {
+  const el = e.target.closest('[data-action^="cloud-fb"]');
+  if (!el) return;
+  e.preventDefault();
+  if (!fb || !db) { toast('連不上伺服器，請寄信到 isaaclab.dev@gmail.com'); return; }
+  switch (el.dataset.action) {
+    case 'cloud-fb': openFeedback(); break;
+    case 'cloud-fb-kind':
+      for (const b of $$('.fb-kind')) { b.classList.toggle('active', b === el); b.setAttribute('aria-checked', String(b === el)); }
+      break;
+    case 'cloud-fb-send': sendFeedback(el); break;
+    case 'cloud-fb-list': openFeedbackList(); break;
+    case 'cloud-fb-del':
+      if (!confirm('刪除這則回饋？刪了就找不回來。')) return;
+      try {
+        await fb.deleteDoc(fb.doc(db, 'feedback', el.dataset.v));
+        fbList = fbList.filter((x) => x.id !== el.dataset.v);
+        showFeedbackList();
+      } catch (x) { toast('刪不掉，等一下再試'); }
+      break;
+  }
+});
+
+window.cloud = { social, html, changed, signedIn: () => !!user, isAdmin: () => !!others, idToken, getPhoto, delPhoto, setRest, getRestLog };
 
 /* ---------- 啟動 ---------- */
 // 上次登入過：好友資料先用這支手機存的，不用等 Firebase 載入、登入、連線

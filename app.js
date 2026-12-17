@@ -2752,6 +2752,13 @@ function resetProgram() {
 
 function settingsHtml() {
   return `
+    <div class="section-title">意見回饋</div>
+    <div class="card">
+      <p class="small muted" style="margin:0 0 10px">遇到問題、想要什麼功能，都可以跟我們說。</p>
+      <button type="button" class="btn btn-block" data-action="cloud-fb">寫意見回饋</button>
+      ${window.cloud && window.cloud.isAdmin && window.cloud.isAdmin() ? '<button type="button" class="btn btn-ghost btn-block" data-action="cloud-fb-list" style="margin-top:8px">看大家的回饋（管理者）</button>' : ''}
+    </div>
+
     <div class="section-title">備份與資料</div>
     <div class="card">
       <p class="small muted">${window.cloud && window.cloud.signedIn() ? '資料已存在雲端；備份檔是多一份保險。' : '沒登入時，紀錄只存在這支手機的瀏覽器，換手機前記得匯出。'}</p>
