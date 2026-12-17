@@ -809,6 +809,10 @@ def test_longest_rest_is_on_time(push, monkeypatch):
     async def fake_sleep(s):
         slept.append(s)
     monkeypatch.setattr(server, "asyncio", SimpleNamespace(sleep=fake_sleep, to_thread=asyncio.to_thread))
-    assert server.REST_MAX_WAIT >= 300
+    # 測試環境把 REST_MAX_WAIT 調短了，所以看程式裡寫的預設值
+    import inspect, re
+    default = float(re.search(r'"REST_MAX_WAIT", "([\d.]+)"', inspect.getsource(server)).group(1))
+    assert default >= 300
+    monkeypatch.setattr(server, "REST_MAX_WAIT", default)
     push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 300}, headers=AUTH)
     assert slept[-1] == 300
