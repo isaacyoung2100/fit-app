@@ -70,7 +70,7 @@ EMULATOR = bool(os.environ.get("FIREBASE_AUTH_EMULATOR_HOST"))
 # 休息提醒推播：私密金鑰只放後端環境變數；公開的那把也寫在 App 裡
 VAPID_PRIVATE = os.environ.get("VAPID_PRIVATE_KEY", "").strip()
 VAPID_SUB = os.environ.get("VAPID_SUB", "https://fit-app-58275.web.app")  # 推播服務要的聯絡方式：網址或 mailto
-REST_MAX_WAIT = float(os.environ.get("REST_MAX_WAIT", "285"))  # 一個請求最多等這麼久
+REST_MAX_WAIT = float(os.environ.get("REST_MAX_WAIT", "600"))  # 一個請求最多等這麼久（App 最長的休息是 5 分鐘；Render 一個請求可以等到 100 分鐘）
 REST_PER_USER = int(os.environ.get("REST_PER_USER", "400"))     # 每個帳號每天最多幾次
 REST_DAILY_LIMIT = int(os.environ.get("REST_DAILY_LIMIT", "3000"))  # 全站每天最多幾次
 REST_MAX_PENDING = int(os.environ.get("REST_MAX_PENDING", "200"))   # 同時在等的最多幾個（全站）

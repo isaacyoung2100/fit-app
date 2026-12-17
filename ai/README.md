@@ -42,7 +42,7 @@ Fit App（Firebase Hosting，https://fit-app-58275.web.app，手機瀏覽器）
 | `VAPID_PRIVATE_KEY` | （選填） | 休息提醒與好友推播的私密金鑰（P-256，base64url）。公開的那把寫在 App 的 `VAPID_PUBLIC`，兩把要成對；沒設就不能開背景推播 |
 | `VAPID_SUB` | `https://fit-app-58275.web.app` | Web Push 聯絡網址或 `mailto:` |
 | `ALLOWED_ORIGINS` | `https://fit-app-58275.web.app,https://fit-app-58275.firebaseapp.com,http://localhost:8031,http://127.0.0.1:8031` | 允許呼叫的瀏覽器來源（CORS） |
-| `REST_MAX_WAIT` | `285` | 休息提醒最多等幾秒 |
+| `REST_MAX_WAIT` | `600` | 休息提醒最多等幾秒（以前在 Vercel 上一個請求最多 300 秒，所以是 285） |
 | `REST_PER_USER` | `400` | 每個帳號每天最多排幾次休息提醒 |
 | `REST_DAILY_LIMIT` | `3000` | 全站每天最多幾次休息提醒 |
 | `REST_MAX_PENDING` | `200` | 同時在等的休息提醒最多幾個（全站） |

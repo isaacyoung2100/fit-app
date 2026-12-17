@@ -800,3 +800,15 @@ def test_rest_log_only_for_test_button(monkeypatch):
     assert not hit
     server.rest_log("u1", "t", "waiting", "test-abc")
     assert hit
+
+
+def test_longest_rest_is_on_time(push, monkeypatch):
+    """App 最長的休息 5 分鐘要等滿，不能像在 Vercel 時提早 15 秒"""
+    slept = []
+
+    async def fake_sleep(s):
+        slept.append(s)
+    monkeypatch.setattr(server, "asyncio", SimpleNamespace(sleep=fake_sleep, to_thread=asyncio.to_thread))
+    assert server.REST_MAX_WAIT >= 300
+    push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 300}, headers=AUTH)
+    assert slept[-1] == 300
