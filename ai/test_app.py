@@ -816,3 +816,10 @@ def test_longest_rest_is_on_time(push, monkeypatch):
     monkeypatch.setattr(server, "REST_MAX_WAIT", default)
     push.post("/rest", json={"sub": SUB, "id": "r1", "delay": 300}, headers=AUTH)
     assert slept[-1] == 300
+
+
+def test_ai_check_follows_allowlist(client, monkeypatch):
+    assert client.post("/ai/check", headers=AUTH).json() == {"ok": True}
+    assert client.post("/ai/check").status_code == 401
+    monkeypatch.setattr(server, "ALLOWED_UIDS", {"someone-else"})
+    assert client.post("/ai/check", headers=AUTH).status_code == 403

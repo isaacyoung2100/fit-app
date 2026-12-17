@@ -726,6 +726,13 @@ def bearer(authorization: str) -> str:
     return authorization[7:].strip() if authorization.lower().startswith("bearer ") else ""
 
 
+@app.post("/ai/check")
+def ai_check(authorization: str = Header("")):
+    """App 登入後先問：這個帳號能不能用 AI（名單上才可以）。不能用的人 App 就不顯示 AI 按鈕"""
+    verify_user(authorization)
+    return {"ok": True}
+
+
 @app.post("/rest/check")
 def rest_check(authorization: str = Header("")):
     """App 打開開關時先問：這個帳號能不能用推播（登入就可以，有次數上限）"""

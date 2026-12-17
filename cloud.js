@@ -420,6 +420,7 @@ async function onUser(u) {
   const want = localStorage.getItem(VIEW_KEY);
   openSpace(u.uid, true, name);
   welcomeSignedIn();
+  if (typeof aiAccess === 'function') aiAccess();
   socialStart(u, name);
   // 管理者才讀得到使用者列表；其他人讀不到就算了
   try {
@@ -1222,7 +1223,7 @@ document.addEventListener('click', async (e) => {
   }
 });
 
-window.cloud = { social, html, changed, signedIn: () => !!user, isAdmin: () => !!others, idToken, getPhoto, delPhoto, setRest, getRestLog };
+window.cloud = { social, html, changed, signedIn: () => !!user, uid: () => (user ? user.uid : ''), isAdmin: () => !!others, idToken, getPhoto, delPhoto, setRest, getRestLog };
 
 /* ---------- 啟動 ---------- */
 // 上次登入過：好友資料先用這支手機存的，不用等 Firebase 載入、登入、連線

@@ -2897,7 +2897,7 @@ function adoptProgram(p) {
 
 function planImportHtml(msg = '') {
   const aiHint = !(window.cloud && window.cloud.signedIn()) ? '要先在「我的」登入雲端同步才能用 AI 整理。'
-    : !aiReady ? 'AI 整理現在連不上，等一下再試。' : '';
+    : aiMine() === false ? `${aiNoAccessMsg}。` : !aiOn() ? 'AI 整理現在連不上，等一下再試。' : '';
   return `
     <h2>匯入課表</h2>
     <p class="muted small" style="margin:0 0 10px">把課表貼在下面，格式不拘（從記事本、LINE、網頁複製都可以），AI 會整理成 App 的課表，先給你看過再套用。</p>
@@ -3044,7 +3044,8 @@ async function runPlanImport() {
   if (fromJson) { showPlanPreview(fromJson); return; }
   if (text.length < 10) { say('內容太短了，看不出是課表'); return; }
   if (!(window.cloud && window.cloud.signedIn())) { say('AI 整理要先在「我的」登入雲端同步；也可以用下面「用自己的 AI 轉換」'); return; }
-  if (!aiReady) { say('AI 整理現在連不上，等一下再試，或用下面「用自己的 AI 轉換」'); return; }
+  if (aiMine() === false) { say(`${aiNoAccessMsg}，可以用下面「用自己的 AI 轉換」`); return; }
+  if (!aiOn()) { say('AI 整理現在連不上，等一下再試，或用下面「用自己的 AI 轉換」'); return; }
   const btn = $(planImportMode === 'notes' ? '[data-action="plan-import-notes-go"]' : '[data-action="plan-import-go"]');
   const label = btn.textContent;
   planImportBusy = true;

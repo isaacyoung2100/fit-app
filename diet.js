@@ -442,6 +442,7 @@ async function aiWakeLoop() {
         localStorage.setItem(AI_HEALTH, JSON.stringify({ url: AI_URL, ai: h.ai === true, push: h.push === true }));
         if ((h.ai === true) !== aiReady) { aiReady = h.ai === true; if ($('#mf-photo-box')) refreshPhotoBox(); }
         if ((h.push === true) !== pushReady) { pushReady = h.push === true; if ($('#rest-notify')) render(); }
+        if (aiReady) aiAccess(); // 名單可能改過：醒來時順便再問一次
         return true;
       }
     } catch (e) { /* 還沒醒或沒網路 */ } finally { clearTimeout(timer); }
@@ -468,7 +469,33 @@ window.addEventListener('online', aiCheck);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) aiCheck(); });
 setInterval(() => { if (!document.hidden && state.active && pushOn()) aiCheck(); }, 60e3);
 
-const aiOn = () => aiReady && !!(window.cloud && window.cloud.signedIn());
+// AI 只給名單上的帳號（Gemini 免費版的條款：不能給未成年、歐洲的人用，也不能送個人資料）。
+// 每個帳號問一次後端記起來；還沒問過就先不顯示，不讓不能用的人按了才發現
+const AI_OK = 'fitapp.aiok';
+const aiOkMap = (() => { try { return JSON.parse(localStorage.getItem(AI_OK)) || {}; } catch (e) { return {}; } })();
+const aiUid = () => (window.cloud && window.cloud.signedIn() && window.cloud.uid ? window.cloud.uid() : '');
+const aiMine = () => { const u = aiUid(); return u ? aiOkMap[u] : undefined; };
+let aiAsking = false;
+async function aiAccess() {
+  const uid = aiUid();
+  if (!uid || !aiReady || aiAsking) return;
+  aiAsking = true;
+  try {
+    const token = await window.cloud.idToken();
+    if (!token) return;
+    const res = await aiFetch('/ai/check', { method: 'POST', headers: { authorization: `Bearer ${token}` } }, true);
+    if (res.status !== 200 && res.status !== 403) return; // 連不上、登入過期：下次再問
+    const ok = res.status === 200;
+    if (aiOkMap[uid] === ok) return;
+    aiOkMap[uid] = ok;
+    try { localStorage.setItem(AI_OK, JSON.stringify(aiOkMap)); } catch (e) { /* 存不了就下次再問 */ }
+    render();
+    if ($('#mf-photo-box')) refreshPhotoBox();
+  } catch (e) { /* 沒網路：下次再問 */ } finally { aiAsking = false; }
+}
+const aiOn = () => aiReady && aiMine() === true;
+// 登入了、但還不知道能不能用 AI（或名單改過）：問一次
+const aiNoAccessMsg = 'AI 功能目前只開放給部分帳號';
 
 async function aiEstimate(dataUrl, hint) {
   const token = window.cloud && (await window.cloud.idToken());
@@ -485,7 +512,7 @@ async function aiEstimate(dataUrl, hint) {
 let aiBusy = false;
 async function runAi() {
   if (aiBusy) return;
-  if (!aiOn()) { toast('登入雲端同步後才能用 AI 估算'); return; }
+  if (!aiOn()) { toast(!aiUid() ? '登入雲端同步後才能用 AI 估算' : aiMine() === false ? aiNoAccessMsg : 'AI 現在連不上，等一下再試'); return; }
   if (mfPhotoPending) await mfPhotoPending;
   const img = $('#mf-photo-box img.mf-photo');
   const src = img && img.getAttribute('src');

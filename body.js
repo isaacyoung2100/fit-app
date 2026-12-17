@@ -58,6 +58,11 @@ function bodyIssues(v) {
 /* ---------- 統計 → 身體組成 ---------- */
 let bodyMetric = 'smm';
 function bodyPickBtns() {
+  if (!aiOn()) {
+    return `
+    <button type="button" class="btn btn-primary btn-block" data-action="body-new" style="margin-top:10px">自己輸入</button>
+    ${!aiUid() ? '<p class="small muted body-ai-note">登入雲端同步後，可以拍報告讓 AI 讀數字（限開通的帳號）。</p>' : ''}`;
+  }
   return `
     <div class="mf-photo-btns">
       <label class="btn btn-primary">📷 拍報告<input type="file" accept="image/*" capture="environment" class="vh" data-body-in></label>
@@ -186,7 +191,7 @@ async function bodyImage(file) {
 }
 async function bodyScan(file) {
   if (!aiOn()) {
-    toast(window.cloud && window.cloud.signedIn() ? 'AI 現在連不上，等一下再試，或按「自己輸入」' : '登入雲端同步後才能用 AI 讀報告，也可以自己輸入');
+    toast(!aiUid() ? '登入雲端同步後才能用 AI 讀報告，也可以自己輸入' : aiMine() === false ? `${aiNoAccessMsg}，請按「自己輸入」` : 'AI 現在連不上，等一下再試，或按「自己輸入」');
     return;
   }
   const img = await bodyImage(file);

@@ -4,6 +4,7 @@
 提供無狀態（限流計數除外）的 FastAPI HTTP API，代為保管 `GEMINI_API_KEY` 與 `VAPID_PRIVATE_KEY`：
 - `GET /health`：回報 `{ ok, ai, push, key, saved, limits }` 供前端決定是否顯示 AI 與背景推播入口。
 - `POST /inbody`：接收 InBody 報告 JPEG（上限比餐點大，字小），回傳 `{date, v}`；超出合理範圍或看不清楚的欄位不回傳，不是報告回 422。照片不保存，提示詞要求不輸出姓名、ID、電話。跟 `/estimate` 共用每日次數。
+- `POST /ai/check`：這個帳號能不能用 AI（名單上回 200，不在回 403），前端登入後呼叫，決定要不要顯示 AI 入口。
 - `POST /estimate`：接收壓縮後的餐點 JPEG Base64，呼叫 Gemini 進行逐項熱量／營養素／糖量估算並校驗熱量公式。
 - `POST /program`：將任意文字課表轉為 `fit-app` 結構化 JSON（含遞減組與超級組）。
 - `POST /rest/check`、`POST /rest`：檢查推播權限與等候指定秒數，確認 Firestore `users/{uid}.rest` 未被取消後以 Web Push 送出休息結束通知。
