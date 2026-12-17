@@ -44,6 +44,15 @@ const PRESETS = {
     ['lb', '下半身 B', '臀 ＋ 腿後', [['hip-thrust', 3, 10], ['rdl', 3, 10], ['goblet-squat', 3, 10]]],
   ] },
 };
+// 登入視窗：雲端同步的程式還沒載完就先顯示「載入中」，載好自動換成登入按鈕（網路慢的手機會遇到）
+const loginBoxHtml = () => (window.cloud ? window.cloud.html() : '<p class="small muted">雲端同步載入中…</p>');
+function fillLoginBox(t0) {
+  const box = $('#wl-login-box');
+  if (!box || !box.textContent.includes('載入中')) return;
+  const h = loginBoxHtml();
+  if (!h.includes('載入中')) box.innerHTML = h;
+  else if (Date.now() - t0 < 60000) setTimeout(() => fillLoginBox(t0), 300);
+}
 function presetProgram(n) {
   const p = PRESETS[n];
   const ids = new Set(p.days.flatMap((d) => d[3].map((x) => x[0])));
@@ -239,7 +248,8 @@ document.addEventListener('click', (e) => {
     case 'wl-login':
       openModal(`<div class="row"><h2 style="margin:0">登入</h2><span class="spacer"></span>
         <button type="button" class="icon-btn" data-action="close-modal" aria-label="關閉">✕</button></div>
-        <div style="margin-top:12px">${window.cloud ? window.cloud.html() : '<p class="small muted">載入中，等一下再按一次</p>'}</div>`);
+        <div id="wl-login-box" style="margin-top:12px">${loginBoxHtml()}</div>`);
+      fillLoginBox(Date.now());
       break;
     case 'su-pick': {
       const { k, v } = el.dataset;

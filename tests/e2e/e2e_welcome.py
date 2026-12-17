@@ -62,6 +62,14 @@ with sync_playwright() as p:
     # 舊使用者（沒登入、有紀錄 / 登出過）
     for k, v in (("gymlog.v1", json.dumps(S(A))), ("gymlog.sync.abc", "{}")):
         cx, X = fresh(b, init=f"localStorage.setItem({json.dumps(k)}, {json.dumps(v)});"); check(not vis(X, "#welcome") and vis(X, ".tabbar") and not vis(X, "#setup"), "existing user skips landing: " + k)
+    # 網路慢：雲端同步還沒載完就按登入 → 先顯示載入中，載好自動換成登入按鈕
+    cs = b.new_context(viewport={"width": 390, "height": 844}); cs.add_init_script(EMU_RAW)
+    cs.route("**/cloud.js*", lambda r: (time.sleep(3), r.continue_()))
+    SL = cs.new_page(); SL.goto(URL, wait_until="commit"); SL.wait_for_selector(".wl-nav [data-action=wl-login]")
+    SL.click(".wl-nav [data-action=wl-login]")
+    check("載入中" in SL.inner_text("#modal"), "slow network: login shows loading")
+    check(wait(lambda: SL.locator("#modal [data-action=cloud-email]").count() > 0, 15), "slow network: login buttons appear by themselves")
+    cs.close()
     # 從介紹頁註冊新帳號 → 引導 → 上傳
     c5, N = fresh(b); N.click(".wl-nav [data-action=wl-login]"); N.wait_for_selector("#modal [data-action=cloud-email]"); login(N, "new@test.dev", True)
     N.wait_for_selector("[data-action=su-pick]", timeout=15000); check(not N.evaluate("document.querySelector('#modal').open"), "new account → setup"); pick(N, "days", "4"); pick(N, "diet", "0"); N.click("[data-action=su-finish]")

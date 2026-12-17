@@ -54,6 +54,7 @@ with sync_playwright() as p:
               and P.locator(".ss-card .tick").count() == 2, "superset: one card, one tick per round")
         P.evaluate("state.active.items[1].sets.forEach((s) => s.w = 0); saveState(); $('#ex-list').innerHTML = exListHtml(); true")
         P.click("[data-action=tick-round][data-s='0']"); P.wait_for_timeout(300)
+        wait(lambda: P.evaluate("rest !== null"), 3)  # 電腦忙的時候畫面會慢一點
         st = P.evaluate("[state.active.items[1].sets[0].done, state.active.items[2].sets[0].done, rest !== null]")
         check(st == [True, True, True], f"one tick finishes A1 and B1, then rest {st}")
         check("超級組第 2 輪" in P.inner_text("#rest-next"), "rest shows next round")

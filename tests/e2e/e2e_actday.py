@@ -19,7 +19,7 @@ with sync_playwright() as p:
         wd = P.evaluate("new Date().getDay()")
         P.locator("[data-pe=day-wd]").last.select_option(str(wd)); P.wait_for_timeout(100)
         check(P.evaluate("prog().days.at(-1).act.wd") == wd, "weekday saved")
-        P.locator(".act-day-edit").last.scroll_into_view_if_needed(); P.locator(".act-day-edit").last.locator("xpath=..").screenshot(path=OUT / f"actday_edit_{th}.png")
+        P.wait_for_timeout(300); P.locator(".act-day-edit").last.scroll_into_view_if_needed(); P.locator(".act-day-edit").last.locator("xpath=..").screenshot(path=OUT / f"actday_edit_{th}.png")  # 等改完的畫面重畫好再截
         P.reload(); P.wait_for_timeout(400)
         check(P.evaluate("prog().days.at(-1).act") == {"types": ["swim", "yoga", "dance"], "wd": wd}, "survives reload")
         # 今天就是那天 → 首頁建議它
