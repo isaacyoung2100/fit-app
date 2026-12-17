@@ -8,3 +8,12 @@ __pycache__/
 !.env.example
 *.local
 serviceAccount*.json
+
+# 瀏覽器測試執行時產生的東西
+tests/e2e/out/
+tests/e2e/emu/
+tests/e2e/food.jpg
+tests/e2e/*.log
+tests/e2e/ai_mode.txt
+tests/e2e/backup_custom.json
+tests/e2e/prog_file.*

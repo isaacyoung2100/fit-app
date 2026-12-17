@@ -1,0 +1,92 @@
+    ka, kb = code(A), code(B)
+    def add(P, v):
+        if not P.locator("#modal[open] #fr-code").count(): P.click("[data-action=fr-add-open]")
+        P.fill("#fr-code", v); P.click("#modal [data-action=fr-add]"); P.wait_for_timeout(900)
+    add(A, kb); check(wait(lambda: "想加你好友" in B.inner_text("#view")), "request"); B.click("[data-action=fr-accept]")
+    check(wait(lambda: A.locator(".fr-row-btn .fr-wk").count() > 0) and wait(lambda: B.locator(".fr-row-btn .fr-wk").count() > 0), "friends")
+    B.evaluate("tab='train'; render(); true"); B.wait_for_timeout(1500)   # B 不在好友頁
+    # A 寫便利貼
+    check(A.locator(".fr-bubble-mine.empty").count() == 1, "empty note prompt")
+    A.click("[data-action=frnote-edit]"); A.click("[data-action=frnote-idea] >> nth=2"); check(A.input_value("#fr-note-t") == "要去游泳 🏊", "idea fills")
+    A.fill("#fr-note-t", "今天要練腿 <script>"); A.click("[data-action=frnote-save]"); A.wait_for_timeout(800)
+    check("今天要練腿 <script>" in A.inner_text(".fr-bubble-mine"), "A sees own note")
+    # B 在別的分頁：收到通知、紅點
+    check(wait(lambda: B.evaluate("document.querySelector('.tabbar [data-tab=friends]').classList.contains('has-dot')")), "B: red dot on 好友")
+    check(wait(lambda: "便利貼" in B.inner_text("#toast")), "B: toast " + B.inner_text("#toast"))
+    friends(B); check(wait(lambda: B.locator(".fr-row-note").count() == 1) and "今天要練腿 <script>" in B.inner_text(".fr-row-note"), "B sees A's note in the list, escaped")
+    check(B.locator(".fr-row-btn .fr-new").count() == 1, "marked new")
+    B.click(".fr-row-btn"); B.wait_for_timeout(300); check(B.locator(".fr-bubble.new").count() == 1 and "今天要練腿 <script>" in B.inner_text(".fr-bubble"), "note in detail")
+    check(not B.evaluate("document.querySelector('.tabbar [data-tab=friends]').classList.contains('has-dot')"), "dot gone on the page")
+    A.evaluate("tab='data'; render(); true"); A.wait_for_timeout(1000)   # A 不在好友頁
+    # B 貼在便利貼上、貼在 A 的一天、戳一下
+    B.click(".fr-act-btn[data-k^=n]"); check(B.locator(".st-pick").count() == 12, "12 stickers")
+    B.screenshot(path=OUT / "st_picker.png")
+    B.click(".st-pick[data-s=turtle]"); B.wait_for_timeout(800)
+    check(wait(lambda: "就這？" in B.inner_text(".fr-act-btn[data-k^=n]")), "B sees the sticker on the note")
+    B.click(".fr-act-btn >> nth=1"); B.click(".st-pick[data-s=fire]"); B.wait_for_timeout(600)
+    B.click("[data-action=fr-poke]"); check(wait(lambda: "戳了amy一下" in B.inner_text("#toast")), "one-tap poke: " + B.inner_text("#toast"))
+    check(wait(lambda: "今天戳過了" in B.inner_text(".frd-acts")), "poke button shows done")
+    B.click(".fr-act-btn[data-k^=p]"); check(B.locator(".st-pick.active[data-s=go]").count() == 1, "tap again = change sticker"); B.click("#modal [data-action=close-modal]") if B.locator("#modal [data-action=close-modal]").count() else B.keyboard.press("Escape"); B.wait_for_timeout(300)
+    # 換一張、拿掉
+    B.click(".fr-act-btn >> nth=1"); check(B.locator(".st-pick.active[data-s=fire]").count() == 1, "current one marked"); B.click(".st-pick[data-s=strong]"); B.wait_for_timeout(600)
+    check(len(B.evaluate("window.cloud.social.get().out")[amy]) == 3, "one per place: 3 stickers")
+    # A 收到
+    A.evaluate("meView='main'; true")
+    check(wait(lambda: "貼了" in A.inner_text("#toast")), "A: toast " + A.inner_text("#toast"))
+    friends(A)
+    check(wait(lambda: "就這？" in A.inner_text(".fr-bubble-mine")), "A: sticker shown under own note")
+    check(wait(lambda: A.locator(".fr-row-btn .fr-new").count() == 1) and "3 張" in A.inner_text(".fr-row-news"), "A: list says 3 new stickers: " + A.inner_text(".fr-row-btn"))
+    A.screenshot(path=OUT / "st_a_list.png", full_page=True)
+    A.click(".fr-row-btn")
+    check(wait(lambda: A.locator(".fr-got-row").count() >= 3), "A: received list")
+    got = A.text_content(".fr-got"); print(got)
+    check("戳了你一下" in got and "便利貼「今天要練腿" in got and "太強了" in got and "好猛" not in got, "A: where each sticker is")
+    check(A.locator(".fr-got-row.new").count() == 3, "A: all new")
+    A.screenshot(path=OUT / "st_a.png", full_page=True); B.screenshot(path=OUT / "st_b.png", full_page=True)
+    # 重新整理：還在（從自己的摘要讀回來），也不會再標新的
+    B.reload(); B.wait_for_timeout(1500); friends(B)
+    check(wait(lambda: len(B.evaluate("window.cloud.social.get().out").get(amy, [])) == 3), "B: stickers survive reload")
+    B.evaluate("state.sessions.at(-1).items[0].sets[0].w += 1; saveState(); true"); B.wait_for_timeout(2500)
+    st, r = http("GET", f"{FS}/shared/{bob}", token=ta); v = r["fields"]["v"]["stringValue"]
+    check(st == 200 and amy not in v and '"st"' not in v and "turtle" not in v, "B's summary has no stickers and no friend ids")
+    st, r = http("GET", f"{FS}/stickers/{bob}_{amy}", token=ta)
+    check(st == 200 and len(json.loads(r["fields"]["v"]["stringValue"])) == 3, f"A can read stickers B gave A ({st})")
+    check(http("GET", f"{FS}/stickers/{bob}_{amy}", token=tb)[0] == 200, "B can read own given stickers")
+    # 第三個人 eve 也是 B 的好友：看不到 B 貼給 A 的
+    friends(C); kc = code(C); friends(B); add(B, kc); C.wait_for_timeout(800); friends(C); C.click("[data-action=fr-accept]")
+    check(wait(lambda: C.locator(".fr-row-btn .fr-wk").count() > 0), "eve and bob are friends")
+    check(http("GET", f"{FS}/shared/{bob}", token=te)[0] == 200, "eve can read bob's summary")
+    check(http("GET", f"{FS}/stickers/{bob}_{amy}", token=te)[0] == 403, "eve can't read stickers bob gave amy")
+    check(C.evaluate("JSON.stringify(window.cloud.social.get().shared)").count(amy) == 0, "nothing about amy reaches eve")
+    stv = lambda arr: {"fields": {"v": S(json.dumps(arr))}}
+    one = [{"k": "p2026-12-13", "s": "go", "at": 1797000000000}]
+    check(http("PATCH", f"{FS}/stickers/{eve}_{amy}", stv(one), te)[0] == 403, "non-friend can't sticker amy")
+    check(http("PATCH", f"{FS}/stickers/{bob}_{amy}", stv(one), te)[0] == 403, "eve can't forge bob's stickers")
+    check(http("PATCH", f"{FS}/stickers/{amy}_{amy}", stv(one), ta)[0] == 403, "can't sticker yourself")
+    check(http("PATCH", f"{FS}/stickers/{eve}_{bob}", {"fields": {"v": S("x" * 5000)}}, te)[0] == 403, "size limit")
+    check(http("PATCH", f"{FS}/stickers/{eve}_{bob}", stv(one), te)[0] == 200, "friend can sticker")
+    check(http("GET", f"{FS}/stickers/{eve}_{bob}", token=ta)[0] == 403, "amy can't read eve→bob")
+    A.reload(); A.wait_for_timeout(1500); friends(A); A.wait_for_timeout(1500)
+    check(wait(lambda: "今天要練腿" in A.inner_text(".fr-bubble-mine")) and A.locator(".fr-new").count() == 0, "A: note survives reload, row not new")
+    A.click(".fr-row-btn"); A.wait_for_timeout(500)
+    check(A.locator(".fr-got-row.new").count() == 0 and wait(lambda: A.locator(".fr-got-row").count() >= 3), "A: not new after seen")
+    friends(A)
+    # 拿掉便利貼
+    A.click("[data-action=frnote-edit]"); A.click("[data-action=frnote-del]"); A.wait_for_timeout(800)
+    check(A.locator(".fr-bubble-mine.empty").count() == 1 and (friends(B) or wait(lambda: B.locator(".fr-row-note").count() == 0)), "note removed on both sides")
+    # 過期：24 小時前的便利貼不顯示、兩週前的貼紙不顯示、不認得的貼紙不顯示
+    old = json.dumps({"goal": 3, "list": [], "note": {"t": "舊的", "at": 1}})
+    check(http("PATCH", f"{FS}/shared/{bob}", {"fields": {"v": S(old)}}, tb)[0] == 200, "write old summary")
+    check(http("PATCH", f"{FS}/stickers/{bob}_{amy}", stv([{"k": "p2020-01-01", "s": "go", "at": 1}, {"k": "p2099-01-01", "s": "nope", "at": 9e15}, {"k": "bad", "s": "go", "at": 1797000000000}]), tb)[0] == 200, "write odd stickers")
+    A.wait_for_timeout(1500)
+    sh = A.evaluate(f"window.cloud.social.get().shared['{bob}']"); tm = A.evaluate(f"window.cloud.social.get().toMe['{bob}']")
+    check(sh["note"] is None and tm == [], f"expired / unknown are dropped {sh['note']} {tm}")
+    check(http("PATCH", f"{FS}/shared/{amy}", {"fields": {"v": S(old)}}, te)[0] == 403 and http("PATCH", f"{FS}/shared/{amy}", {"fields": {"v": S(old)}}, tb)[0] == 403, "nobody else can write my note")
+    # 移除好友：彼此的貼紙刪掉，之後讀不到
+    friends(A); A.click(".fr-row-btn >> nth=0"); A.click("[data-action=fr-remove]"); A.click("[data-confirm='1']"); A.wait_for_timeout(1500)
+    check(http("GET", f"{FS}/stickers/{bob}_{amy}", token=tb)[0] in (200, 404) and http("GET", f"{FS}/stickers/{bob}_{amy}", token=ta)[0] == 403, "after removal amy can't read bob's stickers")
+    check(http("GET", f"{FS}/stickers/{bob}_{amy}", token=tb)[0] == 404, "stickers deleted on removal")
+    for th in ("dark", "cute"):
+        A.evaluate(f"localStorage.setItem('fitapp.theme', '{th}'); document.documentElement.dataset.theme='{th}'; render(); true"); A.wait_for_timeout(300)
+        A.screenshot(path=OUT / f"st_a_{th}.png", full_page=True)
+print("errors", errors, "FAILS", fails)

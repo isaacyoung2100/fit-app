@@ -1,0 +1,55 @@
+"""補記之前的訓練；頁尾小動物拿掉了"""
+import nowelcome  # noqa: F401
+import datetime as dt
+from common import *  # noqa: F401,F403
+with sync_playwright() as p:
+    b = p.chromium.launch(channel="chrome"); c = b.new_context(viewport={"width": 390, "height": 844})
+    P = c.new_page(); P.on("pageerror", lambda e: errors.append(str(e)))
+    P.goto(URL); P.evaluate("localStorage.clear(); localStorage.setItem('fitapp.theme', 'cute')"); P.reload(); P.wait_for_timeout(400)
+    P.click("[data-tab=train]")
+    check(P.evaluate("getComputedStyle(document.querySelector('main'), '::after').content") == "none", "no critter row at page bottom")
+    days = P.evaluate("prog().days.map((d) => d.id)")
+    # 前天：第 2 個課表
+    d2 = (dt.date.today() - dt.timedelta(days=2)).isoformat()
+    P.click("[data-action=backfill]"); P.wait_for_selector("#bf-date")
+    P.screenshot(path=OUT / "bf_dialog.png")
+    P.fill("#bf-date", d2); P.click(f"[data-action=bf-day][data-id='{days[1]}']"); P.fill("#bf-min", "50")
+    P.click("[data-action=bf-go]"); P.wait_for_timeout(400)
+    a = P.evaluate("state.active")
+    check(a["backfill"] and a["dur"] == 50 and a["dayId"] == days[1], "backfill session started")
+    check(P.evaluate("new Date(state.active.startedAt).toISOString().slice(0,10)") <= d2 and "補記" in P.inner_text("#topbar-sub"), "topbar says 補記 with date")
+    check("補記" in P.inner_text(".backfill-note"), "backfill note shown")
+    P.evaluate("state.active.items.forEach((it) => it.sets.forEach((s) => { s.w = 20; if (s.d) s.d.forEach((x) => x.w = 10); })); saveState(); $('#ex-list').innerHTML = exListHtml(); true")
+    P.wait_for_timeout(700); P.screenshot(path=OUT / "bf_session.png")
+    P.locator("[data-action=tick], [data-action=tick-round]").first.click(); P.wait_for_timeout(300)
+    check(P.evaluate("rest === null"), "no rest timer when backfilling")
+    P.click("[data-action=finish]"); P.wait_for_timeout(300)
+    if P.locator("dialog .btn-primary:has-text('結束')").count(): P.click("dialog .btn-primary:has-text('結束')"); P.wait_for_timeout(400)
+    s = P.evaluate("state.sessions[state.sessions.length - 1]")
+    check(s["endedAt"] - s["startedAt"] == 50 * 60000, "duration = entered minutes")
+    check(P.evaluate(f"ymd(state.sessions[state.sessions.length - 1].startedAt)") == d2, "saved on that day")
+    P.keyboard.press("Escape"); P.wait_for_timeout(200)
+    # 昨天：第 1 個課表，重量帶前天的（同一個動作才會）
+    d1 = (dt.date.today() - dt.timedelta(days=1)).isoformat()
+    P.click("[data-action=backfill]"); P.wait_for_selector("#bf-date")
+    P.fill("#bf-date", d1); P.click(f"[data-action=bf-day][data-id='{days[0]}']"); P.click("[data-action=bf-go]"); P.wait_for_timeout(300)
+    P.locator("[data-action=tick], [data-action=tick-round]").first.click(); P.wait_for_timeout(200)
+    if P.evaluate("state.active.items[0].sets[0].done") is False:
+        P.evaluate("state.active.items.forEach((it) => it.sets.forEach((s) => { s.w = 30; })); saveState(); $('#ex-list').innerHTML = exListHtml(); true")
+        P.locator("[data-action=tick], [data-action=tick-round]").first.click(); P.wait_for_timeout(200)
+    P.click("[data-action=finish]"); P.wait_for_timeout(300)
+    if P.locator("dialog .btn-primary:has-text('結束')").count(): P.click("dialog .btn-primary:has-text('結束')"); P.wait_for_timeout(400)
+    P.keyboard.press("Escape"); P.wait_for_timeout(200)
+    order = P.evaluate("state.sessions.map((s) => ymd(s.startedAt))")
+    check(order == [d2, d1], f"sessions in date order {order}")
+    check(P.evaluate("nextDayId()") == days[1], "rotation continues after yesterday")
+    # 今天正常練：不是補記
+    P.evaluate(f"startSession('{days[1]}'); true"); P.wait_for_timeout(200)
+    check(not P.evaluate("state.active.backfill") and "補記" not in P.inner_text("#topbar-sub"), "normal session unaffected")
+    P.evaluate("discardSession(); true")
+    # 未來的日期不行
+    P.click("[data-action=backfill]"); P.wait_for_selector("#bf-date")
+    P.evaluate("document.querySelector('#bf-date').value = '2099-01-01'"); P.click("[data-action=bf-go]"); P.wait_for_timeout(200)
+    check(P.evaluate("state.active") is None and "以前" in P.inner_text("#toast"), "future date refused")
+    c.close()
+print("errors", errors)
