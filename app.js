@@ -755,6 +755,7 @@ function finishSession() {
   stopRest();
   $('#toast').classList.remove('show');
   saveState();
+  if (window.cloud) window.cloud.changed(true); // 馬上送上雲端
   releaseWakeLock();
   render();
   showSummary(session, prs);

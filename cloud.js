@@ -35,7 +35,8 @@ let auth = null, db = null;
 let user = null;      // 登入的人
 let space = null;     // { uid, own, name }：目前同步的那一份資料
 let synced = {};      // key → 雲端上的 v
-let since = 0;        // 上次同步到哪一刻（伺服器時間，毫秒）；0 = 這次整包重讀
+let since = {};       // 上次同步到哪一刻（伺服器時間，毫秒），三個集合各記各的；沒有 = 這次整包重讀
+let fullAt = 0;       // 這台裝置上次整包重讀的時間（每天都開的人也要定期對一次，所以不能看上次使用的時間）
 let full = true;      // 這次是整包重讀（第一次登入、離線太久、或還沒補完 u）
 let stamped = false;  // 本機這份資料的每份文件都補過 u 了
 let tombs = {};       // 刪除名單：key → 刪掉的時間
@@ -175,7 +176,7 @@ function saveSynced() {
   // 同步到哪一刻：下次打開只問這之後有變動的。stamped 還沒成立就不記，下次照樣整包重讀
   try {
     localStorage.setItem(MARK_KEY(space.uid), JSON.stringify(
-      stamped && since ? { since, at: Date.now(), tombs, tombsFrom } : {}));
+      stamped && Object.values(since).some(Boolean) ? { since, at: Date.now(), fullAt, tombs, tombsFrom } : {}));
   } catch (e) { /* 空間不足就下次整包重讀 */ }
 }
 
@@ -214,18 +215,31 @@ function listen() {
   const mine = space;
   for (const k of Object.keys(COLS)) {
     let first = true;
+    const seen = new Map(); // 這個集合處理到哪：文件 id → 那時的內容
     const col = fb.collection(db, 'users', space.uid, COLS[k]);
     // 整包重讀問全部；平常只問 u 比上次新的那些（Firestore 只算真的傳回來的那幾份）
     // 問「比上次那一刻更新的」。剛好同一毫秒的那幾份已經拿到了，所以用 > 不用 >=：
     // 用 >= 的話，整包補 u 時最後一批（最多 400 份）會每次打開都重抓一遍。
     // 代價是兩台裝置剛好在同一毫秒各寫一筆時，可能漏掉其中一筆；由 FULL_EVERY 的整包重讀補回來。
-    const src = full ? col : fb.query(col, fb.where('u', '>', new Date(since)));
+    const src = full ? col : fb.query(col, fb.where('u', '>', new Date(since[k] || 0)));
     unsubs.push(fb.onSnapshot(src, { includeMetadataChanges: true }, (snap) => {
       // 只信伺服器來的資料：離線時的空快取不能拿來判斷「雲端被刪光了」
       if (space !== mine || snap.metadata.fromCache) return;
       let changed = false;
       const local = localDocs();
-      const items = first ? snap.docs.map((d) => ({ type: 'added', doc: d })) : snap.docChanges();
+      // 跟自己上次處理到的比，不用 snap.docChanges()：開兩個分頁、斷線後恢復時，變動會先夾在 fromCache 的
+      // 那一次送來（上面跳過了），等伺服器確認的這一次 docChanges() 已經是空的，紀錄就漏掉了
+      const items = [];
+      const there = new Set();
+      for (const d of snap.docs) {
+        there.add(d.id);
+        if (d.metadata.hasPendingWrites) continue; // 自己剛寫的
+        const x = d.data(), sig = `${uAt(x)}|${x.v}`;
+        if (seen.get(d.id) === sig) continue;
+        seen.set(d.id, sig);
+        items.push({ id: d.id, data: x });
+      }
+      for (const id of [...seen.keys()]) if (!there.has(id)) { seen.delete(id); items.push({ id, data: null }); }
       if (first && full) {
         // 整包重讀：上次同步時有、現在雲端沒有 → 別的裝置刪掉了
         // （平常只問有變動的，問不到「沒有了」這件事，改看 data/del 那份刪除名單）
@@ -235,17 +249,16 @@ function listen() {
         }
       }
       for (const ch of items) {
-        if (ch.doc.metadata.hasPendingWrites) continue; // 自己剛寫的
-        const key = `${k}/${ch.doc.id}`;
-        if (ch.type === 'removed') {
+        const key = `${k}/${ch.id}`;
+        if (!ch.data) { // 雲端刪掉了
           delete synced[key];
           removeLocal(key);
           changed = true;
           continue;
         }
-        const data = ch.doc.data();
+        const data = ch.data;
         // 同步到哪一刻：看伺服器寫上去的時間，各裝置的時鐘不準也不影響
-        since = Math.max(since, uAt(data));
+        since[k] = Math.max(since[k] || 0, uAt(data));
         const v = data.v;
         if (typeof v !== 'string') continue;
         if (key === DEL_KEY) { // 刪除名單，不是訓練或飲食資料
@@ -281,6 +294,7 @@ function listen() {
       if (first) {
         first = false;
         firstSnaps += 1;
+        if (firstSnaps === 3 && full) fullAt = Date.now();
         // 整包重讀完：把每份文件補上 u（只做一次），之後才能只抓有變動的
         if (firstSnaps === 3 && full && space.own && !stamped) needStamp = true;
         if (firstSnaps === 3 && space.own) {
@@ -316,13 +330,19 @@ function softRender() {
 }
 
 /* ---------- 送：本機 → 雲端 ---------- */
-function changed() {
+// now：練完一次訓練就馬上送，不等（很多人按完成就把 App 關掉）
+function changed(now = false) {
   if (!space) return;
   clearTimeout(pushTimer);
-  pushTimer = setTimeout(push, 1200);
+  pushTimer = setTimeout(push, now === true ? 0 : 1200);
 }
+// 切走或關掉 App：還在等的馬上送
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && pushTimer) { clearTimeout(pushTimer); push(); }
+});
 
 async function push() {
+  pushTimer = null;
   if (!space || firstSnaps < 3) return;
   if (pushing) { dirty = true; return; }
   const mine = space;
@@ -375,11 +395,13 @@ function openSpace(uid, own, name) {
   pushing = false; dirty = false;
   space = { uid, own, name };
   try { synced = JSON.parse(localStorage.getItem(SYNC_KEY(uid))) || {}; } catch (e) { synced = {}; }
-  // 上次同步到哪一刻。沒有、離線超過刪除名單保留期、或太久沒整包對過 → 這次整包重讀
+  // 上次同步到哪一刻。沒有、或離線超過刪除名單保留期 → 這次整包重讀，並把每份補上 u
   let mark = null;
   try { mark = JSON.parse(localStorage.getItem(MARK_KEY(uid))); } catch (e) { mark = null; }
-  const fresh = mark && mark.since > 0 && Date.now() - mark.at < Math.min(TOMB_KEEP, FULL_EVERY);
-  since = fresh ? mark.since : 0;
+  const at = mark && typeof mark.since === 'number' ? { s: mark.since, m: mark.since, d: mark.since } : (mark && mark.since) || {}; // 舊版三個集合共用一個數字
+  const fresh = mark && Object.values(at).some((x) => x > 0) && Date.now() - mark.at < TOMB_KEEP;
+  since = fresh ? { ...at } : {};
+  fullAt = fresh && mark.fullAt > 0 ? mark.fullAt : 0; // 舊版沒有記 → 更新後整包重讀一次，補回以前漏收的
   tombs = fresh && mark.tombs && typeof mark.tombs === 'object' ? mark.tombs : {};
   tombsFrom = fresh && typeof mark.tombsFrom === 'number' ? mark.tombsFrom : 0;
   full = !fresh;
@@ -390,11 +412,11 @@ function openSpace(uid, own, name) {
   const key = `${STORE_KEY}.u.${uid}`;
   freshLocal = localStorage.getItem(key) == null && !(own && localStorage.getItem(STORE_KEY) != null);
   switchStore(key, own);
-  // 上次同步過、本機卻不見了的紀錄：可能是空間不足沒存到，不一定是使用者刪的。
+  // 太久沒整包對過也重讀一次。另外，上次同步過、本機卻不見了的紀錄：可能是空間不足沒存到，不一定是使用者刪的。
   // 只抓有變動的話問不到它們，等一下上傳時會被當成刪除、連雲端一起刪掉，所以這次整包重讀補回來
   if (!full) {
     const local = localDocs();
-    full = Object.keys(synced).some((k) => !(k in local) && (k[0] !== 'd' || bodyKey(k)));
+    full = Date.now() - fullAt > FULL_EVERY || Object.keys(synced).some((k) => !(k in local) && (k[0] !== 'd' || bodyKey(k)));
   }
   listen();
   showViewing();
@@ -405,7 +427,7 @@ function closeSpace() {
   unsubs = [];
   space = null;
   synced = {};
-  since = 0; full = true; stamped = false; needStamp = false; tombs = {}; tombsFrom = 0;
+  since = {}; full = true; stamped = false; needStamp = false; tombs = {}; tombsFrom = 0;
   setStatus('off', false);
   switchStore(STORE_KEY);
   showViewing();
