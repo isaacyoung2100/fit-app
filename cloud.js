@@ -526,6 +526,8 @@ function sideHtml() {
 function paintSide() {
   const el = $('#side-acct');
   if (el) el.innerHTML = sideHtml();
+  const p = $('#dk-prof-id'); // 電腦版「我的」的焦點卡
+  if (p) p.innerHTML = sideHtml();
 }
 
 // 「我的」最下面：登出、刪除帳號（常用的放上面，這些放最後）

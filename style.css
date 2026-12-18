@@ -2303,6 +2303,57 @@ html.is-new body, html.is-setup body { padding-bottom: 0; }
   .dk-sess details.session::before { top: 14px; height: 26px; width: 3px; }
   .dk-sess details.session summary { min-height: 52px; padding: 8px 10px 8px 16px; }
 }
+/* 統計、我的、好友（≥1080px）：desk.js 的 deskHeadHtml() 加上的頁首和焦點卡 */
+@media (min-width: 1080px) and (min-height: 480px) {
+  body.dk-page[data-page="friends"] { --page: 1040px; }
+  .dk-head.dk-flat { border-bottom: 0; padding-bottom: 6px; margin-bottom: 0; }
+  body.dk-page .share-open, body.dk-page .fr-add-btn { display: none; }
+  body.dk-page .mascot-banner { display: none; }
+  /* 數字列：第一格是深色焦點卡 */
+  html[data-theme] body.dk-page .stats { gap: 16px; margin-bottom: 16px; }
+  html[data-theme] body.dk-page .stat { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 12px; padding: 20px 22px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  html[data-theme] body.dk-page .stat .k { font-size: 13px; font-weight: 600; color: var(--ink-3); letter-spacing: .02em; }
+  html[data-theme] body.dk-page .stat .v { font-size: 34px; font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--ink); }
+  html[data-theme] body.dk-page .stat .v :is(small, span) { font-size: 14px !important; font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
+  html[data-theme] body.dk-page #view > :is(.stats, .an-stats) > .stat:first-child { background: var(--deep); border-color: var(--deep); box-shadow: var(--shadow-lift); }
+  html[data-theme="dark"] body.dk-page #view > :is(.stats, .an-stats) > .stat:first-child { background: radial-gradient(120% 140% at 100% 0%, rgba(216, 194, 150, .12), transparent 60%), var(--deep); border-color: #2a2620; }
+  html[data-theme] body.dk-page #view > :is(.stats, .an-stats) > .stat:first-child .v { color: var(--deep-ink); font-size: 42px; }
+  html[data-theme] body.dk-page #view > :is(.stats, .an-stats) > .stat:first-child :is(.k, .v small, .v span) { color: var(--deep-ink-2); }
+  html[data-theme] body.dk-page .an-stats .stat .v { font-size: 30px; }
+  html[data-theme] body.dk-page .an-stats .stat:first-child .v { font-size: 36px; }
+  /* 我的：帳號和累計（深色焦點卡） */
+  .dk-prof { display: flex; align-items: center; gap: 40px; margin-bottom: 24px; padding: 28px 32px; border-radius: 18px; background: var(--deep); color: var(--deep-ink); box-shadow: var(--shadow-lift); }
+  html[data-theme="dark"] .dk-prof { background: radial-gradient(90% 140% at 0% 0%, rgba(216, 194, 150, .14), transparent 60%), var(--deep); border: 1px solid #2a2620; }
+  html[data-theme="cute"] .dk-prof { background: linear-gradient(135deg, #e0698d, #c9507a); }
+  html[data-theme] .dk-prof .side-acct { flex: none; display: flex; align-items: center; gap: 16px; margin: 0; padding: 0; border: 0; background: none; color: var(--deep-ink); pointer-events: none; }
+  html[data-theme] .dk-prof .side-acct .av { width: 64px; height: 64px; font-size: 26px; font-weight: 700; }
+  html[data-theme="cute"] .dk-prof .side-acct .av { background: #fff; color: #c2416a; }
+  html[data-theme] .dk-prof .side-acct .tx b { font-size: 22px; font-weight: 700; color: var(--deep-ink); }
+  html[data-theme] .dk-prof .side-acct .tx small { font-size: 14px; color: var(--deep-ink-2); }
+  html[data-theme] .dk-prof .side-acct .tx small[data-s="synced"] { color: #5fc08f; }
+  html[data-theme="cute"] .dk-prof .side-acct .tx small[data-s="synced"] { color: #fff; }
+  .dk-prof-stats { flex: 1; min-width: 0; display: flex; gap: 36px; padding-left: 40px; border-left: 1px solid rgba(255, 255, 255, .14); }
+  .dk-prof-stats div { display: flex; flex-direction: column; gap: 6px; }
+  .dk-prof-stats b { font-size: 28px; font-weight: 700; line-height: 1; letter-spacing: -.01em; }
+  .dk-prof-stats small { font-size: 13px; color: var(--deep-ink-2); white-space: nowrap; }
+  html[data-theme] .dk-prof .dk-start { flex: none; margin: 0; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 24px; border-radius: 10px; font-size: 16px; font-weight: 600; box-shadow: none; background: var(--deep-accent); color: var(--deep); }
+  html[data-theme="cute"] .dk-prof .dk-start { background: #fff; color: #c2416a; }
+  /* 好友：沒登入時的介紹 */
+  @media (max-width: 1279px) { /* 窄一點：帳號和按鈕一排，累計放下面一排 */
+    .dk-prof:not(.dk-fr-intro) { display: grid; grid-template-columns: 1fr auto; gap: 22px 24px; padding: 24px 28px; }
+    .dk-prof-stats { grid-column: 1 / -1; grid-row: 2; padding: 20px 0 0; border-left: 0; border-top: 1px solid rgba(255, 255, 255, .14); justify-content: space-between; }
+    .dk-fr-intro { gap: 36px; padding: 32px 34px; }
+  }
+  .dk-fr-intro { align-items: stretch; gap: 56px; padding: 40px 44px; }
+  .dk-fr-intro > div { flex: 1; display: flex; flex-direction: column; align-items: flex-start; }
+  .dk-fr-intro h2 { margin: 0 0 10px; font-size: 34px; line-height: 1.15; font-weight: 700 !important; }
+  .dk-fr-intro p { color: var(--deep-ink-2); font-size: 16px; line-height: 1.6; margin-bottom: 28px; }
+  .dk-fr-intro ul { flex: 1.1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 26px 32px; align-content: center; }
+  .dk-fr-intro li { display: flex; flex-direction: column; gap: 6px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .16); }
+  .dk-fr-intro li b { font-size: 16px; }
+  .dk-fr-intro li span { font-size: 14px; color: var(--deep-ink-2); }
+  body.dk-page[data-page="friends"] .dk-fr-intro ~ .card.empty { display: none; }
+}
 @media (hover: hover) and (min-width: 900px) {
   html[data-theme] .tabbar button:not(.active):hover { color: var(--side-ink-on); background: var(--side-on); }
   .dk-meals .meal-item:hover, .dk-list .day-row:hover, .dk-sess details.session summary:hover { background: var(--surface-2); }

@@ -3399,6 +3399,10 @@ document.addEventListener('click', async (e) => {
       dataView = el.dataset.v;
       render();
       break;
+    case 'dk-signin': // 電腦版「我的」「好友」：打開帳號那一格
+      meView = 'main'; meOpen = meOpen === 'all' ? meOpen : new Set([...meOpen].filter((x) => x !== '-acct')).add('acct'); setTab('me');
+      requestAnimationFrame(() => { const f = $('details.me-fold[data-fold="acct"]'); if (f) { f.open = true; f.scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
+      break;
     case 'go-hist': // 電腦版運動頁「最近訓練」→ 統計的訓練紀錄
       dataView = 'train';
       setTab('data');

@@ -22,6 +22,14 @@ with sync_playwright() as p:
     P.click("[data-tab=train]"); P.wait_for_timeout(200)
     check(J("document.querySelectorAll('.dk-ex tbody tr').length") > 0 and J("document.querySelectorAll('.dk-day').length") == 7, "運動：下一個課表的動作表、本週七天")
     P.click("[data-tab=me]"); P.wait_for_timeout(200); check(J(cols) == 1, "我的兩欄")
+    check(J(dk) and J("document.querySelectorAll('#view > .dk-prof .dk-prof-stats > div').length") >= 3, "我的：頁首和帳號、累計的焦點卡")
+    J("document.querySelector('details.me-fold[data-fold=acct]').open=false"); P.click(".dk-prof [data-action=dk-signin]"); P.wait_for_timeout(300)
+    check(J("document.querySelector('details.me-fold[data-fold=acct]').open"), "焦點卡的「登入」打開帳號那一格")
+    P.click("[data-tab=friends]"); P.wait_for_timeout(200); check(J(dk) and P.locator(".dk-fr-intro").is_visible(), "好友：沒登入時的介紹")
+    P.click(".dk-fr-intro [data-action=dk-signin]"); P.wait_for_timeout(300); check(J("tab") == "me", "好友的「先登入」到我的")
+    J("dataView='train';setTab('data')"); P.wait_for_timeout(200)
+    check(J(dk) and P.locator(".dk-head [data-action=train-share]").is_visible() and not P.locator(".share-open").is_visible(), "統計：頁首有分享，原本的按鈕藏起來")
+    P.click("[data-tab=me]"); P.wait_for_timeout(200)
     n = J("[...document.querySelectorAll('.desk-col')].map(c=>c.children.length)"); check(min(n) > 0, f"兩欄都有東西 {n}")
     # 標題不會單獨留在欄尾
     for js in ("setTab('me')", "dataView='ex';progressGroup=null;progressEx=null;setTab('data')", "dataView='body';render()", "dataView='train';render()"):

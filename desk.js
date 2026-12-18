@@ -7,7 +7,7 @@ const deskMq = matchMedia('(min-width: 1080px) and (min-height: 480px)');
 const deskWideMq = matchMedia('(min-width: 900px) and (min-height: 480px)');
 const emo = (e) => (deskWideMq.matches ? '' : e);
 // 留在最上面、橫跨兩欄的：切換列、日期、打招呼、數字摘要
-const DESK_FULL = '.data-seg, .diet-nav, .hello, .mascot-banner, .data-say, .grp-tabs, .chips-wrap, .an-weeks, .an-stats, .ov-vs, .back-link, .plan-wrap';
+const DESK_FULL = '.dk-head, .dk-prof, .data-seg, .diet-nav, .hello, .mascot-banner, .data-say, .grp-tabs, .chips-wrap, .an-weeks, .an-stats, .ov-vs, .back-link, .plan-wrap';
 // 指定右欄從哪一塊開始；沒指定的頁面照高度對半分
 const DESK_SPLIT = {
   diet: (b) => b.matches('.title-row'),
@@ -60,8 +60,9 @@ function deskColumns(parent, left, right) {
 function deskLayout() {
   const view = $('#view'), page = deskPage();
   document.body.classList.toggle('desk-one', !page); // 專心做一件事的畫面：單欄置中
-  document.body.classList.toggle('dk-page', !!$('#view > .dk-head')); // 電腦版儀表板：自己有頁首，不用分欄
-  if (!deskMq.matches || !page || document.body.classList.contains('dk-page')) return;
+  if (deskMq.matches && !$('#view > .dk-head')) view.insertAdjacentHTML('afterbegin', deskHeadHtml()); // 統計、我的、好友的頁首
+  document.body.classList.toggle('dk-page', !!$('#view > .dk-head')); // 有自己的頁首：藏起原本的
+  if (!deskMq.matches || !page || $('#view > .dk')) return; // 飲食、運動的儀表板不用分欄
   if (page === 'dstat') { // 整頁是一張大卡：圖表放左邊，數字和體重放右邊
     const card = $('.overview', view);
     const right = [$('.ov-stats', card), $('.w-trend', card)];
@@ -247,4 +248,58 @@ function trainDeskHtml(o) {
         </section>
       </div>
     </div>`;
+}
+
+/* 統計、我的、好友：頁首（標題＋動作按鈕）和深色焦點卡由 deskLayout() 加在最上面，各頁的手機畫面不用改 */
+const dkHead = (title, sub, acts = '', cls = '') => `
+  <div class="dk-head${cls}">
+    <div class="dk-title"><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>
+    ${acts ? `<div class="dk-acts">${acts}</div>` : ''}
+  </div>`;
+const DK_ICO2 = {
+  share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg>',
+  plan: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 14h7M8.5 18h4"/></svg>',
+  user: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',
+};
+function deskHeadHtml() {
+  if (tab === 'data') {
+    const sets = state.sessions.reduce((n, s) => n + sessionSetCount(s), 0);
+    return dkHead(L('統計', 'Stats'), L(`本週 ${weekDone()} / ${perWeek()} 次 · 累計 ${state.sessions.length} 次訓練、${sets} 組`, `${weekDone()} / ${perWeek()} this week · ${state.sessions.length} workouts, ${sets} sets in total`),
+      dataView === 'train' && (state.sessions.length || (state.activities || []).length) ? `<button type="button" class="btn" data-action="train-share">${DK_ICO2.share}${L('分享訓練成果', 'Share results')}</button>` : '', ' dk-flat');
+  }
+  if (tab === 'me' && !planEditing && meView !== 'plan') {
+    const ss = state.sessions, sets = ss.reduce((n, s) => n + sessionSetCount(s), 0);
+    const mealDays = new Set(diet().meals.map((m) => m.date)).size;
+    const first = Math.min(...ss.map((s) => s.startedAt), ...(state.activities || []).map((a) => dateFromKey(a.date).getTime()), ...diet().meals.map((m) => dateFromKey(m.date).getTime()));
+    const signedOut = !window.cloud || !window.cloud.signedIn();
+    const stat = (v, k) => `<div><b class="num">${v}</b><small>${k}</small></div>`;
+    return dkHead(L('我的', 'Me'), L('帳號、課表、外觀和各種設定', 'Account, program, look and settings'),
+      `<button type="button" class="btn" data-action="me-view" data-v="plan">${DK_ICO2.plan}${L('我的課表', 'My program')}</button>`)
+      + `<section class="dk-prof">
+        <div class="dk-prof-id side-acct" id="dk-prof-id">${$('#side-acct') ? $('#side-acct').innerHTML : ''}</div>
+        <div class="dk-prof-stats">
+          ${stat(ss.length + (state.activities || []).length, L('次運動', 'sessions'))}
+          ${stat(sets, L('組', 'sets'))}
+          ${dietOn() ? stat(mealDays, L('天飲食紀錄', 'days of food logs')) : ''}
+          ${Number.isFinite(first) ? stat(Math.round((dateFromKey(todayKey()) - dateFromKey(ymd(first))) / 864e5) + 1, L(`天（${ymdSlash(first)} 開始）`, `days (since ${ymdSlash(first)})`)) : ''}
+        </div>
+        ${signedOut ? `<button type="button" class="btn btn-primary dk-start" data-action="dk-signin">${L('登入，存到雲端', 'Sign in to sync')}<span aria-hidden="true">→</span></button>` : ''}
+      </section>`;
+  }
+  if (tab === 'friends' && !frView) {
+    const s = window.cloud && window.cloud.social.get();
+    if (!s) {
+      const pt = (b, t) => `<li><b>${b}</b><span>${t}</span></li>`;
+      return dkHead(L('好友', 'Friends'), L('和朋友互相看到訓練，一起變強', 'See each other\'s training and get stronger together'))
+        + `<section class="dk-prof dk-fr-intro">
+          <div><h2>${L('和朋友一起練', 'Train with friends')}</h2><p>${L('登入之後，把邀請連結傳給朋友，就能互相看到紀錄。', 'Sign in, send an invite link to a friend, and you\'ll see each other\'s records.')}</p>
+          <button type="button" class="btn btn-primary dk-start" data-action="dk-signin">${L('先登入', 'Sign in first')}<span aria-hidden="true">→</span></button></div>
+          <ul>${pt(L('看彼此的訓練', 'See each other\'s workouts'), L('每一組、進步、每週訓練量', 'Every set, improvements, weekly volume'))}${pt(L('貼貼紙、戳一下', 'Stickers and pokes'), L('對方會收到通知', 'They get a notification'))}${pt(L('便利貼', 'Notes'), L('好友都看得到，24 小時後消失', 'All friends see it, gone in 24 hours'))}${pt(L('體重和照片不分享', 'Weight and photos stay private'), L('分享什麼在「我的」裡設定', 'Choose what to share under Me'))}</ul>
+        </section>`;
+    }
+    const n = s.links ? s.links.filter((l) => l.ok).length : 0;
+    return dkHead(L('好友', 'Friends'), n ? L(`${n} 位好友`, `${n} friend${n > 1 ? 's' : ''}`) : L('還沒有好友', 'No friends yet'),
+      s.denied ? '' : `<button type="button" class="btn btn-primary" data-action="fr-add-open">${DK_ICO.plus}${L('加好友', 'Add friend')}</button>`);
+  }
+  return '';
 }
