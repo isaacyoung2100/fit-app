@@ -6,7 +6,6 @@
  * ========================================================= */
 const WL_FLAG = 'fitapp.welcome';      // '1' = 進過 App 了；'off' = 完全不顯示（自動測試用）
 const SETUP_PEND = 'fitapp.setupPend'; // 引導做到一半：值是哪一份資料（storeKey），重開時接著問
-const SETUP_SNAP = 'fitapp.setupSnap'; // 沒登入時引導設好的樣子：之後登入舊帳號，沒改過的就以雲端為準（cloud.js）
 const rootCls = document.documentElement.classList;
 
 /* ---------- 給新手的課表 ---------- */
@@ -188,9 +187,6 @@ function applySetup(skip) {
     if (!diet().weights[todayKey()]) diet().weights[todayKey()] = r1(s.kg);
   }
   saveState();
-  if (s.mode === 'new' && storeKey === STORE_KEY) {
-    try { localStorage.setItem(SETUP_SNAP, JSON.stringify({ program: state.program, features: state.features, settings: state.diet.settings })); } catch (e) { /* 無痕模式 */ }
-  }
   closeSetup();
   if (s.mode === 'diet') { setTab('diet'); toast(L('熱量目標設好了，在「我的」可以再改', 'Calorie target set. You can change it under Me')); return; }
   setTab(localStorage.getItem(FR_INVITE) ? 'friends' : 'train');
@@ -220,16 +216,6 @@ function setupCloudReady(fresh) {
   if (fresh && unused && localStorage.getItem(WL_FLAG) !== 'off' && (waiting || !setup)) openSetup();
   else if (waiting) { closeSetup(); setTab(localStorage.getItem(FR_INVITE) ? 'friends' : 'train'); toast(L('歡迎回來', 'Welcome back')); }
 }
-// 引導設好之後沒動過的課表 / 目標：登入有資料的帳號時用雲端的，不拿預設的去蓋掉
-function setupUntouched(what) {
-  try {
-    const snap = JSON.parse(localStorage.getItem(SETUP_SNAP));
-    if (!snap) return false;
-    return what === 'diet' ? JSON.stringify(snap.settings) === JSON.stringify(state.diet.settings)
-      : JSON.stringify([snap.program, snap.features]) === JSON.stringify([state.program, state.features]);
-  } catch (e) { return false; }
-}
-
 // 「我的」打開飲食紀錄：從來沒設過目標就先算一次
 function dietNeverSet() {
   return localStorage.getItem(WL_FLAG) !== 'off' && !state.diet.meals.length && JSON.stringify(state.diet.settings) === JSON.stringify(cleanDiet(null).settings);

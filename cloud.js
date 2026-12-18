@@ -44,12 +44,14 @@ let tombsFrom = 0;    // 刪除名單只從這一刻起算（更早的已經清�
 let needStamp = false; // 整包重讀完要把每份文件補上 u
 let firstSnaps = 0;   // 三個集合都收到第一批資料後才開始上傳
 let freshLocal = false; // 這台裝置第一次打開這份資料（本機沒東西）→ 雲端為準
+let newHere = false;    // 這台還沒跟這份資料同步過：本機的設定都是沒登入時的，以雲端為準，再把沒登入時記的併進來
 let unsubs = [];
 let status = 'off';   // off | loading | synced | syncing | offline | error
 let others = null;    // 管理者才有：[{ uid, name }]
 let pushTimer = null, pushing = false, dirty = false;
 let pendingRender = false;
 localStorage.removeItem('gymlog.photoq'); // 舊版的「待上傳照片」佇列：照片改成只存本機，用不到了
+localStorage.removeItem('fitapp.setupSnap'); // 舊版用來判斷課表有沒有改過：現在一律以帳號的為準
 
 /* ---------- 本機資料 ↔ 雲端文件 ---------- */
 const BODY_DOC = 'body-'; // data/body-2026-03-05
@@ -148,12 +150,11 @@ function cleanActive(a) {
   };
 }
 
-function mergeDiet(v, cloudGoals) {
+function mergeDiet(v) {
   let o;
   try { o = cleanDiet({ ...JSON.parse(v), meals: [] }); } catch (e) { return; }
   state.diet.weights = { ...o.weights, ...state.diet.weights };
   state.diet.dayTypes = { ...o.dayTypes, ...state.diet.dayTypes };
-  if (cloudGoals) state.diet.settings = o.settings; // 只是新手引導算的目標：用帳號裡原本的
 }
 
 // 兩邊都新增過其他運動：用 id 合併（同一筆以本機為準）
@@ -164,6 +165,37 @@ function mergeActs(v) {
   state.activities = cleanActivities([...(state.activities || []), ...o.filter((a) => !mine.has(a.id))]);
 }
 
+// d/active 的內容 → 進行中的訓練（沒有就是 null）
+function activeIn(v) {
+  try { return cleanActive(JSON.parse(v).active); } catch (e) { return null; }
+}
+// 進行中的訓練兩邊都變過。was：上次同步時的。回傳該留哪一個
+function pickActive(mine, theirs, was) {
+  if (!theirs || workoutEnded(theirs.id)) return mine; // 那邊沒有、或這台已經收掉那一次了
+  if (!mine || (was && was.id === mine.id && theirs.id !== mine.id)) return theirs; // 那邊收掉了這台的這一次，又開始新的
+  return keepBothActive(mine, theirs);
+}
+function settleActive(theirs, was) {
+  const next = pickActive(state.active, theirs, was);
+  if (next === state.active) return false;
+  state.active = next;
+  return true;
+}
+
+// 把沒登入時記的併進帳號（登出後又練了幾次再登入；沒有這一步的話，那幾次會留在沒登入的那一份，看不到）
+function mergeGuest() {
+  if (localStorage.getItem(STORE_KEY) == null) return false;
+  let n;
+  try {
+    const g = loadState(STORE_KEY);
+    n = mergeStore({ ...g, active: cleanActive(g.active) });
+  } catch (e) { console.warn('merge guest', e); return false; } // 那份壞了：不影響帳號的同步
+  if (saveState(true)) localStorage.removeItem(STORE_KEY); // 存不下就先留著，下次再併（同一筆不會重複）
+  const what = [n.s && L(`${n.s} 次訓練`, `${n.s} workout${n.s > 1 ? 's' : ''}`), n.m && L(`${n.m} 筆飲食`, `${n.m} meal${n.m > 1 ? 's' : ''}`)].filter(Boolean);
+  if (what.length) toast(L(`沒登入時記的 ${what.join('、')}，已加進你的帳號`, `Added to your account from when you were signed out: ${what.join(', ')}`));
+  return true;
+}
+
 function removeLocal(key) {
   const id = key.slice(2);
   if (key[0] === 's') state.sessions = state.sessions.filter((x) => x.id !== id);
@@ -171,7 +203,10 @@ function removeLocal(key) {
   else if (bodyKey(key)) delete state.body[id.slice(BODY_DOC.length)];
 }
 
+// 一定要跟本機存的 state 是同一個分頁寫的、成對的：別的分頁剛存過（state 可能比較舊）就先不寫。
+// 不成對的話，重新整理後會把「比較舊」當成「這台改過」，傳上去蓋掉別台的
 function saveSynced() {
+  if (localStorage.getItem(storeKey) !== storeRaw) return;
   try { localStorage.setItem(SYNC_KEY(space.uid), JSON.stringify(synced)); } catch (e) { /* 空間不足就下次全部重比 */ }
   // 同步到哪一刻：下次打開只問這之後有變動的。stamped 還沒成立就不記，下次照樣整包重讀
   try {
@@ -226,6 +261,7 @@ function listen() {
       // 只信伺服器來的資料：離線時的空快取不能拿來判斷「雲端被刪光了」
       if (space !== mine || snap.metadata.fromCache) return;
       let changed = false;
+      const mineFirst = k === 'd' && first && newHere ? structuredClone(state) : null; // 沒登入時的樣子：等雲端的設定套進來後再併回去
       const local = localDocs();
       // 跟自己上次處理到的比，不用 snap.docChanges()：開兩個分頁、斷線後恢復時，變動會先夾在 fromCache 的
       // 那一次送來（上面跳過了），等伺服器確認的這一次 docChanges() 已經是空的，紀錄就漏掉了
@@ -272,16 +308,13 @@ function listen() {
         // 本機離線時改過、雲端這筆沒變 → 留本機的，等一下上傳
         const localEdited = key in local && local[key] !== synced[key];
         const remoteSame = v === synced[key];
+        const was = key === 'd/active' ? activeIn(synced[key]) : null;
         synced[key] = v;
         if (localEdited && remoteSame) continue;
-        if (localEdited && !freshLocal && space.own && key === 'd/main' && setupUntouched('main')) {
-          applyRemote(key, v); // 只是新手引導給的課表：用帳號裡原本的
-          changed = true;
-          continue;
-        }
-        if (localEdited && !freshLocal) {
+        if (localEdited && !freshLocal && !mineFirst) {
           // 兩邊都改過：本機為準，飲食的體重 / 日子類型兩邊合併，等一下上傳
-          if (key === 'd/diet') { mergeDiet(v, space.own && setupUntouched('diet')); changed = true; }
+          if (key === 'd/active' && settleActive(activeIn(v), was)) changed = true;
+          if (key === 'd/diet') { mergeDiet(v); changed = true; }
           if (key === 'd/acts') { mergeActs(v); changed = true; }
           continue;
         }
@@ -294,6 +327,10 @@ function listen() {
           if (now != null && now !== v) synced[key] = now;
         }
       }
+      if (mineFirst) { mergeStore(mineFirst); newHere = false; changed = true; }
+      if (k === 'd' && first && space.own && mergeGuest()) changed = true;
+      // 已經有這一次的紀錄 = 在別台完成了
+      if (state.active && state.sessions.some((s) => s.id === state.active.id)) { state.active = null; changed = true; }
       if (first) {
         first = false;
         firstSnaps += 1;
@@ -301,13 +338,12 @@ function listen() {
         // 整包重讀完：把每份文件補上 u（只做一次），之後才能只抓有變動的
         if (firstSnaps === 3 && full && space.own && !stamped) needStamp = true;
         if (firstSnaps === 3 && space.own) {
-          localStorage.removeItem(SETUP_SNAP);
           setupCloudReady(freshLocal && !Object.keys(synced).length);
         }
         if (firstSnaps === 3) hydratePhotos(); // 雲端連上了：補載入剛才找不到的照片
       }
-      saveSynced();
-      if (changed) { saveState(true); softRender(); }
+      if (!changed || saveState(true)) saveSynced();
+      if (changed) softRender();
       if (firstSnaps === 3) push();
     }, (err) => {
       console.warn('sync listen', err);
@@ -336,6 +372,7 @@ function softRender() {
 // now：練完一次訓練就馬上送，不等（很多人按完成就把 App 關掉）
 function changed(now = false) {
   if (!space) return;
+  saveSynced(); // 跟剛存好的 state 成對
   clearTimeout(pushTimer);
   pushTimer = setTimeout(push, now === true ? 0 : 1200);
 }
@@ -344,15 +381,45 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden' && pushTimer) { clearTimeout(pushTimer); push(); }
 });
 
+/* 進行中的訓練：先看雲端現在是什麼，跟上次同步時一樣才寫。
+ * 一般的寫入離線時會排隊，一連上線就直接蓋過去；別台可能已經開始新的訓練，會被清掉。
+ * 沒網路時會失敗、不排隊，連上線收到雲端的資料後再送 */
+const ACTIVE = 'd/active';
+async function pushActive(v, mine) {
+  const was = synced[ACTIVE];
+  const look = (x) => JSON.stringify(activeIn(x));
+  const theirs = await fb.runTransaction(db, async (t) => {
+    const d = await t.get(ref(ACTIVE));
+    const now = d.exists() ? d.data().v : undefined;
+    if (look(now) !== look(was) && now !== v) return { v: now };
+    t.set(ref(ACTIVE), { v, u: fb.serverTimestamp() });
+    return null;
+  });
+  if (space !== mine) return;
+  if (!theirs) { if (synced[ACTIVE] === was) synced[ACTIVE] = v; return; }
+  // 別台改過：兩邊對一次，再送
+  if (settleActive(activeIn(theirs.v), activeIn(was))) { saveState(true); softRender(); }
+  synced[ACTIVE] = theirs.v;
+  dirty = true;
+}
+
 async function push() {
   pushTimer = null;
   if (!space || firstSnaps < 3) return;
   if (pushing) { dirty = true; return; }
   const mine = space;
+  // 雲端有進行中的訓練，這台沒有、也沒有在這台完成或放棄過：是這台的資料比較舊，不能拿去清掉別台正在練的
+  const was = activeIn(synced[ACTIVE]);
+  if (was && !workoutEnded(was.id) && (!state.active || state.active.id !== was.id)) {
+    state.active = keepBothActive(state.active, was);
+    saveState(true);
+    softRender();
+  }
   const local = localDocs();
   const writes = [];
   // 第一次改用「只抓有變動的」：每份文件都要補上 u，所以這一輪全部重寫一次
-  for (const [key, v] of Object.entries(local)) if (needStamp || synced[key] !== v) writes.push([key, v]);
+  for (const [key, v] of Object.entries(local)) if (key !== ACTIVE && (needStamp || synced[key] !== v)) writes.push([key, v]);
+  const sendActive = needStamp || synced[ACTIVE] !== local[ACTIVE];
   const gone = Object.keys(synced).filter((key) => !(key in local) && (key[0] !== 'd' || bodyKey(key)));
   for (const key of gone) writes.push([key, null]);
   // 刪掉的另外記進名單：別的裝置只問「有變動的」，問不到「沒有了」
@@ -362,10 +429,12 @@ async function push() {
   }
   if (gone.length || (needStamp && Object.keys(tombs).length)) writes.push([DEL_KEY, tombDoc()]);
   socialShare(); // 好友看的摘要跟著更新
-  if (!writes.length) { setStatus(navigator.onLine ? 'synced' : 'offline'); return; }
+  if (!writes.length && !sendActive) { setStatus(navigator.onLine ? 'synced' : 'offline'); return; }
   pushing = true;
   setStatus(navigator.onLine ? 'syncing' : 'offline');
   try {
+    const active = sendActive ? pushActive(local[ACTIVE], mine) : null;
+    if (active) active.catch(() => {}); // 下面再等它；先離線的話別跳出沒接住的錯誤
     for (let i = 0; i < writes.length; i += 400) {
       const batch = fb.writeBatch(db);
       const part = writes.slice(i, i + 400);
@@ -378,12 +447,15 @@ async function push() {
       for (const [key, v] of part) { if (v == null) delete synced[key]; else synced[key] = v; }
       saveSynced();
     }
+    if (active) { await active; if (space !== mine) return; saveSynced(); }
     // 全部補完 u 了，下次打開就能只抓有變動的（中途失敗就維持整包重讀，下次再補）
     if (needStamp) { needStamp = false; stamped = true; saveSynced(); }
     setStatus('synced');
   } catch (e) {
     console.warn('sync push', e);
     setStatus(e.code === 'permission-denied' ? 'error' : 'offline');
+    // 進行中的訓練失敗不會自己重送：網路不穩（不是完全斷線）時過幾秒再試
+    if (space === mine && e.code !== 'permission-denied' && navigator.onLine && !pushTimer) pushTimer = setTimeout(push, 5000);
   } finally {
     pushing = false;
     if (dirty && space === mine) { dirty = false; push(); }
@@ -414,6 +486,7 @@ function openSpace(uid, own, name) {
   setStatus('loading', false);
   const key = `${STORE_KEY}.u.${uid}`;
   freshLocal = localStorage.getItem(key) == null && !(own && localStorage.getItem(STORE_KEY) != null);
+  newHere = own && !freshLocal && !('d/main' in synced);
   switchStore(key, own);
   // 太久沒整包對過也重讀一次。另外，上次同步過、本機卻不見了的紀錄：可能是空間不足沒存到，不一定是使用者刪的。
   // 只抓有變動的話問不到它們，等一下上傳時會被當成刪除、連雲端一起刪掉，所以這次整包重讀補回來

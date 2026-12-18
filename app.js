@@ -8,6 +8,7 @@
 const STORE_KEY = 'gymlog.v1';
 const LAST_STORE = 'gymlog.store'; // 上次用的是哪一份（開 App 時先顯示它，不用等登入）
 let storeKey = localStorage.getItem(LAST_STORE) || STORE_KEY;
+let storeRaw = localStorage.getItem(storeKey); // 這個分頁上次讀到 / 寫進去的樣子：不一樣 = 別的分頁寫過（cloud.js 用）
 const TARGET_MIN = 40;
 const WEEKDAY = [L('日', 'Sun'), L('一', 'Mon'), L('二', 'Tue'), L('三', 'Wed'), L('四', 'Thu'), L('五', 'Fri'), L('六', 'Sat')];
 const MOODS = ['😫', '😮‍💨', '🙂', '💪', '🔥'];
@@ -219,13 +220,20 @@ function cleanDayAct(a) {
 const isActDay = (d) => !!(d && d.act);
 const WD_NAMES = [L('日', 'Sunday'), L('一', 'Monday'), L('二', 'Tuesday'), L('三', 'Wednesday'), L('四', 'Thursday'), L('五', 'Friday'), L('六', 'Saturday')];
 
+// 回傳有沒有存成功
 function saveState(fromCloud = false) {
+  let ok = true;
   try {
-    localStorage.setItem(storeKey, JSON.stringify(state));
+    const raw = JSON.stringify(state);
+    localStorage.setItem(storeKey, raw);
+    storeRaw = raw;
   } catch (e) {
+    ok = false;
+    storeRaw = false; // 存著的比現在舊，同步紀錄先不要跟著更新
     toast(L('儲存失敗，瀏覽器空間可能不足', 'Couldn\'t save. The browser may be out of space'));
   }
   if (!fromCloud && window.cloud) window.cloud.changed();
+  return ok;
 }
 
 // 換到另一份資料（登入 / 登出 / 切換查看的人）。adopt：這份還沒有資料時，先把未登入時的資料搬進來
@@ -236,9 +244,69 @@ function switchStore(key, adopt = false) {
   }
   storeKey = key;
   if (key === STORE_KEY) localStorage.removeItem(LAST_STORE); else localStorage.setItem(LAST_STORE, key);
+  storeRaw = localStorage.getItem(key);
   state = loadState(key);
   stopRest();
   render();
+}
+
+/* ---------- 把另一份資料併進現在這一份 ----------
+ * 沒登入時記的 → 登入後的帳號（cloud.js）。紀錄全部加進來；課表、目標這些設定以帳號的為準。
+ * g：loadState() 讀出來的樣子。回傳加了幾筆 { s: 訓練, m: 飲食 } */
+function mergeStore(g) {
+  // 1. 課表：帳號用自己的。那份練過、或自己改過的，收進以前的課表，紀錄才找得到動作和天的名字
+  const known = (id) => id === prog().id || (state.archived || []).some((x) => x.id === id);
+  const hasEx = (id) => !!prog().exercises[id] || (state.archived || []).some((x) => x.exercises[id]);
+  const shape = (p) => JSON.stringify([p.days, Object.entries(p.exercises).map(([id, x]) => [id, x.name])]);
+  const gActive = g.active && Array.isArray(g.active.items) ? g.active : null;
+  const trained = [...g.sessions, ...(gActive ? [gActive] : [])].filter((s) => s && Array.isArray(s.items));
+  const usedEx = new Set(trained.flatMap((s) => s.items.map((it) => it.exId)));
+  state.archived = cleanArchived([...(state.archived || []), ...(g.archived || []).filter((x) => !known(x.id))]);
+  const p = g.program;
+  const inUse = trained.some((s) => s.programId === p.id) || (g.activities || []).some((a) => a.programId === p.id);
+  const own = ![cleanProgram(DEFAULT_PROGRAM), presetProgram(2), presetProgram(3), presetProgram(4)].some((x) => shape(x) === shape(p));
+  const same = [prog(), ...state.archived].some((x) => x.id === p.id && shape(x) === shape(p));
+  let newId = p.id;
+  if (!same && ([...usedEx].some((id) => p.exercises[id] && !hasEx(id)) || (inUse && !known(p.id)) || own)) {
+    // 帳號也有同代號的課表、但內容不一樣：換一個代號（從內容算出來，重做一次也不會多一份）
+    if (known(p.id)) {
+      let h = 5381;
+      for (const ch of shape(p)) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0;
+      newId = `p${h.toString(36)}`;
+    }
+    if (!known(newId)) {
+      archiveProgram({ ...p, id: newId });
+      const copy = state.archived[0];
+      for (const id of usedEx) if (p.exercises[id] && !copy.exercises[id]) copy.exercises[id] = p.exercises[id];
+    }
+  }
+  const moved = (x) => (x.programId === p.id ? { ...x, programId: newId } : x);
+  // 2. 紀錄：代號沒有的才加
+  const add = (list, more) => { const ids = new Set(list.map((x) => x.id)); return more.filter((x) => x && !ids.has(x.id)); };
+  const ses = add(state.sessions, g.sessions.map(cleanSession)).map(moved);
+  const meals = add(state.diet.meals, g.diet.meals);
+  state.sessions = [...state.sessions, ...ses].sort((a, b) => a.startedAt - b.startedAt);
+  state.diet.meals.push(...meals);
+  state.activities = cleanActivities([...(state.activities || []), ...add(state.activities || [], g.activities || []).map(moved)]);
+  // 3. 一天一筆的：同一天兩邊都有就用剛記的
+  state.diet.weights = { ...state.diet.weights, ...g.diet.weights };
+  for (const [k, v] of Object.entries(g.diet.dayTypes)) if (v in state.diet.settings.types) state.diet.dayTypes[k] = v;
+  state.body = cleanBody({ ...state.body, ...g.body });
+  // 4. 練到一半的
+  if (gActive && !workoutEnded(gActive.id)) state.active = keepBothActive(state.active, moved(gActive));
+  return { s: ses.length, m: meals.length };
+}
+// 兩邊各有一次進行中的訓練：後開始的繼續，先開始的有練就存成紀錄，不會弄丟
+function keepBothActive(a, b) {
+  if (!a || !b || a.id === b.id) return a || b;
+  const [old, now] = a.startedAt <= b.startedAt ? [a, b] : [b, a];
+  if (doneSets(old) && !state.sessions.some((s) => s.id === old.id)) {
+    state.sessions.push(sessionFrom(old));
+    state.sessions.sort((x, y) => x.startedAt - y.startedAt);
+    toast(L('另一台也開始了一次訓練，先練的那次已經存成紀錄', 'Another device started a workout too. The earlier one was saved to your records'));
+  }
+  markEnded(old.id);
+  return now;
 }
 
 /* =========================================================
@@ -712,15 +780,27 @@ function activeCounts() {
   return { done, planned };
 }
 
-function finishSession() {
-  const a = state.active;
+/* 在這台完成或放棄過的訓練：同步時才知道「沒有進行中的訓練」是真的收掉了，還是這台的資料比較舊（cloud.js）。
+ * 另外存一份，不跟著 state：舊分頁把 state 存回去時不會一起蓋掉 */
+const ENDED_KEY = 'gymlog.ended';
+function endedList() {
+  try { const l = JSON.parse(localStorage.getItem(ENDED_KEY)); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+}
+function markEnded(id) {
+  try { localStorage.setItem(ENDED_KEY, JSON.stringify([id, ...endedList().filter((x) => x !== id)].slice(0, 30))); } catch (e) { /* 空間不足 */ }
+}
+const workoutEnded = (id) => endedList().includes(id) || state.sessions.some((s) => s.id === id);
+const doneSets = (a) => a.items.reduce((n, it) => n + it.sets.filter((s) => s.done).length, 0);
+
+// 進行中的訓練 → 一筆紀錄（只留做完的組）
+function sessionFrom(a) {
   const doneAts = a.items.flatMap((it) => it.sets.filter((s) => s.done).map((s) => s.doneAt || a.startedAt));
   const lastDone = Math.max(a.startedAt, ...doneAts);
   // 忘記按完成的話，以最後一組時間 + 2 分鐘當結束時間；補記就是開始 + 練了幾分鐘
   const endedAt = a.backfill ? a.startedAt + (a.dur || TARGET_MIN) * 60000
     : Date.now() - lastDone > 30 * 60000 ? lastDone + 2 * 60000 : Date.now();
 
-  const session = {
+  return {
     id: a.id,
     dayId: a.dayId,
     dayName: a.dayName,
@@ -728,7 +808,7 @@ function finishSession() {
     unit: a.unit,
     startedAt: a.startedAt,
     endedAt,
-    note: a.note.trim(),
+    note: (a.note || '').trim(),
     mood: null,
     items: a.items
       .map((it) => ({
@@ -740,7 +820,10 @@ function finishSession() {
       }))
       .filter((it) => it.sets.length),
   };
+}
 
+function finishSession() {
+  const session = sessionFrom(state.active);
   const prs = [];
   for (const it of session.items) {
     const before = bestWeight(it.exId);
@@ -750,6 +833,7 @@ function finishSession() {
 
   state.sessions.push(session);
   state.sessions.sort((x, y) => x.startedAt - y.startedAt); // 補記的插回那天的位置
+  markEnded(session.id);
   state.active = null;
   openCards = new Set();
   stopRest();
@@ -762,6 +846,7 @@ function finishSession() {
 }
 
 function discardSession() {
+  if (state.active) markEnded(state.active.id);
   state.active = null;
   stopRest();
   saveState();
