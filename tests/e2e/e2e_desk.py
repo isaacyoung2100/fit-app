@@ -1,4 +1,4 @@
-"""電腦版：選單在最上面、內容一欄置中、飲食和運動的儀表板、各頁頁首、視窗拉寬拉窄、打字中不重畫、休息計時與介紹頁位置"""
+"""電腦版：選單在最上面、飲食和運動的儀表板、統計和我的兩欄、單欄畫面、分頁小圖示、視窗拉寬拉窄、打字中不重畫、休息計時與介紹頁位置"""
 from playwright.sync_api import sync_playwright
 SEED = open("seed_landing.js", encoding="utf-8").read()
 URL = "http://127.0.0.1:8031/"; fails = []; er = []
@@ -15,6 +15,10 @@ with sync_playwright() as p:
     check(t == [0, 0, 1280, 64], f"選單在最上面一條 {t}")
     m = J("(()=>{const r=document.querySelector('#view > .dk-head').getBoundingClientRect();return [Math.round(r.left),Math.round(1280-r.right),Math.round(r.top)]})()")
     check(abs(m[0] - m[1]) < 2 and m[2] >= 64, f"內容置中、在選單下面 {m}")
+    # 瀏覽器分頁的小圖示跟選單上的 App 圖示一樣，換主題也跟著換
+    fav = "document.querySelector('link[rel=icon]').getAttribute('href')"
+    check(J(fav) == "icons/caramel-180.png", f"分頁圖示：簡約白 {J(fav)}")
+    J("setTheme('dark')"); check(J(fav) == "icons/gold-180.png", "分頁圖示：黑金"); J("setTheme('cute')"); check(J(fav) == "icons/pets-180.png", "分頁圖示：可愛"); J("setTheme('light')")
     dk = "!!document.querySelector('#view > .dk-head')"
     check(J(dk) and J("document.querySelectorAll('.dk-kpi').length") == 4 and J(cols) == 0, "飲食：儀表板（頁首＋四格數字），不再分欄")
     check(not P.locator(".topbar").is_visible(), "儀表板自己有頁首，原本的頁首藏起來")
@@ -23,7 +27,7 @@ with sync_playwright() as p:
     P.click("[data-action=diet-today]"); P.wait_for_timeout(200); check(J("document.querySelector('.dk-cal span').textContent") == "今天", "回到今天")
     P.click("[data-tab=train]"); P.wait_for_timeout(200)
     check(J("document.querySelectorAll('.dk-ex tbody tr').length") > 0 and J("document.querySelectorAll('.dk-day').length") == 7, "運動：下一個課表的動作表、本週七天")
-    P.click("[data-tab=me]"); P.wait_for_timeout(200); check(J(cols) == 0, "我的：一欄往下")
+    P.click("[data-tab=me]"); P.wait_for_timeout(200); check(J(cols) == 1, "我的兩欄")
     check(J(dk) and J("document.querySelectorAll('#view > .dk-prof .dk-prof-stats > div').length") >= 3, "我的：頁首和帳號、累計的焦點卡")
     J("document.querySelector('details.me-fold[data-fold=acct]').open=false"); P.click(".dk-prof [data-action=dk-signin]"); P.wait_for_timeout(300)
     check(J("document.querySelector('details.me-fold[data-fold=acct]').open"), "焦點卡的「登入」打開帳號那一格")
@@ -31,20 +35,18 @@ with sync_playwright() as p:
     P.click(".dk-fr-intro [data-action=dk-signin]"); P.wait_for_timeout(300); check(J("tab") == "me", "好友的「先登入」到我的")
     J("dataView='train';setTab('data')"); P.wait_for_timeout(200)
     check(J(dk) and P.locator(".dk-head [data-action=train-share]").is_visible() and not P.locator(".share-open").is_visible(), "統計：頁首有分享，原本的按鈕藏起來")
-    # 圖表在電腦上畫寬一點：字不會被放大
-    for js in ("dataView='diet';setTab('data')", "dataView='ex';progressGroup='臀腿';progressEx='leg-press';render()"):
-        J(js); P.wait_for_timeout(200); vb = J("[...document.querySelectorAll('#view svg.chart')].map(s=>s.viewBox.baseVal.width)")
-        check(vb and all(v == 700 for v in vb), f"圖表畫寬 {js[:20]} {vb}")
-    for js in ("setTab('me')", "dataView='ex';progressGroup=null;progressEx=null;setTab('data')", "dataView='body';render()", "dataView='train';render()", "setTab('friends')"):
-        J(js); P.wait_for_timeout(150); check(J(cols) == 0 and J(dk), f"一欄、有頁首 {js[:30]}")
+    P.click("[data-tab=me]"); P.wait_for_timeout(200)
+    n = J("[...document.querySelectorAll('.desk-col')].map(c=>c.children.length)"); check(min(n) > 0, f"兩欄都有東西 {n}")
+    # 標題不會單獨留在欄尾
+    for js in ("setTab('me')", "dataView='ex';progressGroup=null;progressEx=null;setTab('data')", "dataView='body';render()", "dataView='train';render()"):
+        J(js); P.wait_for_timeout(150); check(not J("[...document.querySelectorAll('.desk-col')].some(c=>c.lastElementChild.matches('.section-title'))"), f"標題跟著內容 {js[:30]}")
     P.set_viewport_size({"width": 390, "height": 844}); P.wait_for_timeout(400)
-    J("setTab('diet')"); P.wait_for_timeout(200); check(not J(dk) and J("!!document.querySelector('.diet-nav')"), "縮成手機：飲食變回手機版")
-    J("dataView='diet';setTab('data')"); P.wait_for_timeout(200); check(J("[...document.querySelectorAll('#view svg.chart')].every(s=>s.viewBox.baseVal.width===340)"), "縮成手機：圖表照舊"); check(J("document.querySelector('.tabbar').getBoundingClientRect().top") > 700, "手機：選單在下面")
+    check(J(cols) == 0, "縮成手機：變回一欄"); J("setTab('diet')"); P.wait_for_timeout(200); check(not J(dk) and J("!!document.querySelector('.diet-nav')"), "縮成手機：飲食變回手機版"); check(J("document.querySelector('.tabbar').getBoundingClientRect().top") > 700, "手機：選單在下面")
     P.set_viewport_size({"width": 844, "height": 390}); P.wait_for_timeout(300); check(J("document.querySelector('.tabbar').getBoundingClientRect().left+document.querySelector('.tabbar').getBoundingClientRect().width") == 844, "手機橫放：選單還在下面")
-    P.set_viewport_size({"width": 1280, "height": 800}); P.wait_for_timeout(400); check(J(dk), "拉寬：變回儀表板")
+    P.set_viewport_size({"width": 1280, "height": 800}); P.wait_for_timeout(400); check(J(dk), "拉寬：變回儀表板"); J("setTab('me')"); P.wait_for_timeout(200); check(J(cols) == 1, "拉寬：我的變兩欄")
     # 訓練中：單欄、打字時縮放視窗不會丟字
     P.click("[data-tab=train]"); P.locator("[data-action=start]").first.click(); P.wait_for_timeout(500)
-    check(J("document.body.classList.contains('desk-one')") and not J(dk), "訓練中：窄一點置中，用原本的頁首"); i = P.locator("#view input[inputmode]:visible").first; i.fill("77")
+    check(J(cols) == 0, "訓練中單欄"); i = P.locator("#view input[inputmode]:visible").first; i.fill("77")
     P.set_viewport_size({"width": 800, "height": 800}); P.wait_for_timeout(400); check(i.input_value() == "77", "打字時縮放跨過電腦版界線不會丟字")
     P.set_viewport_size({"width": 1280, "height": 800}); P.wait_for_timeout(300)
     P.locator("[data-action=tick]:visible").first.click(); P.wait_for_timeout(600)

@@ -261,6 +261,8 @@ function applyTheme() {
   document.documentElement.dataset.theme = t;
   const meta = $('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', t === 'dark' ? '#0a0908' : t === 'cute' ? '#fff3ea' : '#e6e0d9');
+  const fav = $('link[rel="icon"]'); // 瀏覽器分頁的小圖示：跟選單上的 App 圖示一樣
+  if (fav) fav.setAttribute('href', `icons/${t === 'dark' ? 'gold' : t === 'cute' ? 'pets' : 'caramel'}-180.png`);
 }
 function setTheme(v) {
   try { localStorage.setItem(THEME_KEY, v); } catch (e) { /* 無痕模式存不了就只套這次 */ }
@@ -2035,7 +2037,7 @@ function renderProgress() {
 
 // 單一序列折線圖：2px 線、漸層底色、十字準線 + 提示框。opts.pr：突破之前最高的點加大標示
 function lineChartHtml(series, opts = {}) {
-  const W = deskView() ? 700 : 340, H = 196, PL = 34, R = 20, T = 22, B = 26; // 電腦版畫寬一點，字才不會被放大
+  const W = 340, H = 196, PL = 34, R = 20, T = 22, B = 26;
   const vals = series.map((p) => p.v);
   let lo = Math.min(...vals), hi = Math.max(...vals);
   if (lo === hi) { lo -= Math.max(1, lo * 0.1); hi += Math.max(1, hi * 0.1); }

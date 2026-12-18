@@ -2337,11 +2337,11 @@ html.is-new body, html.is-setup body { padding-bottom: 0; }
   .dk-fr-intro li span { font-size: 14px; color: var(--deep-ink-2); }
   body.dk-page[data-page="friends"] .dk-fr-intro ~ .card.empty { display: none; }
 }
-/* ---------- 電腦版：選單在最上面一條，內容 960px 置中、一區一區往下排（≥900px） ---------- */
+/* ---------- 電腦版：選單在最上面一條，內容 1040px 置中分兩欄（≥900px） ---------- */
 @media (min-width: 900px) and (min-height: 480px) {
-  :root { --side: 0px; --nav: 64px; --page: 960px; --nav-pad: max(32px, calc((100% - 960px) / 2)); }
-  body.desk-one { --page: 680px; } /* 訓練中、編輯課表、看某個好友：窄一點 */
-  body[data-page="me"]:not(.desk-one) { --page: 760px; } /* 設定頁：太寬不好讀 */
+  :root { --side: 0px; --nav: 64px; --page: 1040px; --nav-pad: max(32px, calc((100% - 1040px) / 2)); }
+  body.desk-one { --page: 620px; } /* 訓練中、編輯課表、看某個好友：單欄窄一點 */
+  body.dk-page[data-page="friends"] { --page: 1040px; } /* 好友清單：單欄，但跟其他頁一樣寬 */
   body, body.has-rest, body.viewing-other { padding-left: 0; padding-top: var(--nav); }
   html.is-new body, html.is-setup body { padding-top: 0; }
   html[data-theme] .tabbar {
@@ -2361,20 +2361,21 @@ html.is-new body, html.is-setup body { padding-bottom: 0; }
   html[data-theme] body.in-session .topbar { top: var(--nav); }
   main, .topbar { padding-left: max(32px, calc((100% - var(--page)) / 2)) !important; padding-right: max(32px, calc((100% - var(--page)) / 2)) !important; }
 
-  /* 儀表板：一區一區往下排 */
-  .dk-grid { grid-template-columns: minmax(0, 1fr); }
-  .dk-grid > .dk-panel { order: 2; }
-  .dk-side { order: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
-  .dk-side .dk-week { height: 96px; }
-  .dk-grid3 { grid-template-columns: minmax(0, 1fr); }
-  .dk-days { gap: 10px; }
-  .dk-day i { height: 44px; }
-  /* 最近 12 週：格子變寬，高度固定，不然整張卡會很高 */
-  html[data-theme] .heat { gap: 5px; }
-  html[data-theme] .heat i { aspect-ratio: auto; height: 26px; border-radius: 5px; }
-  /* 我的焦點卡：帳號和按鈕一排，累計放下面一排 */
-  .dk-prof:not(.dk-fr-intro) { display: grid; grid-template-columns: 1fr auto; gap: 22px 24px; padding: 26px 30px; }
+  /* 統計、我的：desk.js 的 deskLayout() 把內容搬進兩欄 */
+  .desk-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .stats + .desk-cols, .an-stats + .desk-cols, .ov-vs + .desk-cols { margin-top: 16px; }
+  .desk-col { min-width: 0; }
+  .desk-hist > .desk-col:first-child { position: sticky; top: calc(var(--nav) + 24px); } /* 右邊的紀錄很長：日曆留在畫面上 */
+  .desk-col > .section-title:first-child { margin-top: 4px; }
+  .desk-col > .chart-head:first-child, .overview .desk-col > :first-child { margin-top: 0; }
+  .overview { margin-top: 4px; }
+  .overview .desk-cols { margin-top: 16px; gap: 32px; }
+}
+@media (min-width: 900px) and (max-width: 1099px) and (min-height: 480px) {
+  /* 窄一點：我的焦點卡改成帳號和按鈕一排、累計放下面一排；好友介紹卡縮小留白 */
+  .dk-prof:not(.dk-fr-intro) { display: grid; grid-template-columns: 1fr auto; gap: 22px 24px; padding: 24px 28px; }
   .dk-prof-stats { grid-column: 1 / -1; grid-row: 2; padding: 20px 0 0; border-left: 0; border-top: 1px solid rgba(255, 255, 255, .14); justify-content: space-between; }
+  .dk-fr-intro { gap: 36px; padding: 32px 34px; }
 }
 @media (hover: hover) and (min-width: 900px) {
   html[data-theme] .tabbar button:not(.active):hover { color: var(--side-ink-on); background: var(--side-on); }

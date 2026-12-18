@@ -905,7 +905,7 @@ function overviewHtml() {
     </div>`;
 }
 
-const CH = { get W() { return deskView() ? 700 : 340; }, H: 160, L: 34, R: 8, T: 12, B: 22 }; // 電腦版畫寬一點，字才不會被放大
+const CH = { W: 340, H: 160, L: 34, R: 8, T: 12, B: 22 };
 
 function xAxisLabels(rows, x, bw) {
   const n = rows.length;
