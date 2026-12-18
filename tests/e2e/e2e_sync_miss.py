@@ -51,5 +51,25 @@ with sync_playwright() as p:
     check(wait(lambda: B.evaluate(FULL_AT.replace("SET", "0")) > t0), "超過 30 天：整包重讀一次"); B.wait_for_timeout(1500)
     n = B.evaluate("state.sessions.length"); B.reload(); B.wait_for_timeout(3000)
     check(B.evaluate("state.sessions.length") == n == len(remote_docs(u, "sessions")) == A.evaluate("state.sessions.length"), f"兩台和雲端筆數一樣 {n}")
+    # 改一筆剛傳上去的：寫入完成那一瞬間它會從查詢結果消失一下，不能當成刪除（2026-12-17 練完點心情，整筆被刪）
+    check(A.evaluate(MARK), "（這台是只抓有變動的）"); A.reload(); A.wait_for_timeout(2500)
+    tomb = lambda k: any(k in d.get("ids", {}) for d in remote_docs(u, "data"))
+    lost = []
+    for d1 in (100, 600, 1600, 2500):
+        for d2 in (0, 500, 1250):
+            i = A.evaluate(TRAIN.replace("if($('#modal').open) $('#modal').close();", "")); A.wait_for_timeout(d1)
+            A.evaluate("document.querySelectorAll('#modal [data-action=mood]')[0].click()")
+            if d2: A.wait_for_timeout(d2); A.evaluate("document.querySelectorAll('#modal [data-action=mood]')[2].click()")
+            want = 2 if d2 else 0
+            wait(lambda: any(s["id"] == i and s["mood"] == want for s in remote_docs(u, "sessions")), 8); A.wait_for_timeout(1500); A.evaluate("$('#modal').close()")
+            if not (cloud(u, i) and has(A, i) and has(B, i)) or tomb(f"s/{i}"): lost.append((d1, d2, cloud(u, i), has(A, i), has(B, i)))
+    check(not lost, f"練完點心情：12 種時間差都還在 {lost}")
+    meal = "i=>state.diet.meals.find(m=>m.id===i)?.kcal"
+    A.evaluate("state.diet.meals=cleanDiet({meals:[{id:'mEdit',date:'2026-12-01',meal:'午餐',name:'x',kcal:100,p:1,c:1,f:1}]}).meals; saveState()"); wait(lambda: B.evaluate(meal, "mEdit") == 100)
+    for k in range(5): A.evaluate("k=>{state.diet.meals.find(m=>m.id==='mEdit').kcal=k;saveState()}", 200 + k); A.wait_for_timeout(1700)
+    check(wait(lambda: A.evaluate(meal, "mEdit") == B.evaluate(meal, "mEdit") == 204) and not tomb("m/mEdit"), "連續改一筆飲食：兩台都是最新的，沒有被刪")
+    A.evaluate("state.diet.meals=state.diet.meals.filter(m=>m.id!=='mEdit');saveState()")
+    check(wait(lambda: B.evaluate(meal, "mEdit") is None) and tomb("m/mEdit"), "真的刪除：另一台也會刪"); A.reload(); B.reload(); B.wait_for_timeout(3000)
+    check(A.evaluate(meal, "mEdit") is None and B.evaluate(meal, "mEdit") is None, "重開後不會復活")
     b.close()
 print("errors", errors, "FAILS", fails)

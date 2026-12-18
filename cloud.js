@@ -239,7 +239,10 @@ function listen() {
         seen.set(d.id, sig);
         items.push({ id: d.id, data: x });
       }
-      for (const id of [...seen.keys()]) if (!there.has(id)) { seen.delete(id); items.push({ id, data: null }); }
+      // 只有整包重讀時，「不在清單裡」才代表雲端刪掉了。只抓有變動的（where u > since）時不能這樣判斷：
+      // 改一筆剛傳上去的（例如練完點心情），寫入完成的那一瞬間它會先從查詢結果消失、馬上又回來；
+      // 當成刪除的話，緊接著的上傳會把它從雲端真的刪掉。這時的刪除只看 data/del 那份名單
+      if (full) for (const id of [...seen.keys()]) if (!there.has(id)) { seen.delete(id); items.push({ id, data: null }); }
       if (first && full) {
         // 整包重讀：上次同步時有、現在雲端沒有 → 別的裝置刪掉了
         // （平常只問有變動的，問不到「沒有了」這件事，改看 data/del 那份刪除名單）
