@@ -12,7 +12,7 @@ with sync_playwright() as p:
     J = P.evaluate
     cols = "document.querySelectorAll('.desk-cols').length"
     P.click("[data-tab=diet]"); t = J("(()=>{const r=document.querySelector('.tabbar').getBoundingClientRect();return [r.left,r.top,r.width,r.height]})()")
-    check(t == [0, 0, 216, 800], f"選單在左邊整條 {t}"); check(J(cols) == 1, "飲食兩欄")
+    check(t == [0, 0, 248, 800], f"選單在左邊整條 {t}"); check(J(cols) == 1, "飲食兩欄")
     P.click("text=新增飲食紀錄"); P.wait_for_timeout(300); check(P.locator("#modal").is_visible(), "兩欄裡的按鈕能按"); P.keyboard.press("Escape"); P.wait_for_timeout(300)
     P.click("[data-tab=me]"); P.wait_for_timeout(200); check(J(cols) == 1, "我的兩欄")
     n = J("[...document.querySelectorAll('.desk-col')].map(c=>c.children.length)"); check(min(n) > 0, f"兩欄都有東西 {n}")

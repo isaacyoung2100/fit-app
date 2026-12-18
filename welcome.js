@@ -87,7 +87,7 @@ function setupGoals({ sex, age, cm, kg, goal }) {
 const wlKnown = () => { try { return !!localStorage.getItem(WL_FLAG) || Object.keys(localStorage).some((k) => k.startsWith('gymlog.')); } catch (e) { return true; } };
 function wlPaint() { // 已經在用的人也能從「我的」打開來看：按鈕換成「打開 App」
   const known = wlKnown();
-  for (const b of $$('#welcome [data-action="wl-start"]')) b.textContent = known ? L('打開 App', 'Open the app') : L('立即開始', 'Get started');
+  for (const b of $$('#welcome [data-action="wl-start"], #welcome [data-action="wl-go"]')) b.textContent = known ? L('打開 App', 'Open the app') : L('立即開始', 'Get started');
   for (const b of $$('#welcome [data-action="wl-login"]')) b.hidden = !!(window.cloud && window.cloud.signedIn());
   $('#welcome [data-action="wl-back"]').hidden = !known;
   $('#wl-invite').hidden = known || !localStorage.getItem(FR_INVITE);
@@ -240,6 +240,7 @@ document.addEventListener('click', (e) => {
   if (!el) return;
   const keep = () => { for (const k of ['age', 'cm', 'kg']) setup[k] = $(`#su-${k}`).value.trim(); };
   switch (el.dataset.action) {
+    case 'wl-go': // 電腦版頁首的按鈕（另取名字：測試點的是內文第一顆「立即開始」）
     case 'wl-start': {
       const known = wlKnown();
       leaveWelcome();

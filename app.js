@@ -1284,7 +1284,7 @@ function pickerHtml() {
     : [...state.sessions].reverse().find((s) => ofProg(s) && s.dayId === d.id)); // 不同課表的天可能同 id
   const sets = (d) => d.items.reduce((n, [, x]) => n + x, 0);
   const actsOf = (d) => d.act.types.map((t) => `${ACT_TYPES[t].ico} ${ACT_TYPES[t].name}`).join(L('、', ', '));
-  const headline = week >= total ? L('這週練完了，很棒 🎉', 'All done this week. Great job 🎉') : state.sessions.length ? L('今天繼續加油 💪', 'Keep it up today 💪') : L('第一次訓練，開始吧！', 'Your first workout. Let\'s go!');
+  const headline = week >= total ? L(`這週練完了，很棒${emo(' 🎉')}`, `All done this week. Great job${emo(' 🎉')}`) : state.sessions.length ? L(`今天繼續加油${emo(' 💪')}`, `Keep it up today${emo(' 💪')}`) : L('第一次訓練，開始吧！', 'Your first workout. Let\'s go!');
   const weekStart = ymd(startOfWeek(Date.now()));
   const weekActs = (state.activities || []).filter((a) => a.date >= weekStart).reverse();
 
@@ -1337,6 +1337,10 @@ function pickerHtml() {
       ${weekRingHtml(week, total)}
     </div>
     <div class="hero-wrap peek-wrap"><img class="mascot mascot-peek" src="mascots/mimi.png" alt="" aria-hidden="true">${hero}</div>
+    ${state.sessions.length ? `<div class="desk-only train-recent">
+      <div class="title-row"><span class="section-title">${L(`最近訓練`, `Recent workouts`)}</span><button type="button" class="link-btn" data-action="go-hist">${L(`全部紀錄 ›`, `All workouts ›`)}</button></div>
+      <div class="h-list">${state.sessions.slice(-3).reverse().map(sessionDetailHtml).join('')}</div>
+    </div>` : ''}
     ${others ? `<div class="section-title">${L(`其他課表`, `Other program days`)}</div><div class="card list-card">${others}</div>` : ''}
     <button type="button" class="card act-add bf-add" data-action="backfill">
       <span class="act-add-ico" aria-hidden="true">📝</span>
@@ -1549,7 +1553,7 @@ function exCardHtml(it, i) {
       const hitAll = last.sets.length >= Math.min(it.planned, 2) && last.sets.every((s) => s.r >= it.target);
       info = `
         <div class="ex-last">${L(`上次 ${md(last.session.startedAt)}：`, `Last time ${md(last.session.startedAt)}: `)}<span class="num">${sets}</span> ${unit}</div>
-        ${hitAll ? L('<div class="hint hint-up">上次全組達標 → 這次試著加重 💪</div>', '<div class="hint hint-up">Hit every set last time → try adding weight 💪</div>') : L('<div class="hint hint-keep">上次有組沒做滿 → 先維持重量</div>', '<div class="hint hint-keep">Missed some reps last time → keep the weight</div>')}`;
+        ${hitAll ? L(`<div class="hint hint-up">上次全組達標 → 這次試著加重${emo(' 💪')}</div>`, `<div class="hint hint-up">Hit every set last time → try adding weight${emo(' 💪')}</div>`) : L('<div class="hint hint-keep">上次有組沒做滿 → 先維持重量</div>', '<div class="hint hint-keep">Missed some reps last time → keep the weight</div>')}`;
     }
     info += exNoteHtml(it.exId);
     const rows = it.sets.map((s, si) => setRowHtml(it, i, s, si, unit, si + 1,
@@ -1969,7 +1973,7 @@ function renderProgress() {
   const groupOf = (id) => exById(id).group;
   const groups = GROUPS.filter((g) => ids.some((id) => groupOf(id) === g));
   if (!progressGroup && !progressEx) progressGroup = OV; // 預設先看總覽
-  const ovTab = `<button type="button" role="tab" aria-selected="${progressGroup === OV}" class="grp grp-ov${progressGroup === OV ? ' active' : ''}" data-action="pick-grp" data-v="${OV}">${L(`📈 總覽`, `📈 Overview`)}</button>`;
+  const ovTab = `<button type="button" role="tab" aria-selected="${progressGroup === OV}" class="grp grp-ov${progressGroup === OV ? ' active' : ''}" data-action="pick-grp" data-v="${OV}">${L(`${emo('📈 ')}總覽`, `${emo('📈 ')}Overview`)}</button>`;
   if (progressGroup === OV) {
     const tabsOv = groups.map((g) => `<button type="button" role="tab" aria-selected="false" class="grp" data-action="pick-grp" data-v="${esc(g)}">${esc(groupName(g))}<small class="num">${ids.filter((id) => groupOf(id) === g).length}</small></button>`).join('');
     return `<div class="grp-tabs" role="tablist" aria-label="${L(`肌群`, `Muscle groups`)}">${ovTab}${tabsOv}</div>${exOverviewHtml()}`;
@@ -1981,7 +1985,7 @@ function renderProgress() {
   const inGroup = ids.filter((id) => groupOf(id) === progressGroup);
   if (!progressEx) progressEx = AN; // 選了肌群，先看這個肌群的分析
   const tabs = groups.map((g) => `<button type="button" role="tab" aria-selected="${g === progressGroup}" class="grp${g === progressGroup ? ' active' : ''}" data-action="pick-grp" data-v="${esc(g)}">${esc(groupName(g))}<small class="num">${ids.filter((id) => groupOf(id) === g).length}</small></button>`).join('');
-  const chips = `<button type="button" class="pick pick-an${progressEx === AN ? ' active' : ''}" data-action="pick-ex" data-id="${AN}">${L(`📊 分析`, `📊 Analysis`)}</button>`
+  const chips = `<button type="button" class="pick pick-an${progressEx === AN ? ' active' : ''}" data-action="pick-ex" data-id="${AN}">${L(`${emo('📊 ')}分析`, `${emo('📊 ')}Analysis`)}</button>`
     + inGroup.map((id) => `<button type="button" class="pick${id === progressEx ? ' active' : ''}${progressPoints(id).length ? '' : ' no-data'}" data-action="pick-ex" data-id="${id}">${esc(exById(id).name)}</button>`).join('');
   const head = `<div class="grp-tabs" role="tablist" aria-label="${L(`肌群`, `Muscle groups`)}">${ovTab}${tabs}</div><div class="chips chips-wrap">${chips}</div>`;
   if (progressEx === AN) return head + groupAnalysisHtml(progressGroup);
@@ -2330,7 +2334,8 @@ function renderMe() {
 // 字體大小、主畫面圖示：跟著這支手機（像外觀一樣不同步）
 const FS_KEY = 'fitapp.fs';
 const FS_OPTS = [[1, L('標準', 'Standard')], [1.12, L('大', 'Large')], [1.25, L('特大', 'Extra large')]];
-const fsPref = () => { const v = parseFloat(localStorage.getItem(FS_KEY)); return FS_OPTS.some(([x]) => x === v) ? v : 1.12; };
+const fsDefault = () => (matchMedia('(min-width: 900px) and (min-height: 480px)').matches ? 1 : 1.12);
+const fsPref = () => { const v = parseFloat(localStorage.getItem(FS_KEY)); return FS_OPTS.some(([x]) => x === v) ? v : fsDefault(); };
 function setFontSize(v) {
   try { localStorage.setItem(FS_KEY, String(v)); } catch (e) { /* 存不了就只套這次 */ }
   document.documentElement.style.setProperty('--fs', v);
@@ -3396,6 +3401,10 @@ document.addEventListener('click', async (e) => {
     case 'data-view':
       dataView = el.dataset.v;
       render();
+      break;
+    case 'go-hist': // 電腦版運動頁「最近訓練」→ 統計的訓練紀錄
+      dataView = 'train';
+      setTab('data');
       break;
     case 'an-col':
       toast(el.dataset.tip);

@@ -446,6 +446,7 @@ function setStatus(s, refresh = true) {
   if (el) { el.textContent = STATUS_TEXT[s]; el.dataset.s = s; }
   const sum = $('#cloud-sum');
   if (sum) sum.innerHTML = sumText();
+  paintSide();
   if (refresh && s === 'error') refreshCard();
 }
 
@@ -454,6 +455,7 @@ function refreshCard() {
   if (card) card.innerHTML = html();
   const sum = $('#cloud-sum');
   if (sum) sum.innerHTML = sumText();
+  paintSide();
   // 帳號那一列：使用者沒自己開關過的話，沒登入就展開（看得到登入按鈕），登入了就收起來
   const fold = $('details[data-fold=acct]');
   if (fold && typeof foldOpen === 'function') fold.open = foldOpen('acct', !!fb && !user);
@@ -512,6 +514,18 @@ function sumText() {
   if (!fb) return L('載入中…', 'Loading…');
   if (!user) return L('還沒登入 · 登入後紀錄存到雲端', 'Not signed in · sign in to save to the cloud');
   return `${esc(user.displayName || user.email || L('已登入', 'Signed in'))} · ${STATUS_TEXT[status]}`;
+}
+
+// 電腦版左側選單最下面的帳號方塊（手機不顯示）
+function sideHtml() {
+  const name = user ? (user.displayName || user.email || L('已登入', 'Signed in')) : '';
+  const st = !FIREBASE_CONFIG ? L('只存在這台裝置', 'Only on this device') : !fb ? L('載入中…', 'Loading…') : !user ? L('登入後紀錄存到雲端', 'Sign in to save to the cloud') : STATUS_TEXT[status];
+  return `<span class="av" aria-hidden="true">${user ? esc([...name][0].toUpperCase()) : '?'}</span>
+    <span class="tx"><b>${user ? esc(name) : L('還沒登入', 'Not signed in')}</b><small data-s="${user ? status : ''}">${st}</small></span>`;
+}
+function paintSide() {
+  const el = $('#side-acct');
+  if (el) el.innerHTML = sideHtml();
 }
 
 // 「我的」最下面：登出、刪除帳號（常用的放上面，這些放最後）

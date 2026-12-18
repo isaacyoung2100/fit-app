@@ -3,6 +3,9 @@
  * 各頁照常畫成一長條（手機版就是這樣），畫完再由 render() 呼叫 deskLayout() 搬進兩欄，手機完全不受影響
  * ========================================================= */
 const deskMq = matchMedia('(min-width: 1080px) and (min-height: 480px)');
+// 電腦寬度（≥900px，選單在左邊）介面文字不放 emoji，比較有質感；手機照舊，輸出的文字跟以前一字不差
+const deskWideMq = matchMedia('(min-width: 900px) and (min-height: 480px)');
+const emo = (e) => (deskWideMq.matches ? '' : e);
 // 留在最上面、橫跨兩欄的：切換列、日期、打招呼、數字摘要
 const DESK_FULL = '.data-seg, .diet-nav, .hello, .mascot-banner, .data-say, .grp-tabs, .chips-wrap, .an-weeks, .an-stats, .ov-vs, .back-link, .plan-wrap';
 // 指定右欄從哪一塊開始；沒指定的頁面照高度對半分
@@ -76,6 +79,11 @@ function deskLayout() {
 
 // 拉寬、拉窄視窗跨過界線：重畫（正在打字或開著視窗時等下一次）
 deskMq.addEventListener('change', () => {
+  const a = document.activeElement;
+  if ($('#modal').open || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+  render();
+});
+deskWideMq.addEventListener('change', () => {
   const a = document.activeElement;
   if ($('#modal').open || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
   render();
