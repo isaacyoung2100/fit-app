@@ -23,6 +23,15 @@ OUT.mkdir(parents=True, exist_ok=True)
 EMU = ("localStorage.setItem('fitapp.welcome','off');" "window.FIREBASE_EMULATOR = {config: {apiKey: 'demo-key', projectId: 'demo-gymlog', authDomain: 'localhost'},"
        " auth: '127.0.0.1:9099', firestore: '127.0.0.1:8089'};")
 PW = "test-pass-123"
+
+# 「我的」大部分區塊預設收起來；測試要直接點裡面的按鈕，所以每個瀏覽器都設成全部展開
+from playwright.sync_api import Browser as _Browser
+_new_context = _Browser.new_context
+def _me_open(self, *a, **k):
+    c = _new_context(self, *a, **k)
+    c.add_init_script("try{sessionStorage.setItem('fitapp.meopen','all')}catch(e){}")
+    return c
+_Browser.new_context = _me_open
 fails, errors = [], []
 now = int(time.time() * 1000)
 

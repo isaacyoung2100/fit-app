@@ -2242,22 +2242,51 @@ function bindChart() {
 /* =========================================================
  * 畫面：課表 + 設定
  * ========================================================= */
-/* 我的：帳號、課表、飲食目標、設定、備份 */
+/* 我的：運動、外觀直接展開；帳號、飲食目標、好友、其他、帳號與資料收成一列，點開才看到 */
+// 這次開過或關過的記在 sessionStorage：重畫、切語言重新載入都維持；關掉 App 再開就回到收起來
+const ME_OPEN_KEY = 'fitapp.meopen';
+let meOpen = (() => {
+  try { const v = sessionStorage.getItem(ME_OPEN_KEY); return v === 'all' ? 'all' : new Set(JSON.parse(v || '[]')); } catch (e) { return new Set(); }
+})();
+// 使用者自己點過就照他的；沒點過用預設（帳號：沒登入時展開，讓人看到登入按鈕）
+function foldOpen(id, dflt = false) {
+  if (meOpen === 'all' || meOpen.has(id)) return true;
+  return meOpen.has('-' + id) ? false : dflt;
+}
+const ME_ICO = {
+  acct: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/>',
+  friends: '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 19.5c.9-3 3.3-4.7 6.5-4.7s5.6 1.7 6.5 4.7M15.5 5.2a3.4 3.4 0 0 1 0 6.6M17.5 14.9c2 .6 3.4 2.2 4 4.6"/>',
+  more: '<circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/>',
+  data: '<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/>',
+};
+function meFold(id, title, sub, body, dflt = false) {
+  return `
+    <details class="card me-fold" data-fold="${id}"${foldOpen(id, dflt) ? ' open' : ''}>
+      <summary class="plan-link"><span class="plan-link-ico" aria-hidden="true"><svg viewBox="0 0 24 24">${ME_ICO[id]}</svg></span><span class="plan-link-main"><b>${title}</b><span${id === 'acct' ? ' id="cloud-sum"' : ''}>${sub}</span></span><span class="chev" aria-hidden="true">›</span></summary>
+      <div class="me-fold-body">${body}</div>
+    </details>`;
+}
+// 只記使用者點的（程式改 open 不算），所以聽 summary 的點擊，不聽 toggle
+document.addEventListener('click', (e) => {
+  const sum = e.target.closest('details.me-fold > summary');
+  if (!sum || meOpen === 'all') return;
+  const id = sum.parentElement.dataset.fold, open = !sum.parentElement.open;
+  meOpen.delete(id); meOpen.delete('-' + id); meOpen.add(open ? id : '-' + id);
+  try { sessionStorage.setItem(ME_OPEN_KEY, JSON.stringify([...meOpen])); } catch (x) { /* 無痕模式 */ }
+});
+
 function renderMe() {
   if (planEditing) return planEditorHtml();
   if (meView === 'plan') return planPageHtml();
-  const st = diet().settings;
-  const today = dayTypeFor(todayKey()).type;
   return `
     <div class="mascot mascot-banner" aria-hidden="true">
       <img src="mascots/lulu.png" alt="">
       <div><b>Lulu &amp; Mimi</b><span>${L(`陪你一起變強 ♡`, `Getting stronger with you ♡`)}</span></div>
       <img src="mascots/mimi.png" alt="">
     </div>
-    <div class="section-title" style="margin-top:4px">${L(`帳號與同步`, `Account & sync`)}</div>
-    <div class="card" id="cloud-card">${window.cloud ? window.cloud.html() : L('<p class="small muted">雲端同步載入中…（沒網路時只存在這支手機）</p>', '<p class="small muted">Loading cloud sync… (without internet, records stay on this phone)</p>')}</div>
-    ${friendSettingsHtml()}
-
+    ${meFold('acct', L(`帳號與同步`, `Account & sync`), window.cloud ? window.cloud.sumText() : L('載入中…', 'Loading…'),
+      `<div id="cloud-card">${window.cloud ? window.cloud.html() : L('<p class="small muted">雲端同步載入中…（沒網路時只存在這支手機）</p>', '<p class="small muted">Loading cloud sync… (without internet, records stay on this phone)</p>')}</div>`,
+      !!(window.cloud && window.cloud.signedOut()))}
 
     <div class="section-title">${L(`運動`, `Training`)}</div>
     <button type="button" class="card plan-link me-link" data-action="me-view" data-v="plan">
@@ -2267,45 +2296,33 @@ function renderMe() {
     </button>
     ${restCardHtml()}
 
-    ${dietOn() ? `<div class="section-title">${L(`飲食`, `Food`)}</div>
-    <button type="button" class="card plan-link me-link" data-action="diet-settings" style="${typeStyle(today)}">
-      <span class="plan-link-ico me-goal-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8"/></svg></span>
-      <span class="plan-link-main"><b>${L(`目標與日子類型`, `Targets & day types`)}</b><span>${L(`${st.order.length} 種日子 · 今天${esc(typeName(today))} ${st.types[today].kcal} kcal`, `${st.order.length} day types · today ${esc(typeName(today))} ${st.types[today].kcal} kcal`)}</span></span>
-      <span class="chev" aria-hidden="true">›</span>
-    </button>` : ''}
-
-    <div class="section-title">${L(`使用的功能`, `Features`)}</div>
-    <div class="card feat-card">
-      <label class="feat-row">
-        <span class="feat-main"><b>${L(`飲食紀錄`, `Food tracking`)}</b><small>${L(`餐點、熱量、體重、飲食目標。關掉後只剩運動，資料都會留著`, `Meals, calories, weight and food targets. Turn off to keep only training. Your data stays`)}</small></span>
-        <input type="checkbox" class="switch" id="feat-diet" role="switch"${dietOn() ? ' checked' : ''}>
-      </label>
-    </div>
-
-    <div class="section-title">語言 · Language</div>
-    <div class="seg lang-pick" role="radiogroup" aria-label="Language">
-      ${[['zh', '中文'], ['en', 'English']].map(([v, t]) => `<button type="button" role="radio" aria-checked="${LANG === v}" class="${LANG === v ? 'active' : ''}" data-action="set-lang" data-v="${v}">${t}</button>`).join('')}
-    </div>
-
-    <div class="section-title">${L(`外觀`, `Appearance`)}</div>
+    <div class="section-title">${L(`外觀與語言`, `Look & language`)}</div>
     <div class="theme-pick" role="radiogroup" aria-label="${L(`外觀`, `Appearance`)}">
       ${[['light', L('簡約白', 'Clean white'), 'sw-light'], ['dark', L('黑金', 'Black gold'), 'sw-dark'], ['cute', L('可愛動物', 'Cute animals'), 'sw-cute'], ['auto', L('跟隨系統', 'Match system'), 'sw-auto']].map(([v, label, sw]) => `
         <button type="button" class="theme-opt${themePref() === v ? ' active' : ''}" role="radio" aria-checked="${themePref() === v}" data-action="theme" data-v="${v}">
           <span class="theme-sw ${sw}" aria-hidden="true"><i></i><i></i><i></i></span><b>${label}</b>
         </button>`).join('')}
     </div>
-    <div class="card me-sub-card">
-      <b>${L(`字體大小`, `Text size`)}</b>
-      <div class="fs-pick" role="radiogroup" aria-label="${L(`字體大小`, `Text size`)}">
-        ${FS_OPTS.map(([v, label]) => `<button type="button" class="fs-opt${fsPref() === v ? ' active' : ''}" role="radio" aria-checked="${fsPref() === v}" data-action="font-size" data-v="${v}" style="font-size:calc(15px * ${v})">${label}</button>`).join('')}
+    <div class="card me-opts">
+      <div class="me-opt">
+        <b>${L(`字體大小`, `Text size`)}</b>
+        <div class="fs-pick" role="radiogroup" aria-label="${L(`字體大小`, `Text size`)}">
+          ${FS_OPTS.map(([v, label]) => `<button type="button" class="fs-opt${fsPref() === v ? ' active' : ''}" role="radio" aria-checked="${fsPref() === v}" data-action="font-size" data-v="${v}" style="font-size:calc(15px * ${v})">${label}</button>`).join('')}
+        </div>
       </div>
-    </div>
-    <div class="card me-sub-card">
-      <b>${L(`主畫面圖示`, `Home screen icon`)}</b>
-      <div class="icon-pick" role="radiogroup" aria-label="${L(`主畫面圖示顏色`, `Home screen icon color`)}">
-        ${ICON_OPTS.map(([k, label]) => `<button type="button" class="icon-opt${iconPref() === k ? ' active' : ''}" role="radio" aria-checked="${iconPref() === k}" aria-label="${label}" data-action="app-icon" data-v="${k}"><img src="icons/${k}-180.png" alt=""><span>${label}</span></button>`).join('')}
+      <div class="me-opt">
+        <b>語言 · Language</b>
+        <div class="seg lang-pick" role="radiogroup" aria-label="Language">
+          ${[['zh', '中文'], ['en', 'English']].map(([v, t]) => `<button type="button" role="radio" aria-checked="${LANG === v}" class="${LANG === v ? 'active' : ''}" data-action="set-lang" data-v="${v}">${t}</button>`).join('')}
+        </div>
       </div>
-      <p class="small muted icon-note">${L(`換主題時圖示會跟著換（簡約白 → 焦糖、黑金 → 黑金、可愛動物 → Lulu&amp;Mimi），也可以自己選。已經在主畫面上的圖示要重新加入一次才會變。`, `The icon follows the theme (Clean white → Caramel, Black gold → Black gold, Cute animals → Lulu&amp;Mimi), or pick your own. An icon already on your home screen only changes after you add it again.`)}<button type="button" class="link-btn small" data-action="icon-steps">${L(`怎麼做`, `How`)}</button></p>
+      <div class="me-opt">
+        <b>${L(`主畫面圖示`, `Home screen icon`)}</b>
+        <div class="icon-pick" role="radiogroup" aria-label="${L(`主畫面圖示顏色`, `Home screen icon color`)}">
+          ${ICON_OPTS.map(([k, label]) => `<button type="button" class="icon-opt${iconPref() === k ? ' active' : ''}" role="radio" aria-checked="${iconPref() === k}" aria-label="${label}" data-action="app-icon" data-v="${k}"><img src="icons/${k}-180.png" alt=""><span>${label}</span></button>`).join('')}
+        </div>
+        <p class="small muted icon-note">${L(`預設跟著外觀換。已在主畫面上的要重新加入才會變。`, `Follows the theme unless you pick one. An icon already on your home screen changes only after you add it again.`)}<button type="button" class="link-btn small" data-action="icon-steps">${L(`怎麼做`, `How`)}</button></p>
+      </div>
     </div>
     ${settingsHtml()}`;
 }
@@ -2755,34 +2772,45 @@ function resetProgram() {
   saveState();
 }
 
+// 「我的」下半部：少用的功能收成清單，登出、清除、刪除帳號放最下面
 function settingsHtml() {
+  const row = (attrs, label, sub = '', cls = '') => `<button type="button" class="me-row${cls}" ${attrs}><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><span class="chev" aria-hidden="true">›</span></button>`;
+  const link = (href, label) => `<a class="me-row" href="${href}" target="_blank" rel="noopener"><span>${label}</span><span class="chev" aria-hidden="true">›</span></a>`;
+  const signedIn = window.cloud && window.cloud.signedIn();
+  const st = diet().settings;
+  const today = dayTypeFor(todayKey()).type;
   return `
-    <div class="section-title">${L(`意見回饋`, `Feedback`)}</div>
-    <div class="card">
-      <p class="small muted" style="margin:0 0 10px">${L(`遇到問題、想要什麼功能，都可以跟我們說。`, `Tell us about problems or features you'd like.`)}</p>
-      <button type="button" class="btn btn-block" data-action="cloud-fb">${L(`寫意見回饋`, `Send feedback`)}</button>
-      ${window.cloud && window.cloud.isAdmin && window.cloud.isAdmin() ? L('<button type="button" class="btn btn-ghost btn-block" data-action="cloud-fb-list" style="margin-top:8px">看大家的回饋（管理者）</button>', '<button type="button" class="btn btn-ghost btn-block" data-action="cloud-fb-list" style="margin-top:8px">See everyone\'s feedback (admin)</button>') : ''}
+    <div class="me-folds">
+    ${dietOn() ? `<button type="button" class="card plan-link me-link" data-action="diet-settings" style="${typeStyle(today)}">
+      <span class="plan-link-ico me-goal-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8"/></svg></span>
+      <span class="plan-link-main"><b>${L(`飲食目標與日子類型`, `Food targets & day types`)}</b><span>${L(`${st.order.length} 種日子 · 今天${esc(typeName(today))} ${st.types[today].kcal} kcal`, `${st.order.length} day types · today ${esc(typeName(today))} ${st.types[today].kcal} kcal`)}</span></span>
+      <span class="chev" aria-hidden="true">›</span>
+    </button>` : ''}
+    ${friendSettingsHtml()}
+    ${meFold('more', L(`其他`, `More`), L(`意見回饋、備份、飲食開關`, `Feedback, backup, food tracking`), `
+    <div class="feat-card">
+      <label class="feat-row">
+        <span class="feat-main"><b>${L(`飲食紀錄`, `Food tracking`)}</b><small>${L(`關掉後只剩運動，資料都會留著`, `Turn off to keep only training. Your data stays`)}</small></span>
+        <input type="checkbox" class="switch" id="feat-diet" role="switch"${dietOn() ? ' checked' : ''}>
+      </label>
     </div>
-
-    <div class="section-title">${L(`備份與資料`, `Backup & data`)}</div>
-    <div class="card">
-      <p class="small muted">${window.cloud && window.cloud.signedIn() ? L('資料已存在雲端；備份檔是多一份保險。', 'Your data is in the cloud. A backup file is extra insurance.') : L('沒登入時，紀錄只存在這支手機的瀏覽器，換手機前記得匯出。', 'When you\'re not signed in, records only live in this phone\'s browser. Export them before changing phones.')}</p>
-      <div class="btn-row">
-        <button type="button" class="btn" data-action="export">${L(`匯出備份`, `Export backup`)}</button>
-        <button type="button" class="btn" data-action="import">${L(`匯入備份`, `Import backup`)}</button>
-      </div>
-      <button type="button" class="btn btn-danger btn-block" data-action="wipe" style="margin-top:10px">${L(`清除所有紀錄`, `Delete all records`)}</button>
+    <div class="me-list">
+      ${row('data-action="cloud-fb"', L('意見回饋', 'Send feedback'))}
+      ${window.cloud && window.cloud.isAdmin && window.cloud.isAdmin() ? row('data-action="cloud-fb-list"', L('看大家的回饋（管理者）', 'See everyone\'s feedback (admin)')) : ''}
+      ${row('data-action="export"', L('匯出備份', 'Export backup'), signedIn ? '' : L('沒登入時紀錄只在這支手機，換手機前記得匯出', 'Not signed in: records are only on this phone. Export before changing phones'))}
+      ${row('data-action="import"', L('匯入備份', 'Import backup'))}
+      ${link('privacy.html', L('隱私權政策', 'Privacy policy'))}
+      <a class="me-row" href="#welcome"><span>${L('看介紹頁', 'See the intro page')}</span><span class="chev" aria-hidden="true">›</span></a>
+    </div>`)}
+    ${meFold('data', L(`帳號與資料`, `Account & data`), signedIn ? L(`登出、清除紀錄、刪除帳號`, `Sign out, delete records or account`) : L(`清除所有紀錄`, `Delete all records`), `
+    <div class="me-list">
+      <div id="cloud-acct">${window.cloud ? window.cloud.acctHtml('out') : ''}</div>
+      ${row('data-action="wipe"', L('清除所有紀錄', 'Delete all records'), '', ' danger')}
+      <div id="cloud-acct-del">${window.cloud ? window.cloud.acctHtml('del') : ''}</div>
+      ${link('delete-account.html', L('刪除帳號說明', 'About deleting your account'))}
+    </div>`)}
     </div>
-
-    <div class="section-title">${L(`關於與隱私`, `About & privacy`)}</div>
-    <div class="card">
-      <div class="btn-row">
-        <a class="btn" href="privacy.html" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">${L(`隱私權政策`, `Privacy policy`)}</a>
-        <a class="btn" href="delete-account.html" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">${L(`刪除帳號說明`, `Deleting your account`)}</a>
-      </div>
-      <a class="btn btn-ghost btn-block" href="#welcome" style="display:flex;align-items:center;justify-content:center;margin-top:8px;text-decoration:none">${L(`看介紹頁`, `See the intro page`)}</a>
-      <p class="small muted" style="margin:10px 0 0">Isaac Lab · <a href="mailto:isaaclab.dev@gmail.com" style="color:inherit">isaaclab.dev@gmail.com</a></p>
-    </div>`;
+    <p class="small muted me-foot">Isaac Lab · <a href="mailto:isaaclab.dev@gmail.com" style="color:inherit">isaaclab.dev@gmail.com</a></p>`;
 }
 
 function exportData() {

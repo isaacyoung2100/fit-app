@@ -32,7 +32,7 @@ with sync_playwright() as p:
     A.click("[data-action=fr-add-open]"); A.fill("#fr-code", kb); A.click("#modal [data-action=fr-add]"); check(wait(lambda: "想加你好友" in B.inner_text("#view")), "request"); B.click("[data-action=fr-accept]")
     check(wait(lambda: A.locator(".fr-row-btn .fr-wk").count() > 0) and wait(lambda: B.locator(".fr-row-btn .fr-wk").count() > 0), "friends")
     B.click("[data-tab=me]"); check(B.locator("#fr-notify").count() == 1 and not B.is_disabled("#fr-notify"), "toggle shown and enabled")
-    B.locator("#fr-notify").check(force=True); check(wait(lambda: B.evaluate("localStorage.getItem('fitapp.frNotify')") == "1"), "B turned it on: " + B.inner_text("#toast"))
+    B.locator("#fr-notify").evaluate("e => e.checked || e.click()"); check(wait(lambda: B.evaluate("localStorage.getItem('fitapp.frNotify')") == "1"), "B turned it on: " + B.inner_text("#toast"))
     st, r = http("GET", f"{FS}/shared/{bob}", token=ta); v = json.loads(r["fields"]["v"]["stringValue"])
     check(len(v.get("pk", "")) > 50 and "fake-bob" not in json.dumps(v) and "fcm" not in json.dumps(v), "summary has the sealed sub, not the endpoint")
     check(wait(lambda: A.evaluate(f"!!(window.cloud.social.get().shared['{bob}'] || {{}}).pk")), "A sees B's sealed sub")
@@ -58,7 +58,7 @@ with sync_playwright() as p:
     B.evaluate("tab='train'; meView='main'; render(); true"); B.evaluate("setTab('friends'); true"); B.wait_for_timeout(300)
     check(B.evaluate("tab") == "friends", "#friends opens the friends page")
     # 關掉：pk 從摘要拿掉
-    B.click("[data-tab=me]"); B.locator("#fr-notify").uncheck(force=True); B.wait_for_timeout(1500)
+    B.click("[data-tab=me]"); B.locator("#fr-notify").evaluate("e => !e.checked || e.click()"); B.wait_for_timeout(1500)
     st, r = http("GET", f"{FS}/shared/{bob}", token=ta); check("pk" not in json.loads(r["fields"]["v"]["stringValue"]), "turning off removes the sealed sub")
     check(B.evaluate("localStorage.getItem('t.subbed')") is None, "unsubscribed (rest notify off)")
 print("errors", errors, "FAILS", fails)

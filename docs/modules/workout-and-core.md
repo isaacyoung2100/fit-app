@@ -1,7 +1,7 @@
 # 核心、訓練與 PWA（`index.html`、`app.js`、`program.js`、`sw.js`、`build.py`）
 
 ## 職責
-負責 App 主狀態管理、課表輪替與即時重訓計時（含遞減組、超級組、組間休息推播、補記與其他運動）、統計圖表與肌群細分分析、課表編輯器與封存／AI 匯入、多主題與字體設定、JSON 備份匯出匯入、「我的 → 關於與隱私」合規頁面入口，以及單檔打包與離線快取。不負責飲食紀錄細節（由 `diet.js` 處理）、好友系統 UI（由 `social.js` 處理）與 Firestore 連線實作（由 `cloud.js` 處理）。
+負責 App 主狀態管理、課表輪替與即時重訓計時（含遞減組、超級組、組間休息推播、補記與其他運動）、統計圖表與肌群細分分析、課表編輯器與封存／AI 匯入、多主題與字體設定、JSON 備份匯出匯入、「我的」頁面（常用的在上、登出／清除／刪除帳號在最下面）與合規頁面入口，以及單檔打包與離線快取。不負責飲食紀錄細節（由 `diet.js` 處理）、好友系統 UI（由 `social.js` 處理）與 Firestore 連線實作（由 `cloud.js` 處理）。
 
 ## 對外介面
 本模組直接操作全域變數與函式供 `diet.js`、`social.js`、`cloud.js` 呼叫：
@@ -18,11 +18,12 @@
 - **帳號隔離與無閃爍啟動**：未登入用 `gymlog.v1`，登入後改用 `gymlog.v1.u.<uid>`，並以 `gymlog.store` 記住上次開啟的儲存空間，讓重開 App 不需等 Firebase 回應就能立刻顯示畫面；主題（`fitapp.theme`）、字體（`fitapp.fs`）與主畫面圖示（`fitapp.icon` / `?icon=`）在 `index.html` `<head>` 內先套用，避免深色模式閃爍。
 - **版本自動更新檢查**：`build.py` 在打包時把 `<meta name="fitapp-build" content="__BUILD__">` 替換為 UNIX 時間戳；`app.js` 的 `checkUpdate()` 於頁面切回前景與每 10 分鐘以 `cache: 'no-store'` 抓首頁比對，若版本不同且使用者沒有正在輸入或開啟對話框，即自動 reload（避免舊分頁把新版欄位覆寫遺失）。
 - **Service Worker（`sw.js`）與 iOS 限制**：快取名稱 `gymlog-v6`，HTML 導航僅對 `/` 與 `/index.html` 採 `cache: 'no-cache'` network-first 並寫回 `./` 快取（離線時退回 `./`），避免 `/privacy.html`、`/delete-account.html` 等獨立靜態頁覆蓋主程式快取；固定版本（13.4.0）的 Firebase CDN 模組亦會快取。因 iOS 會暫停背景網頁，組間休息推播交由後端 `POST /rest` 計時發送，App 回到前景或取消休息時透過寫入 Firestore `users/{uid}.rest` 中止推播。
-- **`build.py` 靜態頁輸出**：除了將 5 支核心 JS 與 `style.css` 內嵌進 `dist/index.html`，`STATIC` 清單亦一併複製 `privacy.html` 與 `delete-account.html` 等靜態合規頁面至 `dist/`，並由 `app.js` 的「我的 → 關於與隱私」卡片提供連結。
+- **`build.py` 靜態頁輸出**：除了將 5 支核心 JS 與 `style.css` 內嵌進 `dist/index.html`，`STATIC` 清單亦一併複製 `privacy.html` 與 `delete-account.html` 等靜態合規頁面至 `dist/`，並由 `app.js` 的「我的 → 其他」與「帳號與資料」清單提供連結。
 
 ## 注意事項
 - **單檔內嵌要求**：任何新增的 JS/CSS 檔案若沒在 `index.html` 與 `build.py` 的 `replacements` 同步加入，正式打包出的 `dist/index.html` 會缺少該檔案。
-- **雙語（`i18n.js`）**：畫面文字一律寫成 `L('中文', 'English')`，兩種語言放在一起。語言跟著瀏覽器（中文顯示中文，其他顯示英文），「我的」最上面可以切換，存在 `localStorage` 的 `fitapp.lang`，切換後重新載入。
+- **「我的」的版面**：只有「運動」和「外觀與語言」直接展開，其他都收成一列，點開才看到（`<details class="me-fold">`，`meFold()` 產生）。順序：帳號與同步（收起來時顯示 Email 和同步狀態 `cloud.sumText()`；沒登入時預設展開，看得到登入按鈕）→ 運動 → 外觀與語言（主題、字體、語言、圖示同一張卡）→ 飲食目標 → 好友設定 → 其他（飲食開關、回饋、備份、隱私、介紹頁）→ 帳號與資料（登出 → 清除所有紀錄 → 刪除帳號；登出、刪除帳號由 `cloud.acctHtml('out'|'del')` 產生，放在 `#cloud-acct`、`#cloud-acct-del`，登入狀態變了 `refreshCard()` 會一起更新）。使用者點開或收起記在 sessionStorage `fitapp.meopen`（關掉 App 再開就回到收起來）；測試在 `common.py` 把它設成 `all`，全部展開。
+- **雙語（`i18n.js`）**：畫面文字一律寫成 `L('中文', 'English')`，兩種語言放在一起。語言跟著瀏覽器（中文顯示中文，其他顯示英文），在「我的 → 外觀與語言」切換，存在 `localStorage` 的 `fitapp.lang`，切換後重新載入。
   - 存進紀錄的分類維持中文代號（肌群 `GROUPS`、細分部位、餐別 `MEALS`、`其他`），顯示時才翻：`groupName()`、`subName()`、`mealName()`。`<select>` 的 `value` 放中文代號、文字放翻譯。
   - `index.html` 寫死的文字用 `data-en`、`data-en-html`、`data-en-alt`、`data-en-aria`、`data-en-href`、`data-en-src`，`i18n.js` 載入時換掉。介紹頁的英文畫面是 `landing/*-en.webp`。
   - 不要在函式裡把變數取名叫 `L`、`EN`、`LANG`，會蓋掉全域的翻譯函式。

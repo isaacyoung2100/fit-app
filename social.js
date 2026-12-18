@@ -703,9 +703,8 @@ function friendSettingsHtml() {
   const s = window.cloud && window.cloud.signedIn() && window.cloud.social.get();
   if (!s || s.denied) return '';
   const ok = s.links.some((l) => l.ok);
-  return `
-    <div class="section-title">${L(`好友設定`, `Friend settings`)}</div>
-    <div class="card feat-card fr-settings">
+  return meFold('friends', L(`好友設定`, `Friend settings`), L(`通知、分享內容、好友碼`, `Notifications, sharing, friend code`), `
+    <div class="feat-card fr-settings">
       ${ok ? frNotifyHtml() : ''}
       ${shareSettingsHtml(s)}
       <button type="button" class="btn btn-ghost fr-preview-btn" data-action="fr-open" data-uid="${FR_ME}"${s.mineReady ? '' : ' disabled'}>${L(`👀 預覽好友看到的我`, `👀 Preview what friends see`)}</button>
@@ -715,7 +714,7 @@ function friendSettingsHtml() {
         <button type="button" class="link-btn small" data-action="fr-newcode">${L(`換一個好友碼`, `Get a new friend code`)}</button>
       </div>
       <p class="small muted fr-note">${L(`移除好友：在「好友」點進對方的紀錄，最下面。移除後雙方馬上看不到對方。`, `To remove a friend: open their records under Friends and scroll to the bottom. Once removed, neither of you can see the other.`)}</p>
-    </div>`;
+    </div>`);
 }
 
 // 好友碼給人看的時候中間有空格；0/O、1/I 這種容易看錯的字本來就不會出現

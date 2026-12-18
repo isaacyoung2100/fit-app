@@ -154,11 +154,13 @@ with sync_playwright() as p:
 
     # 備份 round-trip：匯出 → 清除 → 匯入
     page.click("[data-tab=me]")
+    page.click("details[data-fold=more] > summary")  # 匯出、匯入在「其他」裡，要先點開
     with page.expect_download() as dl:
         page.click("[data-action=export]")
     path = dl.value.path()
     backup = json.loads(Path(path).read_text(encoding="utf-8"))
     assert len(backup["diet"]["meals"]) == 13 and k(today) in backup["diet"]["weights"]
+    page.click("details[data-fold=data] > summary")  # 清除在最下面的「帳號與資料」
     page.click("[data-action=wipe]")
     page.click("[data-confirm='1']")
     assert page.evaluate("state.diet.meals.length") == 0

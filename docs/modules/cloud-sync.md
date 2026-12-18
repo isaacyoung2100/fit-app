@@ -28,7 +28,7 @@
   - `links/{uidA_uidB}` 強制文件 ID 為字典序拼接，只允許接收方把 `ok` 改為 `true`。
   - `shared/{uid}` 允許最多 100,000 字元與 `ph` 布林旗標；目前 `cloud.js` 寫入時固定將 `ph` 設為 `false`（餐點照片只存本機、不分享給好友）。
   - `stickers/{fromUid}_{toUid}` 僅雙向本人（且收件人需仍為好友）可讀，僅發送方在好友關係有效時可寫。
-- **帳號與資料刪除流程（`deleteAccount`）**：支援由「我的 → 帳號與同步 → 刪除帳號…」或外部 `?delete-account` 連結觸發；先執行 Firebase Auth 最近登入驗證（Email 密碼或 Google 彈窗重新登入）確認權限，才依序刪除 `links`、雙向 `stickers`、`codes`、`shared`、`users/{uid}/{sessions,meals,data,photos}`、`users/{uid}`、該帳號的本機 `localStorage` 與 `IndexedDB` 照片，最後呼叫 `deleteUser(u)`，避免資料先被清空卻因憑證過期刪不掉帳號。
+- **帳號與資料刪除流程（`deleteAccount`）**：支援由「我的 → 點開最下方帳號與資料 → 刪除帳號…」或外部 `?delete-account` 連結觸發；先執行 Firebase Auth 最近登入驗證（Email 密碼或 Google 彈窗重新登入）確認權限，才依序刪除 `links`、雙向 `stickers`、`codes`、`shared`、`users/{uid}/{sessions,meals,data,photos}`、`users/{uid}`、該帳號的本機 `localStorage` 與 `IndexedDB` 照片，最後呼叫 `deleteUser(u)`，避免資料先被清空卻因憑證過期刪不掉帳號。
 
 ## 注意事項
 - **模擬器測試接點**：`FIREBASE_CONFIG` 優先讀取 `window.FIREBASE_EMULATOR`（如注入），可供本機 Emulator E2E 測試使用。本 repo 未放 `emulators` 設定；驗證「只抓有變動的」時是在專案外另建 `firebase.json` 以 `firebase-tools@14` 啟動（新版 firebase-tools 需要 JDK 21 以上，本機為 JDK 17）。

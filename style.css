@@ -1004,14 +1004,14 @@ body.viewing-other { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 70px
 .theme-anim, .theme-anim * { transition: background-color .45s, color .45s, border-color .45s, box-shadow .45s !important; }
 
 /* 我的 → 外觀 */
-.theme-pick { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.theme-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .theme-opt {
-  display: grid; gap: 8px; justify-items: center; padding: 10px 8px 12px; border-radius: 18px;
-  border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: calc(14px * var(--fs)); cursor: pointer;
+  display: grid; gap: 6px; justify-items: center; align-content: start; padding: 7px 6px 9px; border-radius: 16px;
+  border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: calc(12.5px * var(--fs)); line-height: 1.25; text-align: center; cursor: pointer;
 }
 .theme-opt.active { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .theme-opt b { font-weight: 800; }
-.theme-sw { position: relative; width: 100%; aspect-ratio: 1.25; border-radius: 12px; overflow: hidden; display: block; }
+.theme-sw { position: relative; width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: hidden; display: block; }
 .theme-sw i { position: absolute; left: 14%; right: 14%; height: 14%; border-radius: 6px; }
 .theme-sw i:nth-child(1) { top: 18%; }
 .theme-sw i:nth-child(2) { top: 44%; right: 34%; }
@@ -1080,8 +1080,37 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 .fs-opt { padding: 10px 4px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink-2); font-weight: 700; cursor: pointer; }
 .fs-opt.active { border-color: var(--accent); color: var(--ink); box-shadow: 0 0 0 1px var(--accent) inset; }
 
-/* 外觀：字體大小、主畫面圖示 */
-.me-sub-card { margin-top: 10px; }
+/* 外觀：字體大小、語言、主畫面圖示，放同一張卡片 */
+.me-opts { margin-top: 10px; padding: 14px 18px; }
+.me-opt + .me-opt { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
+.me-opt > b { font-size: calc(15px * var(--fs)); }
+.me-opts .lang-pick { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+.me-opts .lang-pick button { padding: 9px 4px; font-size: calc(14px * var(--fs)); }
+
+/* 我的：收起來的區塊（details），點開才看到 */
+.me-fold { padding: 0; margin: 0 0 10px; }
+.me-fold > summary { margin: 0; list-style: none; }
+.me-fold > summary::-webkit-details-marker { display: none; }
+.me-fold > summary .chev { transition: transform .2s var(--ease); }
+.me-fold[open] > summary .chev { transform: rotate(90deg); }
+.me-fold-body { padding: 4px 16px 14px; border-top: 1px solid var(--line); }
+.me-fold-body > .feat-card { padding: 10px 0 0; }
+.me-folds { margin-top: 22px; }
+.me-folds > .me-link { margin: 0 0 10px; }
+
+/* 我的：少用的功能收成清單 */
+.me-list { padding: 0; }
+.feat-card + .me-list { margin-top: 12px; border-top: 1px solid var(--line); }
+.me-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 12px 0; border: 0; border-top: 1px solid var(--line);
+  background: none; color: var(--ink); font: inherit; font-size: calc(15px * var(--fs)); font-weight: 600; text-align: left; text-decoration: none; cursor: pointer;
+}
+.me-row > span:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.me-row small { font-size: calc(12.5px * var(--fs)); font-weight: 500; color: var(--ink-3); line-height: 1.4; }
+.me-row .chev { color: var(--ink-3); }
+.me-list > .me-row:first-child, #cloud-acct > .me-row:first-child, #cloud-acct:empty + .me-row { border-top: 0; }
+.me-row.danger { color: var(--danger, #c0392b); }
+.me-foot { text-align: center; margin: 14px 0 4px; }
 .icon-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 6px; margin-top: 10px; }
 .icon-opt { display: grid; justify-items: center; gap: 4px; white-space: nowrap; letter-spacing: -.02em; padding: 4px 0; border: 0; background: none; color: var(--ink-2); font-size: calc(12px * var(--fs)); font-weight: 700; cursor: pointer; }
 .icon-opt img { width: 48px; height: 48px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0, 0, 0, .15); outline: 2.5px solid transparent; outline-offset: 2px; }

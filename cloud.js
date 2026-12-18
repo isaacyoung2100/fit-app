@@ -444,12 +444,23 @@ function setStatus(s, refresh = true) {
   status = s;
   const el = $('#cloud-status');
   if (el) { el.textContent = STATUS_TEXT[s]; el.dataset.s = s; }
+  const sum = $('#cloud-sum');
+  if (sum) sum.innerHTML = sumText();
   if (refresh && s === 'error') refreshCard();
 }
 
 function refreshCard() {
   const card = $('#cloud-card');
   if (card) card.innerHTML = html();
+  const sum = $('#cloud-sum');
+  if (sum) sum.innerHTML = sumText();
+  // 帳號那一列：使用者沒自己開關過的話，沒登入就展開（看得到登入按鈕），登入了就收起來
+  const fold = $('details[data-fold=acct]');
+  if (fold && typeof foldOpen === 'function') fold.open = foldOpen('acct', !!fb && !user);
+  const acct = $('#cloud-acct');
+  if (acct) acct.innerHTML = acctHtml('out');
+  const del = $('#cloud-acct-del');
+  if (del) del.innerHTML = acctHtml('del');
 }
 
 function showViewing() {
@@ -488,13 +499,28 @@ function html() {
     <div class="setting" style="border:0;padding-top:0">
       <div style="flex:1;min-width:0">
         <b>${esc(user.displayName || user.email || L('已登入', 'Signed in'))}</b>
-        <div class="small muted" style="overflow:hidden;text-overflow:ellipsis">${esc(user.email || '')}</div>
+        ${user.displayName && user.email ? `<div class="small muted" style="overflow:hidden;text-overflow:ellipsis">${esc(user.email)}</div>` : ''}
       </div>
-      <button type="button" class="btn btn-ghost" data-action="cloud-out">${L(`登出`, `Sign out`)}</button>
     </div>
     <p class="small cloud-status" id="cloud-status" data-s="${status}">${STATUS_TEXT[status]}</p>
-    ${pick}
-    <button type="button" class="link-btn small" data-action="cloud-del" style="margin-top:8px;color:var(--danger, #c0392b)">${L(`刪除帳號…`, `Delete account…`)}</button>`;
+    ${pick}`;
+}
+
+// 「我的」帳號那一列收起來時顯示的一句話
+function sumText() {
+  if (!FIREBASE_CONFIG) return L('紀錄只存在這支手機', 'Records are only on this phone');
+  if (!fb) return L('載入中…', 'Loading…');
+  if (!user) return L('還沒登入 · 登入後紀錄存到雲端', 'Not signed in · sign in to save to the cloud');
+  return `${esc(user.displayName || user.email || L('已登入', 'Signed in'))} · ${STATUS_TEXT[status]}`;
+}
+
+// 「我的」最下面：登出、刪除帳號（常用的放上面，這些放最後）
+const ROW_CHEV = '<span class="chev" aria-hidden="true">›</span>';
+function acctHtml(part) {
+  if (!fb || !user) return '';
+  return part === 'del'
+    ? `<button type="button" class="me-row danger" data-action="cloud-del"><span>${L(`刪除帳號…`, `Delete account…`)}</span>${ROW_CHEV}</button>`
+    : `<button type="button" class="me-row" data-action="cloud-out"><span>${L(`登出`, `Sign out`)}</span>${ROW_CHEV}</button>`;
 }
 
 function openEmailForm() {
@@ -1223,7 +1249,7 @@ document.addEventListener('click', async (e) => {
   }
 });
 
-window.cloud = { social, html, changed, signedIn: () => !!user, uid: () => (user ? user.uid : ''), isAdmin: () => !!others, idToken, getPhoto, delPhoto, setRest, getRestLog };
+window.cloud = { social, html, acctHtml, sumText, changed, signedIn: () => !!user, signedOut: () => !!fb && !user, uid: () => (user ? user.uid : ''), isAdmin: () => !!others, idToken, getPhoto, delPhoto, setRest, getRestLog };
 
 /* ---------- 啟動 ---------- */
 // 上次登入過：好友資料先用這支手機存的，不用等 Firebase 載入、登入、連線
