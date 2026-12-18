@@ -1909,7 +1909,7 @@ html.is-new body, html.is-setup body { padding-bottom: 0; }
 .su-login { display: block; margin: 22px auto 0; min-height: 44px; }
 .su-wait { text-align: center; padding-top: 40vh; color: var(--ink-2); }
 
-/* ---------- 電腦版（≥900px 選單在左邊；≥1080px 內容兩欄，見 desk.js） ---------- */
+/* ---------- 電腦版（≥900px）：選單和內容的基本位置；最後的樣子見後面「電腦網頁版 v2」和「上方選單」兩段 ---------- */
 @media (min-width: 900px) and (min-height: 480px) {
   :root { --side: 216px; --page: 620px; }
   body, body.has-rest, body.viewing-other { padding-left: var(--side); padding-bottom: 56px; }
@@ -1937,17 +1937,6 @@ html.is-new body, html.is-setup body { padding-bottom: 0; }
   .toast { left: calc(50% + var(--side) / 2); }
   html.is-new .toast, html.is-setup .toast { left: 50%; }
   dialog { width: min(480px, calc(100% - 28px)); }
-}
-@media (min-width: 1080px) and (min-height: 480px) {
-  body:not(.desk-one) { --page: 1040px; }
-  .desk-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
-  .stats + .desk-cols, .an-stats + .desk-cols, .ov-vs + .desk-cols { margin-top: 16px; }
-  .desk-col { min-width: 0; }
-  .desk-hist > .desk-col:first-child { position: sticky; top: 92px; } /* 右邊的紀錄很長：日曆留在畫面上 */
-  .desk-col > .section-title:first-child { margin-top: 4px; }
-  .desk-col > .chart-head:first-child, .overview .desk-col > :first-child { margin-top: 0; }
-  .overview { margin-top: 4px; }
-  .overview .desk-cols { margin-top: 16px; gap: 32px; }
 }
 /* ---------- 電腦網頁版的外觀（≥900px）：手機的大圓角、光暈、色帶在電腦上顯得廉價，換成網頁的比例 ---------- */
 @media (min-width: 900px) and (min-height: 480px) {
@@ -2099,11 +2088,11 @@ html.is-new body, html.is-setup body { padding-bottom: 0; }
 }
 
 /* =========================================================
- * 電腦網頁版 v2（≥900px）：深色側欄＋白色工作區，每頁一張深色焦點卡
- * 飲食、運動在 ≥1080px 換成 desk.js 的儀表板（.dk-head、.dk-*）
+ * 電腦網頁版 v2（≥900px）：深色選單＋白色工作區，每頁一張深色焦點卡
+ * 飲食、運動換成 desk.js 的儀表板（.dk-head、.dk-*）
  * ========================================================= */
 @media (min-width: 900px) and (min-height: 480px) {
-  /* 工作區配色：中性近白、純白卡片、細線；側欄和焦點卡用深色（--deep） */
+  /* 工作區配色：中性近白、純白卡片、細線；選單和焦點卡用深色（--deep） */
   :root[data-theme="light"] {
     --bg: #f6f4f1; --surface: #ffffff; --surface-2: #f2efeb; --line: #e6e1db; --line-2: #efebe6;
     --ink: #1b1714; --ink-2: #57504a; --ink-3: #8d857d;
@@ -2129,7 +2118,7 @@ html.is-new body, html.is-setup body { padding-bottom: 0; }
   html[data-theme] .card, html[data-theme="light"] .theme-opt { background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
   html[data-theme="dark"] .card { background: var(--surface); border-color: var(--line); }
 
-  /* ---------- 側欄：深色 ---------- */
+  /* ---------- 選單：深色（位置見後面「選單在最上面一條」） ---------- */
   html[data-theme] .tabbar { background: var(--side-bg); border-right: 1px solid var(--side-line); padding: 22px 14px 16px; }
   html[data-theme] .tabbar::after { color: var(--side-ink-on); font-weight: 700; font-size: 18px; letter-spacing: .02em; }
   html[data-theme="cute"] .tabbar::after { color: #c2416a; }
@@ -2303,9 +2292,8 @@ html.is-new body, html.is-setup body { padding-bottom: 0; }
   .dk-sess details.session::before { top: 14px; height: 26px; width: 3px; }
   .dk-sess details.session summary { min-height: 52px; padding: 8px 10px 8px 16px; }
 }
-/* 統計、我的、好友（≥1080px）：desk.js 的 deskHeadHtml() 加上的頁首和焦點卡 */
-@media (min-width: 1080px) and (min-height: 480px) {
-  body.dk-page[data-page="friends"] { --page: 1040px; }
+/* 統計、我的、好友：desk.js 的 deskHeadHtml() 加上的頁首和焦點卡 */
+@media (min-width: 900px) and (min-height: 480px) {
   .dk-head.dk-flat { border-bottom: 0; padding-bottom: 6px; margin-bottom: 0; }
   body.dk-page .share-open, body.dk-page .fr-add-btn { display: none; }
   body.dk-page .mascot-banner { display: none; }
@@ -2339,11 +2327,6 @@ html.is-new body, html.is-setup body { padding-bottom: 0; }
   html[data-theme] .dk-prof .dk-start { flex: none; margin: 0; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 24px; border-radius: 10px; font-size: 16px; font-weight: 600; box-shadow: none; background: var(--deep-accent); color: var(--deep); }
   html[data-theme="cute"] .dk-prof .dk-start { background: #fff; color: #c2416a; }
   /* 好友：沒登入時的介紹 */
-  @media (max-width: 1279px) { /* 窄一點：帳號和按鈕一排，累計放下面一排 */
-    .dk-prof:not(.dk-fr-intro) { display: grid; grid-template-columns: 1fr auto; gap: 22px 24px; padding: 24px 28px; }
-    .dk-prof-stats { grid-column: 1 / -1; grid-row: 2; padding: 20px 0 0; border-left: 0; border-top: 1px solid rgba(255, 255, 255, .14); justify-content: space-between; }
-    .dk-fr-intro { gap: 36px; padding: 32px 34px; }
-  }
   .dk-fr-intro { align-items: stretch; gap: 56px; padding: 40px 44px; }
   .dk-fr-intro > div { flex: 1; display: flex; flex-direction: column; align-items: flex-start; }
   .dk-fr-intro h2 { margin: 0 0 10px; font-size: 34px; line-height: 1.15; font-weight: 700 !important; }
@@ -2353,6 +2336,45 @@ html.is-new body, html.is-setup body { padding-bottom: 0; }
   .dk-fr-intro li b { font-size: 16px; }
   .dk-fr-intro li span { font-size: 14px; color: var(--deep-ink-2); }
   body.dk-page[data-page="friends"] .dk-fr-intro ~ .card.empty { display: none; }
+}
+/* ---------- 電腦版：選單在最上面一條，內容 960px 置中、一區一區往下排（≥900px） ---------- */
+@media (min-width: 900px) and (min-height: 480px) {
+  :root { --side: 0px; --nav: 64px; --page: 960px; --nav-pad: max(32px, calc((100% - 960px) / 2)); }
+  body.desk-one { --page: 680px; } /* 訓練中、編輯課表、看某個好友：窄一點 */
+  body[data-page="me"]:not(.desk-one) { --page: 760px; } /* 設定頁：太寬不好讀 */
+  body, body.has-rest, body.viewing-other { padding-left: 0; padding-top: var(--nav); }
+  html.is-new body, html.is-setup body { padding-top: 0; }
+  html[data-theme] .tabbar {
+    top: 0; left: 0; right: 0; bottom: auto; width: auto; height: var(--nav);
+    flex-direction: row; align-items: center; justify-content: flex-start; gap: 4px;
+    padding: 0 var(--nav-pad); border-right: 0; border-bottom: 1px solid var(--side-line);
+  }
+  html[data-theme] .tabbar::after { order: -1; margin: 0 36px 0 0; padding: 0 0 0 42px; line-height: var(--nav); font-size: 18px; }
+  html[data-theme] .tabbar::before { left: var(--nav-pad); top: 16px; width: 32px; height: 32px; }
+  html[data-theme] .tabbar button { min-height: 38px; padding: 0 14px; gap: 8px; font-size: 15px; }
+  html[data-theme] .tabbar svg { width: 18px; height: 18px; }
+  .tabbar button.has-dot::after { top: 6px; left: 26px; }
+  html[data-theme] .tabbar .side-acct { margin: 0 0 0 auto; padding: 4px 14px 4px 4px; border-radius: 999px; max-width: 240px; }
+  html[data-theme] .tabbar .side-acct .av { width: 30px; height: 30px; font-size: 13px; }
+  html[data-theme] .tabbar .side-acct small { display: none; }
+  html[data-theme] .tabbar .side-acct b { font-size: 13.5px; font-weight: 600; }
+  html[data-theme] body.in-session .topbar { top: var(--nav); }
+  main, .topbar { padding-left: max(32px, calc((100% - var(--page)) / 2)) !important; padding-right: max(32px, calc((100% - var(--page)) / 2)) !important; }
+
+  /* 儀表板：一區一區往下排 */
+  .dk-grid { grid-template-columns: minmax(0, 1fr); }
+  .dk-grid > .dk-panel { order: 2; }
+  .dk-side { order: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+  .dk-side .dk-week { height: 96px; }
+  .dk-grid3 { grid-template-columns: minmax(0, 1fr); }
+  .dk-days { gap: 10px; }
+  .dk-day i { height: 44px; }
+  /* 最近 12 週：格子變寬，高度固定，不然整張卡會很高 */
+  html[data-theme] .heat { gap: 5px; }
+  html[data-theme] .heat i { aspect-ratio: auto; height: 26px; border-radius: 5px; }
+  /* 我的焦點卡：帳號和按鈕一排，累計放下面一排 */
+  .dk-prof:not(.dk-fr-intro) { display: grid; grid-template-columns: 1fr auto; gap: 22px 24px; padding: 26px 30px; }
+  .dk-prof-stats { grid-column: 1 / -1; grid-row: 2; padding: 20px 0 0; border-left: 0; border-top: 1px solid rgba(255, 255, 255, .14); justify-content: space-between; }
 }
 @media (hover: hover) and (min-width: 900px) {
   html[data-theme] .tabbar button:not(.active):hover { color: var(--side-ink-on); background: var(--side-on); }

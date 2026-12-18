@@ -2035,7 +2035,7 @@ function renderProgress() {
 
 // 單一序列折線圖：2px 線、漸層底色、十字準線 + 提示框。opts.pr：突破之前最高的點加大標示
 function lineChartHtml(series, opts = {}) {
-  const W = 340, H = 196, PL = 34, R = 20, T = 22, B = 26;
+  const W = deskView() ? 700 : 340, H = 196, PL = 34, R = 20, T = 22, B = 26; // 電腦版畫寬一點，字才不會被放大
   const vals = series.map((p) => p.v);
   let lo = Math.min(...vals), hi = Math.max(...vals);
   if (lo === hi) { lo -= Math.max(1, lo * 0.1); hi += Math.max(1, hi * 0.1); }

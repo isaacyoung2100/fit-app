@@ -85,7 +85,8 @@
     # 移除好友：彼此的貼紙刪掉，之後讀不到
     friends(A); A.click(".fr-row-btn >> nth=0"); A.click("[data-action=fr-remove]"); A.click("[data-confirm='1']"); A.wait_for_timeout(1500)
     check(http("GET", f"{FS}/stickers/{bob}_{amy}", token=tb)[0] in (200, 404) and http("GET", f"{FS}/stickers/{bob}_{amy}", token=ta)[0] == 403, "after removal amy can't read bob's stickers")
-    check(http("GET", f"{FS}/stickers/{bob}_{amy}", token=tb)[0] == 404, "stickers deleted on removal")
+    # 刪除是送到雲端的，等它完成（最多 10 秒），不靠固定的等待時間
+    check(wait(lambda: http("GET", f"{FS}/stickers/{bob}_{amy}", token=tb)[0] == 404, 10), "stickers deleted on removal")
     for th in ("dark", "cute"):
         A.evaluate(f"localStorage.setItem('fitapp.theme', '{th}'); document.documentElement.dataset.theme='{th}'; render(); true"); A.wait_for_timeout(300)
         A.screenshot(path=OUT / f"st_a_{th}.png", full_page=True)

@@ -979,8 +979,9 @@ async function socialAccept(id) {
 async function socialRemove(id) {
   const me = soc, l = me.links.find((x) => x.id === id);
   await online(fb.deleteDoc(fb.doc(db, 'links', id)));
-  // 彼此貼的貼紙也拿掉（拿不掉也沒關係，不是好友就讀不到）
-  if (l) for (const d of [`${me.uid}_${l.uid}`, `${l.uid}_${me.uid}`]) fb.deleteDoc(fb.doc(db, 'stickers', d)).catch(() => {});
+  // 彼此貼的貼紙也拿掉，等刪完才回去（「已移除」出現時雲端已經清乾淨）；拿不掉也沒關係，不是好友就讀不到
+  // 最多等 5 秒：剛好斷網時不要卡住（刪除會在連上後自己完成）
+  if (l) await Promise.race([Promise.allSettled([`${me.uid}_${l.uid}`, `${l.uid}_${me.uid}`].map((d) => fb.deleteDoc(fb.doc(db, 'stickers', d)))), new Promise((r) => setTimeout(r, 5000))]);
 }
 
 async function setNick(v) {
