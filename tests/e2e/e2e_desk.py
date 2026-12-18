@@ -1,4 +1,4 @@
-"""電腦版：選單在左、兩欄、單欄畫面、視窗拉寬拉窄、打字中不重畫、休息計時與介紹頁位置"""
+"""電腦版：選單在左、飲食和運動的儀表板、兩欄、單欄畫面、視窗拉寬拉窄、打字中不重畫、休息計時與介紹頁位置"""
 from playwright.sync_api import sync_playwright
 SEED = open("seed_landing.js", encoding="utf-8").read()
 URL = "http://127.0.0.1:8031/"; fails = []; er = []
@@ -12,17 +12,24 @@ with sync_playwright() as p:
     J = P.evaluate
     cols = "document.querySelectorAll('.desk-cols').length"
     P.click("[data-tab=diet]"); t = J("(()=>{const r=document.querySelector('.tabbar').getBoundingClientRect();return [r.left,r.top,r.width,r.height]})()")
-    check(t == [0, 0, 248, 800], f"選單在左邊整條 {t}"); check(J(cols) == 1, "飲食兩欄")
-    P.click("text=新增飲食紀錄"); P.wait_for_timeout(300); check(P.locator("#modal").is_visible(), "兩欄裡的按鈕能按"); P.keyboard.press("Escape"); P.wait_for_timeout(300)
+    check(t == [0, 0, 248, 800], f"選單在左邊整條 {t}")
+    dk = "!!document.querySelector('#view > .dk-head')"
+    check(J(dk) and J("document.querySelectorAll('.dk-kpi').length") == 4 and J(cols) == 0, "飲食：儀表板（頁首＋四格數字），不再分欄")
+    check(not P.locator(".topbar").is_visible(), "儀表板自己有頁首，原本的頁首藏起來")
+    P.click(".dk-head >> text=新增飲食紀錄"); P.wait_for_timeout(300); check(P.locator("#modal").is_visible(), "頁首的按鈕能按"); P.keyboard.press("Escape"); P.wait_for_timeout(300)
+    P.click(".dk-pager [data-action=diet-prev]"); P.wait_for_timeout(200); check(J("document.querySelector('.dk-cal span').textContent") == "昨天", "前一天")
+    P.click("[data-action=diet-today]"); P.wait_for_timeout(200); check(J("document.querySelector('.dk-cal span').textContent") == "今天", "回到今天")
+    P.click("[data-tab=train]"); P.wait_for_timeout(200)
+    check(J("document.querySelectorAll('.dk-ex tbody tr').length") > 0 and J("document.querySelectorAll('.dk-day').length") == 7, "運動：下一個課表的動作表、本週七天")
     P.click("[data-tab=me]"); P.wait_for_timeout(200); check(J(cols) == 1, "我的兩欄")
     n = J("[...document.querySelectorAll('.desk-col')].map(c=>c.children.length)"); check(min(n) > 0, f"兩欄都有東西 {n}")
     # 標題不會單獨留在欄尾
     for js in ("setTab('me')", "dataView='ex';progressGroup=null;progressEx=null;setTab('data')", "dataView='body';render()", "dataView='train';render()"):
         J(js); P.wait_for_timeout(150); check(not J("[...document.querySelectorAll('.desk-col')].some(c=>c.lastElementChild.matches('.section-title'))"), f"標題跟著內容 {js[:30]}")
     P.set_viewport_size({"width": 390, "height": 844}); P.wait_for_timeout(400)
-    check(J(cols) == 0, "縮成手機：變回一欄"); check(J("document.querySelector('.tabbar').getBoundingClientRect().top") > 700, "手機：選單在下面")
+    check(J(cols) == 0, "縮成手機：變回一欄"); J("setTab('diet')"); P.wait_for_timeout(200); check(not J(dk) and J("!!document.querySelector('.diet-nav')"), "縮成手機：飲食變回手機版"); check(J("document.querySelector('.tabbar').getBoundingClientRect().top") > 700, "手機：選單在下面")
     P.set_viewport_size({"width": 844, "height": 390}); P.wait_for_timeout(300); check(J("document.querySelector('.tabbar').getBoundingClientRect().left+document.querySelector('.tabbar').getBoundingClientRect().width") == 844, "手機橫放：選單還在下面")
-    P.set_viewport_size({"width": 1280, "height": 800}); P.wait_for_timeout(400); check(J(cols) == 1, "拉寬：變兩欄")
+    P.set_viewport_size({"width": 1280, "height": 800}); P.wait_for_timeout(400); check(J(dk), "拉寬：變回儀表板"); J("setTab('me')"); P.wait_for_timeout(200); check(J(cols) == 1, "拉寬：我的變兩欄")
     # 訓練中：單欄、打字時縮放視窗不會丟字
     P.click("[data-tab=train]"); P.locator("[data-action=start]").first.click(); P.wait_for_timeout(500)
     check(J(cols) == 0, "訓練中單欄"); i = P.locator("#view input[inputmode]:visible").first; i.fill("77")

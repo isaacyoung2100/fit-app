@@ -1328,6 +1328,7 @@ function pickerHtml() {
       </button>`;
   }).join('');
 
+  if (deskView()) return trainDeskHtml({ week, total, suggested, now, last, sets, others, weekActs }); // 電腦版儀表板（desk.js）
   return `
     <div class="hello">
       <div>
@@ -1337,10 +1338,6 @@ function pickerHtml() {
       ${weekRingHtml(week, total)}
     </div>
     <div class="hero-wrap peek-wrap"><img class="mascot mascot-peek" src="mascots/mimi.png" alt="" aria-hidden="true">${hero}</div>
-    ${state.sessions.length ? `<div class="desk-only train-recent">
-      <div class="title-row"><span class="section-title">${L(`最近訓練`, `Recent workouts`)}</span><button type="button" class="link-btn" data-action="go-hist">${L(`全部紀錄 ›`, `All workouts ›`)}</button></div>
-      <div class="h-list">${state.sessions.slice(-3).reverse().map(sessionDetailHtml).join('')}</div>
-    </div>` : ''}
     ${others ? `<div class="section-title">${L(`其他課表`, `Other program days`)}</div><div class="card list-card">${others}</div>` : ''}
     <button type="button" class="card act-add bf-add" data-action="backfill">
       <span class="act-add-ico" aria-hidden="true">📝</span>

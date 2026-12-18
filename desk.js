@@ -60,7 +60,8 @@ function deskColumns(parent, left, right) {
 function deskLayout() {
   const view = $('#view'), page = deskPage();
   document.body.classList.toggle('desk-one', !page); // 專心做一件事的畫面：單欄置中
-  if (!deskMq.matches || !page) return;
+  document.body.classList.toggle('dk-page', !!$('#view > .dk-head')); // 電腦版儀表板：自己有頁首，不用分欄
+  if (!deskMq.matches || !page || document.body.classList.contains('dk-page')) return;
   if (page === 'dstat') { // 整頁是一張大卡：圖表放左邊，數字和體重放右邊
     const card = $('.overview', view);
     const right = [$('.ov-stats', card), $('.w-trend', card)];
@@ -88,3 +89,162 @@ deskWideMq.addEventListener('change', () => {
   if ($('#modal').open || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
   render();
 });
+
+/* =========================================================
+ * 電腦版專屬畫面（≥1080px）：飲食、運動兩頁改成儀表板
+ * 手機版的畫面是一長條卡片；電腦上改成「頁首（標題＋動作按鈕）→ 一排數字 → 分欄面板」
+ * renderDiet()、pickerHtml() 在電腦寬度改呼叫這裡（手機完全不經過）
+ * ========================================================= */
+const deskView = () => deskMq.matches;
+const dkBar = (v, max, cls = '') => `<div class="dk-bar ${cls}"><i style="width:${Math.min(100, (v / Math.max(1, max)) * 100)}%"></i></div>`;
+const DK_ICO = {
+  weight: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0L5 8zM19 8l-2.5 6a3 3 0 0 0 5 0L19 8z"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  past: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15h6M12 12v6"/></svg>',
+  run: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14.5" cy="4.5" r="2"/><path d="M7 21l3-6 3 2v5M13 17l-1.5-5.5 4.5 1.5 2.5 2.5M11.5 11.5L8 13 6 10.5M15.5 9.5l-4 2"/></svg>',
+};
+const dkDateLine = (d) => L(`${d.getMonth() + 1} 月 ${d.getDate()} 日 · 週${WEEKDAY[d.getDay()]}`, `${WEEKDAY[d.getDay()]}, ${MONTHS_EN[d.getMonth()]} ${d.getDate()}`);
+
+function dietDeskHtml(o) {
+  const { key, today, dt, tg, tot, over, deficit, weekDef, w, meals, mealRows } = o;
+  const left = tg.kcal - tot.kcal;
+  const sign = (n) => `${n > 0 ? '+' : ''}${fmtW(n)}`;
+  // 最近 7 天的熱量（虛線是當天目標）
+  const days = Array.from({ length: 7 }, (_, i) => shiftDate(key, i - 6));
+  const mx = Math.max(1, ...days.map((k) => Math.max(totalsOn(k).kcal, targetsFor(k).kcal))) * 1.08;
+  const week = days.map((k) => {
+    const t = totalsOn(k), g = targetsFor(k), d = dateObj(k);
+    return `<div class="dk-wcol${k === key ? ' on' : ''}" title="${d.getMonth() + 1}/${d.getDate()} · ${fmtW(Math.round(t.kcal))} / ${g.kcal} kcal">
+      <div class="dk-wbar"><i style="height:${(t.kcal / mx) * 100}%"></i><u style="bottom:${(g.kcal / mx) * 100}%"></u></div>
+      <small>${WEEKDAY[d.getDay()]}</small></div>`;
+  }).join('');
+  const macros = MACROS.map(({ k, label, cls }) => {
+    const lf = tg[k] - tot[k];
+    return `
+      <div class="dk-kpi ${cls}">
+        <span class="dk-label"><i class="dk-dot"></i>${label}</span>
+        <div class="dk-val"><b class="num">${fmtW(r1(tot[k]))}</b><small>/ ${tg[k]} g</small></div>
+        ${dkBar(tot[k], tg[k])}
+        <span class="dk-foot">${lf > 0 ? L(`還差 ${fmtW(r1(lf))} g`, `${fmtW(r1(lf))} g to go`) : L('已達標', 'Target reached')}${k === 'c' && tot.s ? L(` · 其中糖 ${fmtW(r1(tot.s))} g`, ` · sugar ${fmtW(r1(tot.s))} g`) : ''}</span>
+      </div>`;
+  }).join('');
+  return `
+    <div class="dk-head">
+      <div class="dk-title"><h1>${L('飲食', 'Food')}</h1><p>${dkDateLine(dateObj(key))}${key === today ? '' : ` · <button type="button" class="link-btn" data-action="diet-today">${L('回到今天', 'Back to today')}</button>`}</p></div>
+      <div class="dk-acts">
+        <div class="dk-pager">
+          <button type="button" class="icon-btn" data-action="diet-prev" aria-label="${L('前一天', 'Previous day')}">‹</button>
+          <label class="cal-btn dk-cal" aria-label="${L('選擇日期', 'Pick a date')}">${DK_ICO.cal}<span>${dayLabel(key)}</span><input type="date" id="diet-date-input" value="${key}" max="${today}"></label>
+          <button type="button" class="icon-btn" data-action="diet-next" aria-label="${L('後一天', 'Next day')}"${key >= today ? ' disabled' : ''}>›</button>
+        </div>
+        <button type="button" class="btn" data-action="diet-weight-open">${DK_ICO.weight}${L('記體重', 'Log weight')}</button>
+        <button type="button" class="btn btn-primary" data-action="diet-add">${DK_ICO.plus}${L('新增飲食紀錄', 'Add food')}</button>
+      </div>
+    </div>
+    <div class="dk">
+      <div class="dk-kpis">
+        <div class="dk-kpi dk-focus">
+          <span class="dk-label">${key === today ? L('今天吃了', 'Eaten today') : L('這天吃了', 'Eaten this day')}</span>
+          <div class="dk-val"><b class="num${over ? ' over' : ''}">${fmtW(Math.round(tot.kcal))}</b><small>/ ${fmtW(tg.kcal)} kcal</small></div>
+          ${dkBar(tot.kcal, tg.kcal, over ? 'over' : '')}
+          <span class="dk-foot">${over ? L(`超過 <b class="num">${fmtW(Math.round(-left))}</b> kcal`, `<b class="num">${fmtW(Math.round(-left))}</b> kcal over`) : L(`還可以吃 <b class="num">${fmtW(Math.round(left))}</b> kcal`, `<b class="num">${fmtW(Math.round(left))}</b> kcal left`)}</span>
+        </div>
+        ${macros}
+      </div>
+      <div class="dk-grid">
+        <section class="dk-panel">
+          <div class="dk-panel-h"><h2>${L('當日餐點', 'Meals')}</h2>${meals.length ? `<span class="dk-panel-sub">${L(`${meals.length} 筆`, `${meals.length} items`)}</span><span class="spacer"></span><button type="button" class="link-btn" data-action="diet-share-day">${L('分享這天', 'Share this day')}</button>` : ''}</div>
+          ${meals.length ? `<div class="meal-list dk-meals">${mealRows}</div>`
+            : `<div class="dk-empty"><b>${L('這天還沒有紀錄', 'Nothing logged this day')}</b><span>${L('拍照或輸入吃了什麼，熱量和營養素會自動算好', 'Snap a photo or type what you ate; calories and macros are worked out for you')}</span><button type="button" class="btn btn-primary" data-action="diet-add">${DK_ICO.plus}${L('新增第一筆', 'Add the first one')}</button></div>`}
+        </section>
+        <div class="dk-side">
+          <section class="dk-panel">
+            <div class="dk-panel-h"><h2>${L('熱量赤字', 'Calorie deficit')}</h2></div>
+            <div class="dk-pair">
+              <div><span class="dk-label">${L('今天', 'Today')}</span><b class="num ${deficit <= 0 ? 'good' : 'warn'}">${sign(deficit)}</b><small>kcal</small></div>
+              <div><span class="dk-label">${L('7 天平均', '7-day avg.')}</span>${weekDef == null ? '<b class="muted">—</b>' : `<b class="num ${weekDef <= 0 ? 'good' : 'warn'}">${sign(weekDef)}</b><small>kcal</small>`}</div>
+            </div>
+          </section>
+          <section class="dk-panel">
+            <div class="dk-panel-h"><h2>${L('最近 7 天', 'Last 7 days')}</h2><span class="spacer"></span><span class="dk-panel-sub">${L('虛線是目標', 'Dashes = target')}</span></div>
+            <div class="dk-week">${week}</div>
+          </section>
+          <section class="dk-panel dk-daycard" style="${typeStyle(dt.type)}">
+            <div class="dk-row">
+              <div><span class="dk-label">${L('日子類型', 'Day type')}</span>
+                <button type="button" class="dk-type" data-action="diet-type"><i></i>${esc(typeName(dt.type))}${dt.auto ? `<small>${L('自動', 'auto')}</small>` : ''}<span aria-hidden="true">›</span></button></div>
+              <div class="dk-wt"><span class="dk-label">${L('體重', 'Weight')}</span>
+                <button type="button" class="dk-type" data-action="diet-weight-open">${w ? `<b class="num">${fmtW(w)}</b> kg` : `<span class="muted">${L('還沒記', 'Not logged')}</span>`}<span aria-hidden="true">›</span></button></div>
+            </div>
+            <div class="dk-targets"><span>${L('目標', 'Targets')}</span><b class="num">${fmtW(tg.kcal)}</b> kcal · ${L('蛋白質', 'P')} <b class="num">${tg.p}</b> · ${L('碳水', 'C')} <b class="num">${tg.c}</b> · ${L('油脂', 'F')} <b class="num">${tg.f}</b> g</div>
+          </section>
+        </div>
+      </div>
+    </div>`;
+}
+
+function trainDeskHtml(o) {
+  const { week, total, suggested, now, last, sets, others, weekActs } = o;
+  const act = isActDay(suggested);
+  const startLabel = act ? L('記錄運動', 'Log activity') : L('開始訓練', 'Start workout');
+  const lastLine = last ? L(`上次 ${md(last.startedAt)}（${daysAgo(last.startedAt)}）`, `Last ${md(last.startedAt)} (${daysAgo(last.startedAt)})`) : (act ? L('還沒記過', 'Not logged yet') : L('還沒練過', 'Not trained yet'));
+  const exRows = act
+    ? suggested.act.types.map((t) => `<tr><td>${ACT_TYPES[t].ico} ${ACT_TYPES[t].name}</td><td></td><td></td></tr>`).join('')
+    : suggested.items.map(([id, n, r]) => { const w = currentW(id); return `<tr><td>${esc(exById(id).name)}</td><td class="num">${n} × ${r}</td><td class="num">${w ? `${fmtW(w)} <small>${exUnit(id)}</small>` : '<span class="muted">—</span>'}</td></tr>`; }).join('');
+  // 這週七天：哪天練了什麼
+  const ws = startOfWeek(Date.now());
+  const todayK = ymd(Date.now());
+  const byDay = {};
+  for (const s of thisWeekSessions()) (byDay[ymd(s.startedAt)] = byDay[ymd(s.startedAt)] || []).push(dayCls(sessionDay(s)));
+  for (const a of weekActs) (byDay[a.date] = byDay[a.date] || []).push('dk-act');
+  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(ws); d.setDate(d.getDate() + i); return d; }).map((d) => {
+    const k = ymd(d), hit = byDay[k];
+    return `<div class="dk-day${hit ? ` done ${hit[0]}` : ''}${k === todayK ? ' today' : ''}${k > todayK ? ' later' : ''}"><i></i><small>${WEEKDAY[d.getDay()]}</small></div>`;
+  }).join('');
+  const recent = state.sessions.slice(-4).reverse();
+  return `
+    <div class="dk-head">
+      <div class="dk-title"><h1>${L('運動', 'Training')}</h1><p>${dkDateLine(now)} · ${L(`本週 ${week} / ${total} 次`, `${week} / ${total} this week`)}</p></div>
+      <div class="dk-acts">
+        <button type="button" class="btn" data-action="backfill">${DK_ICO.past}${L('補記訓練', 'Log a past workout')}</button>
+        <button type="button" class="btn" data-action="act-add">${DK_ICO.run}${L('記錄其他運動', 'Log activity')}</button>
+      </div>
+    </div>
+    <div class="dk">
+      <section class="dk-next ${dayCls(suggested)}">
+        <div class="dk-next-main">
+          <span class="dk-tag">${suggested.act && suggested.act.wd === now.getDay() ? L('今天', 'Today') : L('下一個', 'Up next')}</span>
+          <h2>${esc(suggested.name)}</h2>
+          <p class="dk-next-focus">${esc(suggested.focus) || '&nbsp;'}</p>
+          <div class="dk-next-stats">
+            ${act ? '' : `<div><b class="num">${suggested.items.length}</b><small>${L('個動作', 'exercises')}</small></div><div><b class="num">${sets(suggested)}</b><small>${L('組', 'sets')}</small></div>`}
+            <div><b>${last ? daysAgo(last.startedAt) : '—'}</b><small>${L('上次', 'last time')}</small></div>
+          </div>
+          <button type="button" class="btn btn-primary dk-start" data-action="start" data-day="${suggested.id}">${startLabel}<span aria-hidden="true">→</span></button>
+          <p class="dk-next-last">${lastLine}</p>
+        </div>
+        <table class="dk-ex">
+          <thead><tr><th>${act ? L('運動', 'Activity') : L('動作', 'Exercise')}</th><th>${act ? '' : L('組 × 次', 'Sets × reps')}</th><th>${act ? '' : L('目前重量', 'Working weight')}</th></tr></thead>
+          <tbody>${exRows}</tbody>
+        </table>
+      </section>
+      <div class="dk-grid3">
+        <section class="dk-panel">
+          <div class="dk-panel-h"><h2>${L('本週', 'This week')}</h2></div>
+          <div class="dk-val"><b class="num">${week}</b><small>/ ${total} ${L('次', 'workouts')}</small></div>
+          ${dkBar(week, total)}
+          <div class="dk-days">${days}</div>
+          ${weekActs.length ? `<div class="h-list act-week dk-acts-list">${weekActs.map(activityRowHtml).join('')}</div>` : ''}
+        </section>
+        <section class="dk-panel">
+          <div class="dk-panel-h"><h2>${L('其他課表', 'Other program days')}</h2><span class="spacer"></span><button type="button" class="link-btn" data-action="me-view" data-v="plan">${L('編輯課表', 'Edit program')}</button></div>
+          ${others ? `<div class="dk-list">${others}</div>` : `<p class="dk-empty-s">${L('課表只有這一天', 'Your program has just this day')}</p>`}
+        </section>
+        <section class="dk-panel">
+          <div class="dk-panel-h"><h2>${L('最近訓練', 'Recent workouts')}</h2><span class="spacer"></span>${recent.length ? `<button type="button" class="link-btn" data-action="go-hist">${L('全部紀錄', 'All workouts')}</button>` : ''}</div>
+          ${recent.length ? `<div class="dk-sess">${recent.map(sessionDetailHtml).join('')}</div>` : `<p class="dk-empty-s">${L('練完的紀錄會出現在這裡', 'Finished workouts show up here')}</p>`}
+        </section>
+      </div>
+    </div>`;
+}

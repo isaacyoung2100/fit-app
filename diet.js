@@ -772,6 +772,7 @@ function renderDiet() {
       </button>`;
   }).join('');
 
+  if (deskView()) return dietDeskHtml({ key, today, dt, tg, tot, over, deficit, weekDef, w, meals, mealRows }); // 電腦版儀表板（desk.js）
   return `
     <div class="diet-nav">
       <button type="button" class="icon-btn" data-action="diet-prev" aria-label="${L(`前一天`, `Previous day`)}">‹</button>
@@ -1316,6 +1317,10 @@ document.addEventListener('click', async (e) => {
       break;
     case 'diet-next':
       if (key < todayKey()) { dietDate = shiftDate(key, 1); render(); }
+      break;
+    case 'diet-today': // 電腦版頁首「回到今天」
+      dietDate = null;
+      render();
       break;
     case 'diet-range':
       dietRange = el.dataset.v;
