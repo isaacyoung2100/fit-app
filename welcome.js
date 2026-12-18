@@ -89,6 +89,7 @@ function wlPaint() { // 已經在用的人也能從「我的」打開來看：�
   const known = wlKnown();
   for (const b of $$('#welcome [data-action="wl-start"]')) b.textContent = known ? L('打開 App', 'Open the app') : L('立即開始', 'Get started');
   for (const b of $$('#welcome [data-action="wl-login"]')) b.hidden = !!(window.cloud && window.cloud.signedIn());
+  $('#welcome [data-action="wl-back"]').hidden = !known;
   $('#wl-invite').hidden = known || !localStorage.getItem(FR_INVITE);
 }
 function showWelcome() {
@@ -245,6 +246,10 @@ document.addEventListener('click', (e) => {
       if (!known) openSetup();
       break;
     }
+    case 'wl-back': // 從「我的」打開介紹頁：回到「我的」
+      leaveWelcome();
+      setTab('me');
+      break;
     case 'wl-login':
       openModal(`<div class="row"><h2 style="margin:0">${L(`登入`, `Sign in`)}</h2><span class="spacer"></span>
         <button type="button" class="icon-btn" data-action="close-modal" aria-label="${L(`關閉`, `Close`)}">✕</button></div>

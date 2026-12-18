@@ -1760,12 +1760,21 @@ html.is-new body, html.is-setup body { padding-bottom: 0; }
 #welcome h1 { font-size: clamp(29px, 8vw, 50px); line-height: 1.28; margin: 0; font-weight: 800; }
 #welcome h2 { font-size: clamp(24px, 6vw, 34px); line-height: 1.32; font-weight: 800; }
 #welcome p { text-wrap: pretty; color: var(--ink-2); line-height: 1.7; margin-top: 14px; max-width: 32em; }
-.wl-nav { display: flex; justify-content: space-between; align-items: center; min-height: 48px; }
+.wl-nav { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.wl-gap { flex: 1; }
+.wl-back {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 14px 0 10px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer;
+}
+.wl-back span { font-size: 22px; line-height: 1; margin-top: -2px; }
+.wl-back i { font-style: normal; }
+.wl-back[hidden] { display: none; }
 .wl-nav b { display: flex; align-items: center; gap: 10px; font-size: 18px; }
 .wl-nav img { border-radius: 8px; }
 .wl-nav .link-btn { min-height: 44px; padding: 0 6px; }
 #welcome .wl-invite { margin: 10px 0 0; padding: 12px 16px; border-radius: 14px; background: var(--accent-soft); color: var(--ink); max-width: none; }
 #welcome [hidden] { display: none; }
+#welcome .nb { display: inline-block; }
 .wl-hero { padding: 36px 0 24px; display: grid; gap: 40px; }
 .wl-cta { margin: 26px 0 0; min-width: 190px; }
 .wl-hero small { display: block; margin-top: 12px; color: var(--ink-3); }
@@ -1780,12 +1789,32 @@ html.is-new body, html.is-setup body { padding-bottom: 0; }
 .wl-foot { display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: center; font-size: 14px; }
 .wl-foot a { color: var(--ink-3); padding: 10px 0; }
 @media (min-width: 800px) {
-  .wl-hero { grid-template-columns: 1.15fr 1fr; align-items: center; padding: 48px 0 72px; }
-  .wl-phone { width: 290px; }
-  .wl-row { grid-template-columns: 1fr 1fr; align-items: center; gap: 72px; padding: 72px 0; }
+  /* 電腦版：頁首固定在上面，每段放在一張卡片上，留白收緊 */
+  /* 頁首的底色延伸到整個視窗寬（內容還是對齊中間） */
+  .wl-nav {
+    position: sticky; top: 0; z-index: 5; margin: 0 -22px; padding: 10px 22px;
+    background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--bg) 80%, transparent); clip-path: inset(0 -100vmax);
+  }
+  .wl-hero {
+    grid-template-columns: 1.2fr 1fr; align-items: center; gap: 48px; margin-top: 14px; padding: 52px 56px; border-radius: 32px;
+    background: radial-gradient(120% 120% at 100% 0%, var(--accent-soft), transparent 60%), var(--surface); border: 1px solid var(--line);
+  }
+  #welcome h1 { font-size: 52px; }
+  .wl-phone { width: 280px; }
+  .wl-row {
+    grid-template-columns: 1fr 1fr; align-items: center; gap: 56px; margin-top: 22px; padding: 44px 56px; border-radius: 32px;
+    background: var(--surface); border: 1px solid var(--line);
+  }
+  .wl-row .wl-phone { width: 250px; }
+  #welcome .wl-row h2 { font-size: 30px; text-wrap: pretty; }
   .wl-row > div:last-child { order: 0; }
   .wl-row.wl-flip > div:last-child { order: -1; }
-  .wl-more { grid-template-columns: repeat(3, 1fr); gap: 40px; padding: 56px 0; }
+  .wl-more { grid-template-columns: repeat(3, 1fr); gap: 22px; padding: 22px 0 0; border-top: 0; }
+  .wl-more > div { padding: 26px 26px 22px; border-radius: 24px; background: var(--surface); border: 1px solid var(--line); }
+  .wl-end { margin-top: 22px; padding: 56px 0; border: 0; border-radius: 32px; background: var(--accent-soft); }
+  .wl-end h2 { margin: 0; }
+  .wl-foot { margin-top: 18px; }
 }
 .su-in { max-width: 480px; margin: 0 auto; padding: calc(var(--safe-t) + 14px) 20px calc(var(--safe-b) + 28px); }
 .su-top { display: flex; align-items: center; gap: 14px; min-height: 44px; margin-bottom: 26px; }

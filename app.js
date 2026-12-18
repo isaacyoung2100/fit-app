@@ -2775,7 +2775,8 @@ function resetProgram() {
 // 「我的」下半部：少用的功能收成清單，登出、清除、刪除帳號放最下面
 function settingsHtml() {
   const row = (attrs, label, sub = '', cls = '') => `<button type="button" class="me-row${cls}" ${attrs}><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><span class="chev" aria-hidden="true">›</span></button>`;
-  const link = (href, label) => `<a class="me-row" href="${href}" target="_blank" rel="noopener"><span>${label}</span><span class="chev" aria-hidden="true">›</span></a>`;
+  // 說明頁在同一個視窗打開（頁首有返回鍵）；英文直接跳到英文那段
+  const link = (href, label) => `<a class="me-row" href="${href}${EN ? '#en' : ''}"><span>${label}</span><span class="chev" aria-hidden="true">›</span></a>`;
   const signedIn = window.cloud && window.cloud.signedIn();
   const st = diet().settings;
   const today = dayTypeFor(todayKey()).type;
@@ -3931,7 +3932,12 @@ $('#modal').addEventListener('click', (e) => {
 });
 $('#rest-pop').addEventListener('click', closeRestPop);
 
-window.addEventListener('hashchange', () => (location.hash === '#welcome' ? showWelcome() : setTab(location.hash.slice(1))));
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#welcome') { showWelcome(); return; }
+  // 從介紹頁按瀏覽器的上一頁：已經在用的人回到 App
+  if (document.documentElement.classList.contains('is-new') && wlKnown()) leaveWelcome();
+  setTab(location.hash.slice(1));
+});
 $('#topbar-sub').addEventListener('click', () => { if (state.active && tab !== 'train') setTab('train'); });
 
 /* ---------- 啟動 ---------- */

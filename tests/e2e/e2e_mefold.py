@@ -35,4 +35,16 @@ with sync_playwright() as p:
     A.click("[data-action=cloud-out]"); A.click("[data-confirm='1']")
     check(wait(lambda: A.locator("[data-action=cloud-email]").is_visible(), 10), "signed out: sign-in buttons visible again")
     check(A.locator("#cloud-acct .me-row, #cloud-acct-del .me-row").count() == 0, "signed out: no sign out/delete rows")
+    # 說明頁、介紹頁都回得去
+    A.evaluate("meOpen = 'all'; render()")  # 連結在「其他」裡
+    A.click(".me-row[href^='privacy.html']"); A.wait_for_load_state()
+    check(A.url.endswith("privacy.html") and A.locator("[data-back]").is_visible(), "privacy opens in the same tab with a back button")
+    A.click("[data-back]"); A.wait_for_timeout(1500)
+    check(A.evaluate("location.hash") == "#me" and A.evaluate("tab") == "me", "privacy back returns to Me")
+    A.click(".me-row[href='#welcome']"); A.wait_for_timeout(500)
+    check(A.locator("[data-action=wl-back]").is_visible(), "intro has a back button for existing users")
+    A.click("[data-action=wl-back]"); A.wait_for_timeout(300)
+    check(not A.evaluate("document.documentElement.classList.contains('is-new')") and A.evaluate("tab") == "me", "intro back returns to Me")
+    A.click(".me-row[href='#welcome']"); A.wait_for_timeout(500); A.go_back(); A.wait_for_timeout(500)
+    check(not A.evaluate("document.documentElement.classList.contains('is-new')"), "browser back leaves the intro")
 print("errors", errors)

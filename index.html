@@ -82,7 +82,7 @@
 <body>
   <!-- 介紹頁：只有第一次來的人看得到（welcome.js） -->
   <section id="welcome" aria-label="Fit App 介紹" data-en-aria="About Fit App">
-    <header class="wl-nav"><b><img src="icon-192.png" alt="" width="30" height="30">Fit App</b><button type="button" class="link-btn" data-action="wl-login" data-en="Sign in">登入</button></header>
+    <header class="wl-nav"><button type="button" class="wl-back" data-action="wl-back" hidden><span aria-hidden="true">‹</span><i data-en="Back">返回</i></button><b><img src="icon-192.png" alt="" width="30" height="30">Fit App</b><span class="wl-gap"></span><button type="button" class="link-btn" data-action="wl-login" data-en="Sign in">登入</button></header>
     <p id="wl-invite" class="wl-invite" hidden data-en="A friend invited you to train together. Tap Get started, and once you're set up you can add them.">朋友邀請你一起練。按「立即開始」，設定好就可以加好友。</p>
     <div class="wl-hero">
       <div>
@@ -95,11 +95,11 @@
     </div>
     <div class="wl-row">
       <div class="wl-phone"><img src="landing/progress.webp" data-en-src="landing/progress-en.webp" width="780" height="1560" alt="動作進度：重量一路往上的折線圖" data-en-alt="Exercise progress: a line chart of weight going up" loading="lazy"></div>
-      <div><h2 data-en="See what got stronger at a glance">哪個動作變強了，一眼就知道</h2><p data-en="Every exercise has a progress curve. What got heavier this week, what to add weight to next time, and what's stuck, all sorted for you.">每個動作都有進步曲線。這週誰變重了、下次哪個可以加重、哪個卡關了，都幫你整理好。</p></div>
+      <div><h2 data-en-html="See what got stronger at a glance"><span class="nb">哪個動作變強了，</span><span class="nb">一眼就知道</span></h2><p data-en="Every exercise has a progress curve. What got heavier this week, what to add weight to next time, and what's stuck, all sorted for you.">每個動作都有進步曲線。這週誰變重了、下次哪個可以加重、哪個卡關了，都幫你整理好。</p></div>
     </div>
     <div class="wl-row wl-flip">
       <div class="wl-phone"><img src="landing/diet.webp" data-en-src="landing/diet-en.webp" width="780" height="1560" alt="今天的飲食：吃了多少熱量和蛋白質、還可以吃多少" data-en-alt="Today's food: calories and protein eaten, and how much is left" loading="lazy"></div>
-      <div><h2 data-en="Know how much you can still eat today">今天還能吃多少，不用自己算</h2><p data-en="Calorie targets from your height, weight and goal. On training days the target goes up automatically. Don't want to track food? Turn it off.">依你的身高體重和目標估算熱量。有練的日子，目標會自動調高。不想記飲食也可以整個關掉。</p></div>
+      <div><h2 data-en-html="Know how much you can still eat today"><span class="nb">今天還能吃多少，</span><span class="nb">不用自己算</span></h2><p data-en="Calorie targets from your height, weight and goal. On training days the target goes up automatically. Don't want to track food? Turn it off.">依你的身高體重和目標估算熱量。有練的日子，目標會自動調高。不想記飲食也可以整個關掉。</p></div>
     </div>
     <div class="wl-more">
       <div><h3 data-en="Last time's weights, filled in">上次做多重，自動帶出來</h3><p data-en="Tick a set when it's done and the rest timer starts.">做完一組打個勾，休息時間自動倒數。</p></div>

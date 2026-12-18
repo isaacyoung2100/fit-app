@@ -23,6 +23,7 @@
 ## 注意事項
 - **單檔內嵌要求**：任何新增的 JS/CSS 檔案若沒在 `index.html` 與 `build.py` 的 `replacements` 同步加入，正式打包出的 `dist/index.html` 會缺少該檔案。
 - **「我的」的版面**：只有「運動」和「外觀與語言」直接展開，其他都收成一列，點開才看到（`<details class="me-fold">`，`meFold()` 產生）。順序：帳號與同步（收起來時顯示 Email 和同步狀態 `cloud.sumText()`；沒登入時預設展開，看得到登入按鈕）→ 運動 → 外觀與語言（主題、字體、語言、圖示同一張卡）→ 飲食目標 → 好友設定 → 其他（飲食開關、回饋、備份、隱私、介紹頁）→ 帳號與資料（登出 → 清除所有紀錄 → 刪除帳號；登出、刪除帳號由 `cloud.acctHtml('out'|'del')` 產生，放在 `#cloud-acct`、`#cloud-acct-del`，登入狀態變了 `refreshCard()` 會一起更新）。使用者點開或收起記在 sessionStorage `fitapp.meopen`（關掉 App 再開就回到收起來）；測試在 `common.py` 把它設成 `all`，全部展開。
+- **說明頁與介紹頁的返回**：`privacy.html`、`terms.html`、`delete-account.html` 共用同一段樣式與小程式（各自內嵌，改一頁要三頁一起改）：上方固定的返回列（從 App 點進來就 `history.back()`，直接打開就回 `./#me`）、中英文切換，電腦上（≥960px）左邊有目錄，只列正在看的語言。「我的」裡的連結在同一個視窗打開，英文模式直接跳到 `#en`。介紹頁（`#welcome`）對已經在用的人顯示「返回」（`wl-back`），按瀏覽器上一頁也會離開介紹頁；電腦版（≥800px）每段放在卡片上，頁首固定在上方。
 - **雙語（`i18n.js`）**：畫面文字一律寫成 `L('中文', 'English')`，兩種語言放在一起。語言跟著瀏覽器（中文顯示中文，其他顯示英文），在「我的 → 外觀與語言」切換，存在 `localStorage` 的 `fitapp.lang`，切換後重新載入。
   - 存進紀錄的分類維持中文代號（肌群 `GROUPS`、細分部位、餐別 `MEALS`、`其他`），顯示時才翻：`groupName()`、`subName()`、`mealName()`。`<select>` 的 `value` 放中文代號、文字放翻譯。
   - `index.html` 寫死的文字用 `data-en`、`data-en-html`、`data-en-alt`、`data-en-aria`、`data-en-href`、`data-en-src`，`i18n.js` 載入時換掉。介紹頁的英文畫面是 `landing/*-en.webp`。
