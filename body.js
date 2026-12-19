@@ -34,6 +34,8 @@ function cleanBody(b) {
   return Object.fromEntries(list);
 }
 const bodyList = () => Object.entries(state.body).sort(([a], [b]) => a.localeCompare(b));
+// 窄的地方（切換鈕、對照表的表頭）用的短名稱
+const BODY_SHORT = { kg: L('體重', 'Weight'), smm: L('骨骼肌', 'Muscle'), fat: L('脂肪', 'Fat'), pbf: L('體脂率', 'Fat %') };
 const bodyDate = (k) => k.replace(/-/g, '/');
 const bodyNum = (v) => String(Math.round(v * 100) / 100);
 
@@ -158,12 +160,16 @@ function bodyPickBtns() {
     <p class="small muted body-ai-note">${L(`報告照片會送到 Google 的 AI 讀數字，讀完不保存。報告上的 ID 如果是電話，可以先遮住再拍。`, `The photo goes to Google's AI to read the numbers and isn't kept. If the ID on the report is a phone number, cover it before taking the photo.`)}</p>`;
 }
 // 變化：骨骼肌變多、脂肪變少是好的；體重不分好壞
-function bodyDelta(k, now, prev) {
+// 往哪邊是好的：肌肉類變多、脂肪類變少；體重、BMI 不分好壞
+const BODY_UP = new Set(['smm', 'score', 'bmr', 'ffm', 'smi', 'water', 'protein', 'mineral', ...BODY_PARTS.map(([k]) => `m${k}`)]);
+const BODY_DOWN = new Set(['fat', 'pbf', 'vfl', 'whr', 'waist', ...BODY_PARTS.map(([k]) => `f${k}`)]);
+const bodyDiff = (a, b) => { const d = a - b, q = Math.abs(a) < 10 ? 100 : 10; return Math.round(d * q) / q; }; // 小的數字（各部位、腰臀比）看到小數兩位
+const bodyTone = (k, d) => (!d ? 'muted' : BODY_UP.has(k) ? (d > 0 ? 'ov-up' : 'ov-down') : BODY_DOWN.has(k) ? (d < 0 ? 'ov-up' : 'ov-down') : 'muted');
+function bodyDelta(k, now, prev, flat = true) {
   if (!prev || !(now[k] > 0) || !(prev[k] > 0)) return '';
-  const d = Math.round((now[k] - prev[k]) * 10) / 10;
-  if (!d) return L('<small class="muted">持平</small>', '<small class="muted">No change</small>');
-  const good = k === 'smm' ? d > 0 : k === 'fat' || k === 'pbf' ? d < 0 : null;
-  return `<small class="${good == null ? 'muted' : good ? 'ov-up' : 'ov-down'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d)}</small>`;
+  const d = bodyDiff(now[k], prev[k]);
+  if (!d) return flat ? L('<small class="muted">持平</small>', '<small class="muted">No change</small>') : '';
+  return `<small class="${bodyTone(k, d)}">${d > 0 ? '▲' : '▼'} ${Math.abs(d)}</small>`;
 }
 function bodyHtml() {
   const list = bodyList();
@@ -176,11 +182,27 @@ function bodyHtml() {
   const [prevDate, prev] = list.length > 1 ? list[list.length - 2] : [null, null];
   const tiles = BODY_MAIN.map(([k, name, unit]) => `
     <div class="stat"><div class="v num">${now[k] ? bodyNum(now[k]) : '–'}<small> ${unit}</small></div><div class="k">${name} ${bodyDelta(k, now, prev)}</div></div>`).join('');
-  const metric = BODY_MAIN.find(([k]) => k === bodyMetric) || BODY_MAIN[1];
-  const series = list.filter(([, r]) => r[metric[0]]).map(([k, r]) => ({ t: dateFromKey(k).getTime(), v: r[metric[0]], tip: `<b>${bodyNum(r[metric[0]])} ${metric[2]}</b>`, label: bodyNum(r[metric[0]]) }));
-  const more = BODY_MORE.filter(([k]) => now[k]).map(([k, name, unit]) => `<div><span>${name}</span><b class="num">${bodyNum(now[k])}<small> ${unit}</small></b></div>`).join('');
+  const metric = BODY_FIELDS.find(([k]) => k === bodyMetric && list.some(([, r]) => r[k])) || BODY_MAIN[1];
+  const mk = metric[0], unit = metric[2];
+  const series = list.filter(([, r]) => r[mk]).map(([k, r]) => ({ t: dateFromKey(k).getTime(), v: r[mk], tip: `<b>${bodyNum(r[mk])} ${unit}</b>`, label: bodyNum(r[mk]) }));
+  // 圖上面的一句話：現在多少、跟第一次比變了多少、最高最低
+  let sum = '';
+  if (series.length) {
+    const has = list.filter(([, r]) => r[mk]), [d0, r0] = has[0], last = has[has.length - 1][1];
+    const d = bodyDiff(last[mk], r0[mk]), vals = has.map(([, r]) => r[mk]);
+    sum = `<div class="body-sum">
+      <div class="body-sum-now"><span>${metric[1]}</span><b class="num">${bodyNum(last[mk])}<small> ${unit}</small></b></div>
+      ${has.length > 1 ? `<div class="body-sum-chg"><span>${L(`跟第一次 ${bodyDate(d0)} 比`, `Since ${bodyDate(d0)}`)}</span><b class="num ${bodyTone(mk, d)}">${d ? `${d > 0 ? '▲' : '▼'} ${Math.abs(d)}${unit === '%' ? '' : ' '}${unit}${unit !== '%' && r0[mk] ? `<small>（${d > 0 ? '+' : '−'}${Math.abs(Math.round((d / r0[mk]) * 1000) / 10)}%）</small>` : ''}` : L('持平', 'No change')}</b>
+        <small>${L(`${has.length} 次紀錄 · 最高 ${bodyNum(Math.max(...vals))} · 最低 ${bodyNum(Math.min(...vals))}`, `${has.length} records · high ${bodyNum(Math.max(...vals))} · low ${bodyNum(Math.min(...vals))}`)}</small></div>` : ''}
+    </div>`;
+  }
+  const pickBtn = (k, inner, cls = '') => (list.filter(([, r]) => r[k]).length > 1 ? `<button type="button" class="body-pick ${cls}${k === mk ? ' on' : ''}" data-action="body-metric" data-v="${k}" data-jump="1" aria-label="${L(`看 ${BODY_FIELDS.find((f) => f[0] === k)[1]} 的變化圖`, `Chart ${BODY_FIELDS.find((f) => f[0] === k)[1]}`)}">${inner}</button>` : `<span class="body-pick ${cls}">${inner}</span>`);
+  const more = BODY_MORE.filter(([k]) => now[k]).map(([k, name, u]) => `<div><span>${name}</span>${bodyDelta(k, now, prev, false)}${pickBtn(k, `<b class="num">${bodyNum(now[k])}<small> ${u}</small></b><i aria-hidden="true">›</i>`)}</div>`).join('');
+  const segCell = (k) => (now[k] ? pickBtn(k, `<b class="num">${bodyNum(now[k])}</b>${bodyDelta(k, now, prev, false)}`, 'cell') : '–');
   const seg = BODY_PARTS.filter(([k]) => now[`m${k}`] || now[`f${k}`]).map(([k, name]) => `
-    <tr><th scope="row">${name}</th><td class="num">${now[`m${k}`] ? bodyNum(now[`m${k}`]) : '–'}</td><td class="num">${now[`f${k}`] ? bodyNum(now[`f${k}`]) : '–'}</td></tr>`).join('');
+    <tr><th scope="row">${name}</th><td>${segCell(`m${k}`)}</td><td>${segCell(`f${k}`)}</td></tr>`).join('');
+  const canPick = list.length > 1;
+  const cmpCell = (k, r, pr) => `<span class="num">${r[k] ? bodyNum(r[k]) : '–'}${bodyDelta(k, r, pr, false)}</span>`;
   return `
     <div class="card">
       <div class="row"><b>${bodyDate(date)}</b><span class="spacer"></span><button type="button" class="link-btn small" data-action="body-edit" data-date="${date}">${L(`修改`, `Edit`)}</button></div>
@@ -189,19 +211,24 @@ function bodyHtml() {
     </div>
     <div class="card body-scan"><b>${L(`新增一份報告`, `Add a report`)}</b>${bodyPickBtns()}</div>
     <div class="section-title">${L(`變化`, `Changes`)}</div>
-    <div class="card">
-      <div class="seg body-seg" role="group" aria-label="${L(`看哪個數字`, `Which number`)}">${BODY_MAIN.map(([k, name]) => `<button type="button" class="${k === metric[0] ? 'active' : ''}" aria-pressed="${k === metric[0]}" data-action="body-metric" data-v="${k}">${name}</button>`).join('')}</div>
-      ${series.length ? lineChartHtml(series) : L('<p class="chart-empty">還沒有這個數字</p>', '<p class="chart-empty">No data for this one yet</p>')}
+    <div class="card" id="body-chart">
+      <div class="seg body-seg" role="group" aria-label="${L(`看哪個數字`, `Which number`)}">${BODY_MAIN.map(([k, name]) => `<button type="button" class="${k === metric[0] ? 'active' : ''}" aria-pressed="${k === metric[0]}" data-action="body-metric" data-v="${k}">${L(name, BODY_SHORT[k])}</button>`).join('')}</div>
+      ${BODY_MAIN.some(([k]) => k === mk) ? '' : `<p class="small body-other-on">${L(`現在看的是：${metric[1]}`, `Now showing: ${metric[1]}`)}</p>`}
+      ${sum}
+      ${series.length ? lineChartHtml(series, { labels: true }) : L('<p class="chart-empty">還沒有這個數字</p>', '<p class="chart-empty">No data for this one yet</p>')}
       ${series.length === 1 ? L('<p class="small muted body-vs">再量一次就看得到變化</p>', '<p class="small muted body-vs">Measure once more to see a change</p>') : ''}
     </div>
-    ${more ? `<div class="section-title">${L(`其他數字`, `Other numbers`)} <small class="an-sub">${bodyDate(date)}</small></div><div class="card body-more">${more}</div>` : ''}
-    ${seg ? `<div class="section-title">${L(`各部位`, `By body part`)} <small class="an-sub">kg</small></div><div class="card"><table class="body-seg-t"><thead><tr><th></th><th>${L(`肌肉`, `Muscle`)}</th><th>${L(`脂肪`, `Fat`)}</th></tr></thead><tbody>${seg}</tbody></table></div>` : ''}
+    ${more ? `<div class="section-title">${L(`其他數字`, `Other numbers`)} <small class="an-sub">${prev ? L(`跟上次比${canPick ? ' · 點數字看變化圖' : ''}`, `vs. last time${canPick ? ' · tap a number to chart it' : ''}`) : bodyDate(date)}</small></div><div class="card body-more">${more}</div>` : ''}
+    ${seg ? `<div class="section-title">${L(`各部位`, `By body part`)} <small class="an-sub">kg${prev ? L(' · 跟上次比', ' · vs. last time') : ''}</small></div><div class="card"><table class="body-seg-t"><thead><tr><th></th><th>${L(`肌肉`, `Muscle`)}</th><th>${L(`脂肪`, `Fat`)}</th></tr></thead><tbody>${seg}</tbody></table></div>` : ''}
     <div class="section-title">${L(`所有紀錄`, `All records`)}</div>
-    <div class="card list-card an-exs">${list.slice().reverse().map(([k, r]) => `
-      <button type="button" class="an-ex" data-action="body-edit" data-date="${k}">
-        <span class="an-ex-name">${bodyDate(k)}<small>${[r.smm && `${L(`骨骼肌 ${bodyNum(r.smm)} kg`, `Skeletal muscle ${bodyNum(r.smm)} kg`)}`, r.pbf && `${L(`體脂 ${bodyNum(r.pbf)}%`, `Body fat ${bodyNum(r.pbf)}%`)}`].filter(Boolean).join(' · ')}</small></span>
-        <span class="an-ex-w num">${bodyNum(r.kg)} kg</span><span class="chev" aria-hidden="true">›</span>
-      </button>`).join('')}</div>`;
+    <div class="card list-card an-exs body-cmp">
+      <div class="body-cmp-h" aria-hidden="true"><span>${L(`日期`, `Date`)}</span>${BODY_MAIN.map(([k, , u]) => `<span>${BODY_SHORT[k]}${BODY_SHORT[k].endsWith('%') ? '' : `<small> ${u}</small>`}</span>`).join('')}</div>
+      ${list.slice().reverse().map(([k, r], i, a) => `
+      <button type="button" class="an-ex body-cmp-r" data-action="body-edit" data-date="${k}" aria-label="${bodyDate(k)}${L(`，體重 ${bodyNum(r.kg)} kg，點一下修改`, `, weight ${bodyNum(r.kg)} kg, tap to edit`)}">
+        <span class="body-cmp-d num">${k.slice(5).replace('-', '/')}<small>${k.slice(0, 4)}</small></span>
+        ${BODY_MAIN.map(([f]) => cmpCell(f, r, a[i + 1] && a[i + 1][1])).join('')}
+      </button>`).join('')}</div>
+    ${list.length > 1 ? `<p class="small muted body-vs">${L(`▲▼ 每一筆都是跟它的前一次比。點一列可以修改。`, `▲▼ compares each record with the one before it. Tap a row to edit.`)}</p>` : ''}`;
 }
 
 /* ---------- 核對 / 輸入的視窗 ---------- */
@@ -331,6 +358,7 @@ document.addEventListener('click', async (e) => {
     case 'body-metric':
       bodyMetric = el.dataset.v;
       render();
+      if (el.dataset.jump && $('#body-chart')) $('#body-chart').scrollIntoView({ block: 'center', behavior: 'smooth' });
       break;
     case 'body-new':
       openBodyForm({});

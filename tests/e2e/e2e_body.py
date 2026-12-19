@@ -64,6 +64,15 @@ with sync_playwright() as p:
     t = A.inner_text("#view"); check("2026/03/05" in t and "▲ 0.5" in t and "▼ 2" in t, "delta vs previous")
     A.screenshot(path=OUT / "body_main.png", full_page=True)
     for k in ("kg", "fat", "pbf", "smm"): A.click(f"[data-action=body-metric][data-v={k}]"); check(A.locator("#chart .dot:not(#hover-dot)").count() == 2, "chart " + k)
+    # 圖上面寫現在多少、跟第一次比；每個點有數字；其他數字和各部位點了可以換成看它的圖；所有紀錄四個數字並排
+    check("跟第一次" in A.inner_text(".body-sum") and A.locator("#chart .pt-label").count() == 1, "chart has a summary and point labels")
+    check(A.locator(".body-more [data-action=body-metric]").count() == 0, "numbers with only one record are not tappable")
+    A.evaluate("Object.assign(state.body['2026-01-10'], {bmi: 23.5, mla: 3.1}); render(); true"); A.wait_for_timeout(200)
+    A.click(".body-more [data-action=body-metric] >> nth=0"); A.wait_for_timeout(300)
+    check(A.locator(".body-other-on").count() == 1 and A.locator("#chart .dot:not(#hover-dot)").count() == 2 and A.evaluate("BODY_MORE.some(f=>f[0]===bodyMetric)"), "tap another number: charts it")
+    A.click(".body-seg-t [data-action=body-metric] >> nth=0"); A.wait_for_timeout(300); check(A.evaluate("bodyMetric") == "mla", "tap a body part: charts it")
+    A.click("[data-action=body-metric][data-v=smm]"); A.wait_for_timeout(200)
+    check(A.locator(".body-cmp-r").count() == 2 and A.locator(".body-cmp-r >> nth=0").locator("small.ov-up, small.ov-down, small.muted").count() >= 1 and A.evaluate("document.documentElement.scrollWidth<=innerWidth"), "all records: side by side with changes")
     check(A.evaluate("document.documentElement.scrollWidth <= innerWidth"), "no sideways scroll")
     # 讀錯
     mode("wrong"); scan(A); A.wait_for_selector("[data-body=kg]", timeout=8000)

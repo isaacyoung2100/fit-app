@@ -441,6 +441,7 @@ details.session[open] .s-caret { transform: rotate(90deg); }
 .chart .dot.pr { fill: var(--accent); stroke: var(--surface); stroke-width: 2.5; }
 .chart .dot.hover { fill: var(--accent); stroke: var(--surface); stroke-width: 2.5; }
 .chart .cross { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart .pt-label { fill: var(--ink-2); font-size: calc(10.5px * var(--fs)); font-weight: 700; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
 .chart .label-pill rect { fill: var(--ink); }
 .chart .label-pill text { fill: var(--surface); font-size: calc(12px * var(--fs)); font-weight: 800; font-variant-numeric: tabular-nums; }
 .pg-head { align-items: flex-start; margin-bottom: 6px; flex-wrap: nowrap; }
@@ -1764,16 +1765,45 @@ html[lang="en"] .ov-g { grid-template-columns: 5.6em 1fr 4.8em; gap: 8px; } /* �
 .body-vs { margin: 8px 2px 0; }
 .body-seg { display: flex; margin-bottom: 10px; }
 .body-seg button { flex: 1; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
-.body-more > div { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+/* 變化圖上面那一句：現在多少、跟第一次比 */
+.body-sum { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 4px 2px 8px; }
+.body-sum span { display: block; font-size: calc(12px * var(--fs)); color: var(--ink-3); font-weight: 600; }
+.body-sum-now { flex: none; }
+.body-sum-now b { font-size: calc(28px * var(--fs)); line-height: 1.15; white-space: nowrap; }
+.body-sum-now b small { font-size: calc(13px * var(--fs)); color: var(--ink-3); font-weight: 600; }
+.body-sum-chg { text-align: right; }
+.body-sum-chg b { display: block; font-size: calc(17px * var(--fs)); }
+.body-sum-chg b.muted { color: var(--ink-2); }
+.body-sum-chg b small { font-size: calc(12px * var(--fs)); font-weight: 600; }
+.body-sum-chg > small { display: block; font-size: calc(11px * var(--fs)); color: var(--ink-3); font-weight: 600; margin-top: 2px; }
+.body-other-on { margin: 0 2px 6px; color: var(--accent-2); font-weight: 700; }
+/* 其他數字、各部位：有 ▲▼，點得到的可以換成看它的變化圖 */
+.body-pick { display: inline-flex; align-items: baseline; gap: 6px; border: 0; background: none; padding: 0; font: inherit; color: inherit; }
+button.body-pick { cursor: pointer; }
+.body-pick i { font-style: normal; color: var(--ink-3); }
+span.body-pick i { display: none; }
+.body-pick.on b { color: var(--accent-2); }
+.body-pick.cell { flex-direction: column; align-items: flex-end; gap: 0; }
+.body-pick small.ov-up, .body-pick small.ov-down, .body-more > div > small { font-size: calc(11px * var(--fs)); font-weight: 700; white-space: nowrap; }
+.body-more > div { display: flex; align-items: baseline; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--line); min-height: 44px; }
 .body-more > div:last-child { border-bottom: 0; }
-.body-more span { color: var(--ink-2); }
-.body-more small { color: var(--ink-3); font-weight: 600; }
+.body-more > div > span:first-child { color: var(--ink-2); flex: 1; }
+.body-more b small { color: var(--ink-3); font-weight: 600; }
 .body-seg-t { width: 100%; border-collapse: collapse; }
-.body-seg-t th, .body-seg-t td { padding: 8px 2px; border-bottom: 1px solid var(--line); text-align: right; }
+.body-seg-t th, .body-seg-t td { padding: 8px 2px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
 .body-seg-t th:first-child { text-align: left; font-weight: 600; color: var(--ink-2); }
 .body-seg-t td { font-weight: 700; }
 .body-seg-t thead th { font-size: calc(12px * var(--fs)); color: var(--ink-3); }
 .body-seg-t tbody tr:last-child > * { border-bottom: 0; }
+/* 所有紀錄：一列一次，四個主要數字並排，下面小字是跟前一次比 */
+.body-cmp-h, .body-cmp-r.an-ex { display: grid; grid-template-columns: 3.4em repeat(4, 1fr); gap: 4px; align-items: start; text-align: right; }
+.body-cmp-h { padding: 4px 4px 8px; font-size: calc(11px * var(--fs)); color: var(--ink-3); font-weight: 700; border-bottom: 1px solid var(--line); }
+.body-cmp-h span:first-child, .body-cmp-d { text-align: left; }
+.body-cmp-h small { font-weight: 600; }
+.body-cmp-r.an-ex { padding: 10px 4px; }
+.body-cmp-r > span { font-weight: 700; font-size: calc(15px * var(--fs)); }
+.body-cmp-r > span small { display: block; font-size: calc(10.5px * var(--fs)); font-weight: 700; min-height: 1.3em; white-space: nowrap; }
+.body-cmp-d small { color: var(--ink-3); font-weight: 600; }
 .body-img { display: block; width: 100%; max-height: 240px; overflow: auto; margin-top: 12px; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); cursor: zoom-in; }
 .body-img img { display: block; width: 100%; }
 .body-img.zoom { max-height: 46vh; cursor: zoom-out; }

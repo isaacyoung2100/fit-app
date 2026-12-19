@@ -2182,6 +2182,8 @@ function lineChartHtml(series, opts = {}) {
   const dots = pts.map(([px, py], i) => isPr[i]
     ? `<circle class="dot pr" cx="${px}" cy="${py}" r="5.5"/>`
     : `<circle class="dot" cx="${px}" cy="${py}" r="4"/>`).join('');
+  // 點不多的時候每個點都寫數字（最後一點有黑底標籤，不重複寫）；往上放不下就放下面
+  const ptLabels = opts.labels && series.length <= 8 ? pts.slice(0, -1).map(([px, py], i) => `<text class="pt-label" x="${Math.max(PL + 12, px)}" y="${py - 9 < T - 8 ? py + 17 : py - 9}" text-anchor="middle">${esc(series[i].label)}</text>`).join('') : '';
   const last = pts[pts.length - 1];
   const lastLabel = esc(series[series.length - 1].label);
   const lw = lastLabel.length * 7.5 + 14;
@@ -2199,6 +2201,7 @@ function lineChartHtml(series, opts = {}) {
         ${area}
         <path class="series" d="${path}"/>
         ${dots}
+        ${ptLabels}
         <g class="label-pill"><rect x="${lx - lw / 2}" y="${ly - 2}" width="${lw}" height="19" rx="9.5"/>
           <text x="${lx}" y="${ly + 12}" text-anchor="middle">${lastLabel}</text></g>
         <line class="cross" id="cross" y1="${T}" y2="${H - B}" visibility="hidden"/>
