@@ -1981,16 +1981,11 @@ function overviewData(now = Date.now()) {
   // 每個動作最近幾次
   const hist = (id) => all.filter((s) => exSetsIn(s, id)).sort((a, b) => a.startedAt - b.startedAt);
   const planIds = [...new Set(prog().days.flatMap((d) => d.items.map(([id]) => id)))];
-  // 該加重了：最近一次每組都做到課表的次數
-  const ready = [], stuck = [], idle = [];
+  const stuck = [], idle = [];
   for (const id of planIds) {
     const h = hist(id);
     if (!h.length) continue;
     const last = h[h.length - 1];
-    const day = prog().days.find((d) => d.items.some(([x]) => x === id));
-    const target = day && (day.items.find(([x]) => x === id) || [])[2];
-    const sets = exSetsIn(last, id);
-    if (target && sets.length >= 2 && sets.every((x) => x.r >= target) && sets[0].w) ready.push({ id, u: exUnit(id), top: topSet(sets), target });
     // 卡關：最近 4 次最重那組都沒變重、也沒多做
     if (h.length >= 4) {
       const tops = h.slice(-4).map((s) => topSet(exSetsIn(s, id)));
@@ -1999,19 +1994,24 @@ function overviewData(now = Date.now()) {
     const days = Math.floor((now - last.startedAt) / 864e5);
     if (days >= 14) idle.push({ id, days });
   }
-  // 近 4 週進步最多（最重那組，照百分比）
+  // 近 4 週各肌群進步：每個動作拿這 4 週第一次和最近一次最重那組比，同一個肌群的取平均
   const from4 = addDays(mon, -21).getTime();
-  const best4 = planIds.concat(ids).filter((v, i, a) => a.indexOf(v) === i).map((id) => {
+  const byG = {};
+  for (const id of planIds.concat(ids).filter((v, i, a) => a.indexOf(v) === i)) {
     const h = hist(id).filter((s) => s.startedAt >= from4);
-    if (h.length < 2) return null;
+    if (h.length < 2) continue;
     const a = topSet(exSetsIn(h[0], id)), b = topSet(exSetsIn(h[h.length - 1], id));
-    return a.w && b.w > a.w ? { id, u: exUnit(id), from: a.w, to: b.w, pct: (b.w / a.w - 1) * 100 } : null;
-  }).filter(Boolean).sort((a, b) => b.pct - a.pct).slice(0, 3);
+    if (a.w && b.w) (byG[exById(id).group] ||= []).push({ id, pct: (b.w / a.w - 1) * 100 });
+  }
+  const gain4 = GROUPS.filter((g) => byG[g]).map((g) => {
+    const l = byG[g].sort((a, b) => b.pct - a.pct);
+    return { g, n: l.length, up: l.filter((x) => x.pct > 0).length, pct: l.reduce((n, x) => n + x.pct, 0) / l.length, best: l[0] };
+  }).sort((a, b) => b.pct - a.pct);
   // 肌群：本週組數 vs 前 4 週平均
   const grp = (ss) => { const g = {}; for (const s of ss) for (const it of s.items) { const k = exById(it.exId).group; g[k] = (g[k] || 0) + it.sets.length; } return g; };
   const gw = grp(week), g4 = grp(all.filter((s) => s.startedAt >= addDays(mon, -28).getTime() && s.startedAt < mon));
   const groups = GROUPS.filter((g) => gw[g] || g4[g]).map((g) => ({ g, now: gw[g] || 0, avg: (g4[g] || 0) / 4 }));
-  return { week: sum(week), lastWeek: sum(lastWeek), up, down, ready: ready.filter((r) => !up.some((u) => u.id === r.id && u.kind === 'w')), stuck, idle, best4, groups, goal: perWeek(), acts: (state.activities || []).filter((a) => a.date >= ymd(mon)).length };
+  return { week: sum(week), lastWeek: sum(lastWeek), up, down, stuck, idle, gain4, groups, goal: perWeek(), acts: (state.activities || []).filter((a) => a.date >= ymd(mon)).length };
 }
 
 function exOverviewHtml() { // 不能叫 overviewHtml：diet.js 的飲食體重頁已經用了（共用全域）
@@ -2038,19 +2038,31 @@ function exOverviewHtml() { // 不能叫 overviewHtml：diet.js 的飲食體重�
     })()}</div>`
     : W.n ? L('<div class="card empty ov-empty"><b>本週還沒有變重的動作</b>上次全組做滿的，這次試著加一點重量</div>', '<div class="card empty ov-empty"><b>Nothing got heavier this week yet</b>If you hit every set last time, try adding a little weight</div>') : '';
   const sec = (title, sub, list) => (list.length ? `<div class="section-title">${title}${sub ? ` <small class="an-sub">${sub}</small>` : ''}</div><div class="card list-card an-exs">${list.join('')}</div>` : '');
-  const gmax = Math.max(1, ...O.groups.map((x) => Math.max(x.now, x.avg)));
+  // 刻度：挑一個好讀的間隔（1、2、5、10…），分成 3～6 格
+  const gtop = Math.max(1, ...O.groups.map((x) => Math.max(x.now, x.avg)));
+  const gstep = [1, 2, 5, 10, 20, 50, 100].find((v) => gtop / v <= 6) || 200;
+  const gn = Math.max(2, Math.ceil(gtop / gstep)), gmax = gn * gstep;
+  const avgText = (v) => fmtW(Math.round(v * 10) / 10);
   const groups = O.groups.length ? `
-    <div class="section-title">${L(`各肌群`, `Muscle groups`)} <small class="an-sub">${L(`本週組數 · 直線是前 4 週平均`, `Sets this week · the line is the previous 4-week average`)}</small></div>
-    <div class="card ov-groups">${O.groups.map((x) => `
-      <button type="button" class="ov-g" data-action="pick-grp" data-v="${esc(x.g)}">
+    <div class="section-title">${L(`各肌群`, `Muscle groups`)} <small class="an-sub">${L(`本週組數，跟前 4 週平均比`, `Sets this week vs. the previous 4-week average`)}</small></div>
+    <div class="card ov-groups" style="--n:${gn}">${O.groups.map((x) => `
+      <button type="button" class="ov-g" data-action="pick-grp" data-v="${esc(x.g)}" aria-label="${esc(groupName(x.g))}${L(`：本週 ${x.now} 組，前 4 週平均 ${avgText(x.avg)} 組`, `: ${x.now} sets this week, ${avgText(x.avg)} on average over the previous 4 weeks`)}">
         <span>${esc(groupName(x.g))}</span>
         <span class="ov-g-track"><i style="width:${(x.now / gmax) * 100}%"></i>${x.avg ? `<u style="left:${(x.avg / gmax) * 100}%"></u>` : ''}</span>
-        <b class="num">${x.now}</b>
-      </button>`).join('')}</div>` : '';
+        <span class="ov-g-n num"><b>${x.now}</b><small>${L(`平均 ${avgText(x.avg)}`, `avg ${avgText(x.avg)}`)}</small></span>
+      </button>`).join('')}
+      <div class="ov-g ov-g-axis" aria-hidden="true"><span></span><span class="ov-g-ticks num">${Array.from({ length: gn + 1 }, (_, k) => `<em style="left:${(k / gn) * 100}%">${k * gstep}</em>`).join('')}</span><span class="ov-g-n"><small>${L(`組`, `sets`)}</small></span></div>
+      <div class="an-legend ov-g-legend"><span class="l-bar">${L(`本週`, `This week`)}</span><span class="l-plan">${L(`前 4 週平均`, `Previous 4-week average`)}</span></div>
+    </div>` : '';
+  const pctText = (v) => (Math.abs(v) < 0.5 ? L('持平', 'No change') : `${v > 0 ? '+' : '−'}${Math.round(Math.abs(v))}%`);
+  const gain = sec(L('近 4 週各肌群進步', 'Progress by muscle group, last 4 weeks'), L('每個動作最重那組，取平均', 'Heaviest set of each exercise, averaged'), O.gain4.map((x) => `
+    <button type="button" class="an-ex" data-action="pick-grp" data-v="${esc(x.g)}">
+      <span class="an-ex-name">${esc(groupName(x.g))}<small>${L(`${x.n} 個動作，${x.up} 個變重`, `${x.up} of ${x.n} exercises got heavier`)}${x.best.pct >= 0.5 ? L(` · 最多：${esc(exById(x.best.id).name)} ${pctText(x.best.pct)}`, ` · best: ${esc(exById(x.best.id).name)} ${pctText(x.best.pct)}`) : ''}</small></span>
+      <span class="an-ex-w num"><b class="${x.pct >= 0.5 ? 'ov-up' : x.pct <= -0.5 ? 'ov-down' : 'ov-flat'}">${pctText(x.pct)}</b></span><span class="chev" aria-hidden="true">›</span>
+    </button>`));
   if (!state.sessions.some((s) => s.items.length)) return L('<div class="card empty"><b>還沒有訓練紀錄</b>練過之後，這裡會整理每週的進步</div>', '<div class="card empty"><b>No workouts yet</b>After you train, your weekly progress shows up here</div>');
   return head + up
-    + sec(L('下次可以加重', 'Ready to add weight'), L('上次每組都做到課表的次數', 'Hit the program\'s reps on every set last time'), O.ready.slice(0, 6).map((r) => exBtn(r.id, `${fmtW(r.top.w)} ${r.u} × ${r.top.r}`, `${L(`目標 ${r.target} 下都做到了 → 試試加重`, `Hit all ${r.target} reps → try adding weight`)}`)))
-    + sec(L('近 4 週進步最多', 'Most improved, last 4 weeks'), L('最重那組', 'Heaviest set'), O.best4.map((b) => exBtn(b.id, `<b>+${Math.round(b.pct)}%</b>`, `${fmtW(b.from)} → ${fmtW(b.to)} ${b.u}`)))
+    + gain
     + groups
     + sec(L('卡關了', 'Stuck'), L('最近 4 次都沒變重', 'No heavier in the last 4 times'), O.stuck.slice(0, 5).map((x) => exBtn(x.id, `${fmtW(x.top.w)} ${x.u} × ${x.top.r}`, L('試試多做 1 下、加 1 組，或換個變化式', 'Try 1 more rep, 1 more set, or a variation'))))
     + sec(L('好一陣子沒練', 'Not trained in a while'), L('課表裡有、14 天以上沒練', 'In your program but not trained for 14+ days'), O.idle.slice(0, 5).map((x) => exBtn(x.id, `${L(`${x.days} 天`, `${x.days} days`)}`)))

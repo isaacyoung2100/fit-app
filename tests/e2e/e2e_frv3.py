@@ -21,6 +21,13 @@ with sync_playwright() as p:
     A.screenshot(path=OUT / "v3_overview.png", full_page=True)
     A.click(".ov-up-list .an-ex >> nth=0"); A.wait_for_timeout(300); check(A.evaluate("progressEx") not in (None, "an") and A.evaluate("progressGroup") != "總覽", "tap exercise opens its chart")
     A.click(".grp-ov"); A.wait_for_timeout(200); check(A.evaluate("progressGroup") == "總覽", "back to overview")
+    # 總覽：不列「下次可以加重」；近 4 週進步照肌群列；各肌群那張圖有格線刻度、平均寫出數字
+    txt = A.inner_text("#view"); check("下次可以加重" not in txt, "no add-weight list on overview")
+    check("近 4 週各肌群進步" in txt and A.evaluate("[...document.querySelectorAll('.an-ex[data-action=pick-grp]')].every(b=>GROUPS.includes(b.dataset.v))") and A.locator(".an-ex[data-action=pick-grp]").count() >= 1, "4-week progress is listed by muscle group")
+    tk = A.evaluate("[...document.querySelectorAll('.ov-g-ticks em')].map(e=>+e.textContent)"); n = A.evaluate("+getComputedStyle(document.querySelector('.ov-groups')).getPropertyValue('--n')")
+    check(len(tk) == n + 1 and tk[0] == 0 and all(b - a == tk[1] for a, b in zip(tk, tk[1:])), f"muscle chart has an even scale {tk}")
+    over = A.evaluate("(()=>{const m=+[...document.querySelectorAll('.ov-g-ticks em')].pop().textContent;return [...document.querySelectorAll('.ov-g[data-action] .ov-g-track')].every(t=>[...t.children].every(c=>parseFloat(c.style.width||c.style.left)<=100))&&m>0})()")
+    check(over and "平均" in A.inner_text(".ov-g[data-action] >> nth=0"), "bars stay inside the scale and the average is written out")
     # 今天的分享：只放進步的
     A.evaluate("openTrainShare('today'); true"); A.wait_for_selector("#modal .share-preview", timeout=15000)
     check(A.locator(".share-mode").count() == 1 and "只放進步的" in A.inner_text(".share-mode .active"), "mode toggle, improved-only default")

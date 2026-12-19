@@ -25,6 +25,16 @@ with sync_playwright() as p:
     check("還沒有身體組成紀錄" in A.inner_text("#view"), "empty state")
     A.screenshot(path=OUT / "body_empty.png")
     check(A.locator("[data-body-in]").count() == 0 and "登入雲端同步後" in A.inner_text("#view"), "signed out: no photo picker, told to sign in")
+    # 貼上自己的 AI 讀好的文字：不用登入、不用我們的 AI，直接認名稱和數字
+    A.click("[data-action=body-paste]"); A.click("[data-action=body-parse]"); check("讀不到數字" in A.inner_text("#body-msg"), "empty paste: says nothing found")
+    A.fill("#body-text", "這是你的報告（測量日期：2026年2月3日，身高 160 cm）\n- **體重**：57.3 kg（正常 45.0~60.8）\n- **骨骼肌重 (SMM)**：21.5 kg\n- 體脂肪重：16.3 kg\n- 體脂肪率：28.4%\n- 基礎代謝率：1,255 kcal\n- 目標體重：55 kg\n| 部位 | 肌肉量 | 脂肪量 |\n| 左手臂 | 2.10 kg | 1.0 kg |\nID：0912345678")
+    A.click("[data-action=body-parse]"); A.wait_for_timeout(200)
+    got = {k: A.input_value(f"[data-body={k}]") for k in ("kg", "smm", "fat", "pbf", "bmr", "mla", "fla")}
+    check(got == {"kg": "57.3", "smm": "21.5", "fat": "16.3", "pbf": "28.4", "bmr": "1255", "mla": "2.1", "fla": "1"} and A.input_value("#body-date") == "2026-02-03", f"paste filled the form {got}")
+    check("讀到 7 個數字" in A.inner_text("#body-msg") and A.locator("details.body-d[open]").count() == 2, "says how many it read; filled sections are open")
+    check(not body(A) and "0912345678" not in json.dumps(st_of(A)), "nothing saved before confirm; pasted text not stored")
+    A.click("[data-action=body-save]"); A.wait_for_timeout(300); check(body(A).get("2026-02-03", {}).get("mla") == 2.1, "pasted record saved")
+    A.evaluate("state.body={}; delete diet().weights['2026-02-03']; saveState(); render(); true"); A.wait_for_timeout(200)
     A.click("[data-action=body-new]")
     A.click("[data-action=body-save]"); check("至少要有體重" in A.inner_text("#body-msg"), "weight required")
     A.fill("[data-body=kg]", "72"); A.fill("[data-body=smm]", "500"); A.click("[data-action=body-save]")

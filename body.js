@@ -55,12 +55,98 @@ function bodyIssues(v) {
   return out;
 }
 
+/* ---------- 貼上文字 → 數字（不用 AI，直接在手機上認名稱和數字；貼上的文字不保存） ---------- */
+const BODY_PROMPT = L(`請讀這張 InBody（身體組成）報告，只列出數字，一行一項，格式是「名稱：數字 單位」，不要表格、不要說明。
+依序列：測量日期、體重、骨骼肌重、體脂肪重、體脂率、BMI、InBody 評分、基礎代謝率、內臟脂肪級別、腰圍、腰臀圍比、除脂體重、SMI、身體總水重、蛋白質重、礦物質重。
+再列各部位的肌肉和脂肪（公斤），例如「左手臂肌肉：2.1 kg」「左手臂脂肪：1.0 kg」，部位有左手臂、右手臂、軀幹、左腿、右腿。
+報告上沒有的項目就跳過。不要列出 ID、姓名、電話、身高、年齡。`, `Read this InBody (body composition) report and list only the numbers, one per line, as "Name: number unit". No tables, no explanations.
+In this order: Test date, Weight, Skeletal muscle mass, Body fat mass, Percent body fat, BMI, InBody score, Basal metabolic rate, Visceral fat level, Waist circumference, Waist-hip ratio, Fat-free mass, SMI, Total body water, Protein, Minerals.
+Then the muscle and fat of each body part in kg, like "Left arm muscle: 2.1 kg" and "Left arm fat: 1.0 kg", for left arm, right arm, trunk, left leg, right leg.
+Skip anything not on the report. Do not list the ID, name, phone number, height or age.`);
+// 名稱的各種寫法。null 是「長得像但不是」的（目標體重、體重控制…），先認走才不會被當成體重
+const BODY_WORDS = [
+  [null, '目標體重|理想體重|標準體重|建議體重|適當體重|體重控制|脂肪控制|肌肉控制|target weight|ideal weight|weight control|fat control|muscle control|身高|height|年齡|age\\b|肥胖度|obesity degree|細胞外水分比率?|ecw ?/ ?tbw|細胞[內外]水分?|[ie]cw'],
+  ['ffm', '除脂體重|去脂體重|fat[- ]free mass|lean body mass|ffm|lbm'],
+  ['kg', '體重|body weight|weight'],
+  ['smi', '骨骼肌質量指數|骨骼肌指數|skeletal muscle index|smi'],
+  ['smm', '骨骼肌重量?|骨骼肌量|骨骼肌肉量|骨骼肌|skeletal muscle mass|skeletal muscle|smm'],
+  ['pbf', '體脂肪?率|體脂肪?百分比|percent body fat|body fat percentage|body fat ?%|pbf'],
+  ['vfl', '內臟脂肪(?:級別|等級|指數|水平|程度)?|visceral fat(?: level| area)?|vfl'],
+  ['fat', '體脂肪重量?|體脂肪量|體脂肪|脂肪重量?|脂肪量|body fat mass|fat mass|bfm'],
+  ['bmi', '身體質量指數|bmi'],
+  ['score', 'inbody ?評分|inbody ?分數|inbody ?score|健康評分|身體評分|評分'],
+  ['bmr', '基礎代謝率?|basal metabolic rate|bmr'],
+  ['whr', '腰臀圍?比|waist[- ](?:to[- ])?hip ratio|whr'],
+  ['waist', '腰圍|waist circumference|waist'],
+  ['water', '身體總水重|身體總水分|總水分|體水分|total body water|tbw'],
+  ['protein', '蛋白質重?|protein'],
+  ['mineral', '礦物質重?|無機鹽|minerals?'],
+];
+const BODY_PART_WORDS = [['la', '左手臂|左上肢|左臂|左手|left arm'], ['ra', '右手臂|右上肢|右臂|右手|right arm'], ['tr', '軀幹|躯幹|trunk'], ['ll', '左腿|左下肢|左腳|left leg'], ['rl', '右腿|右下肢|右腳|right leg']];
+const BODY_RANGE = Object.fromEntries(BODY_FIELDS.map(([k, , , lo, hi]) => [k, [lo, hi]]));
+function parseBodyText(text) {
+  const t = String(text || '').slice(0, 20000).normalize('NFKC').replace(/[*_`#>|]/g, ' ').replace(/kg\s*\/\s*m\s*[2²]/gi, ' ').replace(/(\d),(\d{3})(?!\d)/g, '$1$2');
+  const out = {}, today = todayKey();
+  let date = '';
+  const dm = t.match(/(20\d\d)\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})/);
+  if (dm) { const d = `${dm[1]}-${pad2(+dm[2])}-${pad2(+dm[3])}`; if (d <= today && !Number.isNaN(Date.parse(d))) date = d; }
+  // 一段文字裡第一個落在合理範圍的數字；noPct：後面接 % 的不要（各部位的「98%」是跟標準比，不是公斤）
+  const num = (str, k, noPct) => {
+    for (const m of str.matchAll(/(\d+(?:[.,]\d+)?)\s*(%?)/g)) {
+      const v = parseFloat(m[1].replace(',', '.'));
+      if (noPct && m[2]) continue;
+      if (v >= BODY_RANGE[k][0] && v <= BODY_RANGE[k][1]) return v;
+    }
+    return null;
+  };
+  const put = (k, v) => { if (v != null && out[k] == null) out[k] = v; };
+  const find = (line, words) => { // 這一行出現了哪些名稱：長的先認，位置不重疊
+    const hits = [];
+    for (const [k, re] of words) for (const m of line.matchAll(new RegExp(re, 'gi'))) hits.push({ k, a: m.index, b: m.index + m[0].length });
+    hits.sort((x, y) => (y.b - y.a) - (x.b - x.a) || x.a - y.a);
+    const keep = [];
+    for (const h of hits) if (!keep.some((o) => h.a < o.b && o.a < h.b)) keep.push(h);
+    return keep.sort((x, y) => x.a - y.a);
+  };
+  const KIND = [['m', '肌肉|muscle|lean'], ['f', '脂肪|fat']];
+  const lines = t.split(/\n/).map((l) => l.replace(/\(?\d{4}\s*[-/.年]\s*\d{1,2}\s*[-/.月]\s*\d{1,2}日?\)?/g, ' '));
+  let cols = []; // 各部位那一段的標題說的是肌肉、脂肪，還是兩欄都有
+  lines.forEach((line, i) => {
+    const parts = find(line, BODY_PART_WORDS);
+    if (parts.length) {
+      parts.forEach((pt, j) => {
+        const seg = line.slice(pt.b, parts[j + 1] ? parts[j + 1].a : undefined);
+        const head = line.slice(j ? parts[j - 1].b : 0, pt.a); // 「肌肉 左手臂：2.1」這種寫在前面的
+        const kinds = find(seg, KIND);
+        if (kinds.length) kinds.forEach((kd, n) => put(kd.k + pt.k, num(seg.slice(kd.b, kinds[n + 1] ? kinds[n + 1].a : undefined), kd.k + pt.k, true)));
+        else {
+          const hk = find(head, KIND), order = hk.length ? [hk[hk.length - 1].k] : cols;
+          const nums = [...seg.matchAll(/(\d+(?:[.,]\d+)?)\s*(%?)/g)].filter((m) => !m[2]).map((m) => parseFloat(m[1].replace(',', '.')));
+          order.forEach((kd, n) => { const k = kd + pt.k, v = nums[n]; if (v != null && v >= BODY_RANGE[k][0] && v <= BODY_RANGE[k][1]) put(k, v); });
+        }
+      });
+      return;
+    }
+    const hits = find(line, BODY_WORDS);
+    if (!/\d/.test(line)) { const kd = find(line, KIND); if (kd.length) cols = kd.map((x) => x.k).filter((v, n, a) => a.indexOf(v) === n); }
+    hits.forEach((h, j) => {
+      if (!h.k) return;
+      let v = num(line.slice(h.b, hits[j + 1] ? hits[j + 1].a : undefined), h.k);
+      // 名稱一行、數字在下一行
+      if (v == null && hits.length === 1 && !/\d/.test(line.slice(h.b)) && lines[i + 1] && /^\s*[:：]?\s*\d/.test(lines[i + 1]) && !find(lines[i + 1], BODY_WORDS).length) v = num(lines[i + 1], h.k);
+      put(h.k, v);
+    });
+  });
+  return { v: out, date };
+}
+
 /* ---------- 統計 → 身體組成 ---------- */
 let bodyMetric = 'smm';
 function bodyPickBtns() {
   if (!aiOn()) {
     return `
-    <button type="button" class="btn btn-primary btn-block" data-action="body-new" style="margin-top:10px">${L(`自己輸入`, `Enter it myself`)}</button>
+    <button type="button" class="btn btn-primary btn-block" data-action="body-paste" style="margin-top:10px">${L(`📋 貼上 AI 讀好的文字`, `📋 Paste text from your AI`)}</button>
+    <button type="button" class="link-btn small body-manual" data-action="body-new">${L(`自己輸入`, `Enter it myself`)}</button>
     ${!aiUid() ? L('<p class="small muted body-ai-note">登入雲端同步後，可以拍報告讓 AI 讀數字（限開通的帳號）。</p>', '<p class="small muted body-ai-note">Sign in to cloud sync to let AI read the numbers from a photo (invited accounts only).</p>') : ''}`;
   }
   return `
@@ -68,7 +154,7 @@ function bodyPickBtns() {
       <label class="btn btn-primary">${L(`📷 拍報告`, `📷 Take a photo`)}<input type="file" accept="image/*" capture="environment" class="vh" data-body-in></label>
       <label class="btn btn-ghost">${L(`🖼️ 相簿`, `🖼️ Photo library`)}<input type="file" accept="image/*" class="vh" data-body-in></label>
     </div>
-    <button type="button" class="link-btn small body-manual" data-action="body-new">${L(`自己輸入`, `Enter it myself`)}</button>
+    <div class="body-alt"><button type="button" class="link-btn small" data-action="body-paste">${L(`貼上文字`, `Paste text`)}</button><button type="button" class="link-btn small" data-action="body-new">${L(`自己輸入`, `Enter it myself`)}</button></div>
     <p class="small muted body-ai-note">${L(`報告照片會送到 Google 的 AI 讀數字，讀完不保存。報告上的 ID 如果是電話，可以先遮住再拍。`, `The photo goes to Google's AI to read the numbers and isn't kept. If the ID on the report is a phone number, cover it before taking the photo.`)}</p>`;
 }
 // 變化：骨骼肌變多、脂肪變少是好的；體重不分好壞
@@ -83,7 +169,7 @@ function bodyHtml() {
   const list = bodyList();
   if (!list.length) {
     return `<div class="card body-empty"><b>${L(`還沒有身體組成紀錄`, `No body composition records yet`)}</b>
-      <p class="small muted">${L(`拍一張 InBody 報告，AI 會讀出體重、骨骼肌、體脂率這些數字，你核對過再存。量幾次之後就看得到變化。`, `Take a photo of an InBody report and AI reads weight, skeletal muscle, body fat % and more. Check them before saving. After a few scans you'll see how things change.`)}</p>
+      <p class="small muted">${aiOn() ? L(`拍一張 InBody 報告，AI 會讀出體重、骨骼肌、體脂率這些數字，你核對過再存。量幾次之後就看得到變化。`, `Take a photo of an InBody report and AI reads weight, skeletal muscle, body fat % and more. Check them before saving. After a few scans you'll see how things change.`) : L(`把 InBody 報告拍給你常用的 AI 讀，再把它列出的數字整段貼上來，核對過就能存。量幾次之後就看得到變化。`, `Have the AI you use read your InBody report, then paste its list of numbers here. Check them and save. After a few scans you'll see how things change.`)}</p>
       ${bodyPickBtns()}</div>`;
   }
   const [date, now] = list[list.length - 1];
@@ -128,10 +214,15 @@ function openBodyForm(f, v = {}) {
   const date = f.date || todayKey();
   const segOpen = BODY_SEG.some(([k]) => v[k]), moreOpen = BODY_MORE.some(([k]) => v[k]);
   openModal(`
-    <div class="row"><h2 style="margin:0">${f.old ? L('修改紀錄', 'Edit record') : f.img ? L('核對報告', 'Check the report') : L('輸入報告', 'Enter a report')}</h2><span class="spacer"></span>
+    <div class="row"><h2 style="margin:0">${f.old ? L('修改紀錄', 'Edit record') : f.img ? L('核對報告', 'Check the report') : f.paste ? L('貼上報告', 'Paste a report') : L('輸入報告', 'Enter a report')}</h2><span class="spacer"></span>
       <button type="button" class="icon-btn" data-action="close-modal" aria-label="${L(`關閉`, `Close`)}">✕</button></div>
     ${f.img ? `<button type="button" class="body-img" data-action="body-zoom" aria-label="${L(`放大或縮小報告照片`, `Zoom the report photo`)}"><img src="${f.img}" alt="${L(`報告照片`, `Report photo`)}"></button>
       <p class="small muted body-vs">${L(`點照片可以放大。照片只用來讀數字，不會存起來。`, `Tap the photo to zoom. It's only used to read the numbers and isn't saved.`)}</p>` : ''}
+    ${f.paste ? `<div class="body-paste">
+      <p class="small muted">${L(`把報告照片丟給你常用的 AI（ChatGPT、Gemini、Claude…），請它列出數字，再把整段貼到這裡。`, `Give the report photo to the AI you use (ChatGPT, Gemini, Claude…), ask it to list the numbers, then paste the whole reply here.`)}</p>
+      <textarea id="body-text" rows="5" aria-label="${L(`AI 讀好的文字`, `Text from your AI`)}" placeholder="${L(`體重：57.3 kg&#10;骨骼肌重：21.5 kg&#10;體脂率：28.4 %&#10;…`, `Weight: 57.3 kg&#10;Skeletal muscle mass: 21.5 kg&#10;Body fat: 28.4 %&#10;…`)}">${esc(f.text || '')}</textarea>
+      <div class="btn-row"><button type="button" class="btn btn-ghost" data-action="body-prompt">${L(`複製 AI 指令`, `Copy AI prompt`)}</button><button type="button" class="btn btn-primary" data-action="body-parse">${L(`讀取並填入`, `Read and fill in`)}</button></div>
+    </div>` : ''}
     ${f.busy ? L('<p class="body-busy" role="status">✨ AI 讀報告中，大約 10–30 秒…</p>', '<p class="body-busy" role="status">✨ AI is reading the report, about 10–30 seconds…</p>') : `
     <p class="small body-msg" id="body-msg" role="status">${esc(f.msg || '')}</p>
     <label class="body-f"><span>${L(`測量日期`, `Date measured`)}</span><input class="inp" type="date" id="body-date" value="${date}" max="${todayKey()}"></label>
@@ -244,6 +335,21 @@ document.addEventListener('click', async (e) => {
     case 'body-new':
       openBodyForm({});
       break;
+    case 'body-paste':
+      openBodyForm({ paste: true });
+      $('#body-text').focus();
+      break;
+    case 'body-prompt':
+      try { await navigator.clipboard.writeText(BODY_PROMPT); toast(L('指令複製好了，連同報告照片一起貼給 AI', 'Prompt copied. Send it to your AI with the report photo')); }
+      catch (e) { $('#body-text').value = BODY_PROMPT; toast(L('不能自動複製，指令放在下面的框裡了，自己全選複製', 'Couldn\'t copy automatically. The prompt is in the box below; select all and copy it')); }
+      break;
+    case 'body-parse': {
+      const text = $('#body-text').value, got = parseBodyText(text), n = Object.keys(got.v).length;
+      if (!n) { const m = $('#body-msg'); m.textContent = L('讀不到數字。要有「體重：57.3」這樣的名稱和數字，可以按「複製 AI 指令」請 AI 照格式列', 'Couldn\'t find any numbers. It needs lines like "Weight: 57.3". Tap "Copy AI prompt" to get the right format'); m.classList.add('body-warn'); break; }
+      // 原本已經填的留著，貼上的蓋過去
+      openBodyForm({ ...bodyForm, paste: true, text, date: got.date || $('#body-date').value, msg: `${L(`讀到 ${n} 個數字${got.v.kg ? '' : '，但沒有體重'}，請對一下報告再儲存`, `Found ${n} numbers${got.v.kg ? '' : ', but no weight'}. Check them against the report, then save`)}` }, { ...bodyValues(), ...got.v });
+      break;
+    }
     case 'body-edit':
       if (state.body[el.dataset.date]) openBodyForm({ old: el.dataset.date, date: el.dataset.date }, state.body[el.dataset.date]);
       break;

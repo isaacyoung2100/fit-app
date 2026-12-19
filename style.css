@@ -1695,12 +1695,27 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 .ov-up-list .an-ex-w b { color: var(--good); }
 .ov-empty { margin-top: 14px; }
 .ov-groups { display: grid; gap: 10px; padding: 14px 16px; }
-.ov-g { display: grid; grid-template-columns: 4.5em 1fr 2.2em; align-items: center; gap: 10px; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+/* 各肌群：橫條有格線，最下面一排是組數刻度；黑色直線是前 4 週平均，右邊也寫出數字 */
+.ov-g { display: grid; grid-template-columns: 4.5em 1fr 4.4em; align-items: center; gap: 10px; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .ov-g > span:first-child { font-weight: 700; }
-.ov-g-track { position: relative; height: 12px; border-radius: 6px; background: var(--surface-2); }
-.ov-g-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: var(--accent); }
-.ov-g-track u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink-2); border-radius: 1px; }
-.ov-g b { text-align: right; }
+html[lang="en"] .ov-g { grid-template-columns: 5.6em 1fr 4.8em; gap: 8px; } /* 英文的肌群名稱比較長 */
+.ov-g-track { position: relative; height: 14px; border-radius: 3px; background-color: var(--surface-2);
+  background-image: linear-gradient(to right, color-mix(in srgb, var(--ink) 28%, transparent) 1px, transparent 1px); background-size: calc(100% / var(--n)) 100%;
+  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--ink) 28%, transparent); }
+.ov-g-track i { position: absolute; left: 0; top: 2px; bottom: 2px; border-radius: 0 4px 4px 0; background: var(--accent); }
+.ov-g-track u { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: var(--ink); border-radius: 2px; box-shadow: 0 0 0 1.5px var(--surface); }
+.ov-g-n { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; white-space: nowrap; }
+.ov-g-n b { font-size: calc(16px * var(--fs)); }
+.ov-g-n small { font-size: calc(11px * var(--fs)); color: var(--ink-3); font-weight: 600; }
+.ov-g-axis { cursor: default; margin-top: -4px; }
+.ov-g-ticks { position: relative; height: 1.2em; }
+.ov-g-ticks em { position: absolute; top: 0; transform: translateX(-50%); font-style: normal; font-size: calc(11px * var(--fs)); color: var(--ink-3); font-weight: 600; }
+.ov-g-ticks em:first-child { transform: none; }
+.ov-g-ticks em:last-child { transform: translateX(-100%); }
+.ov-g-legend { margin-top: 0; padding-top: 10px; border-top: 1px solid var(--line); }
+.an-ex-w b.ov-up { color: var(--good); }
+.an-ex-w b.ov-down { color: var(--danger); }
+.an-ex-w b.ov-flat { color: var(--ink-3); }
 .share-mode { margin-top: 8px; }
 
 /* ---------- 好友：列表一列一個人，互動都在點進去之後 ---------- */
@@ -1739,6 +1754,12 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 .body-empty { padding: 20px 16px; }
 .body-empty p { margin: 8px 0 4px; line-height: 1.6; }
 .body-manual { display: block; margin: 12px auto 0; }
+.body-alt { display: flex; justify-content: center; gap: 22px; margin-top: 12px; }
+.body-paste { margin: 10px 0 14px; padding: 12px; border-radius: 14px; background: var(--surface-2); }
+.body-paste p { margin: 0 0 8px; line-height: 1.5; }
+.body-paste textarea { width: 100%; min-height: 110px; }
+.body-paste .btn-row { margin-top: 8px; }
+.body-paste .btn { min-height: 44px; font-size: calc(14px * var(--fs)); padding: 0 8px; }
 .body-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .body-vs { margin: 8px 2px 0; }
 .body-seg { display: flex; margin-bottom: 10px; }
