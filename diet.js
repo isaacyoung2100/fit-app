@@ -1229,7 +1229,7 @@ function renderGoalBody() {
       <div class="goal-block" style="--tc:${TYPE_COLORS[tp.color]}">
         <div class="row goal-name">
           <button type="button" class="goal-color" data-action="diet-goal-color" data-t="${esc(t)}" aria-label="${L(`換顏色`, `Change color`)}"></button>
-          <input class="inp" data-gname="${esc(t)}" value="${esc(tp.name)}" maxlength="12" placeholder="${L(`類型名稱`, `Type name`)}">
+          <input class="inp" data-gname="${esc(t)}" value="${esc(tp.name)}" maxlength="12" placeholder="${L(`類型名稱`, `Type name`)}" aria-label="${L(`類型名稱`, `Type name`)}">
           ${g.order.length > 1 ? `<button type="button" class="icon-btn goal-del" data-action="diet-goal-deltype" data-t="${esc(t)}" aria-label="${L(`刪除這個類型`, `Delete this type`)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>` : ''}
         </div>
         <div class="goal-grid">

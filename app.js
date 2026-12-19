@@ -331,6 +331,15 @@ function applyTheme() {
   if (meta) meta.setAttribute('content', t === 'dark' ? '#0a0908' : t === 'cute' ? '#fff3ea' : '#e6e0d9');
   const fav = $('link[rel="icon"]'); // 瀏覽器分頁的小圖示：跟選單上的 App 圖示一樣
   if (fav) fav.setAttribute('href', `icons/${t === 'dark' ? 'gold' : t === 'cute' ? 'pets' : 'caramel'}-180.png`);
+  if (t === 'cute') keepMascots();
+}
+// 可愛主題的 Lulu、Mimi：有網路時先全部抓一次，sw.js 會存起來，沒訊號時每一頁的圖才都在
+function keepMascots() {
+  if (keepMascots.done || !navigator.onLine || !('serviceWorker' in navigator)) return;
+  keepMascots.done = true;
+  navigator.serviceWorker.ready.then(() => setTimeout(() => {
+    for (const n of ['lulu', 'mimi', 'lulu-avatar', 'mimi-avatar']) new Image().src = `mascots/${n}.png`;
+  }, 2500)).catch(() => {});
 }
 function setTheme(v) {
   try { localStorage.setItem(THEME_KEY, v); } catch (e) { /* 無痕模式存不了就只套這次 */ }
@@ -2621,8 +2630,8 @@ function planEditorHtml() {
     return `
       <div class="card ${dayCls(d)}" style="border-left:6px solid var(--day)">
         <div class="row">
-          <input class="inp" data-pe="day-name" data-d="${di}" value="${esc(d.name)}" placeholder="${L(`名稱`, `Name`)}" maxlength="20" style="flex:1.2">
-          <input class="inp" data-pe="day-focus" data-d="${di}" value="${esc(d.focus)}" placeholder="${L(`重點（選填）`, `Focus (optional)`)}" maxlength="30" style="flex:1.5">
+          <input class="inp" data-pe="day-name" data-d="${di}" value="${esc(d.name)}" placeholder="${L(`名稱`, `Name`)}" aria-label="${L(`名稱`, `Name`)}" maxlength="20" style="flex:1.2">
+          <input class="inp" data-pe="day-focus" data-d="${di}" value="${esc(d.focus)}" placeholder="${L(`重點（選填）`, `Focus (optional)`)}" aria-label="${L(`重點（選填）`, `Focus (optional)`)}" maxlength="30" style="flex:1.5">
         </div>
         <div class="row" style="margin-top:8px">
           <div class="color-dots">${colors}</div>
@@ -2651,10 +2660,10 @@ function planEditorHtml() {
   const notes = p.notes.map((n, ni) => `
     <div class="card">
       <div class="row">
-        <input class="inp" data-pe="note-title" data-n="${ni}" value="${esc(n.title)}" placeholder="${L(`標題`, `Title`)}" maxlength="30" style="flex:1">
+        <input class="inp" data-pe="note-title" data-n="${ni}" value="${esc(n.title)}" placeholder="${L(`標題`, `Title`)}" aria-label="${L(`標題`, `Title`)}" maxlength="30" style="flex:1">
         <button type="button" class="icon-btn danger" data-action="note-del" data-n="${ni}" aria-label="${L(`刪除說明`, `Delete note`)}">✕</button>
       </div>
-      <textarea data-pe="note-body" data-n="${ni}" placeholder="${L(`內容`, `Text`)}" style="margin-top:8px;min-height:140px">${esc(n.body)}</textarea>
+      <textarea data-pe="note-body" data-n="${ni}" placeholder="${L(`內容`, `Text`)}" aria-label="${L(`內容`, `Text`)}" style="margin-top:8px;min-height:140px">${esc(n.body)}</textarea>
     </div>`).join('');
 
   return `
@@ -2665,8 +2674,8 @@ function planEditorHtml() {
         <button type="button" class="btn btn-primary" data-action="plan-done">${L(`完成`, `Done`)}</button>
       </div>
       <p class="small muted" style="margin:6px 0 10px">${L(`修改會自動儲存，過去的紀錄不受影響。`, `Changes save automatically. Past records aren't affected.`)}</p>
-      <input class="inp" data-pe="title" value="${esc(p.title)}" placeholder="${L(`課表名稱`, `Program name`)}" maxlength="40">
-      <input class="inp" data-pe="subtitle" value="${esc(p.subtitle)}" placeholder="${L(`說明（選填）`, `Description (optional)`)}" maxlength="80" style="margin-top:8px">
+      <input class="inp" data-pe="title" value="${esc(p.title)}" placeholder="${L(`課表名稱`, `Program name`)}" aria-label="${L(`課表名稱`, `Program name`)}" maxlength="40">
+      <input class="inp" data-pe="subtitle" value="${esc(p.subtitle)}" placeholder="${L(`說明（選填）`, `Description (optional)`)}" aria-label="${L(`說明（選填）`, `Description (optional)`)}" maxlength="80" style="margin-top:8px">
     </div>
     <div class="section-title">${L(`訓練日（依順序輪流）`, `Training days (in rotation)`)}</div>
     ${days}

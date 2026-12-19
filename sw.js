@@ -1,9 +1,11 @@
 // 離線快取：頁面先拿網路上的最新版，沒網路（健身房收訊差）時用快取。
 const CACHE = 'gymlog-v6';
 const ASSETS = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+// 「我的」裡選主畫面圖示的八張小圖：順便存，少了哪張不影響安裝
+const ICONS = ['caramel', 'gold', 'pets', 'navy', 'forest', 'lavender', 'red', 'graphite'].map((k) => `./icons/${k}-180.png`);
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS).then(() => Promise.all(ICONS.map((u) => c.add(u).catch(() => {}))))));
   self.skipWaiting();
 });
 
@@ -39,6 +41,20 @@ self.addEventListener('fetch', (e) => {
       return;
     }
     e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }));
+    return;
+  }
+  // 自己網站上的圖（可愛主題的 Lulu、Mimi、主畫面圖示）：先用存著的，同時在背景更新。
+  // 瀏覽器自己只會留一小時，不存的話在沒訊號的健身房打開，圖會全部破掉
+  if (/\.(png|webp|svg)$/.test(new URL(req.url).pathname)) {
+    e.respondWith(caches.open(CACHE).then((c) => c.match(req).then((hit) => {
+      const fresh = fetch(req).then((res) => {
+        if (res.ok) c.put(req, res.clone());
+        return res;
+      });
+      if (!hit) return fresh;
+      e.waitUntil(fresh.catch(() => {}));
+      return hit;
+    })));
     return;
   }
   e.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
