@@ -31,6 +31,7 @@ const TOMB_KEEP = 90 * 864e5;  // 刪除名單留這麼久：裝置離線超過�
 const FULL_EVERY = 30 * 864e5; // 保險：每隔這麼久整包重讀一次，修掉任何對不起來的地方
 
 let fb = null;        // Firebase 模組
+let sdkFailed = false; // Firebase 載入失敗（不是還在載）
 let auth = null, db = null;
 let user = null;      // 登入的人
 let space = null;     // { uid, own, name }：目前同步的那一份資料
@@ -1341,11 +1342,26 @@ function showFeedbackList() {
     <button type="button" class="btn btn-block" data-action="close-modal" style="margin-top:8px">${L(`關閉`, `Close`)}</button>`);
 }
 
+let fbWait = null;
 document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-action^="cloud-fb"]');
   if (!el) return;
   e.preventDefault();
-  if (!fb || !db) { toast(L('連不上伺服器，請寄信到 isaaclab.dev@gmail.com', 'Can\'t reach the server. Please email isaaclab.dev@gmail.com')); return; }
+  if (!fb || !db) {
+    // 還在載入（網路慢）：先說載入中，載好自動接著做；真的載不到才請對方寄信
+    const dead = () => toast(L('連不上伺服器，請寄信到 isaaclab.dev@gmail.com', 'Can\'t reach the server. Please email isaaclab.dev@gmail.com'));
+    if (sdkFailed || !FIREBASE_CONFIG) { dead(); return; }
+    if (fbWait) return; // 已經在等了，連按不重複
+    toast(L('載入中，請稍等…', 'Loading, one moment…'));
+    const t0 = Date.now();
+    fbWait = setInterval(() => {
+      const ready = fb && db;
+      if (!ready && !sdkFailed && Date.now() - t0 < 30000) return;
+      clearInterval(fbWait); fbWait = null;
+      if (ready) el.isConnected ? el.click() : (el.dataset.action === 'cloud-fb' && openFeedback()); else dead();
+    }, 200);
+    return;
+  }
   switch (el.dataset.action) {
     case 'cloud-fb': openFeedback(); break;
     case 'cloud-fb-kind':
@@ -1403,6 +1419,7 @@ if (FIREBASE_CONFIG && !soc) {
     a.onAuthStateChanged(auth, (u) => { onUser(u).catch((x) => console.warn('sync user', x)); refreshCard(); checkDeleteLink(); });
   } catch (e) {
     console.warn('cloud load', e);
+    sdkFailed = true;
     const card = $('#cloud-card');
     if (card) card.innerHTML = L('<p class="small muted">雲端同步載入失敗（可能沒網路），紀錄先存在這支手機，連上網重開就會同步。</p>', '<p class="small muted">Cloud sync didn\'t load (maybe no internet). Records are saved on this phone and will sync when you reopen online.</p>');
   }

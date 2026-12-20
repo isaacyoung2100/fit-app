@@ -24,6 +24,22 @@ def all_feedback():
 
 with sync_playwright() as p:
     b = p.chromium.launch(channel="chrome")
+    # 0 網路慢：登入用的程式還沒載完就按，先說載入中，載好自己打開；真的載不到才請對方寄信
+    cs = b.new_context(viewport={"width": 390, "height": 844}); cs.add_init_script(EMU)
+    S = cs.new_page(); S.route("**/firebase-firestore.js", lambda r: (time.sleep(4), r.continue_()))
+    S.goto(URL + "#welcome"); S.wait_for_selector("#welcome [data-action=cloud-fb]")
+    S.locator("#welcome [data-action=cloud-fb]").click(); S.wait_for_timeout(300)
+    ck("載入中" in S.inner_text("#toast") and S.locator("#fb-text").count() == 0, "slow: says loading " + S.inner_text("#toast"))
+    S.locator("#welcome [data-action=cloud-fb]").click()  # 等的時候再按一次不會開兩個
+    S.wait_for_selector("#fb-text", timeout=20000); S.wait_for_timeout(600)
+    ck(S.locator("#fb-text").count() == 1, "slow: opens by itself once loaded")
+    cs.close()
+    cs = b.new_context(viewport={"width": 390, "height": 844}); cs.add_init_script(EMU)
+    S = cs.new_page(); S.route("**/firebase-firestore.js", lambda r: r.abort())
+    S.goto(URL + "#welcome"); S.wait_for_timeout(1500)
+    S.locator("#welcome [data-action=cloud-fb]").click(); S.wait_for_timeout(300)
+    ck("連不上伺服器" in S.inner_text("#toast"), "load failed: asks to email " + S.inner_text("#toast"))
+    cs.close()
     # 1 沒登入，從首頁的連結送出
     c0 = b.new_context(viewport={"width": 390, "height": 844}); c0.add_init_script(EMU)
     L = c0.new_page(); L.goto(URL + "#welcome"); L.wait_for_timeout(1500)
