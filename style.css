@@ -1692,7 +1692,6 @@ dialog .pi-day { margin: 0 0 10px; padding: 12px 14px; box-shadow: none; }
 .ov-stats .k small { display: block; font-size: calc(11px * var(--fs)); font-weight: 800; }
 .ov-up { color: var(--good); }
 .ov-down { color: var(--danger); }
-.ov-vs { margin: 6px 4px 0; }
 .ov-up-list .an-ex-w b { color: var(--good); }
 .ov-empty { margin-top: 14px; }
 .ov-groups { display: grid; gap: 10px; padding: 14px 16px; }
@@ -2439,7 +2438,7 @@ html.is-new body, html.is-setup body { padding-bottom: 0; }
 
   /* 統計、我的：desk.js 的 deskLayout() 把內容搬進兩欄 */
   .desk-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
-  .stats + .desk-cols, .an-stats + .desk-cols, .ov-vs + .desk-cols { margin-top: 16px; }
+  .stats + .desk-cols, .an-stats + .desk-cols { margin-top: 16px; }
   .desk-col { min-width: 0; }
   .desk-hist > .desk-col:first-child { position: sticky; top: calc(var(--nav) + 24px); } /* 右邊的紀錄很長：日曆留在畫面上 */
   .desk-col > .section-title:first-child { margin-top: 4px; }
@@ -2469,3 +2468,36 @@ html.is-new body, html.is-setup body { padding-bottom: 0; }
 .fb-list { display: flex; flex-direction: column; gap: 10px; max-height: 60vh; overflow: auto; }
 .fb-item { margin: 0; }
 .fb-body { margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------- 最小的手機（寬度 339 以下）：一排三格、選圖示、底部選單都不超出畫面 ---------- */
+@media (max-width: 339px) {
+  .stats, .ov-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .stat { padding: 12px 8px; }
+  .stats .stat .v, .ov-stats .stat .v { font-size: calc(18px * var(--fs)); letter-spacing: -.02em; }
+  .icon-pick { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .icon-opt { font-size: 11.5px; }
+  .tabbar svg { padding-left: 10px; padding-right: 10px; }
+}
+
+/* 電腦版：身體組成的新增按鈕不用拉滿整張卡 */
+@media (min-width: 900px) and (min-height: 480px) {
+  .body-empty > .btn-block { display: block; width: auto; min-width: 300px; max-width: 360px; margin-left: auto; margin-right: auto; }
+  .body-empty > .mf-photo-btns { max-width: 520px; margin-left: auto; margin-right: auto; }
+  .body-empty { text-align: center; padding: 36px 24px; }
+}
+
+/* 訓練紀錄最上面：本週幾次 + 分享，收成一列（電腦版頁首已經有，整列不顯示） */
+.h-top { display: flex; align-items: center; gap: 10px; margin: 0 2px; }
+.h-week { flex: 1; min-width: 0; }
+.h-week > div { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.h-week em { display: block; margin-top: 3px; font-style: normal; font-size: calc(12px * var(--fs)); font-weight: 700; color: var(--accent-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.h-week span { font-size: calc(13px * var(--fs)); font-weight: 700; color: var(--ink-2); margin-right: 2px; }
+.h-week b { font-size: calc(24px * var(--fs)); font-weight: 800; line-height: 1; }
+.h-week small { font-size: calc(14px * var(--fs)); font-weight: 600; color: var(--ink-3); }
+[data-theme="dark"] .h-week b { color: var(--accent-2); }
+.h-top .share-open { flex: none; margin: 0; min-height: 40px; padding: 0 14px; font-size: calc(14px * var(--fs)); }
+.h-top + .section-title { margin-top: 14px; }
+@media (min-width: 900px) and (min-height: 480px) { body.dk-page .h-top { display: none; } }
+/* 我的：收起來的「休息與通知」「字體、語言、圖示」 */
+.me-link + .me-fold, .theme-pick + .me-fold { margin-top: 10px; }
+.me-fold-body > .me-opts { margin: 0; padding: 12px 2px 0; }

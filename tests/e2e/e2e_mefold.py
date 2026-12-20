@@ -1,4 +1,4 @@
-"""我的：運動、外觀直接展開，其他收起來點開；登出、刪除帳號在最下面"""
+"""我的：課表、外觀直接看得到，其他（含休息與通知、字體語言圖示）收起來點開；登出、刪除帳號在最下面"""
 from common import *  # noqa: F401,F403
 http("DELETE", f"{AUTH}/emulator/v1/projects/demo-gymlog/accounts")
 with sync_playwright() as p:
@@ -9,7 +9,14 @@ with sync_playwright() as p:
     A.evaluate("sessionStorage.removeItem('fitapp.meopen'); meOpen = new Set(); render()"); A.wait_for_timeout(300)
     opened = lambda: A.evaluate("[...document.querySelectorAll('details.me-fold')].filter(d => d.open).map(d => d.dataset.fold)")
     check(opened() == ["acct"], f"signed out: only account open {opened()}")
-    check(A.locator("[data-action=theme]").first.is_visible() and A.locator("#rest-sec").is_visible(), "training and look always open")
+    check(A.locator("[data-action=theme]").first.is_visible() and A.locator("[data-action=me-view][data-v=plan]").is_visible(), "program and themes always visible")
+    check(not A.locator("#rest-sec").is_visible() and not A.locator("[data-action=font-size]").first.is_visible(), "rest and text size folded")
+    A.click("details[data-fold=rest] > summary"); A.select_option("#rest-sec", "120"); A.wait_for_timeout(200)
+    check("2 分鐘" in A.inner_text("details[data-fold=rest] > summary"), "rest summary follows the choice: " + A.inner_text("details[data-fold=rest] > summary").replace("\n", " "))
+    A.click("details[data-fold=look] > summary"); A.locator("[data-action=font-size]").last.click(); A.wait_for_timeout(300)
+    check(A.locator("[data-action=font-size]").first.is_visible() and "特大" in A.inner_text("details[data-fold=look] > summary"), "look stays open after choosing, summary updates")
+    A.locator("[data-action=font-size]").nth(1).click(); A.wait_for_timeout(200)
+    A.click("details[data-fold=rest] > summary"); A.click("details[data-fold=look] > summary"); A.wait_for_timeout(200)
     check(not A.locator("[data-action=wipe]").is_visible() and not A.locator("[data-action=export]").is_visible(), "wipe/export hidden until opened")
     A.screenshot(path=OUT / "me_signed_out.png", full_page=True)
     A.click("details[data-fold=more] > summary"); A.wait_for_timeout(200)

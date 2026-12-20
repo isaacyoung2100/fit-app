@@ -1002,6 +1002,9 @@ function friendTrainHtml(uid, l, sh) {
   const w = sh.wk[sh.wk.length - 1] || { n: 0, sets: 0, vol: 0, g: {} };
   const mon = ymd(startOfWeek(Date.now()));
   const done = sh.list.filter((x) => (x.k === 's' || x.p) && x.d >= mon).length;
+  // 已經連續幾週達標：本週達標才算本週，往前看到沒達標那週為止（對方只分享最近 12 週）
+  let streak = sh.goal && done >= sh.goal ? 1 : 0, full = !!sh.goal;
+  for (let i = sh.wk.length - 2; i >= 0 && full; i--) { if (sh.wk[i].n >= sh.goal) streak++; else full = false; }
   const maxSets = Math.max(1, ...sh.wk.map((x) => x.sets));
   const weeks = sh.wk.map((x, i) => `<div class="frd-wk${i === sh.wk.length - 1 ? ' now' : ''}" title="${L(`${wkLabel(x.w)} 那週 ${x.sets} 組`, `Week of ${wkLabel(x.w)}: ${x.sets} sets`)}"><span class="num">${x.sets || ''}</span><i style="height:${Math.round((x.sets / maxSets) * 100)}%"></i><small>${i === sh.wk.length - 1 ? L('本週', 'This week') : wkLabel(x.w)}</small></div>`).join('');
   const g4 = {};
@@ -1012,7 +1015,7 @@ function friendTrainHtml(uid, l, sh) {
   return `
     <div class="stats frd-stats">
       <div class="stat"><div class="v num">${done}<span class="muted" style="font-size:calc(14px * var(--fs))"> / ${sh.goal}</span></div><div class="k">${L(`本週次數`, `Workouts this week`)}</div></div>
-      <div class="stat"><div class="v num">${w.sets}</div><div class="k">${L(`本週組數`, `Sets this week`)}</div></div>
+      <div class="stat"><div class="v num">${streak}${full && streak >= 12 ? '+' : ''}<span class="muted" style="font-size:calc(14px * var(--fs))"> ${L(`週`, `wk`)}</span></div><div class="k">${L(`連續達標`, `On target in a row`)}</div></div>
       <div class="stat"><div class="v num">${w.vol >= 10000 ? `${r1(w.vol / 1000)}k` : w.vol}</div><div class="k">${L(`本週訓練量 ${sh.vu}`, `Volume this week ${sh.vu}`)}</div></div>
     </div>
     <div class="section-title">${L(`最近 12 週的組數`, `Sets in the last 12 weeks`)}</div>

@@ -38,7 +38,7 @@ with sync_playwright() as p:
     A.route("https://www.gstatic.com/firebasejs/**", lambda r: r.abort())
     m = measure("firebase blocked", 3); check(m < 500, f"shown without Firebase in {m:.0f} ms")
     check(A.evaluate("window.cloud.social.get().cached === true"), "using cached data while connecting")
-    A.click(".fr-row-btn"); A.wait_for_timeout(200); check("本週組數" in A.inner_text("#view"), "detail opens from cache")
+    A.click(".fr-row-btn"); A.wait_for_timeout(200); check("連續達標" in A.inner_text("#view"), "detail opens from cache")
     A.click("[data-action=fr-poke]"); check("還在連線" in A.inner_text("#toast"), "writes wait: " + A.inner_text("#toast"))
     A.unroute("https://www.gstatic.com/firebasejs/**")
     m = measure("normal", 5); check(m < 500, f"under 0.5 s: {m:.0f}")

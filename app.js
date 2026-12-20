@@ -547,6 +547,21 @@ function thisWeekSessions() {
   return state.sessions.filter((s) => s.startedAt >= start);
 }
 // 本週練了幾次：重訓 + 課表裡其他運動日記的運動
+// 已經連續幾週達標（每週次數 ≥ 課表天數）：本週達標了就算進去，還沒達標不會歸零
+function weekStreak(now = Date.now()) {
+  const goal = perWeek();
+  if (!goal) return 0;
+  const cnt = new Map();
+  const add = (t) => { const k = startOfWeek(t).getTime(); cnt.set(k, (cnt.get(k) || 0) + 1); };
+  for (const s of state.sessions) add(s.startedAt);
+  for (const a of planActs()) add(dateFromKey(a.date).getTime());
+  let k = startOfWeek(now), n = (cnt.get(k.getTime()) || 0) >= goal ? 1 : 0;
+  for (;;) {
+    k = startOfWeek(k.getTime() - 3 * 864e5); // 往前一週（減 3 天再對齊週一，不怕日光節約時間）
+    if ((cnt.get(k.getTime()) || 0) < goal) return n;
+    n++;
+  }
+}
 function weekDone() {
   const from = ymd(startOfWeek(Date.now()));
   return thisWeekSessions().length + planActs().filter((a) => a.date >= from).length;
@@ -1292,11 +1307,12 @@ function restNotifyHint() {
   }
   return pushPossible() ? L('切到別的 App 或鎖螢幕時，休息結束會跳通知（要有網路）', 'When you switch apps or lock the screen, you get a notification when rest ends (needs internet)') : L('切到別的 App 時跳系統通知，螢幕鎖住時可能收不到', 'Shows a notification when you switch apps. You may not get it when the screen is locked');
 }
+const restSum = () => L(`休息 ${restLabel(state.restSec)} · 切到別的 App 也提醒`, `${restLabel(state.restSec)} rest · alerts in other apps`);
 function restCardHtml() {
   const opts = [...new Set([...REST_OPTS, state.restSec])].sort((a, b) => a - b)
     .map((s) => `<option value="${s}"${s === state.restSec ? ' selected' : ''}>${restLabel(s)}</option>`).join('');
   return `
-    <div class="card feat-card">
+    <div class="feat-card">
       <div class="feat-row">
         <label class="feat-main" for="rest-sec"><b>${L(`組間休息`, `Rest between sets`)}</b><small>${L(`打勾完成一組後開始倒數，時間到會跳提醒`, `Counts down after you tick a set and alerts you when time's up`)}</small></label>
         <select id="rest-sec" class="btn btn-ghost rest-sel">${opts}</select>
@@ -1752,7 +1768,7 @@ function renderHistory() {
   if (!sessions.length && !acts.length) {
     return `<div class="empty"><b>${L(`還沒有紀錄`, `No records yet`)}</b>${L(`練完第一次之後，紀錄會出現在這裡`, `Your records show up here after your first workout`)}</div>`;
   }
-  const totalSets = sessions.reduce((n, s) => n + sessionSetCount(s), 0);
+
   const days = prog().days;
   if (histDay !== 'all' && histDay !== 'act' && !days.some((d) => d.id === histDay)) histDay = 'all';
   // 重訓和其他運動混在一起，依時間排（新到舊）；其他運動用那天中午當時間
@@ -1797,16 +1813,12 @@ function renderHistory() {
       ${acts.length ? `<button type="button" class="pick pick-act ${histDay === 'act' ? 'active' : ''}" data-action="hist-day" data-v="act">${L(`其他運動`, `Other activities`)}</button>` : ''}
     </div>` : '';
   const list = (shown.length ? monthHtml + more : `<div class="empty small">${histDay === 'act' ? L('還沒有其他運動的紀錄', 'No other activities yet') : L('這個課表還沒有紀錄', 'Nothing logged for this program day yet')}</div>`);
-  const weekStart = ymd(startOfWeek(Date.now()));
-  const weekActs = acts.filter((a) => a.date >= weekStart).length;
 
   return `
-    <div class="stats">
-      <div class="stat"><div class="v">${weekDone()}<span class="muted" style="font-size:calc(14px * var(--fs))"> / ${perWeek()}</span></div><div class="k">${L(`本週訓練`, `Workouts this week`)}</div></div>
-      <div class="stat"><div class="v">${weekActs}</div><div class="k">${L(`本週其他運動`, `Other activities this week`)}</div></div>
-      <div class="stat"><div class="v">${totalSets}</div><div class="k">${L(`累計組數`, `Total sets`)}</div></div>
+    <div class="h-top">
+      <div class="h-week"><div><span>${L(`本週訓練`, `This week`)}</span><b class="num">${weekDone()}</b><small> / ${perWeek()}${L(` 次`, ``)}</small></div>${weekStreak() >= 2 ? `<em>${L(`🔥 已連續 ${weekStreak()} 週達標`, `🔥 ${weekStreak()} weeks on target in a row`)}</em>` : ''}</div>
+      <button type="button" class="btn btn-ghost share-open" data-action="train-share">${L(`分享訓練成果`, `Share results`)}</button>
     </div>
-    <button type="button" class="btn btn-ghost btn-block share-open" data-action="train-share">${L(`分享訓練成果（今天、昨天、本週、本月）`, `Share workout results (today, yesterday, this week, this month)`)}</button>
     <div class="section-title">${L(`最近 12 週`, `Last 12 weeks`)}</div>
     <div class="card">${heatHtml()}</div>
     <div class="section-title">${L(`每次紀錄`, `Every workout`)}</div>
@@ -2011,7 +2023,12 @@ function overviewData(now = Date.now()) {
   const grp = (ss) => { const g = {}; for (const s of ss) for (const it of s.items) { const k = exById(it.exId).group; g[k] = (g[k] || 0) + it.sets.length; } return g; };
   const gw = grp(week), g4 = grp(all.filter((s) => s.startedAt >= addDays(mon, -28).getTime() && s.startedAt < mon));
   const groups = GROUPS.filter((g) => gw[g] || g4[g]).map((g) => ({ g, now: gw[g] || 0, avg: (g4[g] || 0) / 4 }));
-  return { week: sum(week), lastWeek: sum(lastWeek), up, down, stuck, idle, gain4, groups, goal: perWeek(), acts: (state.activities || []).filter((a) => a.date >= ymd(mon)).length };
+  // 本月：破紀錄的動作數、訓練量（跟上個月同一段日子比，月中才不會永遠輸給整個上月）
+  const d0 = new Date(now), m0 = new Date(d0.getFullYear(), d0.getMonth(), 1).getTime(), pm0 = new Date(d0.getFullYear(), d0.getMonth() - 1, 1).getTime();
+  const inMonth = all.filter((s) => s.startedAt >= m0);
+  const vol = (ss) => ss.reduce((n, s) => n + sessionVolume(s, state.unit), 0);
+  const month = { n: inMonth.length, prs: periodPrs(inMonth, m0).length, vol: vol(inMonth), lastVol: vol(all.filter((s) => s.startedAt >= pm0 && s.startedAt < Math.min(m0, pm0 + (now - m0)))) };
+  return { month, week: sum(week), lastWeek: sum(lastWeek), up, down, stuck, idle, gain4, groups, goal: perWeek(), acts: (state.activities || []).filter((a) => a.date >= ymd(mon)).length };
 }
 
 function exOverviewHtml() { // 不能叫 overviewHtml：diet.js 的飲食體重頁已經用了（共用全域）
@@ -2021,17 +2038,17 @@ function exOverviewHtml() { // 不能叫 overviewHtml：diet.js 的飲食體重�
       <span class="an-ex-name">${esc(exById(id).name)}${sub ? `<small>${sub}</small>` : ''}</span>
       <span class="an-ex-w num">${right}</span><span class="chev" aria-hidden="true">›</span>
     </button>`;
-  const delta = (a, b, fmt = (v) => v) => (b ? (a > b ? `<small class="ov-up">▲ ${fmt(a - b)}</small>` : a < b ? `<small class="ov-down">▼ ${fmt(b - a)}</small>` : L('<small class="muted">持平</small>', '<small class="muted">no change</small>')) : '');
-  const W = O.week, LW = O.lastWeek;
+  const W = O.week, M = O.month;
+  const mPct = M.lastVol ? Math.round((M.vol / M.lastVol - 1) * 100) : null;
+  const mDelta = mPct == null ? '' : `<small class="${mPct > 0 ? 'ov-up' : mPct < 0 ? 'ov-down' : 'muted'}">${L(`比上月同期 ${mPct > 0 ? '+' : mPct < 0 ? '−' : ''}${Math.abs(mPct)}%`, `${mPct > 0 ? '+' : mPct < 0 ? '−' : ''}${Math.abs(mPct)}% vs last`)}</small>`;
   const head = `
     <div class="an-stats ov-stats">
-      <div class="stat"><div class="v num">${W.n}<small> ${L(`/ ${O.goal} 次`, `/ ${O.goal}`)}</small></div><div class="k">${L(`本週訓練 ${delta(W.n, LW.n)}`, `Workouts this week ${delta(W.n, LW.n)}`)}</div></div>
-      <div class="stat"><div class="v num">${W.sets}<small> ${L(`組`, `sets`)}</small></div><div class="k">${L(`本週組數 ${delta(W.sets, LW.sets)}`, `Sets this week ${delta(W.sets, LW.sets)}`)}</div></div>
-      <div class="stat"><div class="v num">${fmtVolume(W.vol)}<small> ${state.unit}</small></div><div class="k">${L(`本週訓練量 ${delta(W.vol, LW.vol, fmtVolume)}`, `Volume this week ${delta(W.vol, LW.vol, fmtVolume)}`)}</div></div>
-    </div>
-    <p class="small muted ov-vs">${L(`▲▼ 跟上週整週比`, `▲▼ vs. all of last week`)}${LW.n ? `${L(`（上週 ${LW.n} 次、${LW.sets} 組）`, ` (last week: ${LW.n} workouts, ${LW.sets} sets)`)}` : ''}</p>`;
+      <div class="stat" data-ov="prs"><div class="v num">${M.prs}<small> ${L(`個`, ``)}</small></div><div class="k">${L(`本月破紀錄`, `PRs this month`)}</div></div>
+      <div class="stat" data-ov="up"><div class="v num">${O.up.length}<small> ${L(`個動作`, ``)}</small></div><div class="k">${L(`本週變重`, `Heavier this week`)}</div></div>
+      <div class="stat" data-ov="vol"><div class="v num">${fmtVolume(M.vol)}<small> ${state.unit}</small></div><div class="k">${L(`本月訓練量`, `Month volume`)} ${mDelta}</div></div>
+    </div>`;
   const up = O.up.length ? `
-    <div class="section-title">${L(`本週變強的動作`, `Got stronger this week`)} <small class="an-sub">${L(`跟本週以前最後一次比`, `vs. the last time before this week`)}</small></div>
+    <div class="section-title">${L(`本週變強的動作`, `Got stronger this week`)}</div>
     <div class="card list-card an-exs ov-up-list">${(() => {
       const row = (c) => exBtn(c.id, `<b>${gainText(c)}</b>`, `${c.pr ? L('🏆 新紀錄 · ', '🏆 New record · ') : ''}${fromToText(c)}`);
       return O.up.slice(0, 6).map(row).join('') + (O.up.length > 6 ? `<details class="ov-more"><summary>${L(`還有 ${O.up.length - 6} 個`, `${O.up.length - 6} more`)}</summary>${O.up.slice(6).map(row).join('')}</details>` : '');
@@ -2044,7 +2061,7 @@ function exOverviewHtml() { // 不能叫 overviewHtml：diet.js 的飲食體重�
   const gn = Math.max(2, Math.ceil(gtop / gstep)), gmax = gn * gstep;
   const avgText = (v) => fmtW(Math.round(v * 10) / 10);
   const groups = O.groups.length ? `
-    <div class="section-title">${L(`各肌群`, `Muscle groups`)} <small class="an-sub">${L(`本週組數，跟前 4 週平均比`, `Sets this week vs. the previous 4-week average`)}</small></div>
+    <div class="section-title">${L(`各肌群本週組數`, `Sets this week by muscle group`)}</div>
     <div class="card ov-groups" style="--n:${gn}">${O.groups.map((x) => `
       <button type="button" class="ov-g" data-action="pick-grp" data-v="${esc(x.g)}" aria-label="${esc(groupName(x.g))}${L(`：本週 ${x.now} 組，前 4 週平均 ${avgText(x.avg)} 組`, `: ${x.now} sets this week, ${avgText(x.avg)} on average over the previous 4 weeks`)}">
         <span>${esc(groupName(x.g))}</span>
@@ -2055,18 +2072,18 @@ function exOverviewHtml() { // 不能叫 overviewHtml：diet.js 的飲食體重�
       <div class="an-legend ov-g-legend"><span class="l-bar">${L(`本週`, `This week`)}</span><span class="l-plan">${L(`前 4 週平均`, `Previous 4-week average`)}</span></div>
     </div>` : '';
   const pctText = (v) => (Math.abs(v) < 0.5 ? L('持平', 'No change') : `${v > 0 ? '+' : '−'}${Math.round(Math.abs(v))}%`);
-  const gain = sec(L('近 4 週各肌群進步', 'Progress by muscle group, last 4 weeks'), L('每個動作最重那組，取平均', 'Heaviest set of each exercise, averaged'), O.gain4.map((x) => `
+  const gain = sec(L('近 4 週各肌群進步', 'Progress by muscle group, last 4 weeks'), '', O.gain4.map((x) => `
     <button type="button" class="an-ex" data-action="pick-grp" data-v="${esc(x.g)}">
-      <span class="an-ex-name">${esc(groupName(x.g))}<small>${L(`${x.n} 個動作，${x.up} 個變重`, `${x.up} of ${x.n} exercises got heavier`)}${x.best.pct >= 0.5 ? L(` · 最多：${esc(exById(x.best.id).name)} ${pctText(x.best.pct)}`, ` · best: ${esc(exById(x.best.id).name)} ${pctText(x.best.pct)}`) : ''}</small></span>
+      <span class="an-ex-name">${esc(groupName(x.g))}<small>${L(`${x.n} 個動作，${x.up} 個變重`, `${x.up} of ${x.n} exercises got heavier`)}</small></span>
       <span class="an-ex-w num"><b class="${x.pct >= 0.5 ? 'ov-up' : x.pct <= -0.5 ? 'ov-down' : 'ov-flat'}">${pctText(x.pct)}</b></span><span class="chev" aria-hidden="true">›</span>
     </button>`));
   if (!state.sessions.some((s) => s.items.length)) return L('<div class="card empty"><b>還沒有訓練紀錄</b>練過之後，這裡會整理每週的進步</div>', '<div class="card empty"><b>No workouts yet</b>After you train, your weekly progress shows up here</div>');
   return head + up
     + gain
     + groups
-    + sec(L('卡關了', 'Stuck'), L('最近 4 次都沒變重', 'No heavier in the last 4 times'), O.stuck.slice(0, 5).map((x) => exBtn(x.id, `${fmtW(x.top.w)} ${x.u} × ${x.top.r}`, L('試試多做 1 下、加 1 組，或換個變化式', 'Try 1 more rep, 1 more set, or a variation'))))
-    + sec(L('好一陣子沒練', 'Not trained in a while'), L('課表裡有、14 天以上沒練', 'In your program but not trained for 14+ days'), O.idle.slice(0, 5).map((x) => exBtn(x.id, `${L(`${x.days} 天`, `${x.days} days`)}`)))
-    + sec(L('本週退步的', 'Went down this week'), L('可能是累了，注意休息', 'Maybe you\'re tired. Get some rest'), O.down.map((c) => exBtn(c.id, fromToText(c))));
+    + sec(L('卡關了', 'Stuck'), L('最近 4 次沒變重，試著多做 1 下', 'No heavier in 4 workouts. Try 1 more rep'), O.stuck.slice(0, 5).map((x) => exBtn(x.id, `${fmtW(x.top.w)} ${x.u} × ${x.top.r}`)))
+    + sec(L('好一陣子沒練', 'Not trained in a while'), L('14 天以上沒練', '14+ days'), O.idle.slice(0, 5).map((x) => exBtn(x.id, `${L(`${x.days} 天`, `${x.days} days`)}`)))
+    + sec(L('本週退步的', 'Went down this week'), '', O.down.map((c) => exBtn(c.id, fromToText(c))));
 }
 
 function renderProgress() {
@@ -2355,7 +2372,7 @@ function bindChart() {
 /* =========================================================
  * 畫面：課表 + 設定
  * ========================================================= */
-/* 我的：運動、外觀直接展開；帳號、飲食目標、好友、其他、帳號與資料收成一列，點開才看到 */
+/* 我的：課表、外觀直接看得到；帳號、休息與通知、字體語言圖示、好友、其他、帳號與資料收成一列，點開才看到 */
 // 這次開過或關過的記在 sessionStorage：重畫、切語言重新載入都維持；關掉 App 再開就回到收起來
 const ME_OPEN_KEY = 'fitapp.meopen';
 let meOpen = (() => {
@@ -2371,6 +2388,8 @@ const ME_ICO = {
   friends: '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 19.5c.9-3 3.3-4.7 6.5-4.7s5.6 1.7 6.5 4.7M15.5 5.2a3.4 3.4 0 0 1 0 6.6M17.5 14.9c2 .6 3.4 2.2 4 4.6"/>',
   more: '<circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/>',
   data: '<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/>',
+  rest: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>',
+  look: '<path d="M4 19l4.5-12h1L14 19M5.8 15h6.4M16 12.5c.6-.9 1.5-1.3 2.6-1.3 1.5 0 2.4.8 2.4 2.3V19M21 15.2c-3.2-.3-5 .4-5 2.1 0 1.1.8 1.8 2 1.8 1.4 0 2.6-.8 3-2"/>',
 };
 function meFold(id, title, sub, body, dflt = false) {
   return `
@@ -2407,7 +2426,7 @@ function renderMe() {
       <span class="plan-link-main"><b>${L(`我的課表`, `My program`)}</b><span>${L(`${esc(prog().title)} · ${prog().days.length} 天 · 編輯、匯入`, `${esc(prog().title)} · ${prog().days.length} days · edit, import`)}</span></span>
       <span class="chev" aria-hidden="true">›</span>
     </button>
-    ${restCardHtml()}
+    ${meFold('rest', L(`組間休息與通知`, `Rest timer & alerts`), restSum(), restCardHtml())}
 
     <div class="section-title">${L(`外觀與語言`, `Look & language`)}</div>
     <div class="theme-pick" role="radiogroup" aria-label="${L(`外觀`, `Appearance`)}">
@@ -2416,7 +2435,8 @@ function renderMe() {
           <span class="theme-sw ${sw}" aria-hidden="true"><i></i><i></i><i></i></span><b>${label}</b>
         </button>`).join('')}
     </div>
-    <div class="card me-opts">
+    ${meFold('look', L(`字體、語言、圖示`, `Text size, language, icon`), `${FS_OPTS.find(([v]) => v === fsPref())[1]} · ${EN ? 'English' : '中文'} · ${ICON_OPTS.find(([k]) => k === iconPref())[1]}`, `
+    <div class="me-opts">
       <div class="me-opt">
         <b>${L(`字體大小`, `Text size`)}</b>
         <div class="fs-pick" role="radiogroup" aria-label="${L(`字體大小`, `Text size`)}">
@@ -2436,7 +2456,7 @@ function renderMe() {
         </div>
         <p class="small muted icon-note">${L(`預設跟著外觀換。已在主畫面上的要重新加入才會變。`, `Follows the theme unless you pick one. An icon already on your home screen changes only after you add it again.`)}<button type="button" class="link-btn small" data-action="icon-steps">${L(`怎麼做`, `How`)}</button></p>
       </div>
-    </div>
+    </div>`)}
     ${settingsHtml()}`;
 }
 
@@ -4024,7 +4044,7 @@ document.addEventListener('change', (e) => {
     if (row) { row.hidden = !SUBS[g]; $('#ef-sub').innerHTML = subOptions(g, { name: $('#ef-name').value, muscle: $('#ef-muscle').value }); }
   }
   const input = e.target;
-  if (input.id === 'rest-sec') { state.restSec = +input.value; saveState(); toast(`${L(`組間休息改為 ${restLabel(state.restSec)}`, `Rest between sets set to ${restLabel(state.restSec)}`)}`); return; }
+  if (input.id === 'rest-sec') { state.restSec = +input.value; saveState(); toast(`${L(`組間休息改為 ${restLabel(state.restSec)}`, `Rest between sets set to ${restLabel(state.restSec)}`)}`); { const el = $('details[data-fold="rest"] .plan-link-main span'); if (el) el.textContent = restSum(); } return; }
   if (input.id === 'rest-notify') { setRestNotify(input); return; }
   if (input.id === 'feat-diet') {
     state.features.diet = input.checked;

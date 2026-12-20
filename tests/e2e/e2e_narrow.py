@@ -34,4 +34,22 @@ with sync_playwright() as p:
         h = J("(()=>{const b=document.querySelector('.btn-weight');return b?b.getBoundingClientRect().height:0})()")
         check(0 < h < 70, f"{tag} 「記體重」沒有斷成兩行 {h}")
         c.close()
+    # 最小的手機（320 寬）：每一頁都不會左右超出，一排三格的數字也不會被切掉
+    OUTSIDE = """()=>{const W=innerWidth,o=[];for(const e of document.querySelectorAll('.stat, .stat .v, .icon-opt, .icon-opt span, .tabbar button')){const r=e.getBoundingClientRect();if(e.offsetParent&&(r.right>W+.5||(e.matches('.stat')&&e.scrollWidth>e.clientWidth+1)))o.push(e.className+' '+e.textContent.trim().slice(0,20))}return [document.documentElement.scrollWidth<=W,o]}"""
+    PAGES = {"飲食": "setTab('diet')", "運動": "setTab('train')", "訓練紀錄": "dataView='train';setTab('data')", "動作進度": "dataView='ex';progressGroup=null;progressEx=null;setTab('data')", "好友": "setTab('friends')", "我的": "setTab('me')"}
+    for fs, lang in (("1.12", "en-US"), ("1.25", "en-US"), ("1.25", "zh-TW")):
+        c = b.new_context(viewport={"width": 320, "height": 640}, locale=lang)
+        c.add_init_script(f"localStorage.setItem('fitapp.welcome','off');localStorage.setItem('fitapp.fs','{fs}');sessionStorage.setItem('fitapp.meopen','all')")
+        P = c.new_page(); P.on("pageerror", lambda e: er.append(str(e))); P.goto(URL); P.wait_for_function("typeof prog==='function'"); P.wait_for_timeout(400); P.evaluate(SEED)
+        for name, js in PAGES.items():
+            P.evaluate(f"(()=>{{{js}}})()"); P.wait_for_timeout(200); r = P.evaluate(OUTSIDE)
+            check(r[0] and not r[1], f"320/{fs}/{lang} {name} 沒有超出畫面 {r[1]}")
+        c.close()
+    # 電腦版：還沒有身體組成紀錄時，按鈕不會拉滿整張卡
+    c = b.new_context(viewport={"width": 1280, "height": 800}, locale="zh-TW"); c.add_init_script("localStorage.setItem('fitapp.welcome','off')")
+    P = c.new_page(); P.on("pageerror", lambda e: er.append(str(e))); P.goto(URL); P.wait_for_function("typeof prog==='function'"); P.wait_for_timeout(400)
+    P.evaluate("(()=>{dataView='body';setTab('data')})()"); P.wait_for_timeout(200)
+    w = P.evaluate("document.querySelector('.body-empty .btn-block').getBoundingClientRect().width")
+    check(200 < w <= 360, f"電腦版身體組成空白頁的按鈕寬度 {w}")
+    c.close()
 print("errors", er, "FAILS", fails)

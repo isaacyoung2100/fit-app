@@ -53,7 +53,7 @@ with sync_playwright() as p:
     # bob 看 amy 的詳細
     B.click("[data-action=fr-open]"); B.wait_for_timeout(400)
     t = B.inner_text("#view")
-    check("本週組數" in t and "最近 12 週的組數" in t and "各肌群組數" in t, "train view")
+    check("連續達標" in t and "本週組數" not in t and "最近 12 週的組數" in t and "各肌群組數" in t, "train view")
     check("最近的訓練" not in t.replace("回應最近的訓練", ""), "no recent sessions list")
     check("amy沒有分享飲食" in t and B.locator("[data-action=fr-sub][data-v=diet]").count() == 0, "no diet tab")
     B.screenshot(path=OUT / "frd_train.png", full_page=True)
@@ -81,7 +81,7 @@ with sync_playwright() as p:
     check(wait(lambda: A.locator("#fr-share-diet").count() and A.is_checked("#fr-share-diet")), "switches kept after reload")
     # 預覽好友看到的我
     A.click("[data-action=fr-open][data-uid='@me']"); A.wait_for_timeout(300); t = A.inner_text("#view")
-    check("這是好友看到的你" in t and "本週組數" in t, "preview shows train")
+    check("這是好友看到的你" in t and "連續達標" in t, "preview shows train")
     check(A.locator("#view .st-btn").count() == 0, "no sticker buttons in preview")
     A.click("[data-action=fr-sub][data-v=diet]"); A.wait_for_timeout(300); t = A.inner_text("#view")
     check("雞胸便當" in t and "偷偷備註" not in t and "61.5" not in t, "preview diet, no notes/weight")

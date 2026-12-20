@@ -44,7 +44,7 @@ with sync_playwright() as p:
         # 統計：日曆的顏色、訓練紀錄
         P.evaluate("tab='data'; dataView='train'; render(); true")
         check(P.locator(".heat i.today.on.act").count() == 0 and P.locator(".heat i.today.on").count() == 1, "calendar uses the day color")
-        check(P.inner_text(".stats .stat").replace("\n", "").startswith("3"), "本週訓練 " + P.inner_text(".stats .stat").replace("\n", ""))
+        check(P.inner_text(".h-week b") == "3", "本週訓練 " + P.inner_text(".h-week").replace("\n", ""))
         # 課表頁
         P.evaluate("tab='me'; meView='plan'; planEditing=false; render(); true"); P.wait_for_timeout(200)
         P.locator(".act-day-types").scroll_into_view_if_needed(); P.locator(".act-day-types").locator("xpath=..").locator("xpath=..").screenshot(path=OUT / f"actday_plan_{th}.png")

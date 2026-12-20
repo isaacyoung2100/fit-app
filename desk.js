@@ -9,7 +9,7 @@ const deskMq = matchMedia('(min-width: 900px) and (min-height: 480px)');
 const emo = (e) => (deskMq.matches ? '' : e);
 
 // 留在最上面、橫跨兩欄的：切換列、日期、打招呼、數字摘要
-const DESK_FULL = '.dk-head, .dk-prof, .data-seg, .diet-nav, .hello, .mascot-banner, .data-say, .grp-tabs, .chips-wrap, .an-weeks, .an-stats, .ov-vs, .back-link, .plan-wrap';
+const DESK_FULL = '.dk-head, .dk-prof, .data-seg, .diet-nav, .hello, .mascot-banner, .data-say, .grp-tabs, .chips-wrap, .an-weeks, .an-stats, .back-link, .plan-wrap';
 // 指定右欄從哪一塊開始；沒指定的頁面照高度對半分
 const DESK_SPLIT = {
   diet: (b) => b.matches('.title-row'),
@@ -71,7 +71,7 @@ function deskLayout() {
     deskColumns(card, [...card.children].slice(1).filter((n) => !right.includes(n)), right);
     return;
   }
-  const rest = [...view.children].filter((n) => !n.matches(DESK_FULL) && !(page === 'hist' && n.matches('.stats')));
+  const rest = [...view.children].filter((n) => !n.matches(DESK_FULL) && !(page === 'hist' && n.matches('.h-top')));
   if (rest.length < 2) return;
   const split = DESK_SPLIT[page];
   let blocks = deskBlocks(rest);
@@ -260,8 +260,8 @@ const DK_ICO2 = {
 };
 function deskHeadHtml() {
   if (tab === 'data') {
-    const sets = state.sessions.reduce((n, s) => n + sessionSetCount(s), 0);
-    return dkHead(L('統計', 'Stats'), L(`本週 ${weekDone()} / ${perWeek()} 次 · 累計 ${state.sessions.length} 次訓練、${sets} 組`, `${weekDone()} / ${perWeek()} this week · ${state.sessions.length} workouts, ${sets} sets in total`),
+    const d = new Date(), m0 = new Date(d.getFullYear(), d.getMonth(), 1).getTime(), mon = state.sessions.filter((s) => s.startedAt >= m0).length, streak = weekStreak();
+    return dkHead(L('統計', 'Stats'), L(`本週 ${weekDone()} / ${perWeek()} 次${streak >= 2 ? ` · 已連續 ${streak} 週達標` : ''} · 本月 ${mon} 次`, `${weekDone()} / ${perWeek()} this week${streak >= 2 ? ` · ${streak} weeks on target in a row` : ''} · ${mon} this month`),
       dataView === 'train' && (state.sessions.length || (state.activities || []).length) ? `<button type="button" class="btn" data-action="train-share">${DK_ICO2.share}${L('分享訓練成果', 'Share results')}</button>` : '', ' dk-flat');
   }
   if (tab === 'me' && !planEditing && meView !== 'plan') {
