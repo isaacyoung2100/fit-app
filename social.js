@@ -387,15 +387,17 @@ function fullSummary(mine) {
 /* ---------- 便利貼和貼紙：不是聊天，便利貼 24 小時就消失，貼紙只能選固定的幾張 ----------
  * 便利貼存在自己的摘要（shared/{uid}）的 note：所有好友都看得到
  * 貼紙存在 stickers/{我}_{他}：只有我和他讀得到
- * 貼紙貼在：某一天的訓練（k = 日期）、便利貼（k = n + 便利貼的時間）、戳一下（k = p + 日期） */
+ * 貼紙貼在：某一天的訓練（k = 日期）、便利貼（k = n + 便利貼的時間）、戳一下（k = p + 日期）、
+ * 某一週的目標（k = g + 那週星期一的日期：達標了誇一下、沒達標吐槽） */
 const STICKERS = {
   strong: ['💪', L('太強了', 'So strong'), 1], fire: ['🔥', L('好猛', 'Beast'), 1], clap: ['👏', L('拍拍手', 'Applause'), 1],
   proud: ['🥹', L('以你為榮', 'So proud'), 1], king: ['👑', L('健身之王', 'Gym king'), 1], love: ['❤️', L('愛你', 'Love you'), 1],
   turtle: ['🐢', L('就這？', 'That\'s it?'), 0], lazy: ['😴', L('又偷懶', 'Slacking again'), 0], leg: ['🦵', L('腿呢？', 'Skipped leg day?'), 0],
   chicken: ['🍗', L('練完吃雞排？', 'Fried chicken after?'), 0], watch: ['👀', L('我在看喔', 'I\'m watching'), 0], go: ['🏃', L('快去練！', 'Go train!'), 0],
+  target: ['🎯', L('目標呢？', 'What about your goal?'), 0], promise: ['🤥', L('說好的呢？', 'You promised!'), 0],
 };
 const FR_NOTE_MAX = 60, NOTE_TTL = 864e5, ST_KEEP = 14 * 864e5, ST_PER = 20;
-const ST_KEY = /^(\d{4}-\d{2}-\d{2}|n\d{1,15}|p\d{4}-\d{2}-\d{2})$/;
+const ST_KEY = /^(\d{4}-\d{2}-\d{2}|n\d{1,15}|[pg]\d{4}-\d{2}-\d{2})$/;
 const NOTE_IDEAS = [L('今天練腿 🦵', 'Leg day today 🦵'), L('休息日 😴', 'Rest day 😴'), L('要去游泳 🏊', 'Going swimming 🏊'), L('好痠 🥲', 'So sore 🥲'), L('誰要一起練？', 'Who wants to train together?'), L('今天不想動…', 'Don\'t feel like moving today…')];
 
 function cleanNote(n, now = Date.now()) {
@@ -495,23 +497,49 @@ function stBtnHtml(uid, k, label = L('＋ 貼紙', '＋ Sticker')) {
   const g = myGiven(uid, k);
   return `<button type="button" class="st-btn${g ? ' has' : ''}" data-action="st-open" data-uid="${esc(uid)}" data-k="${k}" aria-label="${g ? `${L(`換貼紙（現在是 ${STICKERS[g.s][1]}）`, `Change sticker (now ${STICKERS[g.s][1]})`)}` : L('貼一張貼紙', 'Add a sticker')}">${g ? stChip(g.s) : label}</button>`;
 }
-// 好友貼的貼紙是貼在我的哪裡
-// 詳細頁的互動按鈕：還沒貼顯示要做什麼，貼過顯示那張（點了可以換）
-function actBtnHtml(uid, k, label, sub) {
+// 詳細頁的互動：一列是一件可以回應的事，下面直接排三張最常用的貼紙，點一下就送出；
+// 貼過的那張會亮著（再點一次收回），其他的在「更多」
+const ST_QUICK = { note: ['love', 'clap', 'watch'], poke: ['go', 'lazy', 'watch'], hit: ['king', 'proud', 'clap'], miss: ['target', 'lazy', 'turtle'] };
+function actRowHtml(uid, k, kind, title, sub = '') {
   const g = myGiven(uid, k);
-  return `<button type="button" class="fr-act-btn${g ? ' has' : ''}" data-action="st-open" data-uid="${esc(uid)}" data-k="${k}">
-    <b>${label}</b><small>${g ? `${L(`${stChip(g.s)} 已貼，點一下換`, `${stChip(g.s)} added. Tap to change`)}` : esc(sub)}</small></button>`;
+  const ids = ST_QUICK[kind].slice();
+  if (g && !ids.includes(g.s)) ids[ids.length - 1] = g.s; // 從「更多」挑的那張也排出來
+  return `<div class="fr-act${g ? ' has' : ''}" data-kind="${kind}">
+    <div class="fr-act-h"><div class="fr-act-t"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</div>
+      <button type="button" class="link-btn small st-more" data-action="st-open" data-uid="${esc(uid)}" data-k="${k}">${L('更多貼紙', 'More')} ›</button></div>
+    <div class="fr-act-st">
+      ${ids.map((id) => { const on = !!g && g.s === id; return `<button type="button" class="st-q${on ? ' on' : ''}${STICKERS[id][2] ? '' : ' tease'}" data-action="st-pick" data-uid="${esc(uid)}" data-k="${k}" data-s="${on ? '' : id}" aria-pressed="${on}"><i aria-hidden="true">${STICKERS[id][0]}</i>${STICKERS[id][1]}</button>`; }).join('')}
+    </div>
+    ${g ? `<small class="fr-act-done">${L(`✓ 已送出「${STICKERS[g.s][1]}」· ${agoText(g.at)}，再點一次收回`, `✓ Sent "${STICKERS[g.s][1]}" · ${agoText(g.at)}. Tap again to take it back`)}</small>` : ''}
+  </div>`;
 }
-// 戳一下：點了直接送（🏃 快去練！），不用挑貼紙；今天戳過了再點才是換一張
-function pokeBtnHtml(uid) {
-  const k = `p${ymd(Date.now())}`, g = myGiven(uid, k);
-  return g ? `<button type="button" class="fr-act-btn has" data-action="st-open" data-uid="${esc(uid)}" data-k="${k}">
-    <b>${L(`👉 今天戳過了`, `👉 Poked today`)}</b><small>${L(`${stChip(g.s)} 點一下換貼紙`, `${stChip(g.s)} Tap to change sticker`)}</small></button>`
-    : `<button type="button" class="fr-act-btn fr-poke" data-action="fr-poke" data-uid="${esc(uid)}">
-    <b>${L(`👉 戳一下`, `👉 Poke`)}</b><small>${L(`點了就送出，提醒今天要去練`, `Sends right away to remind them to train today`)}</small></button>`;
+// 好友這週和上週各練了幾次（跟列表上的算法一樣：重訓、排進課表的其他運動）
+function friendWeeks(sh, now = Date.now()) {
+  const mon = ymd(startOfWeek(now)), last = ymd(addDays(startOfWeek(now), -7));
+  const cnt = (from, to) => sh.list.filter((x) => (x.k === 's' || x.p) && x.d >= from && (!to || x.d < to)).length;
+  // 之前有在練才算「上週沒達標」；才剛開始用的不算
+  const before = sh.wk && sh.wk.length ? sh.wk.slice(0, -1).some((x) => x.n > 0) : sh.list.some((x) => x.d < mon);
+  return { mon, last, done: cnt(mon), lastN: cnt(last, mon), before };
+}
+// 目標那一列：這週達標 → 可以誇；上週沒達標 → 可以吐槽；都不是就只顯示進度
+function goalRowsHtml(uid, name, sh, can) {
+  if (!sh || !sh.goal || !sh.list) return '';
+  const { mon, last, done, lastN, before } = friendWeeks(sh);
+  const left = 7 - ((new Date().getDay() + 6) % 7); // 這週還剩幾天（含今天）
+  const dots = `<span class="fr-goal-dots" aria-hidden="true">${Array.from({ length: Math.min(sh.goal, 14) }, (_, i) => `<i${i < done ? ' class="on"' : ''}></i>`).join('')}</span>`;
+  const hit = done >= sh.goal, missed = before && lastN < sh.goal;
+  const now = hit
+    ? { t: L(`${emo('🎯 ')}本週目標達標了 ${dots}`, `${emo('🎯 ')}Hit this week's goal ${dots}`), s: L(`目標一週 ${sh.goal} 次，已經練了 ${done} 次`, `Goal: ${sh.goal} a week. Done ${done}`) }
+    : { t: L(`${emo('🎯 ')}本週目標 ${done} / ${sh.goal} 次 ${dots}`, `${emo('🎯 ')}This week ${done} / ${sh.goal} ${dots}`), s: L(`還差 ${sh.goal - done} 次，這週剩 ${left} 天`, `${sh.goal - done} to go, ${left} day${left === 1 ? '' : 's'} left this week`) };
+  const info = (o) => `<div class="fr-act fr-act-info" data-kind="goal"><div class="fr-act-t"><b>${o.t}</b><small>${o.s}</small></div></div>`;
+  return (hit && can ? actRowHtml(uid, `g${mon}`, 'hit', now.t, now.s) : info(now))
+    + (missed ? (can
+      ? actRowHtml(uid, `g${last}`, 'miss', L(`${emo('😏 ')}上週沒達標`, `${emo('😏 ')}Missed last week's goal`), L(`目標 ${sh.goal} 次，只練了 ${lastN} 次。吐槽一下`, `Goal ${sh.goal}, did ${lastN}. Go on, tease them`))
+      : info({ t: L(`${emo('😏 ')}上週沒達標`, `${emo('😏 ')}Missed last week's goal`), s: L(`目標 ${sh.goal} 次，只練了 ${lastN} 次`, `Goal ${sh.goal}, did ${lastN}`) })) : '');
 }
 function stWhere(k) {
   if (k[0] === 'p') return L('戳了你一下', 'poked you');
+  if (k[0] === 'g') return `${L(`貼在你 ${md(dateFromKey(k.slice(1)))} 那週的目標`, `on your goal for the week of ${md(dateFromKey(k.slice(1)))}`)}`;
   if (k[0] === 'n') { const n = cleanNote(window.cloud.social.get().mine.note); return n && `n${n.at}` === k ? `${L(`貼在你的便利貼「${esc(n.t)}」`, `on your note "${esc(n.t)}"`)}` : L('貼在你之前的便利貼', 'on your earlier note'); }
   const names = [...state.sessions.filter((s) => ymd(s.startedAt) === k).map((s) => sessionDay(s).name), ...(state.activities || []).filter((a) => a.date === k).map(actName)];
   return `${L(`貼在你 ${md(dateFromKey(k))} 的`, `on your ${md(dateFromKey(k))} `)}${names.length ? esc(names.slice(0, 2).join(L('、', ', '))) : L('訓練', 'workout')}`;
@@ -554,7 +582,7 @@ function openStickerPicker(uid, k) {
   const l = S && S.links.find((x) => x.uid === uid && x.ok);
   if (!l || !ST_KEY.test(k)) return;
   const cur = myGiven(uid, k);
-  const what = k[0] === 'p' ? `${L(`戳${esc(l.name)}一下`, `Poke ${esc(l.name)}`)}` : k[0] === 'n' ? `${L(`貼在${esc(l.name)}的便利貼`, `On ${esc(l.name)}'s note`)}` : `${L(`貼在${esc(l.name)} ${md(dateFromKey(k))} 的訓練`, `On ${esc(l.name)}'s ${md(dateFromKey(k))} workout`)}`;
+  const what = k[0] === 'g' ? `${L(`貼在${esc(l.name)} ${md(dateFromKey(k.slice(1)))} 那週的目標`, `On ${esc(l.name)}'s goal, week of ${md(dateFromKey(k.slice(1)))}`)}` : k[0] === 'p' ? `${L(`戳${esc(l.name)}一下`, `Poke ${esc(l.name)}`)}` : k[0] === 'n' ? `${L(`貼在${esc(l.name)}的便利貼`, `On ${esc(l.name)}'s note`)}` : `${L(`貼在${esc(l.name)} ${md(dateFromKey(k))} 的訓練`, `On ${esc(l.name)}'s ${md(dateFromKey(k))} workout`)}`;
   const grid = (up) => Object.entries(STICKERS).filter(([, x]) => !!x[2] === up).map(([id, x]) => `
     <button type="button" class="st-pick${cur && cur.s === id ? ' active' : ''}" data-action="st-pick" data-uid="${esc(uid)}" data-k="${k}" data-s="${id}" aria-pressed="${!!(cur && cur.s === id)}"><i aria-hidden="true">${x[0]}</i>${x[1]}</button>`).join('');
   openModal(`
@@ -775,13 +803,16 @@ async function socialAction(action, el) {
       const l = S.get().links.find((x) => x.uid === el.dataset.uid);
       const poke = action === 'fr-poke';
       if (poke) { el.disabled = true; el.dataset.k = `p${ymd(Date.now())}`; el.dataset.s = 'go'; } else closeModal();
+      const poked = (el.dataset.k || '')[0] === 'p'; // 戳一下那列的貼紙：訊息寫「戳了」
+      const rowEl = el.closest('.fr-act');
+      if (rowEl) rowEl.querySelectorAll('button').forEach((b) => { b.disabled = true; });
       const s = STICKERS[el.dataset.s] ? el.dataset.s : null;
       await S.sticker(el.dataset.uid, el.dataset.k, s);
       const sh = S.get().shared[el.dataset.uid];
       if (s) nudgeFriend(el.dataset.uid, el.dataset.k, s, sh && sh.pk);
       toast(EN
-        ? (poke ? `Poked ${l ? l.name : 'your friend'}${sh && sh.pk ? '. They got a notification' : ''}` : s ? `Sent to ${l ? l.name : 'your friend'}${sh && sh.pk ? '. They got a notification' : ''}` : 'Removed')
-        : (poke ? `戳了${l ? l.name : '好友'}一下${sh && sh.pk ? '，已通知' : ''}` : s ? `貼給${l ? l.name : '好友'}了${sh && sh.pk ? '，已通知' : ''}` : '拿掉了'));
+        ? (poked && s ? `Poked ${l ? l.name : 'your friend'}${sh && sh.pk ? '. They got a notification' : ''}` : s ? `Sent to ${l ? l.name : 'your friend'}${sh && sh.pk ? '. They got a notification' : ''}` : 'Removed')
+        : (poked && s ? `戳了${l ? l.name : '好友'}一下${sh && sh.pk ? '，已通知' : ''}` : s ? `貼給${l ? l.name : '好友'}了${sh && sh.pk ? '，已通知' : ''}` : '拿掉了'));
     } else if (action === 'frnote-edit') {
       openNoteEditor();
     } else if (action === 'frnote-idea') {
@@ -971,14 +1002,16 @@ function friendDetailHtml(uid) {
   const note = sh && sh.note && Date.now() - sh.note.at < NOTE_TTL ? sh.note : null;
   const base = frDetailBase;
   const lastDay = sh && sh.list && sh.list.find((x) => x.k === 's' || x.k === 'a');
-  const acts = me || frPreview || S.stDenied ? '' : `
+  const can = !(me || frPreview || S.stDenied);
+  // 多久沒練了：戳一下那列用
+  const idle = !lastDay ? L(`最近 ${SHARED_DAYS} 天都沒練`, `No workouts in ${SHARED_DAYS} days`) : lastDay.d === ymd(Date.now()) ? L('今天練過了', 'Trained today') : L(`上次練是${daysAgo(dateFromKey(lastDay.d))}`, `Last workout: ${daysAgo(dateFromKey(lastDay.d)).toLowerCase()}`);
+  const goalRows = goalRowsHtml(l.uid, name, sh, can);
+  const acts = !can ? (goalRows ? `<div class="card frd-acts">${goalRows}</div>` : '') : `
     <div class="card frd-acts">
-      <div class="frd-acts-t">${L(`跟${name}互動`, `Say hi to ${name}`)} <small class="muted">${L(`選一張貼紙`, `Pick a sticker`)}${sh && sh.pk ? L('，對方會收到通知', '. They\'ll get a notification') : ''}</small></div>
-      <div class="frd-acts-btns">
-        ${pokeBtnHtml(l.uid)}
-        ${lastDay ? actBtnHtml(l.uid, lastDay.d, L('💪 回應最近的訓練', '💪 React to the latest workout'), `${daysAgo(dateFromKey(lastDay.d))} ${sh.list.filter((x) => x.d === lastDay.d).map((x) => x.n).join(L('、', ', '))}`) : ''}
-        ${note ? actBtnHtml(l.uid, `n${note.at}`, L('💬 回應便利貼', '💬 React to the note'), note.t) : ''}
-      </div>
+      <div class="frd-acts-t">${L(`給${name}貼貼紙`, `Send ${name} a sticker`)} <small class="muted">${L(`點一下就送出，只有對方看得到`, `One tap sends it. Only they can see it`)}${sh && sh.pk ? L('，對方會收到通知', '. They\'ll get a notification') : ''}</small></div>
+      ${goalRows}
+      ${note ? actRowHtml(l.uid, `n${note.at}`, 'note', `${emo('💬 ')}${L('便利貼', 'Their note')}`, esc(note.t)) : ''}
+      ${actRowHtml(l.uid, `p${ymd(Date.now())}`, 'poke', `${emo('👉 ')}${lastDay && lastDay.d === ymd(Date.now()) ? L('戳一下', 'Poke') : L('戳一下，提醒去練', 'Poke them to go train')}`, idle)}
     </div>`;
   const got = me ? [] : toMeOf(l.uid);
   const head = `

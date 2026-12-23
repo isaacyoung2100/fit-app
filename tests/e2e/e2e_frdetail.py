@@ -100,7 +100,7 @@ with sync_playwright() as p:
     # 紅點在好友分頁；貼紙；返回
     B.click("[data-action=fr-back]"); check(B.locator(".fr-row-btn").count() == 1, "back to list")
     B.click("[data-tab=train]"); A.click("[data-tab=friends]")
-    A.click(".fr-row-btn"); A.click("[data-action=fr-poke]")
+    A.click(".fr-row-btn"); A.click(".fr-act[data-kind=poke] .st-q[data-s=go]")
     check(wait(lambda: B.evaluate("document.querySelector('.tabbar [data-tab=friends]').classList.contains('has-dot')")), "red dot on 好友 tab")
     check(not B.evaluate("document.querySelector('.tabbar [data-tab=me]').classList.contains('has-dot')"), "no dot on 我的")
     B.click("[data-tab=friends]"); check(wait(lambda: not B.evaluate("document.querySelector('.tabbar [data-tab=friends]').classList.contains('has-dot')")), "dot cleared")

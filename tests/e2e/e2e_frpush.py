@@ -38,15 +38,15 @@ with sync_playwright() as p:
     check(wait(lambda: A.evaluate(f"!!(window.cloud.social.get().shared['{bob}'] || {{}}).pk")), "A sees B's sealed sub")
     B.screenshot(path=OUT / "frpush_toggle.png", full_page=True)
     # A 貼貼紙 → B 收到通知
-    B.click("[data-tab=friends]"); A.click(".fr-row-btn"); A.click(".fr-act-btn >> nth=1"); A.click(".st-pick[data-s=turtle]")
+    B.click("[data-tab=friends]"); A.click(".fr-row-btn"); A.click(".fr-act[data-kind=poke] .st-more"); A.click(".st-pick[data-s=turtle]")
     check(wait(lambda: len(calls()) == 1), "push sent")
     c1 = calls()[0]; print(c1)
-    check(c1["endpoint"].endswith("fake-bob") and c1["title"] == "amy" and "就這？" in c1["body"] and "的訓練貼了" in c1["body"] and c1["topic"] == "friend" and c1["url"] == "./#friends", "push content")
+    check(c1["endpoint"].endswith("fake-bob") and c1["title"] == "amy" and "就這？" in c1["body"] and "戳了你一下" in c1["body"] and c1["topic"] == "friend" and c1["url"] == "./#friends", "push content")
     check("已通知" in A.inner_text("#toast"), "A told: " + A.inner_text("#toast"))
-    A.click("[data-action=fr-poke]"); check(wait(lambda: len(calls()) == 2) and "戳了你一下" in calls()[1]["body"], "poke push")
-    A.click(".fr-act-btn >> nth=1"); A.click("[data-action=st-pick][data-s='']"); A.wait_for_timeout(1500); check(len(calls()) == 2, "removing a sticker sends nothing")
+    A.click(".fr-act[data-kind=poke] .st-q[data-s=go]"); check(wait(lambda: len(calls()) == 2) and "戳了你一下" in calls()[1]["body"], "poke push")
+    A.click(".fr-act[data-kind=poke] .st-q.on"); A.wait_for_timeout(1500); check(len(calls()) == 2, "removing a sticker sends nothing")
     # B 沒開通知的話不送：A 開著、B 沒有 → B 貼給 A 不會送
-    B.click(".fr-row-btn"); B.click(".fr-act-btn >> nth=1"); B.click(".st-pick[data-s=fire]"); B.wait_for_timeout(2000); check(len(calls()) == 2, "no push to someone who didn't turn it on")
+    B.click(".fr-row-btn"); B.click(".fr-act[data-kind=poke] .st-q[data-s=go]"); B.wait_for_timeout(2000); check(len(calls()) == 2, "no push to someone who didn't turn it on")
     # 陌生人拿到 B 的 pk 也送不了
     seal = v["pk"]
     post = lambda body, tok: http("POST", "http://127.0.0.1:8791/friend/nudge", body, tok)[0]

@@ -54,13 +54,13 @@ with sync_playwright() as p:
     B.screenshot(path=OUT / "v3_list.png", full_page=True)
     # 詳細頁的互動
     B.click(".fr-row-btn"); B.wait_for_timeout(400)
-    check(B.locator(".fr-act-btn").count() >= 2 and "戳一下" in B.inner_text(".frd-acts") and "回應最近的訓練" in B.inner_text(".frd-acts"), "clear action buttons")
-    B.click(".fr-act-btn >> nth=1"); B.click(".st-pick[data-s=strong]"); B.wait_for_timeout(800)
-    check(wait(lambda: "已貼" in B.inner_text(".frd-acts")), "button shows given sticker")
+    check(B.locator(".fr-act").count() >= 2 and "戳一下" in B.inner_text(".frd-acts") and B.locator(".fr-act[data-kind=day]").count() == 0 and B.locator(".fr-act[data-kind=poke] .st-q").count() == 3, "one row per thing, stickers right there")
+    B.click(".fr-act[data-kind=poke] .st-q[data-s=go]"); B.wait_for_timeout(800)
+    check(wait(lambda: "已送出「快去練！」" in B.inner_text(".frd-acts") and B.locator(".fr-act[data-kind=poke] .st-q.on").count() == 1), "sent sticker stays lit")
     B.screenshot(path=OUT / "v3_detail.png", full_page=True)
     # amy：列表有「新」，點進去看到
     A.click("[data-tab=data]"); A.wait_for_timeout(300); A.click("[data-tab=friends]")
-    check(wait(lambda: A.locator(".fr-row-btn .fr-new").count() == 1 and "太強了" in A.inner_text(".fr-row-btn")), "amy's row marked new: " + A.inner_text(".fr-row-btn"))
+    check(wait(lambda: A.locator(".fr-row-btn .fr-new").count() == 1 and "快去練！" in A.inner_text(".fr-row-btn")), "amy's row marked new: " + A.inner_text(".fr-row-btn"))
     A.screenshot(path=OUT / "v3_list_new.png", full_page=True)
     A.click("[data-tab=data]"); A.click("[data-tab=friends]"); check(A.locator(".fr-row-btn .fr-new").count() == 1, "still new until opened")
     A.click(".fr-row-btn"); check(wait(lambda: "bob給你的貼紙" in A.inner_text("#view")) and A.locator(".fr-got-row.new").count() == 1, "received stickers in detail, marked new")

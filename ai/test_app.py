@@ -529,6 +529,9 @@ def test_friend_nudge_sent(friend):
     friend.post("/friend/nudge", json={"to": "u2", "seal": s, "s": "go", "k": "p2026-12-13"}, headers=AUTH)
     friend.post("/friend/nudge", json={"to": "u2", "seal": s, "s": "love", "k": "n1797000000000"}, headers=AUTH)
     assert [x[1]["body"] for x in friend.friend["sent"][1:]] == ["戳了你一下：🏃 快去練！", "在你的便利貼貼了 ❤️ 愛你"]
+    # 每週目標：沒達標被吐槽
+    friend.post("/friend/nudge", json={"to": "u2", "seal": s, "s": "target", "k": "g2026-12-07"}, headers=AUTH)
+    assert friend.friend["sent"][-1][1]["body"] == "在你的每週目標貼了 🎯 目標呢？"
 
 
 def test_friend_nudge_guards(friend, monkeypatch):

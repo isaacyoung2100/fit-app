@@ -26,11 +26,13 @@ with sync_playwright() as p:
     b = p.chromium.launch(channel="chrome")
     # 0 網路慢：登入用的程式還沒載完就按，先說載入中，載好自己打開；真的載不到才請對方寄信
     cs = b.new_context(viewport={"width": 390, "height": 844}); cs.add_init_script(EMU)
-    S = cs.new_page(); S.route("**/firebase-firestore.js", lambda r: (time.sleep(4), r.continue_()))
+    held = []  # 把登入用的程式扣住不放行，模擬還在下載；檢查完「載入中」再放行（不靠真的網路快慢）
+    S = cs.new_page(); S.route("**/firebase-firestore.js", lambda r: held.append(r))
     S.goto(URL + "#welcome"); S.wait_for_selector("#welcome [data-action=cloud-fb]")
     S.locator("#welcome [data-action=cloud-fb]").click(); S.wait_for_timeout(300)
     ck("載入中" in S.inner_text("#toast") and S.locator("#fb-text").count() == 0, "slow: says loading " + S.inner_text("#toast"))
     S.locator("#welcome [data-action=cloud-fb]").click()  # 等的時候再按一次不會開兩個
+    ck(len(held) == 1, f"slow: library request held {len(held)}"); [r.continue_() for r in held]
     S.wait_for_selector("#fb-text", timeout=20000); S.wait_for_timeout(600)
     ck(S.locator("#fb-text").count() == 1, "slow: opens by itself once loaded")
     cs.close()

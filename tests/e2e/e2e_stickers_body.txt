@@ -19,16 +19,19 @@
     check(not B.evaluate("document.querySelector('.tabbar [data-tab=friends]').classList.contains('has-dot')"), "dot gone on the page")
     A.evaluate("tab='data'; render(); true"); A.wait_for_timeout(1000)   # A 不在好友頁
     # B 貼在便利貼上、貼在 A 的一天、戳一下
-    B.click(".fr-act-btn[data-k^=n]"); check(B.locator(".st-pick").count() == 12, "12 stickers")
+    B.click(".fr-act[data-kind=note] .st-more"); check(B.locator(".st-pick").count() == 14, "14 stickers")
     B.screenshot(path=OUT / "st_picker.png")
     B.click(".st-pick[data-s=turtle]"); B.wait_for_timeout(800)
-    check(wait(lambda: "就這？" in B.inner_text(".fr-act-btn[data-k^=n]")), "B sees the sticker on the note")
-    B.click(".fr-act-btn >> nth=1"); B.click(".st-pick[data-s=fire]"); B.wait_for_timeout(600)
-    B.click("[data-action=fr-poke]"); check(wait(lambda: "戳了amy一下" in B.inner_text("#toast")), "one-tap poke: " + B.inner_text("#toast"))
-    check(wait(lambda: "今天戳過了" in B.inner_text(".frd-acts")), "poke button shows done")
-    B.click(".fr-act-btn[data-k^=p]"); check(B.locator(".st-pick.active[data-s=go]").count() == 1, "tap again = change sticker"); B.click("#modal [data-action=close-modal]") if B.locator("#modal [data-action=close-modal]").count() else B.keyboard.press("Escape"); B.wait_for_timeout(300)
+    check(wait(lambda: "就這？" in B.inner_text(".fr-act[data-kind=note] .st-q.on")), "B sees the sticker on the note")
+    # 訓練那天的貼紙：畫面上沒有這一列了，但以前貼的還是要顯示得出來，所以直接寫一筆
+    check(B.locator(".fr-act[data-kind=day]").count() == 0, "no sticker row for the latest workout")
+    DAY = B.evaluate(f"window.cloud.social.get().shared['{amy}'].list.find(x => x.k === 's' || x.k === 'a').d")
+    B.evaluate(f"window.cloud.social.sticker('{amy}', '{DAY}', 'fire')"); B.wait_for_timeout(600)
+    B.click(".fr-act[data-kind=poke] .st-q[data-s=go]"); check(wait(lambda: "戳了amy一下" in B.inner_text("#toast")), "one-tap poke: " + B.inner_text("#toast"))
+    check(wait(lambda: "已送出「快去練！」" in B.inner_text(".fr-act[data-kind=poke]")), "poke button shows done")
+    B.click(".fr-act[data-kind=poke] .st-more"); check(B.locator(".st-pick.active[data-s=go]").count() == 1, "tap again = change sticker"); B.click("#modal [data-action=close-modal]") if B.locator("#modal [data-action=close-modal]").count() else B.keyboard.press("Escape"); B.wait_for_timeout(300)
     # 換一張、拿掉
-    B.click(".fr-act-btn >> nth=1"); check(B.locator(".st-pick.active[data-s=fire]").count() == 1, "current one marked"); B.click(".st-pick[data-s=strong]"); B.wait_for_timeout(600)
+    B.evaluate(f"window.cloud.social.sticker('{amy}', '{DAY}', 'strong')"); B.wait_for_timeout(600)
     check(len(B.evaluate("window.cloud.social.get().out")[amy]) == 3, "one per place: 3 stickers")
     # A 收到
     A.evaluate("meView='main'; true")

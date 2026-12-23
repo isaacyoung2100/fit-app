@@ -852,10 +852,12 @@ async def rest_push(body: RestIn, authorization: str = Header("")):
 FRIEND_STICKERS = {
     "strong": "💪 太強了", "fire": "🔥 好猛", "clap": "👏 拍拍手", "proud": "🥹 以你為榮", "king": "👑 健身之王", "love": "❤️ 愛你",
     "turtle": "🐢 就這？", "lazy": "😴 又偷懶", "leg": "🦵 腿呢？", "chicken": "🍗 練完吃雞排？", "watch": "👀 我在看喔", "go": "🏃 快去練！",
+    "target": "🎯 目標呢？", "promise": "🤥 說好的呢？",
 }
 FRIEND_STICKERS_EN = {
     "strong": "💪 So strong", "fire": "🔥 Beast", "clap": "👏 Applause", "proud": "🥹 So proud", "king": "👑 Gym king", "love": "❤️ Love you",
     "turtle": "🐢 That's it?", "lazy": "😴 Slacking again", "leg": "🦵 Skipped leg day?", "chicken": "🍗 Fried chicken after?", "watch": "👀 I'm watching", "go": "🏃 Go train!",
+    "target": "🎯 What about your goal?", "promise": "🤥 You promised!",
 }
 UID_RE = r"^[A-Za-z0-9_-]{1,128}$"
 
@@ -869,7 +871,7 @@ class NudgeIn(BaseModel):
     to: str = Field(pattern=UID_RE)
     seal: str = Field(min_length=20, max_length=4000)
     s: str = Field(max_length=20)
-    k: str = Field(pattern=r"^(\d{4}-\d{2}-\d{2}|n\d{1,15}|p\d{4}-\d{2}-\d{2})$")
+    k: str = Field(pattern=r"^(\d{4}-\d{2}-\d{2}|n\d{1,15}|[pg]\d{4}-\d{2}-\d{2})$")
 
 
 friend_used: dict[str, int] = defaultdict(int)
@@ -932,11 +934,15 @@ def nudge_text(k: str, s: str, lang: str = "zh") -> str:
         label = FRIEND_STICKERS_EN[s]
         if k.startswith("p"):
             return f"poked you: {label}"
+        if k.startswith("g"):
+            return f"left {label} on your weekly goal"
         if k.startswith("n"):
             return f"left {label} on your note"
         return f"left {label} on your {int(k[5:7])}/{int(k[8:10])} workout"
     if k.startswith("p"):
         return f"戳了你一下：{FRIEND_STICKERS[s]}"
+    if k.startswith("g"):
+        return f"在你的每週目標貼了 {FRIEND_STICKERS[s]}"
     if k.startswith("n"):
         return f"在你的便利貼貼了 {FRIEND_STICKERS[s]}"
     return f"在你 {int(k[5:7])}/{int(k[8:10])} 的訓練貼了 {FRIEND_STICKERS[s]}"

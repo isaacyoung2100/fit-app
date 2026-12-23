@@ -63,6 +63,7 @@ const ACT_TYPES = {
   other: { name: L('其他', 'Other'), ico: '✨', met: [3.5, 5, 8] },
 };
 const ACT_LEVELS = [L('輕鬆', 'Easy'), L('中等', 'Moderate'), L('激烈', 'Hard')];
+const GOAL_MAX = 7; // 每週目標最多幾次（放最上面：一開機讀存檔就會用到）
 const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], activities: [], active: null, program: null, archived: [], diet: null, body: {}, features: null, fixes: [] };
 
 let state = loadState();
@@ -124,7 +125,11 @@ function loadState(key = storeKey) {
 const prog = () => state.program;
 
 // 要用哪些功能（跟著帳號同步）。飲食紀錄關掉時：沒有飲食分頁、飲食體重統計、飲食目標；資料都留著
-function cleanFeatures(f) { return { diet: !(f && f.diet === false) }; }
+// goal：自己訂的每週目標（1–7 次）；沒訂就跟課表的天數一樣
+function cleanFeatures(f) {
+  const g = f ? Math.round(+f.goal) : 0;
+  return { diet: !(f && f.diet === false), ...(g >= 1 && g <= GOAL_MAX ? { goal: g } : {}) };
+}
 const dietOn = () => state.features.diet;
 
 // 課表可能來自手機儲存或備份檔：只留下認得的欄位
@@ -354,7 +359,7 @@ const dayById = (id) => prog().days.find((d) => d.id === id) || { id, name: L('�
 const exById = (id) => prog().exercises[id]
   || (state.archived || []).map((p) => p.exercises[id]).find(Boolean)
   || { name: L('已刪除的動作', 'Deleted exercise'), muscle: '', group: '其他' };
-const perWeek = () => prog().days.length;
+const perWeek = () => (state.features && state.features.goal) || prog().days.length; // 每週目標：自己訂的優先，沒訂就是課表的天數
 const dayCls = (d) => (d.color == null ? 'dc-none' : `dc-${d.color}`);
 // 紀錄存了當時的天名；天被刪掉或改名後，舊紀錄仍顯示當時的名字
 // 紀錄是哪個課表的哪天：用那次練的課表（現在的或封存的）找，不同課表的天可能同 id
@@ -1816,7 +1821,7 @@ function renderHistory() {
 
   return `
     <div class="h-top">
-      <div class="h-week"><div><span>${L(`本週訓練`, `This week`)}</span><b class="num">${weekDone()}</b><small> / ${perWeek()}${L(` 次`, ``)}</small></div>${weekStreak() >= 2 ? `<em>${L(`🔥 已連續 ${weekStreak()} 週達標`, `🔥 ${weekStreak()} weeks on target in a row`)}</em>` : ''}</div>
+      <div class="h-week"><div><span>${L(`本週訓練`, `This week`)}</span><b class="num">${weekDone()}</b><button type="button" class="h-goal" data-action="goal-open" aria-label="${L(`每週目標 ${perWeek()} 次，點一下修改`, `Weekly goal ${perWeek()}. Tap to change`)}">/ ${perWeek()}${L(` 次`, ``)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></button></div>${weekStreak() >= 2 ? `<em>${L(`🔥 已連續 ${weekStreak()} 週達標`, `🔥 ${weekStreak()} weeks on target in a row`)}</em>` : ''}</div>
       <button type="button" class="btn btn-ghost share-open" data-action="train-share">${L(`分享訓練成果`, `Share results`)}</button>
     </div>
     <div class="section-title">${L(`最近 12 週`, `Last 12 weeks`)}</div>
@@ -1828,7 +1833,7 @@ function renderHistory() {
 
 // 最近 12 週的訓練日曆：一直欄是一週（左舊右新），一橫列是星期幾；上面標月份，左邊標星期
 function heatHtml() {
-  const colored = perWeek() <= HEAT_COLOR_MAX;
+  const colored = prog().days.length <= HEAT_COLOR_MAX;
   const byDate = new Map();
   for (const s of state.sessions) if (!byDate.has(ymd(s.startedAt))) byDate.set(ymd(s.startedAt), s);
   const actDays = new Map();
@@ -2426,7 +2431,15 @@ function renderMe() {
       <span class="plan-link-main"><b>${L(`我的課表`, `My program`)}</b><span>${L(`${esc(prog().title)} · ${prog().days.length} 天 · 編輯、匯入`, `${esc(prog().title)} · ${prog().days.length} days · edit, import`)}</span></span>
       <span class="chev" aria-hidden="true">›</span>
     </button>
+    <button type="button" class="card plan-link me-link" data-action="goal-open">
+      <span class="plan-link-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 21V4M6 5h11l-2.5 4 2.5 4H6"/></svg></span>
+      <span class="plan-link-main"><b>${L(`每週目標`, `Weekly goal`)}</b><span>${L(`一週 ${perWeek()} 次 · 這週練了 ${weekDone()} 次`, `${perWeek()} a week · ${weekDone()} done this week`)}${state.features.goal ? '' : L(' · 跟課表一樣', ' · same as program')}</span></span>
+      <span class="chev" aria-hidden="true">›</span>
+    </button>
     ${meFold('rest', L(`組間休息與通知`, `Rest timer & alerts`), restSum(), restCardHtml())}
+
+    <div class="section-title">${L(`飲食`, `Food`)}</div>
+    ${dietCardHtml()}
 
     <div class="section-title">${L(`外觀與語言`, `Look & language`)}</div>
     <div class="theme-pick" role="radiogroup" aria-label="${L(`外觀`, `Appearance`)}">
@@ -2906,29 +2919,57 @@ function resetProgram() {
   saveState();
 }
 
+// 「我的」的飲食區：開關直接看得到（不用點開「其他」），開著的時候下面接飲食目標
+function dietCardHtml() {
+  const st = diet().settings;
+  const today = dayTypeFor(todayKey()).type;
+  return `
+    <div class="card feat-card feat-diet">
+      <label class="feat-row">
+        <span class="feat-main"><b>${L(`飲食紀錄`, `Food tracking`)}</b><small>${dietOn() ? L(`開著。關掉後只剩運動，資料都會留著`, `On. Turn off to keep only training. Your data stays`) : L(`關著，現在只記運動。打開就多一個飲食分頁`, `Off, so only training is tracked. Turn on to get the Food tab`)}</small></span>
+        <input type="checkbox" class="switch" id="feat-diet" role="switch"${dietOn() ? ' checked' : ''}>
+      </label>
+    </div>
+    ${dietOn() ? `<button type="button" class="card plan-link me-link" data-action="diet-settings" style="${typeStyle(today)}">
+      <span class="plan-link-ico me-goal-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8"/></svg></span>
+      <span class="plan-link-main"><b>${L(`飲食目標與日子類型`, `Food targets & day types`)}</b><span>${L(`${st.order.length} 種日子 · 今天${esc(typeName(today))} ${st.types[today].kcal} kcal`, `${st.order.length} day types · today ${esc(typeName(today))} ${st.types[today].kcal} kcal`)}</span></span>
+      <span class="chev" aria-hidden="true">›</span>
+    </button>` : ''}`;
+}
+
+// 每週目標：一週想練幾次。好友看得到目標和這週練了幾次
+function openGoalModal() {
+  const cur = perWeek(), days = prog().days.length, own = !!state.features.goal;
+  const friends = !!(window.cloud && window.cloud.signedIn() && window.cloud.social.get() && window.cloud.social.get().links.some((l) => l.ok));
+  openModal(`
+    <div class="row"><h2 style="margin:0">${L(`每週目標`, `Weekly goal`)}</h2><span class="spacer"></span>
+      <button type="button" class="icon-btn" data-action="close-modal" aria-label="${L(`關閉`, `Close`)}">✕</button></div>
+    <p class="small muted" style="margin:6px 0 12px">${L(`一週想練幾次？重訓和其他運動都算。`, `How many workouts a week? Lifting and other activities both count.`)}</p>
+    <div class="goal-pick" role="radiogroup" aria-label="${L(`每週幾次`, `Times a week`)}">
+      ${Array.from({ length: GOAL_MAX }, (_, i) => i + 1).map((n) => `<button type="button" role="radio" aria-checked="${n === cur}" class="goal-opt${n === cur ? ' active' : ''}" data-action="goal-set" data-v="${n}"><b class="num">${n}</b>${EN ? '' : '<small>次</small>'}</button>`).join('')}
+    </div>
+    ${own && days ? `<button type="button" class="btn btn-ghost btn-block" style="margin-top:12px" data-action="goal-set" data-v="">${L(`跟課表一樣（${days} 次）`, `Same as my program (${days})`)}</button>` : `<p class="small muted" style="margin:10px 0 0">${L(`現在跟課表的天數一樣（${days} 次）。`, `Currently the same as your program (${days} days).`)}</p>`}
+    <p class="small muted goal-note">${friends ? L(`好友看得到你的目標和這週練了幾次；沒達標的話，他們可以貼貼紙吐槽你。`, `Friends can see your goal and how many you've done this week. Miss it and they can tease you with a sticker.`) : L(`達標的那幾週會算進「連續達標」。`, `Weeks you hit it count toward your streak.`)}</p>`);
+}
+function setGoal(v) {
+  const n = Math.round(+v);
+  if (n >= 1 && n <= GOAL_MAX) state.features.goal = n; else delete state.features.goal;
+  saveState();
+  closeModal();
+  render();
+  toast(L(`每週目標：${perWeek()} 次`, `Weekly goal: ${perWeek()}`));
+}
+
 // 「我的」下半部：少用的功能收成清單，登出、清除、刪除帳號放最下面
 function settingsHtml() {
   const row = (attrs, label, sub = '', cls = '') => `<button type="button" class="me-row${cls}" ${attrs}><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><span class="chev" aria-hidden="true">›</span></button>`;
   // 說明頁在同一個視窗打開（頁首有返回鍵）；英文直接跳到英文那段
   const link = (href, label) => `<a class="me-row" href="${href}${EN ? '#en' : ''}"><span>${label}</span><span class="chev" aria-hidden="true">›</span></a>`;
   const signedIn = window.cloud && window.cloud.signedIn();
-  const st = diet().settings;
-  const today = dayTypeFor(todayKey()).type;
   return `
     <div class="me-folds">
-    ${dietOn() ? `<button type="button" class="card plan-link me-link" data-action="diet-settings" style="${typeStyle(today)}">
-      <span class="plan-link-ico me-goal-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8"/></svg></span>
-      <span class="plan-link-main"><b>${L(`飲食目標與日子類型`, `Food targets & day types`)}</b><span>${L(`${st.order.length} 種日子 · 今天${esc(typeName(today))} ${st.types[today].kcal} kcal`, `${st.order.length} day types · today ${esc(typeName(today))} ${st.types[today].kcal} kcal`)}</span></span>
-      <span class="chev" aria-hidden="true">›</span>
-    </button>` : ''}
     ${friendSettingsHtml()}
-    ${meFold('more', L(`其他`, `More`), L(`意見回饋、備份、飲食開關`, `Feedback, backup, food tracking`), `
-    <div class="feat-card">
-      <label class="feat-row">
-        <span class="feat-main"><b>${L(`飲食紀錄`, `Food tracking`)}</b><small>${L(`關掉後只剩運動，資料都會留著`, `Turn off to keep only training. Your data stays`)}</small></span>
-        <input type="checkbox" class="switch" id="feat-diet" role="switch"${dietOn() ? ' checked' : ''}>
-      </label>
-    </div>
+    ${meFold('more', L(`其他`, `More`), L(`意見回饋、備份、清除`, `Feedback, backup, clear data`), `
     <div class="me-list">
       ${row('data-action="cloud-fb"', L('意見回饋', 'Send feedback'))}
       ${window.cloud && window.cloud.isAdmin && window.cloud.isAdmin() ? row('data-action="cloud-fb-list"', L('看大家的回饋（管理者）', 'See everyone\'s feedback (admin)')) : ''}
@@ -3063,15 +3104,205 @@ function adoptProgram(p) {
   return { program: { ...p, exercises, days }, kept };
 }
 
+/* ---------- 課表文字 → 課表（App 自己讀，不用 AI） ----------
+   讀得懂的寫法：一行標題是訓練日，下面每行一個動作加組數次數。組數次數可以寫成
+   4x10、4×10、4*10、3組12下、四組十下、12下3組、12下x3、3 sets of 10、60kg×8×4（重量×次數×組數）、3x10x60kg、
+   8/8/6/6（每組幾下）、3組60秒、3組力竭，或用 Tab／| 分開的表格；一行可以寫好幾個動作（用頓號、逗號、＋分開）。
+   讀不出來（動作不到 2 個、或一段一段的文字比動作多）回傳 null，交給 AI。 */
+const PT_GROUPS = [ // 由上往下，先對到先算
+  ['背部', /直臂|聳肩|straight-?arm|shrug/i],
+  ['核心', /核心|腹|棒式|平板支撐|仰臥起坐|舉腿|抬腿|死蟲|鳥狗|俄羅斯|登山|懸垂|plank|crunch|sit-?ups?|\babs?\b|leg raise|dead ?bug|russian|mountain climber|hollow/i],
+  ['肩膀', /肩|三角|側平舉|側舉|前平舉|面拉|臉拉|反向飛鳥|阿諾|shoulder|lateral raise|front raise|face ?pull|rear delt|reverse fl|delt|overhead press|\bohp\b|arnold|military/i],
+  ['臀腿', /臀|驢踢|後踢|glute/i],
+  ['三頭肌', /三頭|過頭|下壓|法式|臂屈伸|撐體|雙槓|窄握|triceps?|push-?down|skull|\bdips?\b|kickback|close-?grip/i],
+  ['臀腿', /腿|臀|蹲|硬舉|弓箭|提踵|髖|橋|登階|蚌殼|squat|deadlift|\brdl\b|lunge|\blegs?\b|glute|hip|calf|calves|hamstring|quad|step-?up/i],
+  ['二頭肌', /二頭|彎舉|curl|biceps?/i],
+  ['背部', /背|划船|下拉|引體|山羊|\brows?\b|pull-?ups?|chin-?ups?|pull ?downs?|pullover|\blats?\b|back/i],
+  ['胸肌', /胸|臥推|飛鳥|伏地挺身|蝴蝶機|上斜|下斜|bench|chest|fly|flies|flye|push-?ups?|\bpec|incline|decline|press/i],
+  ['肩膀', /推舉/],
+];
+// 簡體字的動作名稱也猜得出肌群（只拿來比對，不改使用者寫的名字）
+const PT_S2T = { 卧: '臥', 飞: '飛', 鸟: '鳥', 体: '體', 举: '舉', 头: '頭', 弯: '彎', 压: '壓', 绳: '繩', 杠: '槓', 铃: '鈴', 哑: '啞', 双: '雙', 侧: '側', 桥: '橋', 机: '機', 卷: '捲', 夹: '夾', 悬: '懸', 轮: '輪', 撑: '撐', 髋: '髖', 后: '後', 锤: '錘', 罗: '羅', 亚: '亞', 驴: '驢', 蚌: '蚌', 壳: '殼', 阶: '階', 耸: '聳', 臂: '臂', 练: '練', 训: '訓' };
+const ptS2t = (s) => String(s).replace(/[\u4e00-\u9fff]/g, (c) => PT_S2T[c] || c);
+const ptGroup = (name) => (PT_GROUPS.find(([, re]) => re.test(ptS2t(name))) || ['其他'])[0];
+const ptKey = (n) => String(n || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+const PT_CN = { 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+function ptCn(s) { // 四 → 4、十二 → 12、二十 → 20
+  const i = s.indexOf('十');
+  if (i < 0) return s.length === 1 ? PT_CN[s] : null;
+  const a = i === 0 ? 1 : PT_CN[s.slice(0, i)], b = i === s.length - 1 ? 0 : PT_CN[s.slice(i + 1)];
+  return a != null && b != null ? a * 10 + b : null;
+}
+// 全形轉半形、各種乘號都變 x、「四組十下」的國字變數字
+const ptNorm = (raw) => String(raw).normalize('NFKC').replace(/[\uFE0E\uFE0F\u200B-\u200D]/g, '').replace(/\*\*|__/g, '').replace(/[×✕✖]/g, 'x').replace(/组/g, '組')
+  .replace(/(\d{1,2})\s*[-~–]\s*(\d{1,2})(?=\s*(?:組|sets?\b))/gi, (m, a, b) => Math.max(a, b)) // 3-4組 → 4組
+  .replace(/(\S)\s*\*\s*(?=\d)/g, '$1x')
+  .replace(/(^|[^最後每第這那前同上下一二兩三四五六七八九十])([一二兩三四五六七八九十]{1,3})(?=\s*(?:組|下(?![拉壓斜背肢半胸])|次))/g, (m, p, n) => p + (ptCn(n) || n)); // 不用 lookbehind：舊版 iPhone 不支援
+const PT_R = '(\\d{1,3})(?:\\s*(?:[-~–—到至]|to)\\s*(\\d{1,3}))?'; // 次數，可以是範圍（8-12 取大的）
+const PT_DOWN = '下(?![拉壓斜背肢半胸])'; // 「10 下」的下，不是「下拉」「下壓」的下
+const PT_U = '(kg|公斤|lbs?|磅)';
+const PT_GLUE = '(?:[x,、\\s]|每組|各|of)*';
+const ptUnit = (u) => (/lb|磅/i.test(u) ? 'lb' : 'kg');
+const ptHi = (a, b) => Math.max(+a, +(b || 0));
+const ptFlip = (s, r) => (s > r && s >= 6 && r <= 6 ? [r, s] : [s, r]); // 「10x3」是 3 組 10 下
+const PT_PATS = [ // 由上往下試，先對到先算；每個回傳 { sets, reps, w?, unit?, tnote? }
+  [new RegExp(`(?:^|[^\\d.])(\\d{1,2})\\s*x\\s*${PT_R}\\s*x\\s*(\\d+(?:\\.\\d+)?)\\s*${PT_U}`, 'i'), (m) => ({ sets: +m[1], reps: ptHi(m[2], m[3]), w: +m[4], unit: ptUnit(m[5]) })], // 3x10x60kg
+  [new RegExp(`(?:^|[^\\d.x])(\\d+(?:\\.\\d+)?)\\s*${PT_U}?\\s*x\\s*(\\d{1,2})\\s*x\\s*(\\d{1,2})(?![\\d.])`, 'i'), (m) => { // 60kg x 8 x 4：重量 × 次數 × 組數
+    const [reps, sets] = +m[3] <= 6 && +m[4] > +m[3] ? [+m[4], +m[3]] : [+m[3], +m[4]];
+    return { sets, reps, w: +m[1], unit: m[2] ? ptUnit(m[2]) : undefined };
+  }],
+  [new RegExp(`(\\d{1,2})\\s*(?:組|sets?|x)\\s*${PT_GLUE}(\\d{1,3})\\s*(秒鐘?|secs?|s|分鐘?|mins?)(?![a-z])`, 'i'), (m) => ({ sets: +m[1], reps: Math.min(+m[2], 50), tnote: `${L('每組 ', '')}${m[2]} ${/分|min/i.test(m[3]) ? L('分鐘', 'min') : L('秒', 'sec')}` })], // 3組60秒
+  [new RegExp(`(\\d{1,2})\\s*(?:組|sets?|x)\\s*${PT_GLUE}(力竭|amrap|max|最大)`, 'i'), (m) => ({ sets: +m[1], reps: 10, tnote: /力竭|最大/.test(m[2]) ? L('做到力竭', 'To failure') : 'AMRAP' })],
+  [new RegExp(`${PT_R}\\s*rm\\s*[x,、\\s]*(\\d{1,2})\\s*(?:組|sets?)`, 'i'), (m) => ({ sets: +m[3], reps: ptHi(m[1], m[2]) })], // 8RM 4組
+  [new RegExp(`(\\d{1,2})\\s*組\\s*${PT_GLUE}${PT_R}\\s*(?:${PT_DOWN}|次|reps?|rm)?`, 'i'), (m) => ({ sets: +m[1], reps: ptHi(m[2], m[3]) })], // 3組12下
+  [new RegExp(`${PT_R}\\s*(?:${PT_DOWN}|次|reps?)\\s*[x,、\\s]*(\\d{1,2})\\s*(?:組|sets?)`, 'i'), (m) => ({ sets: +m[3], reps: ptHi(m[1], m[2]) })], // 12下3組
+  [new RegExp(`${PT_R}\\s*(?:${PT_DOWN}|次|reps?)\\s*x\\s*(\\d{1,2})(?![\\d.])`, 'i'), (m) => ({ sets: +m[3], reps: ptHi(m[1], m[2]) })], // 12下x3
+  [new RegExp(`(\\d{1,2})\\s*sets?\\s*(?:of|x|,)?\\s*${PT_R}\\s*(?:reps?)?`, 'i'), (m) => ({ sets: +m[1], reps: ptHi(m[2], m[3]) })], // 3 sets of 10
+  [new RegExp(`(?:^|[^\\d.])(\\d{1,2})\\s*[-~–]\\s*(\\d{1,2})\\s*x\\s*${PT_R}`, 'i'), (m) => (+m[2] <= 6 ? { sets: +m[2], reps: ptHi(m[3], m[4]) } : { sets: +m[3], reps: +m[2] })], // 2-3x15（組數是範圍）、8-12x3（次數是範圍）
+  [new RegExp(`(?:^|[^\\d.])(\\d{1,2})\\s*x\\s*${PT_R}\\s*(?:${PT_DOWN}|次|reps?|rm)?`, 'i'), (m) => { const [sets, reps] = ptFlip(+m[1], ptHi(m[2], m[3])); return { sets, reps }; }], // 4x10
+  [/(\d{1,2})((?:\s*[/,、]\s*\d{1,2}){2,}|(?:\s*-\s*\d{1,2}){2,})\s*(?:下|次|reps?)?\s*$/i, (m) => { const n = m[0].match(/\d+/g).map(Number); return { sets: n.length, reps: Math.max(...n) }; }], // 8/8/6/6
+];
+const PT_DAY = /^(?:day|d)\s*[\da-d]\b|第\s*[一二三四五六七\d]\s*[天日]|^(?:週|周|星期|禮拜)[一二三四五六日天]|^(?:mon|tue|wed|thu|fri|sat|sun)|推|拉|腿|胸|背|肩|臂|臀|上肢|下肢|上半身|下半身|全身|核心|訓練|push|pull|\blegs?\b|upper|lower|full|chest|back|arms?|shoulders?|glutes?|workout|^[a-d]$/i;
+const PT_BULLET = /^\s*(?:\[[ xX✓✔]?\]\s*|[-–—•·●○▪■◆▶>#*]+\s*|\(?\d{1,2}[.)、:](?!\d)\s*|[①-⑳]\s*)+/;
+const PT_EDGE = '[\\s:：\\-—–|,，、@/+;；]+';
+const ptTrim = (s) => s.replace(PT_BULLET, '').replace(/^[^\p{L}\p{N}([]+/u, '').replace(new RegExp(`^${PT_EDGE}|${PT_EDGE}$`, 'g'), '');
+// 一行動作 → { name, sets, reps, tnote, rest, w, unit, label, ss }；不是動作回傳 null
+function ptExercise(raw, strict = false) { // strict：一定要有完整的組數和次數（一行裡第二個以後的動作用）
+  const line = ptNorm(raw);
+  let hit, before, after;
+  for (const [re, fn] of strict ? PT_PATS.slice(0, -1) : PT_PATS) { // 「8/8/6/6」排最後，一行裡第二個以後的動作不看它（「節奏 3-1-1」不是動作）
+    const m = re.exec(line);
+    if (!m) continue;
+    const at = m.index + (/^\d/.test(m[0]) ? 0 : 1);
+    hit = fn(m); before = line.slice(0, at); after = line.slice(m.index + m[0].length);
+    break;
+  }
+  const cells = line.split(/\t+|\s*\|\s*/).map((c) => c.trim()).filter(Boolean);
+  if (!hit && !strict && cells.length >= 3 && /^\d{1,2}$/.test(cells[1]) && new RegExp(`^${PT_R}\\s*(?:下|次|reps?)?$`, 'i').test(cells[2])) { // 表格：動作｜組數｜次數
+    const r = new RegExp(PT_R).exec(cells[2]);
+    hit = { sets: +cells[1], reps: ptHi(r[1], r[2]) }; before = cells[0]; after = cells.slice(3).join(' ');
+  }
+  if (!hit) { // 只寫了幾組：次數先用 10
+    const m = !strict && /(\d{1,2})\s*(?:組|sets?\b)/i.exec(line);
+    if (!m || /最後|每|共|總|last|total|each/i.test(line.slice(0, m.index))) return null;
+    hit = { sets: +m[1], reps: 10 }; before = line.slice(0, m.index); after = line.slice(m.index + m[0].length);
+  }
+  let { sets, reps, w, unit } = hit;
+  if (!(sets >= 1 && sets <= 10 && reps >= 1 && reps <= 999)) return null;
+  if (reps > 50) { hit.tnote = L(`每組 ${reps} 下`, `${reps} reps a set`); reps = 50; } // 課表的次數上限是 50：真正的數字寫在備註
+  let name = before.replace(/\|/g, ' '), rest = after.replace(/\|/g, ' ');
+  const pull = (s) => s.replace(new RegExp(`@?\\s*(\\d+(?:\\.\\d+)?)\\s*${PT_U}(?![a-z])`, 'i'), (_, n, u) => { if (w == null) { w = +n; unit = ptUnit(u); } return ' '; });
+  name = pull(name); rest = pull(rest);
+  name = ptTrim(name.replace(/[([]\s*$/, '')); rest = rest.replace(/^\s*[)\]]/, '');
+  const ss = /^(?:超級組|super ?set)\s*[:：]?\s*/i.test(name);
+  if (ss) name = ptTrim(name.replace(/^(?:超級組|super ?set)\s*[:：]?\s*/i, ''));
+  const lab = /^([A-Z])(\d)[.)、:]?\s+(?=\S)/.exec(name); // A1、A2：同一個字母的是超級組
+  if (lab) name = name.slice(lab[0].length);
+  if (!name) { name = ptTrim(rest); rest = ''; }
+  const paren = /^(.*?)\s*\((.+)\)\s*$/.exec(name.trim()); // 「腿推機（插銷第 5 格）」：括號裡的當備註
+  let tnote = hit.tnote || '';
+  if (paren && paren[1].trim()) { name = paren[1]; tnote = `${tnote} ${paren[2]}`.trim(); }
+  name = ptTrim(name.replace(/\s+/g, ' '));
+  rest = ptTrim(rest.replace(/^\s*\((.*)\)\s*$/, '$1').replace(/\s+/g, ' ')).replace(/^邊$/, L('每邊', 'each side')).replace(/[()]$/, (c) => (c === '(' ? '' : c));
+  if (!name || name.length > 40 || !/[a-z\u3400-\u9fff]/i.test(name)) return null;
+  if (/^(?:節奏|tempo|rpe|rir)\b|然後|再來|接著|之後|記得|今天|(?:^|[^\d.])\d{1,2}\s*(?:組|下|次|sets?\b|reps?\b)/i.test(name)) return null; // 像在講話的句子，不是一個動作
+  return { name, sets, reps, tnote, rest, w, unit, ss, label: lab ? [lab[1], +lab[2]] : null };
+}
+function programFromText(text) {
+  const head = (raw) => ptTrim(ptNorm(raw).replace(/[【】\[\]「」『』《》]/g, ' ').replace(/^#+/g, '')).trim();
+  const rows = [];
+  for (const raw0 of String(text || '').replace(/\r/g, '').split('\n')) {
+    let raw = raw0;
+    if (!raw.trim()) { rows.push({ blank: true }); continue; }
+    if (/^[\s|:\-–—=_*#~.]+$/.test(raw)) continue; // 分隔線
+    if (/組數|次數|\bsets\b|\breps\b/i.test(raw) && !/\d/.test(raw)) continue; // 表格的欄位名稱
+    if (/^\s*(?:#[^\s#]+\s*){2,}$/.test(raw)) continue; // 整行都是 #標籤
+    // 「胸：臥推4x8、飛鳥3x12」：冒號前面是訓練日，後面才是動作（「臥推：4組8下」冒號後面直接是數字，不算）
+    const inl = /^([^:：]{1,12})[:：]\s*(\S.*)$/.exec(ptNorm(raw));
+    if (inl && PT_DAY.test(head(inl[1])) && !/^\d/.test(inl[2]) && ptExercise(inl[2])) { rows.push({ raw: inl[1], header: true }); raw = inl[2]; }
+    let ex = ptExercise(raw);
+    // 「腿日 深蹲 4x8」：前面是訓練日
+    const sp = ex && /^(\S{1,5}[日天]|(?:週|周|星期|禮拜)[一二三四五六日天]|day\s*\d+)\s+(\S.*)$/i.exec(ex.name);
+    if (sp) { rows.push({ raw: sp[1], header: true }); ex.name = sp[2]; }
+    rows.push({ raw, ex });
+    // 一行寫了好幾個動作（「划船 4x10、下拉 4x12」）：後面的各算一個；整行是超級組就連起來
+    const chain = [ex];
+    let joined = false;
+    for (let more; ex && ex.rest && (more = ptExercise(ex.rest, true)); ex = more) {
+      ex.rest = '';
+      const j = /^(?:ss|super ?set(?: with)?)\s+(?=\S)/i.exec(more.name); // 「下壓 3x12 SS 側平舉 3x15」
+      if (j) { more.name = more.name.slice(j[0].length); joined = true; }
+      more.ss = false; rows.push({ raw: '', ex: more }); chain.push(more);
+    }
+    if (chain[0] && (chain[0].ss || joined || /超級組|super ?set/i.test(raw)) && chain.length > 1) chain.forEach((e, i) => { e.ss = i < chain.length - 1; }); else chain.forEach((e) => { if (e) e.ss = false; });
+  }
+  const nextRow = (i) => { for (let k = i + 1; k < rows.length; k++) if (!rows[k].blank) return rows[k]; return null; };
+  // 已經認得的動作（現在和以前的課表、內建的）：沿用它的代號和肌群，進度才接得起來
+  const known = new Map();
+  const learn = (exs) => { for (const [id, ex] of Object.entries(exs || {})) if (ex && ex.name && !known.has(ptKey(ex.name))) known.set(ptKey(ex.name), [id, ex]); };
+  learn(prog().exercises); (state.archived || []).forEach((p) => learn(p.exercises)); learn(DEFAULT_PROGRAM.exercises);
+  if (typeof PRESET_EX !== 'undefined') learn(PRESET_EX);
+  const exercises = {}, byKey = new Map(), days = [], stray = [];
+  let title = '', day = null, lastEx = null, lastItem = null, lastLabel = null, gap = true, nEx = 0;
+  const addNote = (ex, t) => { if (t && !(ex.note || '').includes(t)) ex.note = `${ex.note ? `${ex.note}；` : ''}${t}`.slice(0, NOTE_MAX); };
+  const newDay = (name, focus = '') => { day = { id: `d${days.length + 1}`, name: name.slice(0, 20), focus: focus.slice(0, 30), items: [] }; days.push(day); lastEx = lastItem = lastLabel = null; gap = false; };
+  const splitHead = (h) => {
+    const m = /^(.*?)\s*\(\s*(.+?)\s*\)\s*$/.exec(h) || /^(.+?)\s*[:：|—–]\s*(.+)$/.exec(h) || /^(.+?)\s+-\s+(.+)$/.exec(h)
+      || /^((?:day|d)\s*[\da-d]+|第\s*\S\s*[天日]|(?:週|周|星期|禮拜)\S)\s+(.+)$/i.exec(h);
+    return m && m[1].trim() ? [m[1].trim(), m[2].trim()] : [h, ''];
+  };
+  rows.forEach((row, i) => {
+    if (row.blank) { gap = true; return; }
+    if (row.header) { newDay(...splitHead(head(row.raw))); return; }
+    if (row.ex) {
+      const e = row.ex, key = ptKey(e.name);
+      if (!day) newDay('');
+      let id = byKey.get(key);
+      if (!id) {
+        const k = known.get(key);
+        id = k && !exercises[k[0]] ? k[0] : `x${byKey.size + 1}`;
+        while (exercises[id]) id += 'a';
+        exercises[id] = { name: e.name, muscle: k ? k[1].muscle || '' : '', group: k ? k[1].group : ptGroup(e.name), ...(k && k[1].sub ? { sub: k[1].sub } : {}), ...(e.unit ? { unit: e.unit } : {}), ...(e.w ? { w: e.w } : {}) };
+        byKey.set(key, id);
+      }
+      addNote(exercises[id], e.tnote); addNote(exercises[id], e.rest);
+      if (lastItem && lastLabel && e.label && e.label[0] === lastLabel[0] && e.label[1] === lastLabel[1] + 1) lastItem[3] = { ss: true };
+      const item = [id, e.sets, e.reps, ...(e.ss ? [{ ss: true }] : [])];
+      day.items.push(item);
+      lastEx = exercises[id]; lastItem = item; lastLabel = e.label; gap = false; nEx++;
+      return;
+    }
+    const h = head(row.raw), nx = nextRow(i), norm = ptNorm(row.raw);
+    if (/^(?:.{0,6}\s)?(?:休息|rest|off)(?:\s*日|\s*day)?$/i.test(h)) { gap = true; return; } // 休息日不用排進課表
+    if (/熱身|暖身|收操|緩和|伸展|有氧|跑步|飛輪|滑步|分鐘|warm|cool ?down|stretch|cardio|treadmill|\bmins?\b/i.test(h)) { stray.push(row.raw.trim()); gap = true; return; } // 熱身、有氧：放進說明
+    if (/^(?:以下是|好的|當然|沒問題|這是(?:你|您|一|為)|here(?:'s| is| are)|sure\b|of course|certainly)/i.test(h) && /[:：,，。!！]$|課表|菜單|計畫|plan|program|routine|split/i.test(h)) { gap = true; return; } // AI 回覆的開場白
+    if (/祝你|祝您|希望(?:這|對)|如果.{0,12}(?:需要|問題|想).{0,24}(?:告訴我|跟我說|問我)|let me know|good luck|hope this helps|feel free/i.test(h)) { gap = true; return; } // AI 回覆的結尾
+    const marked = /^\s*(?:[-–—•·*※>→(]|備註|註|注意|ps\b|p\.s|note|tips?)/i.test(norm);
+    if (lastEx && !gap && marked) { addNote(lastEx, h.replace(/^(?:備註|註|注意|ps|p\.s\.?|note|tips?)\s*[:：]?\s*/i, '').replace(/^\((.*)\)$/, '$1')); return; }
+    if (h && h.length <= 30 && nx && nx.ex && (gap || PT_DAY.test(h))) { newDay(...splitHead(h)); return; } // 訓練日的標題
+    if (!days.length && !title && h && h.length <= 40 && nx && !nx.ex) { title = h.split(/[:：]/).pop().trim() || h; gap = true; return; } // 最上面一行是課表名稱
+    stray.push(row.raw.trim()); gap = true;
+  });
+  const kept = days.filter((d) => d.items.length);
+  const prose = stray.filter((s) => s.length > 12).length;
+  if (nEx < 2 || !kept.length || prose > nEx) return null;
+  kept.forEach((d, i) => { d.id = `d${i + 1}`; if (!d.name) d.name = kept.length === 1 ? L('訓練日', 'Workout') : L(`第 ${i + 1} 天`, `Day ${i + 1}`); });
+  const used = new Set(kept.flatMap((d) => d.items.map((it) => it[0])));
+  for (const id of Object.keys(exercises)) if (!used.has(id)) delete exercises[id];
+  const program = cleanProgram({
+    title: title || L('我的課表', 'My program'),
+    subtitle: L(`一週 ${kept.length} 練 · ${Object.keys(exercises).length} 個動作`, `${kept.length} days a week · ${Object.keys(exercises).length} exercises`),
+    exercises, days: kept, notes: stray.length ? [{ title: L('說明', 'Notes'), body: stray.join('\n') }] : [],
+  });
+  return program && { program, other: Object.values(program.exercises).filter((x) => x.group === '其他').length };
+}
+
 function planImportHtml(msg = '') {
-  const aiHint = !(window.cloud && window.cloud.signedIn()) ? L('要先在「我的」登入雲端同步才能用 AI 整理。', 'Sign in to cloud sync under Me to use AI import.')
-    : aiMine() === false ? `${aiNoAccessMsg}。` : !aiOn() ? L('AI 整理現在連不上，等一下再試。', 'AI import can\'t connect right now. Try again later.') : '';
   return `
     <h2>${L(`匯入課表`, `Import a program`)}</h2>
-    <p class="muted small" style="margin:0 0 10px">${L(`把課表貼在下面，格式不拘（從記事本、LINE、網頁複製都可以），AI 會整理成 App 的課表，先給你看過再套用。`, `Paste your program below in any format (from notes, LINE or a web page). AI turns it into a program for the app and shows you before applying it.`)}</p>
+    <p class="muted small" style="margin:0 0 10px">${L(`把課表貼在下面（從記事本、LINE、網頁複製都可以）。每行寫「動作 組數×次數」，App 直接就能讀，不用 AI；寫法比較隨興的才需要 AI 整理。都會先給你看過再套用。`, `Paste your program below (from notes, LINE or a web page). With one "exercise sets×reps" per line the app reads it right away, no AI needed. Looser formats need AI. Either way you see it before it's applied.`)}</p>
     <textarea id="pi-text" rows="9" maxlength="${PLAN_TEXT_MAX}" placeholder="${L(`例如：&#10;推1（胸＋肩＋三頭）&#10;啞鈴上胸推 4×10&#10;側平舉 3×12-15&#10;&#10;拉1（背＋二頭）&#10;闊背下拉 4×10`, `e.g.&#10;Push 1 (chest + shoulders + triceps)&#10;Incline dumbbell press 4×10&#10;Lateral raise 3×12-15&#10;&#10;Pull 1 (back + biceps)&#10;Lat pulldown 4×10`)}">${esc(planImportText)}</textarea>
     <p id="pi-msg" class="small pi-msg${msg ? ' show' : ''}" role="status">${esc(msg)}</p>
-    ${aiHint ? `<p class="small muted" style="margin:6px 0 0">${L(`${aiHint}也可以用下面「用自己的 AI 轉換」。`, `${aiHint}You can also use "Convert with your own AI" below.`)}</p>` : ''}
     <div class="btn-row">
       <button type="button" class="btn btn-ghost" data-action="close-modal">${L(`取消`, `Cancel`)}</button>
       <button type="button" class="btn btn-primary" data-action="plan-import-go" style="flex:2">${L(`整理課表`, `Convert program`)}</button>
@@ -3095,6 +3326,9 @@ function openPlanImport(text) {
 }
 
 function planPreviewHtml(p, kept) {
+  const L0 = planImportLocal;
+  const canAi = window.cloud && window.cloud.signedIn() && aiMine() !== false && aiOn();
+  const local = L0 ? `<div class="pi-local"><p class="small">${L(`App 直接讀出來的，沒有用 AI。`, `Read by the app itself, no AI.`)}${L0.other ? L(`有 ${L0.other} 個動作看不出練哪裡，先放在「其他」，套用後可以到「編輯」裡改。`, ` ${L0.other} exercise(s) couldn't be matched to a muscle group and are under "Other". You can change that under Edit after applying.`) : ''}</p>${canAi ? `<button type="button" class="link-btn small" data-action="plan-import-ai">${L(`讀得不對？改用 AI 整理`, `Not right? Convert with AI instead`)}</button>` : ''}</div>` : '';
   const days = p.days.map((d) => `
     <div class="card ${dayCls(d)} pi-day" style="border-left:6px solid var(--day)">
       ${dayHeadHtml(d)}
@@ -3104,6 +3338,7 @@ function planPreviewHtml(p, kept) {
   return `
     <h2>${esc(p.title)}</h2>
     <p class="muted small" style="margin:0 0 10px">${esc(p.subtitle) || `${L(`${p.days.length} 天 · ${Object.keys(p.exercises).length} 個動作`, `${p.days.length} days · ${Object.keys(p.exercises).length} exercises`)}`}</p>
+    ${local}
     ${days}
     ${notes.length ? `<p class="small muted" style="margin:8px 2px">${L(`另有說明：`, `Also has notes: `)}${notes.map((n) => esc(n.title || L('說明', 'Note'))).join(L('、', ', '))}</p>` : ''}
     <p class="small" style="margin:10px 2px 0">${L(`套用後會取代目前的「${esc(prog().title)}」，過去的訓練紀錄都會留著。`, `Applying replaces your current "${esc(prog().title)}". Past workouts are kept.`)}${kept ? `${L(`有 ${kept} 個動作跟現在的同名，進度會接著算。`, ` ${kept} exercises have the same name as now, so their progress continues.`)}` : ''}${L(`套用後也可以再按「編輯」調整。`, ` You can tap Edit to adjust it afterwards.`)}</p>
@@ -3201,19 +3436,25 @@ async function aiProgram(text) {
 }
 
 let planImportBusy = false;
-async function runPlanImport() {
+let planImportLocal = null; // 這次的預覽是 App 自己讀的（不是 AI）：{ other: 幾個動作猜不出肌群 }
+async function runPlanImport(forceAi = false) {
   if (planImportBusy) return;
   const box = $('#pi-text');
   const text = box.value.trim();
   planImportText = box.value;
   const say = (m) => { const el = $('#pi-msg'); if (el) { el.textContent = m; el.classList.toggle('show', !!m); } };
   if (!text) { say(L('先把課表貼上來', 'Paste your program first')); box.focus(); return; }
+  planImportLocal = null;
   const fromJson = programFromJson(text);
   if (fromJson) { showPlanPreview(fromJson); return; }
+  // 先自己讀：每行「動作 組數×次數」這種寫法不用 AI（只補備註時，要真的讀到備註才算）
+  const local = forceAi ? null : programFromText(text);
+  if (local && (planImportMode !== 'notes' || notesFor(adoptProgram(local.program).program).length)) { planImportLocal = { other: local.other }; showPlanPreview(local.program); return; }
+  const how = L('App 讀不懂這個寫法（每行寫「動作 組數×次數」，例如「深蹲 4×10」，就能直接讀）。', 'The app couldn\'t read this format (one "exercise sets×reps" per line, e.g. "Squat 4×10", works without AI). ');
   if (text.length < 10) { say(L('內容太短了，看不出是課表', 'That\'s too short to be a program')); return; }
-  if (!(window.cloud && window.cloud.signedIn())) { say(L('AI 整理要先在「我的」登入雲端同步；也可以用下面「用自己的 AI 轉換」', 'AI import needs you signed in to cloud sync under Me. You can also use "Convert with your own AI" below')); return; }
-  if (aiMine() === false) { say(`${L(`${aiNoAccessMsg}，可以用下面「用自己的 AI 轉換」`, `${aiNoAccessMsg}. You can use "Convert with your own AI" below`)}`); return; }
-  if (!aiOn()) { say(L('AI 整理現在連不上，等一下再試，或用下面「用自己的 AI 轉換」', 'AI import can\'t connect right now. Try again later, or use "Convert with your own AI" below')); return; }
+  if (!(window.cloud && window.cloud.signedIn())) { say(how + L('要用 AI 整理得先在「我的」登入雲端同步；也可以用下面「用自己的 AI 轉換」', 'AI import needs you signed in to cloud sync under Me. You can also use "Convert with your own AI" below')); return; }
+  if (aiMine() === false) { say(`${how}${L(`${aiNoAccessMsg}，可以用下面「用自己的 AI 轉換」`, `${aiNoAccessMsg}. You can use "Convert with your own AI" below`)}`); return; }
+  if (!aiOn()) { say(how + L('AI 整理現在連不上，等一下再試，或用下面「用自己的 AI 轉換」', 'AI import can\'t connect right now. Try again later, or use "Convert with your own AI" below')); return; }
   const btn = $(planImportMode === 'notes' ? '[data-action="plan-import-notes-go"]' : '[data-action="plan-import-go"]');
   const label = btn.textContent;
   planImportBusy = true;
@@ -3612,6 +3853,8 @@ document.addEventListener('click', async (e) => {
     case 'rest-skip':
       stopRest();
       break;
+    case 'goal-open': openGoalModal(); break;
+    case 'goal-set': setGoal(el.dataset.v); break;
     case 'train-share':
       if (el.dataset.all) shareAll = el.dataset.all === '1';
       openTrainShare(el.dataset.v);
@@ -3759,6 +4002,10 @@ document.addEventListener('click', async (e) => {
       break;
     case 'plan-import-back':
       openPlanImport();
+      break;
+    case 'plan-import-ai':
+      openPlanImport();
+      runPlanImport(true);
       break;
     case 'plan-import-notes':
       applyImportNotes();

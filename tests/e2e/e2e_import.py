@@ -8,6 +8,8 @@ for f in ("ai_calls.log", "ai_mode.txt"):
 AIURL = "localStorage.setItem('fitapp.aiurl', 'http://127.0.0.1:8790');"
 def calls(): return [json.loads(l) for l in open("ai_calls.log", encoding="utf-8")] if os.path.exists("ai_calls.log") else []
 TEXT = "上肢推（胸＋肩）\n槓鈴臥推 4×8\n側平舉 3×12-15（25lb）\n\n上肢拉\n闊背下拉 4×12"
+# App 自己讀不懂的寫法（一段話）：要靠 AI
+LOOSE = "每週一練胸和肩，先做槓鈴臥推四組每組八下，再做側平舉三組；週四練背，闊背下拉做四組十二下。"
 CHAT_JSON = """好的，這是轉換後的結果：
 ```json
 {"title":"自己轉的","subtitle":"","exercises":[{"key":"lat","name":"闊背滑輪下拉","muscle":"背闊肌","group":"背部"},{"key":"squat","name":"深蹲","muscle":"股四頭","group":"臀腿","unit":"lb"}],
@@ -28,10 +30,25 @@ with sync_playwright() as p:
     P.goto(URL); P.evaluate("localStorage.clear()"); P.reload(); P.wait_for_timeout(600)
     old_lat = P.evaluate("Object.entries(prog().exercises).find(([k,e]) => e.name === '闊背滑輪下拉')[0]")
     open_import(P)
-    check("登入雲端同步" in P.inner_text("#modal"), "signed-out hint")
+    check("不用 AI" in P.inner_text("#modal") and "登入雲端同步" not in P.inner_text("#modal"), "intro says no AI needed, no login nag")
     P.locator("#modal").screenshot(path=OUT / "imp_modal.png")
-    P.fill("#pi-text", TEXT); P.click("[data-action=plan-import-go]")
-    check("登入" in P.inner_text("#pi-msg"), "text needs login")
+    P.fill("#pi-text", LOOSE); P.click("[data-action=plan-import-go]")
+    check("讀不懂" in P.inner_text("#pi-msg") and "登入" in P.inner_text("#pi-msg"), "loose text: app can't read it, AI needs login")
+    # 沒登入、沒有 AI：每行「動作 組數×次數」直接讀
+    n_calls = len(calls())
+    P.fill("#pi-text", TEXT); P.click("[data-action=plan-import-go]"); P.wait_for_selector("[data-action=plan-import-apply]")
+    pv = P.inner_text("#modal")
+    check("沒有用 AI" in pv and "上肢推" in pv and "胸+肩" in pv and "槓鈴臥推" in pv and "4 組 × 8" in pv and "3 組 × 15" in pv and "25 lb" in pv, "local preview without AI")
+    check(P.locator("[data-action=plan-import-ai]").count() == 0, "no AI button when signed out")
+    P.locator("#modal").screenshot(path=OUT / "imp_preview_local.png")
+    P.click("[data-action=plan-import-back]"); check(P.input_value("#pi-text") == TEXT, "local preview: back keeps text")
+    P.click("[data-action=plan-import-go]"); P.click("[data-action=plan-import-apply]"); P.wait_for_timeout(300)
+    lp = P.evaluate("prog()")
+    lex = {e["name"]: (e["group"], e.get("unit"), e.get("w")) for e in lp["exercises"].values() if e["name"] in ("槓鈴臥推", "側平舉", "闊背下拉")}
+    check([d["name"] for d in lp["days"]] == ["上肢推", "上肢拉"] and [len(d["items"]) for d in lp["days"]] == [2, 1], "local program applied")
+    check(lex == {"槓鈴臥推": ("胸肌", "kg", None), "側平舉": ("肩膀", "lb", 25), "闊背下拉": ("背部", "kg", None)}, f"groups, unit and weight read {lex}")
+    check(len(calls()) == n_calls, "no AI call for readable text")
+    P.evaluate("localStorage.clear()"); P.reload(); P.wait_for_timeout(600); open_import(P)
     P.click("[data-action=plan-import-copy]"); P.wait_for_timeout(200)
     clip = P.evaluate("navigator.clipboard.readText()")
     check(clip.startswith("請把我貼在最後的健身課表") and "胸肌、背部、肩膀" in clip and clip.rstrip().endswith("我的課表："), "prompt copied")
@@ -69,12 +86,19 @@ with sync_playwright() as p:
     check("登入雲端同步" not in A.inner_text("#modal"), "no login hint when signed in")
     A.fill("#pi-text", "短"); A.click("[data-action=plan-import-go]")
     check("太短" in A.inner_text("#pi-msg"), "too short")
+    # 登入又有 AI：讀得懂的還是 App 先讀，預覽上可以改用 AI
+    A.fill("#pi-text", TEXT); A.click("[data-action=plan-import-go]"); A.wait_for_selector("[data-action=plan-import-apply]")
+    check("沒有用 AI" in A.inner_text("#modal") and A.locator("[data-action=plan-import-ai]").count() == 1, "signed in: local first, AI offered")
+    A.click("[data-action=plan-import-ai]"); A.wait_for_timeout(300)
+    A.wait_for_function("document.querySelector('#modal').innerText.includes('朋友的課表')", timeout=10000)
+    check(calls()[-1]["program"] == TEXT and "沒有用 AI" not in A.inner_text("#modal"), "switch to AI sends the same text")
+    A.click("[data-action=plan-import-back]")
     open("ai_mode.txt", "w").write("slow")
-    A.fill("#pi-text", TEXT); A.click("[data-action=plan-import-go]"); A.wait_for_timeout(400)
+    A.fill("#pi-text", LOOSE); A.click("[data-action=plan-import-go]"); A.wait_for_timeout(400)
     check(A.locator("[data-action=plan-import-go]").is_disabled() and "整理中" in A.inner_text("[data-action=plan-import-go]"), "busy state")
     A.locator("#modal").screenshot(path=OUT / "imp_busy.png")
     A.wait_for_selector("[data-action=plan-import-apply]", timeout=10000)
-    check(calls()[-1]["program"] == TEXT, "backend got the text")
+    check(calls()[-1]["program"] == LOOSE, "backend got the text")
     pv = A.inner_text("#modal")
     check("朋友的課表" in pv and "槓鈴臥推" in pv and "4 組 × 8" in pv and "設計理念" in pv, "AI preview")
     check("40 kg" in pv and "15 lb" in pv, "preview shows current weights")
@@ -90,7 +114,7 @@ with sync_playwright() as p:
     A.screenshot(path=OUT / "imp_applied.png", full_page=True)
     open_import(A)
     open("ai_mode.txt", "w").write("quota")
-    A.fill("#pi-text", TEXT); A.click("[data-action=plan-import-go]"); A.wait_for_timeout(1200)
+    A.fill("#pi-text", LOOSE); A.click("[data-action=plan-import-go]"); A.wait_for_timeout(1200)
     check("次數用完" in A.inner_text("#pi-msg"), "quota message")
     open("ai_mode.txt", "w").write("empty")
     A.click("[data-action=plan-import-go]"); A.wait_for_timeout(1200)

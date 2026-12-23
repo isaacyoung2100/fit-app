@@ -27,7 +27,13 @@ with sync_playwright() as p:
     open_meal(B); ck(B.locator(".ai-btn").count() == 0 and B.locator(".ai-tip").count() == 0, "stranger: no AI button or tip")
     B.screenshot(path=OUT / "stranger_meal.png"); B.click("[data-action=close-modal]")
     ck(B.evaluate("bodyPickBtns()").count("拍報告") == 0 and "自己輸入" in B.evaluate("bodyPickBtns()"), "stranger: InBody is manual only")
-    ck("部分帳號" in B.evaluate("planImportHtml()"), "stranger: import explains")
+    # 匯入課表：一開始不提 AI 的限制（每行「動作 組數×次數」App 自己會讀）；App 讀不懂、要用到 AI 時才說明
+    ck("部分帳號" not in B.evaluate("planImportHtml()") and "不用 AI" in B.evaluate("planImportHtml()"), "stranger: import doesn't nag up front")
+    B.evaluate("openPlanImport('每週一練胸和肩，先做槓鈴臥推四組每組八下，再做側平舉三組；週四練背。')"); B.click("[data-action=plan-import-go]"); B.wait_for_timeout(300)
+    ck("部分帳號" in B.inner_text("#pi-msg") and "讀不懂" in B.inner_text("#pi-msg"), "stranger: import explains when AI is needed " + B.inner_text("#pi-msg"))
+    B.fill("#pi-text", "推\n臥推 4x8\n肩推 3x10"); B.click("[data-action=plan-import-go]"); B.wait_for_selector("[data-action=plan-import-apply]")
+    ck("沒有用 AI" in B.inner_text("#modal") and B.locator("[data-action=plan-import-ai]").count() == 0, "stranger: readable text works, no AI button")
+    B.click("[data-action=plan-import-back]"); B.click("[data-action=close-modal]")
     # 還沒登入：不顯示，說要登入
     cc, C = device(b); cc.add_init_script(AIURL); C.reload(); C.wait_for_timeout(1500)
     ck(C.evaluate("aiOn()") is False and "登入雲端同步後" in C.evaluate("bodyPickBtns()"), "signed out: prompt to sign in")
