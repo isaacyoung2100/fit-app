@@ -320,7 +320,9 @@ function sharedSummary(full = false) {
     })),
     ...(state.activities || []).filter((a) => a.date >= ymd(from)).map((a) => ({ t: dateFromKey(a.date).getTime(), d: a.date, k: 'a', n: `${actType(a).ico} ${actName(a)}`, min: a.min, ...(a.dayId && a.programId === prog().id ? { p: 1 } : {}) })),
   ].sort((a, b) => b.t - a.t).slice(0, 60);
-  return { goal: perWeek(), list };
+  // 重量目標：動作、單位、目標、訂的時候、現在、哪天達成
+  const lg = liftGoals().map(liftInfo).map((g) => ({ n: g.name, u: g.u, w: g.target, f: g.from, c: g.cur, ...(g.doneAt ? { d: ymd(g.doneAt) } : {}) }));
+  return { goal: perWeek(), list, ...(lg.length ? { lg } : {}) };
 }
 
 // 一次訓練的每個動作：[名稱, 單位, [[重量, 次數, [[遞減重量, 次數]]]]]
@@ -445,6 +447,8 @@ function cleanShared(o) {
       p: x.p === 1, min: n(x.min, 1440), sets: n(x.sets, 500), pr: Array.isArray(x.pr) ? x.pr.slice(0, 5).map((p) => str(p, 30)).filter(Boolean) : [],
     })),
     note: cleanNote(o.note),
+    lg: (Array.isArray(o.lg) ? o.lg : []).filter((x) => x && typeof x.n === 'string' && typeof x.w === 'number' && x.w > 0 && x.w <= 2000).slice(0, 3)
+      .map((x) => ({ n: str(x.n, 40), u: x.u === 'lb' ? 'lb' : 'kg', w: x.w, f: typeof x.f === 'number' && x.f >= 0 && x.f <= 2000 ? x.f : 0, c: typeof x.c === 'number' && x.c >= 0 && x.c <= 2000 ? x.c : 0, d: typeof x.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.d) ? x.d : null })),
     pk: cleanPk(o.pk),
     ...cleanExtra(o, n, str),
   };
@@ -500,13 +504,14 @@ function stBtnHtml(uid, k, label = L('＋ 貼紙', '＋ Sticker')) {
 // 詳細頁的互動：一列是一件可以回應的事，下面直接排三張最常用的貼紙，點一下就送出；
 // 貼過的那張會亮著（再點一次收回），其他的在「更多」
 const ST_QUICK = { note: ['love', 'clap', 'watch'], poke: ['go', 'lazy', 'watch'], hit: ['king', 'proud', 'clap'], miss: ['target', 'lazy', 'turtle'] };
-function actRowHtml(uid, k, kind, title, sub = '') {
+function actRowHtml(uid, k, kind, title, sub = '', tag = kind, extra = '') {
   const g = myGiven(uid, k);
   const ids = ST_QUICK[kind].slice();
   if (g && !ids.includes(g.s)) ids[ids.length - 1] = g.s; // 從「更多」挑的那張也排出來
-  return `<div class="fr-act${g ? ' has' : ''}" data-kind="${kind}">
+  return `<div class="fr-act${g ? ' has' : ''}" data-kind="${tag}">
     <div class="fr-act-h"><div class="fr-act-t"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</div>
       <button type="button" class="link-btn small st-more" data-action="st-open" data-uid="${esc(uid)}" data-k="${k}">${L('更多貼紙', 'More')} ›</button></div>
+    ${extra}
     <div class="fr-act-st">
       ${ids.map((id) => { const on = !!g && g.s === id; return `<button type="button" class="st-q${on ? ' on' : ''}${STICKERS[id][2] ? '' : ' tease'}" data-action="st-pick" data-uid="${esc(uid)}" data-k="${k}" data-s="${on ? '' : id}" aria-pressed="${on}"><i aria-hidden="true">${STICKERS[id][0]}</i>${STICKERS[id][1]}</button>`; }).join('')}
     </div>
@@ -520,6 +525,16 @@ function friendWeeks(sh, now = Date.now()) {
   // 之前有在練才算「上週沒達標」；才剛開始用的不算
   const before = sh.wk && sh.wk.length ? sh.wk.slice(0, -1).some((x) => x.n > 0) : sh.list.some((x) => x.d < mon);
   return { mon, last, done: cnt(mon), lastN: cnt(last, mon), before };
+}
+// 重量目標：進度條；最近達成的可以誇（貼紙貼在達成那天，跟貼在那天的訓練是同一個位置）
+function liftRowsHtml(uid, sh, can) {
+  return ((sh && sh.lg) || []).map((g) => {
+    const pct = g.c >= g.w ? 1 : g.w > g.f ? Math.max(0, Math.min(1, (g.c - g.f) / (g.w - g.f))) : 0;
+    const title = `${emo('🏋️ ')}${esc(g.n)} ${fmtW(g.w)} ${g.u}`;
+    const bar = liftBarHtml(pct, !!g.d);
+    if (g.d && can && Date.now() - dateFromKey(g.d).getTime() < ST_KEEP) return actRowHtml(uid, g.d, 'hit', L(`${title} 達成了`, `${title}: reached`), `${L(`重量目標，${md(dateFromKey(g.d))} 做到的。誇一下`, `Lift goal, hit on ${md(dateFromKey(g.d))}. Cheer them on`)}`, 'lift', bar);
+    return `<div class="fr-act fr-act-info" data-kind="lift"><div class="fr-act-t"><b>${title}</b><small>${g.d ? L(`重量目標，${md(dateFromKey(g.d))} 達成了`, `Lift goal, reached on ${md(dateFromKey(g.d))}`) : g.c ? L(`重量目標：現在 ${fmtW(g.c)} ${g.u}，還差 ${fmtW(Math.round((g.w - g.c) * 100) / 100)} ${g.u}`, `Lift goal: now ${fmtW(g.c)} ${g.u}, ${fmtW(Math.round((g.w - g.c) * 100) / 100)} ${g.u} to go`) : L('重量目標：還沒有紀錄', 'Lift goal: no records yet')}</small></div>${bar}</div>`;
+  }).join('');
 }
 // 目標那一列：這週達標 → 可以誇；上週沒達標 → 可以吐槽；都不是就只顯示進度
 function goalRowsHtml(uid, name, sh, can) {
@@ -1005,7 +1020,7 @@ function friendDetailHtml(uid) {
   const can = !(me || frPreview || S.stDenied);
   // 多久沒練了：戳一下那列用
   const idle = !lastDay ? L(`最近 ${SHARED_DAYS} 天都沒練`, `No workouts in ${SHARED_DAYS} days`) : lastDay.d === ymd(Date.now()) ? L('今天練過了', 'Trained today') : L(`上次練是${daysAgo(dateFromKey(lastDay.d))}`, `Last workout: ${daysAgo(dateFromKey(lastDay.d)).toLowerCase()}`);
-  const goalRows = goalRowsHtml(l.uid, name, sh, can);
+  const goalRows = goalRowsHtml(l.uid, name, sh, can) + liftRowsHtml(l.uid, sh, can);
   const acts = !can ? (goalRows ? `<div class="card frd-acts">${goalRows}</div>` : '') : `
     <div class="card frd-acts">
       <div class="frd-acts-t">${L(`給${name}貼貼紙`, `Send ${name} a sticker`)} <small class="muted">${L(`點一下就送出，只有對方看得到`, `One tap sends it. Only they can see it`)}${sh && sh.pk ? L('，對方會收到通知', '. They\'ll get a notification') : ''}</small></div>

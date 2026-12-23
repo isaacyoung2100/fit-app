@@ -1771,6 +1771,29 @@ html[lang="en"] .ov-g { grid-template-columns: 5.6em 1fr 4.8em; gap: 8px; } /* �
 .goal-opt.active b { color: var(--accent); }
 .goal-note { margin: 12px 0 0; }
 .feat-diet { margin-bottom: 10px; }
+/* 重量目標：進度條、目標視窗裡的清單和新增、動作進度總覽上面的小卡 */
+.goal-sec { margin-top: 18px; font-weight: 800; font-size: calc(15px * var(--fs)); }
+.goal-sec:first-of-type { margin-top: 12px; }
+.lift-bar { display: block; height: 8px; margin: 6px 0 4px; border-radius: 99px; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); overflow: hidden; }
+.lift-bar i { display: block; height: 100%; min-width: 4px; border-radius: 99px; background: var(--accent); }
+.lift-bar.done i { background: var(--good); }
+.lift-row { display: block; padding: 10px 0; border-top: 1px solid var(--line); text-align: left; }
+.lift-row small { display: block; color: var(--ink-2); font-weight: 600; font-size: calc(12px * var(--fs)); }
+.lift-top { display: flex; align-items: center; gap: 10px; }
+.lift-top b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(15px * var(--fs)); }
+.lift-top .num { flex: none; font-weight: 800; }
+.lift-top .icon-btn { flex: none; margin: -6px -8px -6px 0; }
+.lift-add { display: grid; gap: 8px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.lift-add-w { display: flex; align-items: center; gap: 8px; }
+.lift-add-w .inp { flex: 1; min-width: 0; }
+.lift-add-w span { flex: none; font-weight: 700; color: var(--ink-2); }
+.lift-add-w .btn { flex: none; min-height: 44px; padding: 0 18px; }
+.lift-card { display: block; width: 100%; margin: 0 0 12px; padding: 12px 16px 4px; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.lift-card-t { display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: calc(13px * var(--fs)); color: var(--ink-2); padding-bottom: 8px; }
+.lift-card .lift-row:first-of-type { border-top: 0; padding-top: 0; }
+.fr-act > .lift-bar { margin: 8px 0 0; }
+.pr-banner.lift-hit { margin-bottom: 10px; }
+
 .card.fr-got { margin: 0 0 12px; padding: 12px 16px; background: var(--surface); }
 .ov-more summary { cursor: pointer; padding: 12px 8px; font-weight: 700; color: var(--accent); }
 

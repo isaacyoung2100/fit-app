@@ -63,7 +63,7 @@ const ACT_TYPES = {
   other: { name: L('其他', 'Other'), ico: '✨', met: [3.5, 5, 8] },
 };
 const ACT_LEVELS = [L('輕鬆', 'Easy'), L('中等', 'Moderate'), L('激烈', 'Hard')];
-const GOAL_MAX = 7; // 每週目標最多幾次（放最上面：一開機讀存檔就會用到）
+const GOAL_MAX = 7, LIFT_MAX = 3; // 每週目標最多幾次、重量目標最多幾個（放最上面：一開機讀存檔就會用到）
 const DEFAULT_STATE = { version: 1, unit: 'kg', restSec: 90, sessions: [], activities: [], active: null, program: null, archived: [], diet: null, body: {}, features: null, fixes: [] };
 
 let state = loadState();
@@ -128,7 +128,13 @@ const prog = () => state.program;
 // goal：自己訂的每週目標（1–7 次）；沒訂就跟課表的天數一樣
 function cleanFeatures(f) {
   const g = f ? Math.round(+f.goal) : 0;
-  return { diet: !(f && f.diet === false), ...(g >= 1 && g <= GOAL_MAX ? { goal: g } : {}) };
+  const num = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 2000 ? Math.round(v * 100) / 100 : null);
+  // lifts：重量目標 { ex 動作, w 目標重量, u 單位, from 訂的時候最重做到多少, at 什麼時候訂的 }
+  const lifts = (f && Array.isArray(f.lifts) ? f.lifts : [])
+    .filter((x) => x && typeof x.ex === 'string' && /^[\w-]{1,40}$/.test(x.ex) && num(x.w) > 0)
+    .filter((x, i, a) => a.findIndex((y) => y.ex === x.ex) === i).slice(0, LIFT_MAX)
+    .map((x) => ({ ex: x.ex, w: num(x.w), u: x.u === 'lb' ? 'lb' : 'kg', from: num(x.from) || 0, at: Number.isFinite(x.at) ? Math.round(x.at) : 0 }));
+  return { diet: !(f && f.diet === false), ...(g >= 1 && g <= GOAL_MAX ? { goal: g } : {}), ...(lifts.length ? { lifts } : {}) };
 }
 const dietOn = () => state.features.diet;
 
@@ -859,6 +865,11 @@ function finishSession() {
     const now = bestWeight(it.exId, [session]);
     if (before && now && now.w > before.w) prs.push({ exId: it.exId, w: now.w, prev: before.w });
   }
+  // 這次第一次做到重量目標的
+  const hits = liftGoals().map(liftInfo).filter((g) => {
+    const now = bestWeight(g.ex, [session]);
+    return !g.doneAt && now && now.w >= g.target;
+  });
 
   state.sessions.push(session);
   state.sessions.sort((x, y) => x.startedAt - y.startedAt); // 補記的插回那天的位置
@@ -871,7 +882,7 @@ function finishSession() {
   if (window.cloud) window.cloud.changed(true); // 馬上送上雲端
   releaseWakeLock();
   render();
-  showSummary(session, prs);
+  showSummary(session, prs, hits);
 }
 
 function discardSession() {
@@ -1737,8 +1748,9 @@ function confettiHtml() {
   return `<div class="confetti" aria-hidden="true">${bits}</div>`;
 }
 
-function showSummary(session, prs) {
+function showSummary(session, prs, hits = []) {
   const d = sessionDay(session);
+  const hitHtml = hits.length ? `<div class="pr-banner lift-hit">${L(`🎯 達成重量目標！`, `🎯 Lift goal reached!`)}<br>${hits.map((g) => `<b>${esc(g.name)}</b> ${fmtW(g.target)} ${g.u}`).join('<br>')}</div>` : '';
   const prHtml = prs.length
     ? `<div class="pr-banner">${L(`🏆 新紀錄！`, `🏆 New record!`)}<br>${prs.map((p) => `<b>${esc(exById(p.exId).name)}</b> ${fmtW(p.prev)} → ${fmtW(p.w)} ${exUnit(p.exId)}`).join('<br>')}</div>`
     : '';
@@ -1755,6 +1767,7 @@ function showSummary(session, prs) {
       <div><div class="v">${sessionSetCount(session)}</div><div class="k">${L(`組`, `sets`)}</div></div>
       <div><div class="v">${fmtVolume(sessionVolume(session))}</div><div class="k">${L(`訓練量 ${volUnit(session)}`, `Volume ${volUnit(session)}`)}</div></div>
     </div>
+    ${hitHtml}
     ${prHtml}
     <p class="small muted" style="margin-top:18px;text-align:center">${L(`今天感覺如何？`, `How did it feel today?`)}</p>
     <div class="mood">${MOODS.map((m, i) => `<button type="button" data-action="mood" data-id="${session.id}" data-v="${i}">${m}</button>`).join('')}</div>
@@ -2047,6 +2060,7 @@ function exOverviewHtml() { // 不能叫 overviewHtml：diet.js 的飲食體重�
   const mPct = M.lastVol ? Math.round((M.vol / M.lastVol - 1) * 100) : null;
   const mDelta = mPct == null ? '' : `<small class="${mPct > 0 ? 'ov-up' : mPct < 0 ? 'ov-down' : 'muted'}">${L(`比上月同期 ${mPct > 0 ? '+' : mPct < 0 ? '−' : ''}${Math.abs(mPct)}%`, `${mPct > 0 ? '+' : mPct < 0 ? '−' : ''}${Math.abs(mPct)}% vs last`)}</small>`;
   const head = `
+    ${liftCardHtml()}
     <div class="an-stats ov-stats">
       <div class="stat" data-ov="prs"><div class="v num">${M.prs}<small> ${L(`個`, ``)}</small></div><div class="k">${L(`本月破紀錄`, `PRs this month`)}</div></div>
       <div class="stat" data-ov="up"><div class="v num">${O.up.length}<small> ${L(`個動作`, ``)}</small></div><div class="k">${L(`本週變重`, `Heavier this week`)}</div></div>
@@ -2433,7 +2447,7 @@ function renderMe() {
     </button>
     <button type="button" class="card plan-link me-link" data-action="goal-open">
       <span class="plan-link-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 21V4M6 5h11l-2.5 4 2.5 4H6"/></svg></span>
-      <span class="plan-link-main"><b>${L(`每週目標`, `Weekly goal`)}</b><span>${L(`一週 ${perWeek()} 次 · 這週練了 ${weekDone()} 次`, `${perWeek()} a week · ${weekDone()} done this week`)}${state.features.goal ? '' : L(' · 跟課表一樣', ' · same as program')}</span></span>
+      <span class="plan-link-main"><b>${L(`我的目標`, `My goals`)}</b><span>${L(`一週 ${perWeek()} 次 · 這週練了 ${weekDone()} 次`, `${perWeek()} a week · ${weekDone()} done this week`)}${liftGoals().length ? ` · ${liftGoals().map((g) => `${esc(exById(g.ex).name)} ${fmtW(g.w)} ${g.u}`).join(L('、', ', '))}` : L(' · 還沒訂重量目標', ' · no lift goal yet')}</span></span>
       <span class="chev" aria-hidden="true">›</span>
     </button>
     ${meFold('rest', L(`組間休息與通知`, `Rest timer & alerts`), restSum(), restCardHtml())}
@@ -2937,20 +2951,78 @@ function dietCardHtml() {
     </button>` : ''}`;
 }
 
-// 每週目標：一週想練幾次。好友看得到目標和這週練了幾次
+/* ---------- 目標：每週幾次、某個動作想做到多重 ---------- */
+const liftGoals = () => (state.features && state.features.lifts) || [];
+// 一個重量目標現在的狀況（重量都換成那個動作現在用的單位）
+function liftInfo(g) {
+  const u = exUnit(g.ex);
+  const target = Math.round((convert(g.w, g.u, u) ?? g.w) * 100) / 100, from = convert(g.from, g.u, u) ?? 0;
+  const best = bestWeight(g.ex), cur = best ? best.w : 0;
+  let doneAt = null; // 第一次做到目標重量的那次訓練
+  if (cur >= target) {
+    const hit = state.sessions.find((s) => s.items.some((it) => it.exId === g.ex && it.sets.some((x) => (convert(x.w, itUnit(s, it), u) ?? 0) >= target)));
+    doneAt = hit ? hit.startedAt : null;
+  }
+  const pct = cur >= target ? 1 : target > from ? Math.max(0, Math.min(1, (cur - from) / (target - from))) : 0;
+  return { ex: g.ex, name: exById(g.ex).name, u, target, from, cur, left: Math.max(0, Math.round((target - cur) * 100) / 100), pct, doneAt };
+}
+const liftBarHtml = (pct, done) => `<div class="lift-bar${done ? ' done' : ''}" aria-hidden="true"><i style="width:${Math.round(pct * 100)}%"></i></div>`;
+const liftText = (g) => (g.doneAt ? L(`${md(g.doneAt)} 達成了`, `Reached on ${md(g.doneAt)}`) : g.cur ? L(`現在 ${fmtW(g.cur)} ${g.u}，還差 ${fmtW(g.left)} ${g.u}`, `Now ${fmtW(g.cur)} ${g.u}, ${fmtW(g.left)} ${g.u} to go`) : L(`還沒有紀錄`, `No records yet`));
+// 動作進度總覽最上面的小卡：有訂重量目標才出現
+function liftCardHtml() {
+  const gs = liftGoals().map(liftInfo);
+  if (!gs.length) return '';
+  return `<button type="button" class="card lift-card" data-action="goal-open">
+    <span class="lift-card-t">${L(`重量目標`, `Lift goals`)}<span class="chev" aria-hidden="true">›</span></span>
+    ${gs.map((g) => `<span class="lift-row"><span class="lift-top"><b>${esc(g.name)}</b><span class="num">${fmtW(g.target)} ${g.u}</span></span>${liftBarHtml(g.pct, g.doneAt)}<small>${g.doneAt ? emo('🎯 ') : ''}${liftText(g)}</small></span>`).join('')}
+  </button>`;
+}
 function openGoalModal() {
   const cur = perWeek(), days = prog().days.length, own = !!state.features.goal;
   const friends = !!(window.cloud && window.cloud.signedIn() && window.cloud.social.get() && window.cloud.social.get().links.some((l) => l.ok));
+  const gs = liftGoals().map(liftInfo);
+  // 可以選的動作：現在課表裡的（照課表順序）、還沒訂目標的
+  const ids = [...new Set(prog().days.flatMap((d) => d.items.map((it) => it[0])))].filter((id) => prog().exercises[id] && !gs.some((g) => g.ex === id));
+  const opt = (id) => { const b = bestWeight(id); return `<option value="${esc(id)}">${esc(exById(id).name)}${b && b.w ? `（${L('現在', 'now')} ${fmtW(b.w)} ${exUnit(id)}）` : ''}</option>`; };
   openModal(`
-    <div class="row"><h2 style="margin:0">${L(`每週目標`, `Weekly goal`)}</h2><span class="spacer"></span>
+    <div class="row"><h2 style="margin:0">${L(`我的目標`, `My goals`)}</h2><span class="spacer"></span>
       <button type="button" class="icon-btn" data-action="close-modal" aria-label="${L(`關閉`, `Close`)}">✕</button></div>
-    <p class="small muted" style="margin:6px 0 12px">${L(`一週想練幾次？重訓和其他運動都算。`, `How many workouts a week? Lifting and other activities both count.`)}</p>
+    <div class="goal-sec">${L(`每週目標`, `Weekly goal`)}</div>
+    <p class="small muted" style="margin:2px 0 10px">${L(`一週想練幾次？重訓和其他運動都算。`, `How many workouts a week? Lifting and other activities both count.`)}</p>
     <div class="goal-pick" role="radiogroup" aria-label="${L(`每週幾次`, `Times a week`)}">
       ${Array.from({ length: GOAL_MAX }, (_, i) => i + 1).map((n) => `<button type="button" role="radio" aria-checked="${n === cur}" class="goal-opt${n === cur ? ' active' : ''}" data-action="goal-set" data-v="${n}"><b class="num">${n}</b>${EN ? '' : '<small>次</small>'}</button>`).join('')}
     </div>
     ${own && days ? `<button type="button" class="btn btn-ghost btn-block" style="margin-top:12px" data-action="goal-set" data-v="">${L(`跟課表一樣（${days} 次）`, `Same as my program (${days})`)}</button>` : `<p class="small muted" style="margin:10px 0 0">${L(`現在跟課表的天數一樣（${days} 次）。`, `Currently the same as your program (${days} days).`)}</p>`}
-    <p class="small muted goal-note">${friends ? L(`好友看得到你的目標和這週練了幾次；沒達標的話，他們可以貼貼紙吐槽你。`, `Friends can see your goal and how many you've done this week. Miss it and they can tease you with a sticker.`) : L(`達標的那幾週會算進「連續達標」。`, `Weeks you hit it count toward your streak.`)}</p>`);
+    <div class="goal-sec">${L(`重量目標`, `Lift goals`)}</div>
+    <p class="small muted" style="margin:2px 0 10px">${L(`挑一個動作，訂一個想做到的重量（最多 ${LIFT_MAX} 個）。做到的那天會幫你慶祝。`, `Pick an exercise and a weight you want to reach (up to ${LIFT_MAX}). We'll celebrate the day you hit it.`)}</p>
+    ${gs.map((g) => `<div class="lift-row lift-mine"><div class="lift-top"><b>${esc(g.name)}</b><span class="num">${fmtW(g.target)} ${g.u}</span><button type="button" class="icon-btn" data-action="lift-del" data-id="${esc(g.ex)}" aria-label="${L(`拿掉 ${esc(g.name)} 的目標`, `Remove the ${esc(g.name)} goal`)}">✕</button></div>${liftBarHtml(g.pct, g.doneAt)}<small>${liftText(g)}</small></div>`).join('')}
+    ${gs.length >= LIFT_MAX ? '' : ids.length ? `<div class="lift-add">
+      <select class="inp" id="lift-ex" aria-label="${L(`動作`, `Exercise`)}">${ids.map(opt).join('')}</select>
+      <div class="lift-add-w"><input class="inp num" id="lift-w" type="number" inputmode="decimal" min="1" max="2000" step="0.5" placeholder="${L(`目標重量`, `Target weight`)}" aria-label="${L(`目標重量`, `Target weight`)}"><span id="lift-u">${exUnit(ids[0])}</span>
+        <button type="button" class="btn btn-primary" data-action="lift-add">${L(`加入`, `Add`)}</button></div>
+    </div>` : `<p class="small muted">${L(`課表裡沒有可以選的動作了。`, `No more exercises in your program to pick.`)}</p>`}
+    <p class="small muted goal-note">${friends ? L(`好友看得到你的每週目標、這週練了幾次和重量目標的進度；每週沒達標的話，他們可以貼貼紙吐槽你。`, `Friends can see your weekly goal, how many you've done this week and your lift goal progress. Miss a week and they can tease you with a sticker.`) : L(`達標的那幾週會算進「連續達標」。`, `Weeks you hit it count toward your streak.`)}</p>`);
 }
+function addLiftGoal() {
+  const id = $('#lift-ex').value, w = Math.round(+$('#lift-w').value * 100) / 100;
+  const u = exUnit(id), best = bestWeight(id), cur = best ? best.w : 0;
+  if (!prog().exercises[id]) return;
+  if (!(w > 0 && w <= 2000)) { toast(L('填一個目標重量', 'Enter a target weight')); $('#lift-w').focus(); return; }
+  if (w <= cur) { toast(L(`你已經做到 ${fmtW(cur)} ${u} 了，訂重一點`, `You've already done ${fmtW(cur)} ${u}. Aim higher`)); $('#lift-w').focus(); return; }
+  state.features.lifts = [...liftGoals().filter((g) => g.ex !== id), { ex: id, w, u, from: cur, at: Date.now() }].slice(-LIFT_MAX);
+  saveState();
+  render();
+  openGoalModal();
+  toast(L(`重量目標：${exById(id).name} ${fmtW(w)} ${u}`, `Lift goal: ${exById(id).name} ${fmtW(w)} ${u}`));
+}
+function delLiftGoal(id) {
+  state.features.lifts = liftGoals().filter((g) => g.ex !== id);
+  if (!state.features.lifts.length) delete state.features.lifts;
+  saveState();
+  render();
+  openGoalModal();
+}
+document.addEventListener('change', (e) => { if (e.target.id === 'lift-ex') $('#lift-u').textContent = exUnit(e.target.value); });
 function setGoal(v) {
   const n = Math.round(+v);
   if (n >= 1 && n <= GOAL_MAX) state.features.goal = n; else delete state.features.goal;
@@ -3855,6 +3927,8 @@ document.addEventListener('click', async (e) => {
       break;
     case 'goal-open': openGoalModal(); break;
     case 'goal-set': setGoal(el.dataset.v); break;
+    case 'lift-add': addLiftGoal(); break;
+    case 'lift-del': delLiftGoal(el.dataset.id); break;
     case 'train-share':
       if (el.dataset.all) shareAll = el.dataset.all === '1';
       openTrainShare(el.dataset.v);
