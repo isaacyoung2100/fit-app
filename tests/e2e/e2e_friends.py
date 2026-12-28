@@ -45,8 +45,10 @@ with sync_playwright() as p:
     check(wait(lambda: A.locator(".fr-row-btn .fr-wk").count() > 0) and wait(lambda: B.locator(".fr-row-btn .fr-wk").count() > 0), "summaries load")
     B.reload(); B.wait_for_timeout(1500); friends(B)
     check(wait(lambda: B.locator(".fr-wk").count() == 1), "B after reload")
-    check(B.inner_text(".fr-wk").replace("\n", "").startswith("3"), "B sees A's 3 this week: " + B.inner_text(".fr-wk"))
-    check(wait(lambda: A.locator(".fr-wk").count() == 1) and A.inner_text(".fr-wk").startswith("2"), "A sees B's 2: " + A.inner_text(".fr-wk"))
+    # 這週練了幾次照當下算：假資料是「今天、昨天、前天」，週一、週二跑的時候有幾筆會落在上週
+    na, nb = A.evaluate("weekDone()"), B.evaluate("weekDone()")
+    check(na >= 1 and nb >= 1 and B.inner_text(".fr-wk").replace("\n", "").startswith(str(na)), f"B sees A's {na} this week: " + B.inner_text(".fr-wk"))
+    check(wait(lambda: A.locator(".fr-wk").count() == 1) and A.inner_text(".fr-wk").startswith(str(nb)), f"A sees B's {nb}: " + A.inner_text(".fr-wk"))
     st, r = http("GET", f"{FS}/shared/{amy}", token=tb); v = r["fields"]["v"]["stringValue"]
     check(st == 200 and "秘密" not in v and "amy" not in v and '"weights"' not in v and '61.' not in v, f"shared doc has no note / email / weights ({len(v)} chars)")
     print(v[:300])
@@ -87,7 +89,8 @@ with sync_playwright() as p:
     check(T("GET", f"codes/{ka}") == 404, "old code gone")
     # 更新：B 多練一次，A 重新打開看得到
     B.evaluate("state.sessions = state.sessions.filter(s => s.id !== 's0'); saveState(); true"); B.wait_for_timeout(3500); friends(A)
-    check(wait(lambda: A.inner_text(".fr-wk").startswith("1")), "A sees the update")
+    nb2 = B.evaluate("weekDone()")
+    check(nb2 == nb - 1 and wait(lambda: A.inner_text(".fr-wk").startswith(str(nb2))), f"A sees the update {nb} -> {nb2}: " + A.inner_text(".fr-wk"))
     A.click("[data-action=cloud-out]") if False else None
     A.click("[data-tab=me]"); A.click("[data-action=cloud-out]"); A.click("[data-confirm='1']"); A.wait_for_timeout(800); friends(A)
     check("登入後才能加好友" in A.inner_text("#view") and A.evaluate("window.cloud.social.get()") is None, "sign-out clears friends")

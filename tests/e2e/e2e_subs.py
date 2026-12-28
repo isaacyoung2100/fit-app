@@ -31,6 +31,7 @@ with sync_playwright() as p:
       saveState(); return true; })()""")
     P.reload(); P.wait_for_timeout(300)
     P.click("[data-tab=data]"); P.click("[data-action=data-view][data-v=ex]"); P.click("[data-action=pick-grp][data-v='胸肌']"); P.wait_for_timeout(300)
+    P.click("[data-action=an-weeks][data-v='4']"); P.wait_for_timeout(300)  # 看近 4 週：預設的「本週」在週一還沒練到，會是空的
     check("胸肌" in P.inner_text(".grp-tabs") and "胸大肌" not in P.inner_text(".grp-tabs"), "tab says 胸肌")
     parts = P.locator(".an-part-head > b").all_inner_texts()
     check(parts == ["上胸", "中胸", "下胸"], f"chest parts {parts}")
