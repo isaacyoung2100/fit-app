@@ -1012,7 +1012,7 @@ function friendDetailHtml(uid) {
   if (!l) { frView = null; frPreview = false; return friendsPageHtml(); }
   const sh = me ? cleanShared(JSON.parse(JSON.stringify(S.bigDenied ? { ...sharedSummary(), ...mineOut(S.mine) } : fullSummary(S.mine)))) : S.shared[uid];
   const name = esc(l.name);
-  const back = `<button type="button" class="link-btn back-link" data-action="fr-back">‹ ${me ? L('回到好友', 'Back to friends') : L('所有好友', 'All friends')}</button>`
+  const back = backBtnHtml('fr-back', me ? L('好友', 'Friends') : L('所有好友', 'All friends'))
     + (me ? `<div class="card frd-preview"><b>${L(`👀 這是好友看到的你`, `👀 This is what friends see`)}</b><p class="small">${L(`所有好友看到的都一樣。看不到：體重、餐點和動作的備註`, `Every friend sees the same thing. Hidden: weight, and notes on meals and exercises`)}${sh && sh.diet ? (sh.diet.ph ? '' : L('、餐點照片', ', meal photos')) : L('、飲食', ', food')}${L(`。要改分享什麼：「我的」→ 好友設定。`, `. To change what you share: Me → Friend settings.`)}</p></div>` : '');
   const note = sh && sh.note && Date.now() - sh.note.at < NOTE_TTL ? sh.note : null;
   const base = frDetailBase;

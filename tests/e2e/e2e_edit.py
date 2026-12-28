@@ -42,6 +42,7 @@ with sync_playwright() as p:
     page.screenshot(path=OUT / "2_editor.png", full_page=True)
 
     # 改第一天名稱、組數 +1、刪掉最後一個動作
+    page.evaluate("meOpen = 'all'; render()")  # 編輯頁平常是收起來的，這裡全部展開來改
     page.fill("[data-pe=day-name][data-d='0']", "臀腿背日")
     page.click("[data-action=item-step][data-d='0'][data-i='0'][data-k='1'][data-v='1']")
     page.click("[data-action=item-del][data-d='0'][data-i='3']")
@@ -102,6 +103,7 @@ with sync_playwright() as p:
     # 刪掉第一天：舊紀錄改顯示當時的名字
     page.goto(URL + "#plan")
     page.click("[data-action=plan-edit]")
+    page.evaluate("meOpen = 'all'; render()")
     page.click("[data-action=day-del][data-d='0']")
     page.click("[data-confirm='1']")
     page.click("[data-action=plan-done] >> nth=0")

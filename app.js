@@ -1302,7 +1302,7 @@ function renderTrain() {
 // 我的 → 課表：看課表、編輯、匯入
 function planPageHtml() {
   return `
-    <button type="button" class="link-btn back-link" data-action="me-view" data-v="main">${L(`‹ 回到我的`, `‹ Back to mine`)}</button>
+    ${backBtnHtml('me-view', L('我的', 'Me'), ' data-v="main"')}
     ${planViewHtml()}`;
 }
 
@@ -1564,6 +1564,9 @@ function setRowHtml(it, i, s, si, unit, label, end) {
         <span class="drop-tag">${L(`遞減`, `Drop`)}</span>
       </div>`).join('')}`;
 }
+const BACK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>';
+// 子頁最上面的返回鍵（我的課表、好友詳細頁共用）
+const backBtnHtml = (action, label, attrs = '') => `<button type="button" class="back-link" data-action="${action}"${attrs}>${BACK_SVG}<span>${label}</span></button>`;
 const TICK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const SS_LETTERS = 'ABCDE';
 
@@ -1676,10 +1679,8 @@ function exCardHtml(it, i) {
     let info = L('<div class="ex-last">第一次做，先用輕重量找感覺</div>', '<div class="ex-last">First time. Start light to get a feel for it</div>');
     if (last) {
       const sets = last.sets.map((s) => setText(s, (w) => convert(w, exUnit(it.exId), unit))).join(L('、', ', '));
-      const hitAll = last.sets.length >= Math.min(it.planned, 2) && last.sets.every((s) => s.r >= it.target);
       info = `
-        <div class="ex-last">${L(`上次 ${md(last.session.startedAt)}：`, `Last time ${md(last.session.startedAt)}: `)}<span class="num">${sets}</span> ${unit}</div>
-        ${hitAll ? L(`<div class="hint hint-up">上次全組達標 → 這次試著加重${emo(' 💪')}</div>`, `<div class="hint hint-up">Hit every set last time → try adding weight${emo(' 💪')}</div>`) : L('<div class="hint hint-keep">上次有組沒做滿 → 先維持重量</div>', '<div class="hint hint-keep">Missed some reps last time → keep the weight</div>')}`;
+        <div class="ex-last">${L(`上次 ${md(last.session.startedAt)}：`, `Last time ${md(last.session.startedAt)}: `)}<span class="num">${sets}</span> ${unit}</div>`;
     }
     info += exNoteHtml(it.exId);
     const rows = it.sets.map((s, si) => setRowHtml(it, i, s, si, unit, si + 1,
@@ -2635,6 +2636,7 @@ function planViewHtml() {
       <div class="plan-head-btns">
         <button type="button" class="btn btn-ghost" data-action="arch-hub">${L(`封存`, `Archive`)}${(state.archived || []).length ? `<small class="num arch-n">${state.archived.length}</small>` : ''}</button>
         <button type="button" class="btn btn-ghost" data-action="plan-import">${L(`匯入`, `Import`)}</button>
+        <button type="button" class="btn btn-ghost" data-action="plan-export">${L(`匯出`, `Export`)}</button>
         <button type="button" class="btn btn-primary" data-action="plan-edit">${L(`編輯`, `Edit`)}</button>
       </div>
     </div></div>
@@ -2655,23 +2657,40 @@ function stepperHtml(d, i, k, v, label) {
     </div>`;
 }
 
+/* 編輯課表：每個動作平常只有一行（名稱、幾組幾下、重量），點一下才展開來改；一次只開一個。
+ * 每一天的名稱、顏色、順序、刪除收在「設定」裡。 */
+let peOpen = null; // 展開的動作：「哪一天的 id:動作 id」
+let peDay = null;  // 展開「設定」的那一天的 id
+const peKey = (d, id) => `${d.id}:${id}`;
+const peIsOpen = (k) => meOpen === 'all' || peOpen === k;
+const peDayIsOpen = (d) => meOpen === 'all' || peDay === d.id;
+
 function planEditorHtml() {
   const p = prog();
   const days = p.days.map((d, di) => {
     const items = d.items.map(([id, n, r, opt = {}], ii) => {
-      const ex = exById(id);
+      const ex = exById(id), key = peKey(d, id), w = currentW(id);
+      const inSs = opt.ss || (ii > 0 && itemOpts(d.items[ii - 1]).ss);
+      if (!peIsOpen(key)) {
+        const tags = [opt.drop ? L('遞減組', 'drop set') : '', inSs ? L('超級組', 'superset') : '', ex.note ? L('有備註', 'note') : ''].filter(Boolean);
+        return `
+        <button type="button" class="pe-row${inSs ? ' in-ss' : ''}" data-action="pe-open" data-k="${esc(key)}" aria-expanded="false">
+          <span class="pe-row-main"><b>${esc(ex.name)}</b>${tags.length ? `<small>${tags.join(' · ')}</small>` : ''}</span>
+          <span class="pe-row-num"><b class="num">${L(`${n} 組 × ${r}`, `${n} × ${r}`)}</b>${w ? `<small class="num">${fmtW(w)} ${exUnit(id)}</small>` : ''}</span>
+          <span class="chev" aria-hidden="true">›</span>
+        </button>`;
+      }
       return `
-        <div class="edit-ex">
-          <div class="row">
+        <div class="edit-ex pe-edit">
+          <div class="pe-edit-head">
             <button type="button" class="ex-name-btn" data-action="ex-edit" data-id="${esc(id)}">${esc(ex.name)} <span class="m">✎</span></button>
-            <span class="spacer"></span>
-            <div class="seg ex-unit" role="group" aria-label="${L(`${esc(ex.name)} 的重量單位`, `Weight unit for ${esc(ex.name)}`)}">${['kg', 'lb'].map((u) => `<button type="button" class="${exUnit(id) === u ? 'active' : ''}" aria-pressed="${exUnit(id) === u}" data-action="ex-unit" data-id="${esc(id)}" data-v="${u}">${u}</button>`).join('')}</div>
-            <button type="button" class="icon-btn" data-action="item-move" data-d="${di}" data-i="${ii}" data-v="-1" aria-label="${L(`上移`, `Move up`)}"${ii === 0 ? ' disabled' : ''}>↑</button>
-            <button type="button" class="icon-btn" data-action="item-move" data-d="${di}" data-i="${ii}" data-v="1" aria-label="${L(`下移`, `Move down`)}"${ii === d.items.length - 1 ? ' disabled' : ''}>↓</button>
-            <button type="button" class="icon-btn danger" data-action="item-del" data-d="${di}" data-i="${ii}" aria-label="${L(`移除`, `Remove`)}">✕</button>
+            <button type="button" class="pe-close" data-action="pe-open" data-k="${esc(key)}" aria-expanded="true">${L(`收起來`, `Close`)}</button>
           </div>
-          <div class="row" style="gap:16px;margin-top:6px">${stepperHtml(di, ii, 1, n, L('組數', 'Sets'))}${stepperHtml(di, ii, 2, r, L('次數', 'Reps'))}</div>
-          <label class="row edit-w"><span class="small muted">${L(`目前重量`, `Current weight`)}</span><input class="inp num" data-pe="ex-w" data-id="${esc(id)}" type="text" inputmode="decimal" autocomplete="off" value="${currentW(id) ? fmtW(currentW(id)) : ''}" placeholder="${L(`未設定`, `Not set`)}" aria-label="${L(`${esc(ex.name)} 目前重量`, `Current weight for ${esc(ex.name)}`)}"><span class="small muted">${exUnit(id)}</span></label>
+          <div class="pe-grid">${stepperHtml(di, ii, 1, n, L('組數', 'Sets'))}${stepperHtml(di, ii, 2, r, L('次數', 'Reps'))}</div>
+          <div class="pe-field">
+            <label class="row edit-w"><span class="small muted">${L(`目前重量`, `Current weight`)}</span><input class="inp num" data-pe="ex-w" data-id="${esc(id)}" type="text" inputmode="decimal" autocomplete="off" value="${w ? fmtW(w) : ''}" placeholder="${L(`未設定`, `Not set`)}" aria-label="${L(`${esc(ex.name)} 目前重量`, `Current weight for ${esc(ex.name)}`)}"></label>
+            <div class="seg ex-unit" role="group" aria-label="${L(`${esc(ex.name)} 的重量單位`, `Weight unit for ${esc(ex.name)}`)}">${['kg', 'lb'].map((u) => `<button type="button" class="${exUnit(id) === u ? 'active' : ''}" aria-pressed="${exUnit(id) === u}" data-action="ex-unit" data-id="${esc(id)}" data-v="${u}">${u}</button>`).join('')}</div>
+          </div>
           <div class="edit-note">${exNoteHtml(id)}</div>
           <div class="row edit-opts">
             ${opt.drop ? `
@@ -2685,22 +2704,36 @@ function planEditorHtml() {
               : `<button type="button" class="opt-btn" data-action="item-drop-on" data-d="${di}" data-i="${ii}">${L(`＋ 遞減組`, `＋ Drop set`)}</button>`}
             ${ii < d.items.length - 1 ? `<button type="button" class="opt-btn${opt.ss ? ' on' : ''}" data-action="item-ss" data-d="${di}" data-i="${ii}" aria-pressed="${!!opt.ss}">${L(`${opt.ss ? '✓ ' : ''}跟下一個做超級組`, `${opt.ss ? '✓ ' : ''}Superset with the next one`)}</button>` : ''}
           </div>
+          <div class="pe-acts">
+            <button type="button" class="pe-act" data-action="item-move" data-d="${di}" data-i="${ii}" data-v="-1"${ii === 0 ? ' disabled' : ''}>↑ ${L(`上移`, `Up`)}</button>
+            <button type="button" class="pe-act" data-action="item-move" data-d="${di}" data-i="${ii}" data-v="1"${ii === d.items.length - 1 ? ' disabled' : ''}>↓ ${L(`下移`, `Down`)}</button>
+            <button type="button" class="pe-act danger" data-action="item-del" data-d="${di}" data-i="${ii}">${L(`移除`, `Remove`)}</button>
+          </div>
         </div>`;
     }).join('');
     const colors = Array.from({ length: DAY_COLORS }, (_, c) =>
       `<button type="button" class="color-dot dc-${c}${d.color === c ? ' active' : ''}" data-action="day-color" data-d="${di}" data-v="${c}" aria-label="${L(`顏色 ${c + 1}`, `Color ${c + 1}`)}"></button>`).join('');
+    const setOpen = peDayIsOpen(d);
+    const count = isActDay(d) ? L('其他運動', 'Activity') : L(`${d.items.length} 個動作`, `${d.items.length} exercises`);
     return `
-      <div class="card ${dayCls(d)}" style="border-left:6px solid var(--day)">
-        <div class="row">
-          <input class="inp" data-pe="day-name" data-d="${di}" value="${esc(d.name)}" placeholder="${L(`名稱`, `Name`)}" aria-label="${L(`名稱`, `Name`)}" maxlength="20" style="flex:1.2">
-          <input class="inp" data-pe="day-focus" data-d="${di}" value="${esc(d.focus)}" placeholder="${L(`重點（選填）`, `Focus (optional)`)}" aria-label="${L(`重點（選填）`, `Focus (optional)`)}" maxlength="30" style="flex:1.5">
+      <div class="card pe-day ${dayCls(d)}" data-d="${di}" style="border-left:6px solid var(--day)">
+        <div class="pe-day-head">
+          <span class="chip pe-day-name">${esc(d.name) || L('（沒名稱）', '(no name)')}</span><span class="dh-focus pe-day-focus">${esc(d.focus)}</span><span class="dh-sets">${count}</span>
+          <button type="button" class="pe-day-set${setOpen ? ' on' : ''}" data-action="pe-day" data-id="${esc(d.id)}" aria-expanded="${setOpen}">${L(`設定`, `Settings`)}</button>
         </div>
-        <div class="row" style="margin-top:8px">
-          <div class="color-dots">${colors}</div>
-          <span class="spacer"></span>
-          <button type="button" class="icon-btn" data-action="day-move" data-d="${di}" data-v="-1" aria-label="${L(`這天往前`, `Move this day earlier`)}"${di === 0 ? ' disabled' : ''}>↑</button>
-          <button type="button" class="icon-btn" data-action="day-move" data-d="${di}" data-v="1" aria-label="${L(`這天往後`, `Move this day later`)}"${di === p.days.length - 1 ? ' disabled' : ''}>↓</button>
-        </div>
+        ${setOpen ? `
+        <div class="pe-day-panel">
+          <div class="pe-two">
+            <label><span class="small muted">${L(`名稱`, `Name`)}</span><input class="inp" data-pe="day-name" data-d="${di}" value="${esc(d.name)}" placeholder="${L(`名稱`, `Name`)}" maxlength="20"></label>
+            <label><span class="small muted">${L(`重點（選填）`, `Focus (optional)`)}</span><input class="inp" data-pe="day-focus" data-d="${di}" value="${esc(d.focus)}" placeholder="${L(`例如 胸 + 肩`, `e.g. chest + shoulders`)}" maxlength="30"></label>
+          </div>
+          <div class="pe-color"><span class="small muted">${L(`顏色`, `Color`)}</span><div class="color-dots">${colors}</div></div>
+          <div class="pe-acts">
+            <button type="button" class="pe-act" data-action="day-move" data-d="${di}" data-v="-1"${di === 0 ? ' disabled' : ''}>↑ ${L(`往前排`, `Earlier`)}</button>
+            <button type="button" class="pe-act" data-action="day-move" data-d="${di}" data-v="1"${di === p.days.length - 1 ? ' disabled' : ''}>↓ ${L(`往後排`, `Later`)}</button>
+            <button type="button" class="pe-act danger" data-action="day-del" data-d="${di}">${L(`刪除這天`, `Delete day`)}</button>
+          </div>
+        </div>` : ''}
         ${isActDay(d) ? `
         <div class="act-day-edit">
           <div class="small muted">${L(`可以選的運動（記錄時再挑當天做哪個）`, `Activities to choose from (pick one when you log it)`)}</div>
@@ -2710,12 +2743,8 @@ function planEditorHtml() {
               <option value=""${d.act.wd == null ? ' selected' : ''}>${L(`跟其他天一起輪流`, `Rotate with the other days`)}</option>
               ${[1, 2, 3, 4, 5, 6, 0].map((w) => `<option value="${w}"${d.act.wd === w ? ' selected' : ''}>${L(`固定每週${WD_NAMES[w]}`, `Every ${WD_NAMES[w]}`)}</option>`).join('')}
             </select></label>
-        </div>` : items}
-        <div class="row" style="margin-top:6px">
-          ${isActDay(d) ? '' : `<button type="button" class="link-btn" data-action="item-add" data-d="${di}">${L(`＋ 加動作`, `＋ Add exercise`)}</button>`}
-          <span class="spacer"></span>
-          <button type="button" class="link-btn danger-text" data-action="day-del" data-d="${di}">${L(`刪除這天`, `Delete this day`)}</button>
-        </div>
+        </div>` : `<div class="pe-list">${items || `<p class="small muted pe-empty">${L(`還沒有動作`, `No exercises yet`)}</p>`}</div>
+        <button type="button" class="pe-add" data-action="item-add" data-d="${di}">${L(`＋ 加動作`, `＋ Add exercise`)}</button>`}
       </div>`;
   }).join('');
 
@@ -2729,17 +2758,15 @@ function planEditorHtml() {
     </div>`).join('');
 
   return `
-    <div class="card">
-      <div class="row">
-        <b>${L(`編輯課表`, `Edit program`)}</b>
-        <span class="spacer"></span>
-        <button type="button" class="btn btn-primary" data-action="plan-done">${L(`完成`, `Done`)}</button>
-      </div>
-      <p class="small muted" style="margin:6px 0 10px">${L(`修改會自動儲存，過去的紀錄不受影響。`, `Changes save automatically. Past records aren't affected.`)}</p>
-      <input class="inp" data-pe="title" value="${esc(p.title)}" placeholder="${L(`課表名稱`, `Program name`)}" aria-label="${L(`課表名稱`, `Program name`)}" maxlength="40">
-      <input class="inp" data-pe="subtitle" value="${esc(p.subtitle)}" placeholder="${L(`說明（選填）`, `Description (optional)`)}" aria-label="${L(`說明（選填）`, `Description (optional)`)}" maxlength="80" style="margin-top:8px">
+    <div class="pe-top">
+      <div><b>${L(`編輯課表`, `Edit program`)}</b><small>${L(`改了會自動儲存，過去的紀錄不受影響`, `Changes save automatically. Past records aren't affected`)}</small></div>
+      <button type="button" class="btn btn-primary" data-action="plan-done">${L(`完成`, `Done`)}</button>
     </div>
-    <div class="section-title">${L(`訓練日（依順序輪流）`, `Training days (in rotation)`)}</div>
+    <div class="card pe-meta">
+      <label><span class="small muted">${L(`課表名稱`, `Program name`)}</span><input class="inp" data-pe="title" value="${esc(p.title)}" placeholder="${L(`課表名稱`, `Program name`)}" maxlength="40"></label>
+      <label><span class="small muted">${L(`說明（選填）`, `Description (optional)`)}</span><input class="inp" data-pe="subtitle" value="${esc(p.subtitle)}" placeholder="${L(`例如 一週四練`, `e.g. four days a week`)}" maxlength="80"></label>
+    </div>
+    <div class="section-title">${L(`訓練日（依順序輪流）· 點動作就能改`, `Training days (in rotation) · tap an exercise to edit`)}</div>
     ${days}
     ${p.days.length < DAY_COLORS ? `<div class="btn-row day-add-row">
       <button type="button" class="btn btn-ghost" data-action="day-add">${L(`＋ 新增一天`, `＋ Add a day`)}</button>
@@ -2821,6 +2848,7 @@ function openEditExercise(id) {
 
 function addItem(di, exId) {
   prog().days[di].items.push([exId, 3, 10]);
+  peOpen = peKey(prog().days[di], exId); // 新加的直接展開，接著改組數和重量
   saveState();
   closeModal();
   render();
@@ -3059,6 +3087,63 @@ function settingsHtml() {
     </div>`)}
     </div>
     <p class="small muted me-foot">Isaac Lab · <a href="mailto:isaaclab.dev@gmail.com" style="color:inherit">isaaclab.dev@gmail.com</a></p>`;
+}
+
+/* ---------- 匯出課表：文字（貼給朋友、自己留底）或檔案；兩種都能從「匯入」讀回來 ---------- */
+// 每行「動作 組數x次數 重量（備註）」，跟 programFromText 讀得懂的寫法一樣
+function programText(p = prog()) {
+  const out = [p.title];
+  if (p.subtitle) out.push(p.subtitle);
+  for (const d of p.days) {
+    out.push('', `【${d.name}】${d.focus || ''}`);
+    if (isActDay(d)) { out.push(d.act.types.map((t) => ACT_TYPES[t].name).join('、') + (d.act.wd != null ? `（${L(`每週${WD_NAMES[d.act.wd]}`, `every ${WD_NAMES[d.act.wd]}`)}）` : '')); continue; }
+    let chain = -1, pos = 0; // 超級組寫成 A1、A2（同一個字母輪流做）
+    d.items.forEach(([id, n, r, o], i) => {
+      const ex = exById(id), w = currentW(id);
+      const inSs = (o && o.ss) || (i > 0 && itemOpts(d.items[i - 1]).ss);
+      if (inSs) { if (i > 0 && itemOpts(d.items[i - 1]).ss) pos++; else { chain++; pos = 1; } }
+      const label = inSs ? `${String.fromCharCode(65 + (chain % 26))}${pos} ` : '';
+      const drop = o && o.drop ? `；${L(`遞減 ${o.drop[0].r} 下`, `drop set ${o.drop[0].r}`)}` : '';
+      const note = `${(ex.note || '').replace(/\s*\n\s*/g, '；')}${drop}`.replace(/^；/, '');
+      out.push(`${label}${ex.name} ${n}x${r}${w ? ` ${fmtW(w)}${exUnit(id)}` : ''}${note ? `（${note}）` : ''}`);
+    });
+  }
+  for (const n of p.notes) if (n.title || n.body) out.push('', n.title, n.body);
+  return out.join('\n').trim() + '\n';
+}
+// 檔案：課表本身加上每個動作現在的重量，別人匯入後從同樣的重量開始
+function programFile(p = prog()) {
+  const exercises = Object.fromEntries(Object.entries(p.exercises).filter(([id]) => p.days.some((d) => d.items.some((it) => it[0] === id)))
+    .map(([id, ex]) => [id, { ...ex, unit: exUnit(id), ...(currentW(id) ? { w: currentW(id) } : {}) }]));
+  return JSON.stringify({ app: 'fit-app', kind: 'program', exportedAt: Date.now(), program: { ...p, exercises } }, null, 1);
+}
+function openPlanExport() {
+  openModal(`
+    <div class="row"><h2 style="margin:0">${L(`匯出課表`, `Export program`)}</h2><span class="spacer"></span>
+      <button type="button" class="icon-btn" data-action="close-modal" aria-label="${L(`關閉`, `Close`)}">✕</button></div>
+    <p class="small muted" style="margin:6px 0 12px">${L(`傳給朋友或自己留一份。對方在「我的課表 → 匯入」貼上或選檔案就能用，不需要 AI。只有課表，不含你的訓練紀錄。`, `Send it to a friend or keep a copy. They paste it or pick the file under My program → Import. No AI needed. It's just the program, without your workout records.`)}</p>
+    <textarea class="inp px-text" id="px-text" readonly aria-label="${L(`課表文字`, `Program text`)}">${esc(programText())}</textarea>
+    <div class="btn-row" style="margin-top:12px">
+      <button type="button" class="btn btn-ghost" data-action="plan-export-file">${L(`下載檔案`, `Download file`)}</button>
+      <button type="button" class="btn btn-primary" data-action="plan-export-copy" style="flex:2">${L(`複製文字`, `Copy text`)}</button>
+    </div>`);
+}
+async function copyPlanText(btn) {
+  const box = $('#px-text');
+  try { await navigator.clipboard.writeText(box.value); btn.textContent = L('已複製 ✓', 'Copied ✓'); toast(L('課表複製好了', 'Program copied')); }
+  catch (e) { box.focus(); box.select(); toast(L('不能自動複製，文字已經全選，請自己按複製', 'Couldn\'t copy automatically. The text is selected, copy it yourself')); }
+}
+function downloadPlanFile() {
+  const blob = new Blob([programFile()], { type: 'application/json' });
+  const a = document.createElement('a');
+  const name = prog().title.replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 30) || 'program';
+  a.href = URL.createObjectURL(blob);
+  a.download = `${L(`課表_${name}.json`, `Program_${name}.json`)}`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast(L('課表檔下載好了', 'Program file downloaded'));
 }
 
 function exportData() {
@@ -3337,13 +3422,21 @@ function programFromText(text) {
         exercises[id] = { name: e.name, muscle: k ? k[1].muscle || '' : '', group: k ? k[1].group : ptGroup(e.name), ...(k && k[1].sub ? { sub: k[1].sub } : {}), ...(e.unit ? { unit: e.unit } : {}), ...(e.w ? { w: e.w } : {}) };
         byKey.set(key, id);
       }
-      addNote(exercises[id], e.tnote); addNote(exercises[id], e.rest);
-      if (lastItem && lastLabel && e.label && e.label[0] === lastLabel[0] && e.label[1] === lastLabel[1] + 1) lastItem[3] = { ss: true };
-      const item = [id, e.sets, e.reps, ...(e.ss ? [{ ss: true }] : [])];
+      // 「遞減 8 下」：App 匯出的遞減組，讀回來還是遞減組（其他寫法照舊當備註）
+      const DROP = /(?:^|[;；]\s*)(?:遞減|drop set)\s*(\d{1,2})\s*下?(?=$|[;；])/i;
+      const dm = DROP.exec(e.rest || '') || DROP.exec(e.tnote || '');
+      const dropR = dm && +dm[1] >= 1 && +dm[1] <= 50 ? +dm[1] : 0;
+      const noDrop = (t) => (dropR && t ? t.replace(DROP, '').replace(/^[;；\s]+/, '') : t);
+      addNote(exercises[id], noDrop(e.tnote)); addNote(exercises[id], noDrop(e.rest));
+      if (lastItem && lastLabel && e.label && e.label[0] === lastLabel[0] && e.label[1] === lastLabel[1] + 1) lastItem[3] = { ...lastItem[3], ss: true };
+      const opt = { ...(e.ss ? { ss: true } : {}), ...(dropR ? { drop: [{ r: dropR }] } : {}) };
+      const item = [id, e.sets, e.reps, ...(Object.keys(opt).length ? [opt] : [])];
       day.items.push(item);
       lastEx = exercises[id]; lastItem = item; lastLabel = e.label; gap = false; nEx++;
       return;
     }
+    const bh = /^\s*【\s*([^】]+?)\s*】\s*(.*)$/.exec(row.raw); // App 自己匯出的寫法：【名稱】重點
+    if (bh) { newDay(bh[1], bh[2].trim()); return; }
     const h = head(row.raw), nx = nextRow(i), norm = ptNorm(row.raw);
     if (/^(?:.{0,6}\s)?(?:休息|rest|off)(?:\s*日|\s*day)?$/i.test(h)) { gap = true; return; } // 休息日不用排進課表
     if (/熱身|暖身|收操|緩和|伸展|有氧|跑步|飛輪|滑步|分鐘|warm|cool ?down|stretch|cardio|treadmill|\bmins?\b/i.test(h)) { stray.push(row.raw.trim()); gap = true; return; } // 熱身、有氧：放進說明
@@ -3797,7 +3890,7 @@ function setTab(next) {
     next = t;
   }
   if (!TABS[next]) next = 'diet';
-  if (next !== 'me') { planEditing = false; meView = 'main'; }
+  if (next !== 'me' || tab === 'me') { planEditing = false; meView = 'main'; } // 再點一次「我的」：從課表回到我的
   if (next === 'friends' && tab === 'friends') frView = null; // 再點一次「好友」：回到好友列表
   if (next !== 'friends') { frView = null; frBase = null; }
   if (next === 'friends' && tab !== 'friends' && window.cloud) setTimeout(() => window.cloud.social.open()); // 產生好友碼、重讀自己的便利貼
@@ -4056,6 +4149,9 @@ document.addEventListener('click', async (e) => {
       render();
       window.scrollTo(0, 0);
       break;
+    case 'plan-export': openPlanExport(); break;
+    case 'plan-export-copy': copyPlanText(el); break;
+    case 'plan-export-file': downloadPlanFile(); break;
     case 'plan-import':
       openPlanImport();
       break;
@@ -4087,8 +4183,10 @@ document.addEventListener('click', async (e) => {
     case 'plan-import-apply':
       applyPlanImport();
       break;
+    case 'pe-open': peOpen = peOpen === el.dataset.k ? null : el.dataset.k; render(); break;
+    case 'pe-day': peDay = peDay === el.dataset.id ? null : el.dataset.id; render(); break;
     case 'plan-edit':
-      planEditing = true;
+      planEditing = true; peOpen = peDay = null;
       render();
       window.scrollTo(0, 0);
       break;
@@ -4148,6 +4246,7 @@ document.addEventListener('click', async (e) => {
       const used = new Set(prog().days.map((d) => d.color));
       const color = [...Array(DAY_COLORS).keys()].find((c) => !used.has(c)) ?? prog().days.length % DAY_COLORS;
       prog().days.push({ id: 'd' + uid(), color, name: `${L(`第 ${prog().days.length + 1} 天`, `Day ${prog().days.length + 1}`)}`, focus: '', items: [] });
+      peDay = prog().days[prog().days.length - 1].id; // 新的一天先打開設定，讓人取名字
       saveState();
       render();
       break;
@@ -4320,8 +4419,11 @@ document.addEventListener('input', (e) => {
     const v = input.value;
     if (pe === 'title') p.title = v;
     else if (pe === 'subtitle') p.subtitle = v;
-    else if (pe === 'day-name') p.days[+input.dataset.d].name = v;
-    else if (pe === 'day-focus') p.days[+input.dataset.d].focus = v;
+    else if (pe === 'day-name' || pe === 'day-focus') {
+      p.days[+input.dataset.d][pe === 'day-name' ? 'name' : 'focus'] = v;
+      const lab = input.closest('.pe-day').querySelector(pe === 'day-name' ? '.pe-day-name' : '.pe-day-focus'); // 上面那行標題跟著變
+      if (lab) lab.textContent = v || (pe === 'day-name' ? L('（沒名稱）', '(no name)') : '');
+    }
     else if (pe === 'day-wd') p.days[+input.dataset.d].act.wd = input.value === '' ? null : +input.value;
     else if (pe === 'note-title') p.notes[+input.dataset.n].title = v;
     else if (pe === 'note-body') p.notes[+input.dataset.n].body = v;
