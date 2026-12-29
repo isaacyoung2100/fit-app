@@ -17,6 +17,9 @@
 - **照片與主紀錄分離儲存（純本機）**：餐點照片壓縮為長邊 1024px 的 JPEG Data URL（限制 `PHOTO_MAX = 280000` 字元），只把 `pid` 存進 `state.diet.meals`，影像本體僅存在裝置本機的 `IndexedDB`（`fitapp-photos`），不再上傳至雲端 Firestore `users/{uid}/photos/{pid}`，避免 `gymlog.v1` 膨脹並控管 Firebase Spark 免費額度（僅先前版本曾上傳的舊照片仍可透過 `cloud.getPhoto` / `delPhoto` 讀取或刪除）。
 - **AI 端點設定與本機除錯**：`AI_URL` 預設為 `https://fit-app-ai.onrender.com`，可透過 `localStorage['fitapp.aiurl']` 覆蓋以指向本機 FastAPI；在 `localhost`/`127.0.0.1` 未設定 `fitapp.aiurl` 時會跳過 `/health` 檢查。
 
+- **赤字和平均不算還沒吃完的今天**：週均赤字、日均大卡和蛋白質只算過完的日子（只有今天有記才用今天）；當天一筆都沒記時，赤字顯示「—」，不顯示一大個綠色數字。
+- **看過別天會回到今天**：`dietDate` 在離開飲食頁、再點一次「飲食」時清掉，免得隔天記到昨天。新增紀錄的標題在不是今天時會寫是哪天。
+
 ## 注意事項
 - **多處共用 `AI_URL`**：`AI_URL` 雖宣告於 `diet.js`，但 `app.js`（課表匯入、休息推播）與 `social.js`（好友推播封裝與發送）都直接共用它；日後搬遷後端網址時只需改 `diet.js` 這一處。
 - **儲存前需等待壓縮**：`openMealForm` 拍照後若使用者立刻按儲存，`saveMeal` 必須先 `await mfPhotoPending`，否則會漏掉剛選的照片。

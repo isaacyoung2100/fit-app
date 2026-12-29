@@ -4,15 +4,16 @@
 第一次來的人先看介紹頁，按「立即開始」後選課表、算熱量目標。已經在用的人直接進 App。
 
 ## 對外介面
-- `showWelcome()`（網址 `#welcome`）、`openSetup('new' | 'diet')`
+- `showWelcome()`（網址 `#welcome`）、`openSetup('new' | 'diet' | 'plan')`（`plan` 是課表頁「幫我配一份新的」，只問練多久、一週幾天）
 - 給 `cloud.js`：`welcomeSignedIn()`、`setupCloudReady(fresh)`
 - 給 `app.js`：`dietNeverSet()`，打開飲食紀錄時還沒設過目標就先問
-- `presetProgram(2 | 3 | 4)`、`setupGoals(...)`
+- `presetProgram(天數, 練多久, 分法)`、`setupGoals(...)`
 
 ## 關鍵設計
 - **誰算第一次來**：localStorage 沒有任何 `gymlog.*`，也沒有 `fitapp.welcome`。在 `<head>` 就判斷並加上 `html.is-new`，App 才不會先閃一下。
 - **不蓋掉舊帳號**：沒登入時做完引導、之後登入有資料的帳號，課表和目標一律用帳號的，沒登入時記的併進去（`cloud-sync.md`）。
 - **新帳號**：登入後等雲端第一輪讀完，確定是空的才問；中途離開用 `fitapp.setupPend` 接著問。
+- **起始課表**（預設在健身房練，不問地點）：一頁問兩題，練多久（`LEVELS`：新手不到 1 年、中手 1～3 年、老手 3 年以上）和一週幾天（2～6 天）。App 依固定規則（`PRESET_FOR`）挑一種分法（`PRESET_SPLITS`），不是 AI；下一頁看得到整份課表，「換一種」平常收著，每種分法附一句解釋。練多久會影響動作、組數和次數：`PRESET_DAYS` 裡寫成「3/4/4」就是新手 3、中手 4、老手 4（`presetAt`），組數 0 代表那個程度不排。四天份的課表一週練五、六天是輪著練，這時課表上會寫 `week`（一週幾次），每週目標照它；增減訓練日就拿掉，改回跟著天數。改了起始課表的內容，要把舊版的代號加進 `OLD_PRESETS`，沒動過的舊課表才不會被當成使用者自己的。每天的分法表放 `PRESET_DAYS`，動作資料在 `PRESET_EX`。
 - **熱量下限**：不低於基礎代謝，也不低於女 1200／男 1500／不想說 1350。未滿 18 歲或 BMI 低於 18.5 選減脂會改成維持；未滿 13 歲不提供。
 - 年齡、身高、性別只用來計算，不儲存；體重記到當天。
 
@@ -20,6 +21,7 @@
 - 頁首那顆「立即開始」的 action 是 `wl-go`（行為跟 `wl-start` 一樣）。另外取名，是因為測試點的是 `[data-action=wl-start]` 的第一顆，頁首那顆在手機上看不到。
 
 ## 注意事項
-- `landing/*.webp` 是示範資料的截圖，畫面改版時要重拍。不要放真實紀錄。手機畫面是 `train`、`progress`、`diet`；電腦畫面是 `desk`（1280×800、1.5 倍，運動頁、簡約白，左下帳號方塊是示範名字 Mia），各有 `-en` 版。
-- `DEFAULT_PROGRAM`（`program.js`）仍是「還原成預設課表」用的，跟新手課表不同。
+- `landing/*.webp` 是示範資料的截圖，畫面改版時要重拍。不要放真實紀錄。手機畫面是 `train`、`progress`、`diet`；電腦畫面是 `desk`（1280×800、1.25 倍，運動頁、簡約白，右上帳號是示範名字 Mia；時間固定在 2026-12-18 週五，本週才會有紀錄），各有 `-en` 版。
+- `DEFAULT_PROGRAM`（`program.js`）只在還沒選課表之前當底；「還原成預設課表」已經換成「幫我配一份新的」。
+- **不要在全新的人身上自動存檔**：`gymlog.*` 一出現就會被當成用過的人，按「立即開始」會跳過第一次設定。開機時跑的整理（例如 `regroupOnce`）要「真的有東西改了」才 `saveState()`。`e2e_polish` 有測。
 - 自動測試設 `fitapp.welcome = 'off'` 可完全略過。
