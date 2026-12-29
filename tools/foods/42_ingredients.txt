@@ -1,0 +1,463 @@
+# 食材：自己煮會用到、10_common.txt 沒有的。（熟）= 秤煮好的，（乾）（生）= 秤下鍋前的；格式說明在 README.txt
+## 雞、鴨、鵝
+去皮雞腿肉（熟）|Skinless chicken thigh (cooked)|雞腿 去骨雞腿 雞肉|份|serving|100|I0404501/0.75
+雞腿肉（生重）|Chicken thigh with skin (raw)|雞腿 去骨雞腿 雞肉|份|serving|150|I0404202
+雞里肌（熟）|Chicken tenderloin (cooked)|雞柳 雞柳條 雞肉|份|serving|100|I04021/0.75
+雞絞肉（熟）|Ground chicken (cooked)|雞肉末 絞肉 雞肉 低脂絞肉|份|serving|100|=175,26,0,7.5,0
+烤雞|Roast chicken|烤全雞 手扒雞 桶仔雞 甕仔雞 雞肉 德州扒雞 肯德基烤雞|份|serving|150|R7300101
+土雞肉（熟）|Free-range chicken with skin (cooked)|放山雞 雞肉 燉土雞|份|serving|100|I0400101/0.8
+翅小腿（熟）|Chicken drumette (cooked)|小雞腿 棒棒腿 雞翅|支|piece|30|I0406301/0.8|3
+烏骨雞（熟）|Silkie chicken (cooked)|烏雞 竹絲雞 雞肉|份|serving|100|I0400301/0.8
+雞胗（熟）|Chicken gizzard (cooked)|雞肫 雞內臟|份|serving|60|I0420401/0.7
+雞心（熟）|Chicken heart (cooked)|烤雞心 雞內臟|份|serving|50|I0420101/0.7
+雞肝（熟）|Chicken liver (cooked)|雞內臟|份|serving|60|I0420301/0.7
+雞腳|Chicken foot|雞爪 鳳爪|隻|foot|22|I0420801|3
+雞皮|Chicken skin||份|serving|30|I0421001
+七里香|Chicken tail|雞屁股 雞尾椎|串|skewer|40|I0420201
+雞軟骨|Chicken cartilage|雞膝軟骨 三角軟骨|份|serving|80|I0420901
+雞佛|Rooster testicles|雞睪丸 雞子|份|serving|80|I0420701
+鴨胸（熟）|Duck breast (cooked)|櫻桃鴨胸 鴨肉|份|serving|100|I0502101/0.8
+鴨腿（熟）|Duck leg with skin (cooked)|鴨肉|份|serving|120|I0504101/0.8
+鴨肉（去皮生重）|Duck without skin (raw)|鴨肉|份|serving|100|I0500301
+鴨血|Duck blood curd|血 火鍋料|份|serving|100|I0520101
+鴨胗（熟）|Duck gizzard (cooked)|鴨肫 滷鴨胗|份|serving|60|I0520201/0.7
+鴨腸|Duck intestine|鵝腸|份|serving|60|I0520401
+鵝胸肉（去皮生重）|Goose breast without skin (raw)|鵝肉|份|serving|100|I0602101
+煙燻鵝肉|Smoked goose with skin|茶鵝 燻茶鵝 鵝肉|份|serving|100|R7300401
+火雞肉（熟）|Turkey (cooked)|火雞 雞肉|份|serving|100|I0700101/0.75
+## 豬
+梅花肉（熟）|Pork shoulder butt (cooked)|梅花豬 豬肉片 豬肉 豬肩胛肉|份|serving|100|I0300301/0.75
+豬肉片（生重）|Sliced pork (raw)|火鍋豬肉片 梅花肉片 豬肉 豬梅花肉片 梅花豬肉片 豬肉絲 豬梅花肉|份|serving|100|I0300301
+小里肌（熟）|Pork tenderloin (cooked)|腰內肉 豬里肌 豬肉 豬小里肌|份|serving|100|I0306101/0.75
+豬排骨（熟）|Pork ribs (cooked meat only)|排骨 小排 腩排 豬肋排 子排|份（淨肉）|serving (meat only)|80|I0308301/0.8
+豬絞肉（生重）|Ground pork (raw)|絞肉 豬肉|份|serving|100|I03104
+豬前腿肉（熟）|Pork picnic shoulder (cooked)|胛心肉 前腿肉 豬肉|份|serving|100|I0300101/0.75
+豬腱（熟）|Pork shank (cooked)|腱子肉 老鼠肉 豬肉|份|serving|100|I0300601/0.7
+松阪豬（熟）|Pork neck (cooked)|松阪肉 豬頸肉 霜降肉 豬肉 霜降豬 雪花豬|份|serving|100|I0310301/0.8
+豬蹄膀（熟）|Pork hock with skin (cooked)|蹄膀 腿庫|份|serving|100|I0322301/0.8
+豬腰（生）|Pork kidney (raw)|腰子 腰只 豬腎|份|serving|100|I0321601
+豬大腸（生）|Pork large intestine (raw)|大腸 大腸頭|份|serving|100|I0321801
+豬小腸（生）|Pork small intestine (raw)|小腸|份|serving|100|I0321901
+粉腸（生）|Pork jejunum (raw)|豬粉腸|份|serving|100|I0322001
+豬血|Pork blood curd|豬紅 血|份|serving|150|I0320601
+豬皮|Pork skin||份|serving|30|I0320301
+豬尾巴|Pork tail|豬尾|份|serving|80|I0320701
+豬軟骨|Pork cartilage|軟骨|份|serving|80|I0321501
+豬腳筋|Pork tendon|蹄筋 豬蹄筋|份|serving|80|I0322501
+## 牛、羊、其他肉
+牛小排（熟）|Beef short rib (cooked)|無骨牛小排 牛肉 牛小排|份|serving|100|I0100101/0.8
+牛肉片（生重）|Sliced beef (raw)|火鍋牛肉片 牛肉|份|serving|100|I01101
+牛五花（生重）|Beef short plate (raw)|雪花牛 牛五花片 火鍋牛肉片 牛肉|份|serving|100|I0110101
+菲力牛排（熟）|Beef tenderloin steak (cooked)|腓力 牛排 牛肉 filet mignon|份|serving|120|I0106202/0.75
+紐約客牛排（熟）|New York strip steak (cooked)|牛排 牛肉|份|serving|150|I0106101/0.75
+肋眼牛排（熟）|Ribeye steak (cooked)|牛排 牛肉 ribeye|份|serving|150|=290,24,0,21.5,0
+板腱牛排（熟）|Top blade steak (cooked)|嫩肩牛排 牛排 牛肉 翼板 翼板牛排 嫩肩里肌|份|serving|150|I0102101/0.75
+牛肋條（熟）|Beef rib finger (cooked)|牛肋 牛腩 牛肉|份|serving|100|I0100201/0.7
+瘦牛肉（熟）|Lean beef (cooked)|牛後腿肉 牛肉絲 牛肉 瘦牛絞肉 牛腿肉 ground|份|serving|100|I0108101/0.75
+牛絞肉（熟）|Ground beef (cooked)|絞肉 牛肉|份|serving|100|=250,26,0,15.5,0
+牛肚（熟）|Beef tripe (cooked)|毛肚 百頁肚 蜂巢肚 牛百葉|份|serving|80|I0120201
+牛筋（熟）|Beef tendon (cooked)|滷牛筋|份|serving|80|R5101001
+牛舌（熟）|Beef tongue (cooked)|烤牛舌 牛肉|份|serving|80|=278,19.3,0,22.3,0
+羊排（熟）|Lamb chop (cooked)|羊小排 法式羊排 羊肉|份|serving|100|I0210201/0.8
+羊腿肉（熟）|Leg of goat (cooked)|羊肉|份|serving|100|I0200301/0.75
+帶皮羊肉（生重）|Goat with skin (raw)|羊肉塊 羊肉|份|serving|150|I0200101
+山豬肉片（生重）|Sliced wild boar with skin (raw)|山豬肉 烤山豬肉 原住民 豬肉|份|serving|100|I1000101
+田雞|Frog|青蛙 蛙肉 田雞湯|份|serving|100|I9900101
+鴕鳥肉（熟）|Ostrich (cooked)|駝鳥肉|份|serving|100|I0802101/0.75
+## 加工肉
+臘肉|Cured pork belly|湖南臘肉|份|serving|40|R5100901
+臘腸|Chinese cured sausage|港式臘腸 肝腸|條|link|40|=540,20,15,45,12
+雞肉香腸|Chicken sausage|香腸 雞胸香腸 雞肉腸|條|link|50|=283,22.4,11.8,16.3,8
+迷你香腸|Cocktail sausage|小香腸 一口香腸|條|link|15|R5300701|4
+午餐肉|Luncheon meat|罐頭豬肉 餐肉 spam|片|slice|30|=310,13,3.5,27,1
+生火腿|Prosciutto|帕瑪火腿 伊比利火腿 火腿 ham|片|slice|12|=230,27,0.5,13,0|3
+雞肉火腿|Chicken ham|雞肉片 火腿 雞胸火腿 低脂火腿 火雞火腿|片|slice|20|R5100401|2
+雞肉丸|Chicken ball|丸子 火鍋料|顆|piece|20|R5400301|3
+豬肉絨|Fine pork floss|豬肉脯 肉絨 肉脯 肉鬆|湯匙|tbsp|10|=441,33.4,20.3,25.1,15
+雞肉鬆|Chicken floss|雞肉酥 肉鬆|湯匙|tbsp|10|=442,26.7,53.2,14.6,25
+鮭魚鬆|Salmon floss|肉鬆|湯匙|tbsp|10|R6800501
+漢堡排|Hamburger patty|牛肉漢堡肉 漢堡肉 牛肉漢堡排 雞肉漢堡排|片|patty|80|R5500101
+## 魚
+鱈魚（熟）|Cod or halibut (cooked)|扁鱈 大比目魚 鰈魚 魚 鱈魚片 鱈魚|片|fillet|100|J0415701/0.85
+圓鱈（熟）|Chilean sea bass (cooked)|美露鱈 鱈魚 魚|片|fillet|100|J0416301/0.85
+吳郭魚（熟）|Whole tilapia (cooked)|福壽魚 台灣鯛 魚|份|serving|120|J0411802/0.85
+虱目魚（熟）|Milkfish (cooked)|虱目魚柳 魚 虱目魚|份|serving|100|J0401101/0.85
+土魠魚（熟）|Spanish mackerel (cooked)|土托魚 馬加魚 煎土魠魚 魚 土魠魚 土魠|片|fillet|100|J0414401/0.85
+旗魚（熟）|Swordfish (cooked)|旗魚排 魚 鮪魚排|片|fillet|100|J0414901/0.8
+白帶魚（熟）|Cutlassfish (cooked)|魚|塊|piece|80|J0413802/0.85
+白鯧（熟）|Silver pomfret (cooked)|鯧魚 白昌 魚|份|serving|100|J0415401/0.85
+金鯧（熟）|Golden pompano (cooked)|黃臘鰺 紅沙 鯧魚 魚|份|serving|100|J0407101/0.85
+肉魚（熟）|Butterfish (cooked)|肉鯽 魚|條|fish|80|J0415102/0.85
+午仔魚（熟）|Threadfin (cooked)|午魚 午仔 魚|份|serving|120|J0410301/0.85
+石斑魚（熟）|Grouper (cooked)|龍虎斑 龍膽石斑 石斑 魚|份|serving|100|J0405102/0.85
+黃魚（熟）|Yellow croaker (cooked)|黃花魚 大黃魚 魚|份|serving|100|J0410401/0.85
+紅目鰱（熟）|Bigeye (cooked)|紅目甘仔 魚|份|serving|100|J0405901/0.85
+嘉鱲魚（熟）|Red seabream (cooked)|真鯛 加臘 赤鯮 盤仔 魚 黑毛|份|serving|100|J04099/0.85
+馬頭魚（熟）|Tilefish (cooked)|魚|份|serving|100|J0406201/0.85
+海鱺（熟）|Cobia (cooked)|海麗仔 魚|片|fillet|100|J0406602/0.85
+鬼頭刀（熟）|Mahi-mahi (cooked)|飛虎魚 魚 鬼頭刀魚排|片|fillet|100|J0406501/0.8
+竹筴魚（熟）|Horse mackerel (cooked)|竹莢魚 鰺魚 魚 四破魚 臭肉魚|條|fish|80|J0406901/0.85
+巴沙魚（熟）|Basa fillet (cooked)|多利魚 魴魚 鯰魚片 魚|片|fillet|120|J0416401/0.8
+鱒魚（熟）|Trout (cooked)|虹鱒 魚 鹽烤鱒魚|份|serving|100|J0402601/0.85
+烏魚（熟）|Grey mullet (cooked)|烏仔魚 信魚 魚 烏魚|份|serving|100|J0403201/0.85
+草魚（熟）|Grass carp (cooked)|魚|份|serving|100|J0401301/0.85
+剝皮魚（熟）|Filefish (cooked)|魚|份|serving|100|J0416001/0.8
+鯊魚（熟）|Shark (cooked)|沙魚 魚|份|serving|100|J0200301/0.8
+鰻魚（生）|Eel fillet (raw)|白鰻 魚|份|serving|100|J0400201
+柳葉魚（熟）|Capelin (cooked)|喜相逢 多春魚 魚|條|fish|15|J0416601/0.85|4
+魚下巴（熟）|Fish collar (cooked)|鯛魚下巴 烤魚下巴 魚|份|serving|100|J0600201/0.85
+鮭魚（生重）|Salmon (raw)|鮭魚排 魚|片|fillet|150|J04024
+鯛魚片（生重）|Tilapia fillet (raw)|台灣鯛 白肉魚 魚|片|fillet|150|J0412002
+旗魚生魚片|Swordfish sashimi|生魚片 魚|份|serving|100|J0414901
+紅甘生魚片|Amberjack sashimi|紅魽 青甘 生魚片 魚|份|serving|100|J0407201
+鮭魚肚|Salmon belly|鮭魚腹 魚|份|serving|60|J0402405
+魩仔魚|Whitebait|吻仔魚 吻魚 魩魚|份|serving|40|J04006
+丁香魚脯（乾）|Dried anchovies|丁香魚 小魚乾 銀魚|份|serving|10|J0400902
+小魚乾（乾）|Dried small fish|魚乾|份|serving|10|J0800101
+柴魚片|Bonito flakes|鰹魚片|份|serving|3|J0800401
+茄汁鯖魚罐頭|Canned mackerel in tomato sauce|番茄鯖魚罐頭 鯖魚罐頭 魚罐頭|罐|can|220|R6900201|0.5
+鮭魚卵|Salmon roe|魚卵 ikura|湯匙|tbsp|15|R7500901
+## 蝦、蟹、貝、頭足
+蝦仁|Peeled shrimp|冷凍蝦仁 蝦子|份|serving|100|J2200701
+草蝦（熟）|Tiger prawn (cooked)|虎蝦 蝦子|隻|prawn|18|J2101101/0.8|5
+明蝦（熟）|Large prawn (cooked)|大明蝦 蝦子 大蝦|隻|prawn|50|J2100701/0.8|2
+泰國蝦（熟）|Giant river prawn (cooked)|蝦子|隻|prawn|30|J2100101/0.8|4
+龍蝦（熟）|Lobster (cooked)|波士頓龍蝦|份|serving|120|J2101701/0.8
+甜蝦|Sweet shrimp|北極蝦 蝦子|份|serving|50|J2100201
+櫻花蝦（乾）|Dried sakura shrimp|蝦乾|湯匙|tbsp|3|J2102001
+蝦米（乾）|Dried shrimp|開陽 金鉤蝦|湯匙|tbsp|8|J2300201
+蝦皮（乾）|Dried tiny shrimp||湯匙|tbsp|4|J2300101
+蟹肉|Crab meat|螃蟹 紅蟳 蟹腳 蟹|份|serving|80|J2500101
+蟹味棒|Imitation crab stick|蟹肉棒 蟹棒 火鍋料|條|stick|17|R6700101|2
+干貝|Scallop|生食級干貝 帶子 元貝|顆|piece|25|J3200101|3
+扇貝|Scallop on the shell|海扇|顆|piece|30|J3100401|3
+干貝（乾）|Dried scallop|瑤柱 乾干貝|顆|piece|8|J32002
+蜆仔（肉）|Freshwater clams (meat only)|蜆 蜊仔 蜆仔|份|serving|30|J3100801
+海瓜子（肉）|Baby clams (meat only)||份|serving|50|J3101201
+淡菜|Mussels|孔雀蛤 貽貝 綠殼菜蛤|顆|piece|15|J3100501|5
+九孔|Small abalone|九孔鮑 鮑魚|顆|piece|15|J3501201|3
+鮑魚|Abalone|鮑魚罐頭|顆|piece|40|J3501301
+鳳螺|Babylon snail|風螺 螺肉|份|serving|80|J3500901
+生蠔|Raw oyster on the half shell|牡蠣 蚵仔|顆|piece|25|J3100202|3
+花枝|Cuttlefish|墨魚 烏賊|份|serving|100|J35001
+小卷|Small squid|小管 鎖管 中卷|份|serving|100|J3500502
+軟絲|Bigfin reef squid|軟翅仔|份|serving|100|J3500701
+魷魚|Squid (Argentine)|阿根廷魷魚|份|serving|100|J3500301
+泡發魷魚|Rehydrated dried squid|水魷魚 發泡魷魚 魷魚|份|serving|100|J3500401
+章魚|Octopus|小章魚 石鮔 曬石鮔|份|serving|100|J3500201
+海參|Sea cucumber|烏參|份|serving|80|J4100501
+海蜇皮|Jellyfish|海蜇頭|份|serving|80|J5100101
+魚丸|Fish balls|虱目魚丸 旗魚丸 丸子 火鍋料 黑旗魚丸 飛虎魚丸 雪虎炸彈|顆|piece|20|R6100401|3
+花枝丸|Cuttlefish balls|墨魚丸 丸子 火鍋料 蟳丸 蟳糕|顆|piece|25|R6100101|3
+蝦丸|Shrimp balls|丸子 火鍋料|顆|piece|20|R6100601|3
+魚板|Fish cake slices|鳴門卷 竹輪 火鍋料|片|slice|8|R6700301|4
+花枝漿|Cuttlefish paste|花枝滑 火鍋料|份|serving|100|R6700501
+## 蛋
+雞蛋（生）|Egg (raw)|蛋 生蛋 egg 雞蛋 eggs|顆|egg|50|K01001
+蛋黃|Egg yolk|水煮蛋黃 蛋|顆|yolk|17|K0111801
+蛋白（生）|Egg white (raw)|蛋白液 液態蛋白 蛋|份|serving|100|K01061
+水波蛋|Poached egg|蛋|顆|egg|50|K0122101
+鵪鶉蛋|Quail egg (boiled)|鳥蛋 蛋|顆|egg|10|K0311101|3
+鹹蛋黃|Salted egg yolk|蛋黃|顆|yolk|13|K0214801
+鴨蛋（生）|Duck egg (raw)|蛋|顆|egg|65|K0200101
+## 豆腐、豆製品、素料
+凍豆腐|Frozen tofu|豆腐 火鍋料|份|serving|80|R4701001
+五香豆干|Five-spice pressed tofu|豆干 豆乾 滷豆干|片|piece|40|R4700202|2
+黑豆干|Dark pressed tofu|大溪豆干 豆干 豆乾|片|piece|60|R4700301
+豆干絲|Shredded pressed tofu|干絲 豆乾絲|份|serving|80|R4700201
+炸豆皮|Fried tofu skin|日式豆皮 油炸豆皮 火鍋料|片|piece|10|R4700501|2
+天貝|Tempeh|丹貝|份|serving|100|H2000101
+納豆|Natto||盒|pack|45|=190,16.5,12,10,0.5
+豆豉|Fermented black beans|蔭豉 黑豆豉|湯匙|tbsp|10|R4700601
+麵腸|Wheat gluten sausage|素食 素料 麵筋|條|piece|60|R1700201
+麵筋（油炸）|Fried wheat gluten puffs|麵筋球 麵筋泡 素食|份|serving|10|R1700101
+素肉|Vegetarian meat|植物肉 素料 素食|份|serving|80|R4800101
+素雞塊|Vegetarian nuggets|素炸雞 素食 素排骨酥|塊|piece|20|R4800201|5
+黃豆粉|Soybean flour|豆粉|湯匙|tbsp|10|H1120101
+## 五穀、米麵
+白米（生）|White rice (uncooked)|米 白飯 生米 池上米|米杯|rice cup|150|A05002
+糙米（生）|Brown rice (uncooked)|米|米杯|rice cup|150|A05013
+小米（乾）|Millet (dry)|小米粥 黃小米|份|serving|40|A0200101
+薏仁（乾）|Job's tears (dry)|薏米 紅薏仁|份|serving|40|A1000101
+薏仁（熟）|Job's tears (cooked)|薏米|份|serving|100|A1000101/2.6
+藜麥（熟）|Quinoa (cooked)|紅藜麥 三色藜麥 紅藜 quinoa|份|serving|100|A1100101/2.9
+藜麥（乾）|Quinoa (dry)|紅藜麥 三色藜麥 quinoa|份|serving|40|A1100101
+燕麥粒（乾）|Oat groats (dry)|燕麥米 燕麥 鋼切燕麥|份|serving|40|A0800101
+蕎麥（乾）|Buckwheat (dry)|蕎麥米|份|serving|40|A0900101
+大麥（乾）|Barley (dry)|洋薏仁 小薏仁 大麥仁|份|serving|40|A0100101
+小麥胚芽|Wheat germ|胚芽粉|湯匙|tbsp|8|A0310101
+蕎麥麵（煮熟）|Soba noodles (cooked)|日式蕎麥麵 麵 soba|份|serving|200|R2001501/2.6
+雞蛋麵（煮熟）|Egg noodles (cooked)|蛋麵 麵 火鍋麵|碗|bowl|200|R2000701/2.6
+油麵|Yellow alkaline noodles|黃麵 麵|份|serving|200|R2001101
+拉麵（生）|Fresh ramen noodles|生拉麵 麵|份|serving|130|R2000901
+刀削麵（生）|Knife-cut noodles (raw)|麵|份|serving|150|R2000801
+意麵（生）|Yi noodles (raw)|麵|份|serving|100|R2001001
+麵線（乾）|Thin wheat noodles (dry)|白麵線 麵|把|bundle|60|R1900301
+米粉（乾）|Rice vermicelli (dry)|新竹米粉 埔里米粉|份|serving|60|R1100201
+粄條|Flat rice noodles|板條 河粉 粿條 客家粄條|份|serving|200|R1100501
+米苔目|Rice drop noodles|米篩目|份|serving|200|R1100601
+寬粉（乾）|Wide glass noodles (dry)|寬冬粉 冬粉|份|serving|40|R4600301
+蒟蒻麵|Konjac noodles|蒟蒻 蒟蒻絲 低卡麵 麵|包|pack|180|=10,0.1,3,0,0
+年糕（韓式）|Rice cake sticks|韓式年糕 寧波年糕 辣炒年糕 tteok|份|serving|100|Q0100101
+水餃皮|Dumpling wrapper|餃子皮|張|wrapper|10|R1800101|10
+餛飩皮|Wonton wrapper|雲吞皮|張|wrapper|6|R1800301|10
+春捲皮|Spring roll wrapper|潤餅皮|張|wrapper|30|R1800201|2
+越南米紙|Rice paper wrapper|越南春捲皮 米紙|張|sheet|10|=340,1,83,0.3,0|2
+蛋餅皮|Egg crepe wrapper||張|sheet|60|R2700301
+中筋麵粉|All-purpose flour|麵粉 flour|湯匙|tbsp|8|A0320301
+低筋麵粉|Cake flour|麵粉 flour|湯匙|tbsp|8|A0320202
+高筋麵粉|Bread flour|麵粉 flour|湯匙|tbsp|8|A0320404
+全麥麵粉|Whole wheat flour|麵粉 flour|湯匙|tbsp|8|A0320505
+太白粉|Potato starch|片栗粉 馬鈴薯粉 芡粉|湯匙|tbsp|9|B0720101
+玉米粉|Corn starch|玉米澱粉|湯匙|tbsp|8|A0420101
+地瓜粉|Sweet potato starch|番薯粉 木薯粉 樹薯粉|湯匙|tbsp|9|B0420101
+糯米粉|Glutinous rice flour||湯匙|tbsp|9|A0520401
+在來米粉|Rice flour|粘米粉|湯匙|tbsp|9|A0520201
+麵包粉|Bread crumbs|麵包屑|湯匙|tbsp|6|P1500501
+酥炸粉|Fried chicken coating mix|炸雞粉 炸粉|湯匙|tbsp|9|P1500201
+## 根莖、澱粉類蔬菜
+山藥|Chinese yam|淮山 日本山藥|份|serving|100|B01002
+紫山藥|Purple yam|山藥|份|serving|100|B0200301
+蓮藕|Lotus root|蓮藕片|份|serving|100|B0900101
+牛蒡|Burdock root|牛蒡絲|份|serving|80|E0100101
+紅肉地瓜|Orange sweet potato|紅地瓜 番薯 地瓜|條|medium|150|B0400401
+栗子地瓜|Japanese sweet potato|金時地瓜 日本地瓜 番薯 地瓜|條|medium|150|B0400501
+栗子南瓜|Kabocha squash|日本南瓜 南瓜|份|serving|100|E6300103
+糯玉米|Waxy corn|白玉米 玉米|根|ear|150|A0400501
+玉米粒（罐頭）|Canned corn kernels|玉米罐頭 玉米|份|serving|80|R1600101
+玉米醬（罐頭）|Canned creamed corn|玉米罐頭|份|serving|80|R1600201
+荸薺|Water chestnut|馬蹄|顆|piece|15|B0800101|5
+豆薯|Jicama|刈薯 涼薯 洋地瓜 豆仔薯|份|serving|100|B0600101
+栗子（熟）|Chestnut (cooked)|板栗|顆|piece|10|C0500202|5
+新鮮百合|Fresh lily bulb|百合|份|serving|50|E0500101
+蒟蒻|Konjac|蒟蒻塊 蒟蒻片 魔芋 蒟蒻米 蒟蒻飯|份|serving|100|=10,0.1,3,0,0
+蓮子（乾）|Lotus seeds (dry)||份|serving|20|C2305101
+## 豆類
+紅豆（熟）|Red beans (cooked)|無糖紅豆 紅豆|份|serving|100|H0405101/2.4
+綠豆（熟）|Mung beans (cooked)|無糖綠豆 綠豆|份|serving|100|H0705102/2.5
+黑豆（熟）|Black soybeans (cooked)||份|serving|100|H0605101/2.2
+黃豆（熟）|Soybeans (cooked)|大豆|份|serving|100|H1105101/2.2
+花豆（熟）|Kidney beans (cooked)|大紅豆 腰豆 紅腰豆 kidney|份|serving|100|H0305101/2.4
+鷹嘴豆（熟）|Chickpeas (cooked)|雪蓮子 埃及豆 鷹嘴豆罐頭|份|serving|100|H1600101/2.3
+扁豆（熟）|Lentils (cooked)|紅扁豆 小扁豆|份|serving|100|H1505101/2.7
+皇帝豆|Lima beans|萊豆|份|serving|80|H0900201
+豌豆仁|Green peas|青豆仁 青豆|份|serving|50|H1200501
+三色豆|Mixed vegetables (peas corn carrots)|冷凍蔬菜 什錦蔬菜|份|serving|80|=70,3,13,0.6,4
+紅豆（乾）|Red beans (dry)|萬丹紅豆 紅豆粉|份|serving|30|H0405101
+綠豆（乾）|Mung beans (dry)||份|serving|30|H0705102
+## 葉菜
+青江菜|Shanghai bok choy|湯匙菜 青菜|份|serving|100|E3201202
+油菜|Yu choy (choy sum)|小松菜 青菜|份|serving|100|E3201101
+芥藍|Chinese kale|芥蘭 格藍菜 青菜|份|serving|100|E3900101
+大陸妹|Fushan lettuce|福山萵苣 青菜 生菜|份|serving|100|E5300104
+A菜|Taiwanese lettuce greens|萵苣 本島萵苣 尖葉萵苣 青菜|份|serving|100|E5300201
+莧菜|Amaranth greens|白莧菜 紅莧菜 杏菜 青菜|份|serving|100|E4800101
+茼蒿|Crown daisy|春菊 山茼蒿 青菜|份|serving|100|E4600101
+蘿蔓萵苣|Romaine lettuce|蘿蔓生菜 蘿美 生菜|份|serving|100|E5300105
+結球萵苣|Iceberg lettuce|美生菜 西生菜 生菜|份|serving|100|E5300601
+紅鳳菜|Gynura greens|紅菜 補血菜 青菜|份|serving|100|E3400201
+川七|Madeira vine leaves|藤三七 洋落葵 青菜|份|serving|100|E5200201
+皇宮菜|Malabar spinach|落葵 青菜|份|serving|100|E5200101
+龍鬚菜|Chayote shoots|佛手瓜苗 青菜|份|serving|100|E4700101
+山蘇|Bird's nest fern|青菜|份|serving|100|E8700101
+過貓|Vegetable fern|過溝菜蕨 蕨菜 青菜|份|serving|100|E9300101
+水蓮|Water lily stems|水蓮菜 野蓮 青菜|份|serving|100|E9500101
+芥菜|Mustard greens|刈菜 長年菜 青菜|份|serving|100|E38004
+娃娃菜|Baby napa cabbage|白菜|份|serving|100|E3300201
+豆苗|Pea shoots|豌豆苗 大豆苗 青菜 小豆苗|份|serving|80|E5400101
+紫高麗菜|Red cabbage|紫甘藍 沙拉|份|serving|80|E3000201
+高麗菜芽|Cabbage sprouts|球芽甘藍 抱子甘藍|份|serving|100|E3000301
+羽衣甘藍|Kale|青菜 沙拉|份|serving|80|E3000501
+芝麻葉|Arugula|沙拉 rocket|份|serving|50|=25,2.6,3.7,0.7,2
+苜蓿芽|Alfalfa sprouts|芽菜|份|serving|50|E7700201
+青花菜苗|Broccoli sprouts|芽菜|份|serving|50|E7700101
+黃豆芽|Soybean sprouts|豆芽菜 大豆芽|份|serving|100|E7700401
+龍葵|Black nightshade greens|黑甜仔菜 野菜 青菜|份|serving|100|E5500101
+昭和草|Fireweed greens|山茼蒿 野菜 青菜|份|serving|100|E4600301
+明日葉|Ashitaba|青菜|份|serving|80|E3600101
+冰花|Ice plant|冰菜 沙拉|份|serving|80|E9900801
+## 瓜果、莖、豆莢
+大黃瓜|Large cucumber|胡瓜 刺瓜|份|serving|100|E6400101
+冬瓜|Winter melon||份|serving|100|E62001
+瓠瓜|Bottle gourd|蒲瓜 扁蒲 瓠仔 葫蘆瓜|份|serving|100|E70001
+櫛瓜|Zucchini|夏南瓜|份|serving|100|E7100201
+佛手瓜|Chayote|隼人瓜|份|serving|100|E6600101
+山苦瓜|Wild bitter melon|苦瓜|份|serving|100|E6500401
+青椒|Green pepper|甜椒|份|serving|80|E75001
+糯米椒|Shishito pepper|青龍椒|份|serving|80|E7500503
+茭白筍|Water bamboo|茭白 筊白筍 筍子|支|stalk|50|E1300101|2
+麻竹筍|Ma bamboo shoots|筍子 竹筍|份|serving|100|E1400101
+桂竹筍|Makino bamboo shoots|筍子 竹筍|份|serving|100|E1100101
+箭竹筍|Arrow bamboo shoots|箭筍 劍筍 筍子 竹筍|份|serving|100|E1600101
+大頭菜|Kohlrabi|結頭菜 球莖甘藍|份|serving|100|E0900101
+青花筍|Broccolini|青花菜筍|份|serving|100|E5800601
+芹菜|Celery|旱芹|份|serving|80|E37002
+西洋芹|Western celery|西芹 芹菜|份|serving|100|E3700301
+韭菜|Garlic chives|青菜|份|serving|80|E2600201
+韭菜花|Garlic chive flowers|韭菜苔|份|serving|80|E2600101
+韭黃|Yellow chives||份|serving|80|E2600301
+豌豆莢|Snow peas|荷蘭豆 荷蓮豆|份|serving|80|H1200201
+甜豆|Sugar snap peas|甜豌豆 甜豆莢 甜脆豌豆|份|serving|80|H1200401
+長豇豆|Yardlong beans|菜豆 長豆 豇豆|份|serving|100|H0800101
+醜豆|Flat green beans|粉豆 菜豆|份|serving|100|H1000101
+金針花|Daylily buds|金針菜 金針 乾金針|份|serving|80|E5900101
+白蘆筍|White asparagus|蘆筍|份|serving|100|E1700101
+橙蜜香小番茄|Orange cherry tomatoes|橙蜜香番茄 黃金小番茄 聖女番茄 小番茄 蕃茄|顆|piece|12|E74006|10
+甜菜根|Beetroot|甜菜|份|serving|100|E0300102
+紫洋蔥|Red onion|洋蔥 沙拉|份|serving|50|E2400201
+芋梗|Taro stem|芋橫 芋莖|份|serving|100|E0600101
+## 辛香料（生鮮）
+蔥|Scallion|青蔥 蔥花 三星蔥|支|stalk|20|E23001
+蒜頭|Garlic|大蒜 蒜 蒜末|瓣|clove|5|E2100101|2
+蒜苗|Garlic greens|青蒜|支|stalk|40|E2100201
+薑|Ginger|老薑 嫩薑 薑片 薑絲|片|slice|5|E1900102|2
+辣椒|Chili pepper|紅辣椒|條|pepper|10|E75006
+香菜|Cilantro|芫荽|份|serving|5|E4000101
+九層塔|Taiwanese basil|羅勒 塔香|份|serving|10|E2700101
+紅蔥頭|Shallot||顆|bulb|10|E2500101|2
+## 菇、藻
+鴻喜菇|Brown beech mushrooms|菇類|份|serving|100|G1900101
+雪白菇|White beech mushrooms|美白菇 菇類|份|serving|100|G1900201
+洋菇|Button mushrooms|蘑菇 磨菇 菇類|份|serving|100|G2000101
+秀珍菇|Oyster mushrooms|平菇 蠔菇 菇類|份|serving|100|G1200101
+舞菇|Maitake|舞茸 菇類|份|serving|100|G1800101
+柳松菇|Velvet pioppini mushrooms|柳松茸 菇類|份|serving|100|G0700101
+草菇|Straw mushrooms|菇類|份|serving|80|G0300102
+珊瑚菇|Golden oyster mushrooms|菇類|份|serving|100|G1400301
+猴頭菇|Lion's mane mushroom|菇類|份|serving|80|G2300101
+白木耳|White fungus|銀耳 雪耳|份|serving|100|G0200101
+乾香菇|Dried shiitake|香菇|朵|piece|4|G08101|3
+白木耳（乾）|Dried white fungus|銀耳|份|serving|10|G0210101
+海帶芽（乾）|Dried wakame|裙帶菜|份|serving|3|F0810101
+海帶芽|Wakame (rehydrated)|裙帶菜|份|serving|50|F0800101
+昆布（乾）|Dried kombu|海帶|片|piece|5|F0710101
+紫菜（乾）|Dried laver|海苔 紫菜湯|份|serving|3|F0210101
+海苔片|Nori sheet|壽司海苔 海苔 nori|張|sheet|3|F9900201
+海菜|Green sea lettuce|礁膜|份|serving|80|F0500101
+海葡萄|Sea grapes||份|serving|50|F1100101
+寒天藻絲|Agar seaweed noodles|水晶脆藻 海藻麵 寒天 洋菜 珊瑚草|份|serving|100|R8200101
+## 醃菜
+酸菜|Pickled mustard greens|鹹菜 客家酸菜|份|serving|30|R4401401
+菜脯|Dried salted radish|蘿蔔乾 菜圃 炒蘿蔔乾 醃蘿蔔乾|份|serving|15|E0420101
+雪裡紅|Pickled potherb mustard|雪菜 雪裡蕻|份|serving|50|E3800402
+梅乾菜|Dried fermented mustard greens|梅干菜 福菜|份|serving|15|R4401201
+筍乾|Preserved bamboo shoots|筍絲 酸筍|份|serving|50|R4400701
+德式酸菜|Sauerkraut|酸高麗菜 酸白菜|份|serving|50|R4401101
+## 水果
+楊桃|Star fruit|水果|顆|medium|180|D16001
+龍眼|Longan|桂圓 水果|顆|piece|8|D2300101|12
+百香果|Passion fruit|水果|顆|piece|35|D0400101|2
+李子|Plum|紅肉李 水果|顆|piece|40|D24002|3
+甜桃|Nectarine|油桃 脆桃 桃子 水果|顆|medium|130|D28002
+枇杷|Loquat|水果|顆|piece|25|D2500101|4
+榴槤|Durian|榴蓮 水果|份|serving|100|D1000101
+山竹|Mangosteen|水果|顆|piece|25|=67,0.6,18.1,0.3,15|4
+紅毛丹|Rambutan|水果|顆|piece|15|D0600101|6
+白肉火龍果|White dragon fruit|紅龍果 火龍果 水果|顆|medium|300|D0700101
+紅心芭樂|Pink guava|番石榴 芭樂 水果|顆|medium|250|D1500301
+青蘋果|Green apple|蘋果 水果|顆|medium|180|D32001
+西洋梨|Pear|梨子 啤梨 水果|顆|medium|180|D30001
+香吉士|Navel orange|甜橙 柳橙 橙子 水果|顆|medium|150|D3600103
+茂谷柑|Murcott mandarin|茂谷 橘子 柑橘 水果|顆|medium|130|D3400202
+砂糖橘|Sugar mandarin|橘子 小橘子 水果|顆|piece|40|D3400206|4
+金煌芒果|Jinhuang mango|芒果 凱特芒果 水果|份|serving|200|D21004
+土芒果|Native Taiwanese mango|芒果 水果|顆|piece|90|D2100101|2
+美濃瓜|Oriental melon|香瓜 甜瓜 黃香瓜 水果|顆|medium|250|D20002
+小玉西瓜|Yellow watermelon|西瓜 黃肉西瓜 水果|碗|bowl|200|D1900401
+鳳梨釋迦|Atemoya|釋迦 水果|顆|medium|300|D1200201|0.5
+綠葡萄|Green grapes|無籽葡萄 白葡萄 葡萄 水果|顆|piece|6|=57,0.5,15.3,0.2,14|10
+麝香葡萄|Shine Muscat grapes|麝香 陽光葡萄 葡萄 水果|顆|piece|12|=70,0.5,18,0.1,17|8
+無花果|Fig|水果|顆|piece|40|D4400101|2
+石榴|Pomegranate|紅石榴 水果|份|serving|100|=60,1.7,16.8,0.1,13
+桑葚|Mulberries|桑椹 水果|份|serving|100|D1300101
+覆盆子|Raspberries|樹莓 黑莓 莓果 水果|份|serving|100|=52,1.2,11.9,0.7,4.4
+冷凍綜合莓果|Frozen mixed berries|莓果 冷凍水果 水果 冷凍莓果|份|serving|100|=50,0.8,12,0.4,7
+波羅蜜|Jackfruit|菠蘿蜜 水果|份|serving|100|D4600101
+牛奶果|Star apple|星蘋果 水果|顆|medium|120|D4700101
+黃金果|Abiu|水果|顆|medium|150|D4500101
+芭蕉|Pisang awak banana|南華蕉 香蕉 水果|根|piece|60|D0800701|2
+油柑|Emblic (Indian gooseberry)|餘甘子 水果|顆|piece|8|D4800101|5
+金桔|Kumquat|金柑 金棗 水果|顆|piece|12|D3400301|4
+青木瓜|Green papaya|木瓜|份|serving|100|D0200201
+檸檬|Lemon|水果|顆|piece|60|D3800101
+檸檬原汁|Fresh lemon juice (unsweetened)|檸檬汁|湯匙|tbsp|15|D38003
+椰棗|Dates|中東椰棗 果乾|顆|piece|15|=282,2.5,75,0.4,63.4|2
+枸杞|Goji berries|枸杞子|湯匙|tbsp|8|E7210101
+## 種子、粉
+亞麻籽粉|Ground flaxseed|亞麻仁籽粉|湯匙|tbsp|8|C1320101
+可可粉（無糖）|Unsweetened cocoa powder|純可可粉|湯匙|tbsp|6|=370,22,45,18,1.5
+## 乳品
+披薩起司絲|Shredded cheese|起司絲 乳酪絲 焗烤起司 cheese|份|serving|30|L0500301
+莫札瑞拉起司|Mozzarella|馬茲瑞拉 水牛起司 新鮮乳酪 cheese|份|serving|50|=280,20,2.5,21,1
+帕瑪森起司粉|Parmesan powder|起司粉 乳酪粉 cheese|湯匙|tbsp|5|L0500401
+奶油乳酪|Cream cheese|奶油起司 cheese|湯匙|tbsp|15|=340,6,4,34,3.5
+動物性鮮奶油|Whipping cream|鮮奶油 液態奶油|湯匙|tbsp|15|M0900301
+脫脂奶粉|Skim milk powder|奶粉 牛奶|湯匙|tbsp|8|L0207101|3
+煉乳|Condensed milk|煉奶|湯匙|tbsp|20|L0400201
+## 油
+麻油|Sesame oil|香油 黑麻油 胡麻油 油 芝麻油|茶匙|tsp|5|M1550101
+豬油|Lard|油 雞油|茶匙|tsp|5|M0200101
+苦茶油|Camellia oil|茶油 油|茶匙|tsp|5|M2200101
+椰子油|Coconut oil|油|茶匙|tsp|5|M2400101
+酪梨油|Avocado oil|油|茶匙|tsp|5|=884,0,0,100,0
+花生油|Peanut oil|油|茶匙|tsp|5|M1600101
+芥花油|Canola oil|葵花油 葡萄籽油 玄米油 油|茶匙|tsp|5|M1800101
+亞麻仁油|Flaxseed oil|亞麻籽油 油|茶匙|tsp|5|M1400101
+辣油|Chili oil|紅油 油 辣椒油|茶匙|tsp|5|P0900101
+乳瑪琳|Margarine|人造奶油 植物性奶油 植物奶油 瑪琪琳|小塊|pat|10|M1000102
+## 醬料
+味噌|Miso paste|醬 味噌醬|湯匙|tbsp|18|P1200101
+蠔油|Oyster sauce|素蠔油 醬 香菇素蠔油|湯匙|tbsp|15|=156,6.5,32.2,0.1,20
+薄鹽醬油|Low-sodium soy sauce|減鹽醬油 醬油|湯匙|tbsp|15|P0700501
+豆瓣醬|Fermented bean paste|辣豆瓣醬 醬|湯匙|tbsp|15|P1004101
+辣椒醬|Chili sauce|辣醬 醬|湯匙|tbsp|15|P1003201
+甜麵醬|Sweet bean sauce|醬|湯匙|tbsp|15|=212,4.5,44,2.4,30
+韓式辣醬|Gochujang|韓國辣醬 醬|湯匙|tbsp|15|=215,5,45,1.5,25
+芝麻醬|Sesame paste|麻醬 醬|湯匙|tbsp|15|P1000901
+胡麻醬|Japanese sesame dressing|焙煎胡麻醬 沙拉醬 醬 胡麻沙拉醬|湯匙|tbsp|15|=400,3,20,34,17
+烤肉醬|Taiwanese barbecue sauce|醬|湯匙|tbsp|15|P1002301
+照燒醬|Teriyaki sauce|醬 壽喜燒醬|湯匙|tbsp|15|P1002901
+黑胡椒醬|Black pepper sauce|鐵板麵醬 牛排醬 醬|湯匙|tbsp|15|P1002801
+蘑菇醬|Mushroom sauce|磨菇醬 鐵板麵醬 牛排醬 醬|湯匙|tbsp|15|P1003701
+糖醋醬|Sweet and sour sauce|醬|湯匙|tbsp|15|P1003401
+五味醬|Five-flavor sauce|海鮮沾醬 醬|湯匙|tbsp|15|P1001401
+蒜蓉醬|Garlic sauce|蒜泥醬 醬|湯匙|tbsp|15|P1003101
+海鮮醬|Hoisin sauce|醬|湯匙|tbsp|15|P1002201
+XO醬|XO sauce|干貝醬 醬|湯匙|tbsp|15|P1000101
+千島醬|Thousand Island dressing|沙拉醬 醬|湯匙|tbsp|15|P1100301
+油醋醬|Vinaigrette|義式油醋 沙拉醬 醬|湯匙|tbsp|15|=300,0.3,8,30,7
+蜂蜜芥末醬|Honey mustard|沙拉醬 醬|湯匙|tbsp|15|=430,1,28,35,23
+塔塔醬|Tartar sauce|沙拉醬 醬|湯匙|tbsp|15|=450,1,12,44,8
+黃芥末醬|Yellow mustard|芥末 醬|茶匙|tsp|5|P1001901
+哇沙米|Wasabi paste|芥末 山葵醬|茶匙|tsp|5|P1002001
+是拉差辣醬|Sriracha|辣椒醬 醬 是拉差醬 tabasco 塔巴斯科辣醬|茶匙|tsp|5|=93,2,19,1,15
+番茄義大利麵醬|Tomato pasta sauce|紅醬 番茄糊 蕃茄 醬 義大利麵醬|份|serving|100|P1001301
+奶油白醬|White pasta sauce|白醬 義大利麵醬 醬|份|serving|100|P1001101
+青醬|Pesto|羅勒醬 義大利麵醬 醬 香椿醬|湯匙|tbsp|15|=450,5,6,45,2
+鷹嘴豆泥|Hummus|鷹嘴豆泥醬 醬|份|serving|60|=166,7.9,14.3,9.6,0.5
+咖哩塊|Curry roux block|咖哩|小塊|cube|20|P0200501
+咖哩粉|Curry powder|咖哩|茶匙|tsp|3|P0200401
+椰漿|Coconut milk|椰奶|湯匙|tbsp|15|P0201101
+烏醋|Black vinegar|黑醋 醋|湯匙|tbsp|15|P0600701
+白醋|White vinegar|米醋 糯米醋 醋|湯匙|tbsp|15|P0600201
+壽司醋|Sushi vinegar|醋|湯匙|tbsp|15|=181,0,45.2,0,40
+味醂|Mirin|味霖 味淋|湯匙|tbsp|18|P0800101
+料理米酒|Rice cooking wine|米酒 料理酒|湯匙|tbsp|15|=110,0,0.5,0,0
+魚露|Fish sauce|泰式料理|湯匙|tbsp|18|P0800401
+油蔥酥|Fried shallots|紅蔥酥|湯匙|tbsp|5|P0200601
+蒜酥|Fried garlic|蒜頭酥|湯匙|tbsp|5|P0200901
+胡椒鹽|Pepper salt|椒鹽|茶匙|tsp|3|=120,3,25,0.7,0
+鹽|Salt|食鹽 鹽巴|茶匙|tsp|5|=0,0,0,0,0
+雞粉|Chicken bouillon powder|雞精粉 高湯粉 味精 鮮雞晶|茶匙|tsp|3|P0400301
+黑胡椒|Ground black pepper|胡椒 胡椒粉|茶匙|tsp|2|P0101301
+高湯塊|Bouillon cube|雞湯塊 排骨湯塊 雞高湯|塊|cube|10|P0500101
+## 糖、抹醬
+黑糖|Brown sugar|紅糖 糖 椰糖|湯匙|tbsp|12|N0100401
+冰糖|Rock sugar|糖|湯匙|tbsp|12|N0100201
+果糖|Fructose syrup|糖漿 糖|湯匙|tbsp|15|N0300101
+楓糖漿|Maple syrup|楓糖 糖漿|湯匙|tbsp|20|=258,0.1,66.6,0.1,60
+代糖（零卡）|Zero-calorie sweetener|赤藻糖醇 甜菊糖 羅漢果糖 零卡糖 零卡糖漿 木糖醇 阿洛酮糖 阿斯巴甜|茶匙|tsp|4|=0,0,0,0,0
+巧克力榛果醬|Chocolate hazelnut spread|能多益 nutella 巧克力醬 抹醬|湯匙|tbsp|15|=539,6.3,57.5,30.9,56.3
+奶酥抹醬|Milk butter spread|奶酥醬 抹醬|湯匙|tbsp|15|P1300101
+香蒜抹醬|Garlic butter spread|大蒜抹醬 抹醬|湯匙|tbsp|15|P1301101
+柚子醬|Yuzu marmalade|柚子茶 柚子果醬 果醬|湯匙|tbsp|20|P1300501

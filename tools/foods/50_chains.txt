@@ -1,0 +1,156 @@
+# 連鎖店。只收店家自己公布的一份數字；店家沒公布完整三大營養素的（星巴克、路易莎的飲料，7-ELEVEN 飯糰只有熱量）不收，不要自己補
+## 肯德基  https://blog.kfcclub.com.tw/25NnLInfor/index.html （官網「產品營養資訊」，表列日期 2026/8/10）2026-12-29 讀
+肯德基咔啦雞腿堡|KFC Zinger chicken burger|肯德基 KFC 卡拉雞腿堡 咔拉雞腿堡 雞腿堡 漢堡 burger|個|burger|186|==445,25.8,50.7,15.2,5.1
+肯德基原味蛋撻|KFC egg tart|肯德基 KFC 蛋塔 葡式蛋撻 蛋撻|個|piece|52|==182,2.6,17.3,11.4,3
+肯德基咔啦脆雞（大腿）|KFC crispy chicken thigh|肯德基 KFC 卡拉脆雞 咔拉脆雞 炸雞 fried chicken|塊|piece|0|==371,24.7,18.1,22,0
+肯德基上校雞塊（4 塊）|KFC nuggets (4 pieces)|肯德基 KFC 雞塊 nuggets|份|serving|68|==165,9.2,11.4,9.1,0.5
+肯德基上校雞塊（8 塊）|KFC nuggets (8 pieces)|肯德基 KFC 雞塊 nuggets|份|serving|136|==329,18.5,22.8,18.2,1.1
+肯德基香酥脆薯（小）|KFC fries (small)|肯德基 KFC 薯條 小薯 fries|份|serving|74|==203,3.3,28.7,8.4,0
+肯德基香酥脆薯（中）|KFC fries (medium)|肯德基 KFC 薯條 中薯 fries|份|serving|105|==288,4.6,40.7,11.9,0
+肯德基香酥脆薯（大）|KFC fries (large)|肯德基 KFC 薯條 大薯 fries|份|serving|143|==393,6.3,55.5,16.2,0
+肯德基雙層咔啦雞腿堡|KFC double Zinger chicken burger|肯德基 KFC 卡拉雞腿堡 雞腿堡 漢堡 burger|個|burger|288|==649.7,42.5,64.4,23.9,6
+肯德基青花椒香麻咔啦雞腿堡|KFC Sichuan pepper Zinger burger|肯德基 KFC 卡拉雞腿堡 雞腿堡 漢堡 burger|個|burger|200|==521,25.3,53.8,22.3,6.2
+肯德基青花椒香麻脆雞（大腿）|KFC Sichuan pepper crispy chicken thigh|肯德基 KFC 炸雞 fried chicken|塊|piece|0|==476,27.3,23.4,30.2,0.8
+肯德基義式香草紙包雞|KFC Italian herb chicken in paper|肯德基 KFC 紙包雞 烤雞 chicken|份|serving|0|==385.5,41.7,3.3,22.8,1.9
+肯德基玉米濃湯（大）|KFC corn soup (large)|肯德基 KFC 濃湯 soup|杯|cup|310|==117,1.2,18.3,4.3,6.2
+肯德基雞汁風味飯|KFC chicken-flavored rice|肯德基 KFC 雞汁飯 飯 rice|份|serving|160|==259,4.8,49.8,4.5,0
+肯德基原味脆雞堡（早餐）|KFC breakfast crispy chicken burger|肯德基 KFC 早餐 雞堡 漢堡 burger|個|burger|144|==315,15.1,26.8,16.3,3.9
+肯德基花生脆雞堡（早餐）|KFC breakfast peanut crispy chicken burger|肯德基 KFC 早餐 雞堡 漢堡 burger|個|burger|158|==429,21.4,34.8,22.6,5.3
+肯德基花生起司蛋堡|KFC peanut cheese egg burger|肯德基 KFC 早餐 蛋堡 漢堡 burger|個|burger|105|==297,14,27.8,14.2,5.3
+肯德基花生肉鬆脆雞蛋堡|KFC peanut pork floss chicken egg burger|肯德基 KFC 早餐 雞堡 漢堡 burger|個|burger|156|==466,23.1,39,24,6.7
+肯德基吮指脆雞燒餅|KFC crispy chicken sesame flatbread|肯德基 KFC 早餐 燒餅|份|serving|155|==589,17.6,44.6,37.9,5.6
+肯德基總匯歐姆蛋燒餅|KFC omelette sesame flatbread|肯德基 KFC 早餐 燒餅|份|serving|141|==487,12.7,39.4,31,5.9
+肯德基紅藜燕麥嫩雞粥|KFC quinoa oat chicken congee|肯德基 KFC 早餐 雞肉粥 粥 congee|碗|bowl|330|==263,10.7,32,10.2,1.2
+肯德基橢圓薯餅|KFC hash brown|肯德基 KFC 早餐 薯餅|片|piece|64|==124,1.1,16.1,6.1,0
+肯德基雙色轉轉QQ球|KFC sweet potato QQ balls|肯德基 KFC QQ球 地瓜球|份|serving|85|==256,0.8,57.6,2.5,15.9
+## 摩斯漢堡  https://www.mos.com.tw/menu/set.aspx 、breakfast.aspx 、sideDishes.aspx 各品項頁的營養標示（沒有公布糖和重量）2026-12-29 讀
+摩斯漢堡（原味或辣味）|MOS Burger original or spicy|摩斯漢堡 MOS 牛肉漢堡 漢堡 burger|個|burger|0|==433.9,17.8,38,23.5,-
+摩斯蜜汁烤雞堡|MOS honey grilled chicken burger|摩斯 MOS 雞腿堡 漢堡 burger|個|burger|0|==383.4,18,34.6,19.3,-
+摩斯鱈魚堡|MOS fish burger|摩斯 MOS 魚堡 漢堡 burger|個|burger|0|==508,20.5,39.6,28.7,-
+摩斯炸蝦堡|MOS fried shrimp burger|摩斯 MOS 蝦堡 漢堡 burger|個|burger|0|==353,11.1,44.2,14.7,-
+摩斯燒肉珍珠堡（牛）|MOS grilled beef rice burger|摩斯 MOS 米漢堡 米堡 牛肉珍珠堡 rice burger|個|burger|0|==474.4,15,63.6,17.8,-
+摩斯薑燒珍珠堡|MOS ginger pork rice burger|摩斯 MOS 米漢堡 米堡 豬肉珍珠堡 rice burger|個|burger|0|==371.5,15.4,62.2,6.8,-
+摩斯海洋珍珠堡|MOS seafood rice burger|摩斯 MOS 米漢堡 米堡 海鮮珍珠堡 rice burger|個|burger|0|==403.5,10,72.2,8.3,-
+摩斯杏鮑菇珍珠堡|MOS king oyster mushroom rice burger|摩斯 MOS 米漢堡 米堡 素食 rice burger|個|burger|0|==348.1,8.2,71.5,3.2,-
+摩斯薯條|MOS fries|摩斯 MOS 薯條 fries|份|serving|0|==455.6,4.4,50.6,26.2,-
+摩斯雞塊（4 個）|MOS nuggets (4 pieces)|摩斯 MOS 雞塊 nuggets|份|serving|0|==193.1,12.9,9.1,11.7,-
+摩斯雞塊（6 個）|MOS nuggets (6 pieces)|摩斯 MOS 雞塊 nuggets|份|serving|0|==289.7,19.4,13.6,17.5,-
+摩斯方塊薯餅（3 個）|MOS hash brown bites (3 pieces)|摩斯 MOS 薯餅 hash brown|份|serving|0|==227.2,2.3,18.5,15.6,-
+摩斯北海道可樂餅|MOS Hokkaido croquette|摩斯 MOS 可樂餅|個|piece|0|==176,2.4,18,9.5,-
+摩斯和風炸雞|MOS Japanese-style fried chicken|摩斯 MOS 炸雞 fried chicken|份|serving|0|==563.6,22.1,31.7,38.7,-
+摩斯火腿歐姆蛋堡|MOS ham omelette burger|摩斯 MOS 早餐 蛋堡 漢堡 burger|個|burger|0|==309.6,17.8,25.8,15.1,-
+摩斯培根雞蛋堡|MOS bacon egg burger|摩斯 MOS 早餐 蛋堡 漢堡 burger|個|burger|0|==410.7,16.8,27.7,25.9,-
+摩斯番茄吉士蛋堡|MOS tomato cheese egg burger|摩斯 MOS 早餐 蕃茄吉士蛋堡 起司蛋堡 漢堡 burger|個|burger|0|==287.9,14.1,26.4,14.1,-
+摩斯豬排堡|MOS pork cutlet burger|摩斯 MOS 漢堡 burger|個|burger|0|==336.2,14.7,42.4,12.1,-
+摩斯熱狗堡|MOS hot dog bun|摩斯 MOS 早餐 熱狗堡 hot dog|個|piece|0|==278.4,12.7,31.1,11.6,-
+摩斯元氣牛肉蛋堡|MOS beef and egg burger|摩斯 MOS 早餐 牛肉漢堡 漢堡 burger|個|burger|0|==471.5,22.8,32.2,27.8,-
+摩斯黃金塔塔鱈魚堡|MOS tartar fish burger|摩斯 MOS 早餐 魚堡 漢堡 burger|個|burger|0|==361.8,18.5,41.2,13.7,-
+摩斯和風玉子珍珠堡|MOS egg rice burger|摩斯 MOS 早餐 米漢堡 米堡 rice burger|個|burger|0|==314.2,12,52.8,6.1,-
+摩斯火腿蛋三明治|MOS ham and egg sandwich|摩斯 MOS 早餐 三明治 sandwich|份|sandwich|0|==420.2,17.6,35.8,23,-
+摩斯雞肉三明治|MOS chicken sandwich|摩斯 MOS 早餐 三明治 sandwich|份|sandwich|0|==365.6,14.1,36.4,18.2,-
+摩斯日式豬排三明治|MOS pork cutlet sandwich|摩斯 MOS 早餐 三明治 sandwich|份|sandwich|0|==280.8,10.3,38.4,9.6,-
+摩斯蜜汁烤雞起司堡|MOS honey grilled chicken cheeseburger|摩斯 MOS 雞腿堡 漢堡 burger|個|burger|0|==428.3,20,35,23.1,-
+摩斯摘鮮綠炸蝦堡|MOS lettuce-wrapped fried shrimp burger|摩斯 MOS 生菜漢堡 無麵包 蝦堡 burger|個|burger|0|==208,6.4,20.5,11.4,-
+摩斯摘鮮綠烤雞起司堡|MOS lettuce-wrapped chicken cheeseburger|摩斯 MOS 生菜漢堡 無麵包 雞腿堡 burger|個|burger|0|==280.9,15.4,11.4,19.5,-
+摩斯夏威夷元氣鮮蔬沙拉|MOS Hawaiian shrimp and veggie salad|摩斯 MOS 沙拉 salad|份|serving|0|==109.2,3.1,9.4,6.8,-
+## Subway  https://www.subway.com.tw/nutrition （6 吋：小麥麵包、蔬菜、起司，沒算醬料）2026-12-29 讀
+Subway義大利經典潛艇堡（6 吋）|Subway 6-inch Italian B.M.T. sub|潛艇堡 三明治 賽百味 sub sandwich|個|sub|229|==409,22,42,16.7,5
+Subway鮪魚潛艇堡（6 吋）|Subway 6-inch tuna sub|潛艇堡 三明治 賽百味 sub sandwich|個|sub|239|==507,22,39,29.1,5
+Subway照燒雞肉潛艇堡（6 吋）|Subway 6-inch chicken teriyaki sub|潛艇堡 三明治 賽百味 sub sandwich|個|sub|257|==362,27,46,7.3,11
+Subway香烤雞肉潛艇堡（6 吋）|Subway 6-inch roasted chicken breast sub|潛艇堡 三明治 賽百味 sub sandwich|個|sub|232|==331,23,41,8,6
+Subway嫩切雞肉潛艇堡（6 吋）|Subway 6-inch sliced chicken sub|潛艇堡 三明治 賽百味 sub sandwich|個|sub|207|==300,20,41,6.3,5
+Subway鮮嫩雞柳潛艇堡（6 吋）|Subway 6-inch chicken strips sub|潛艇堡 三明治 賽百味 sub sandwich|個|sub|229|==324,25,39,7.1,5
+Subway燒烤牛肉潛艇堡（6 吋）|Subway 6-inch roast beef sub|潛艇堡 三明治 賽百味 sub sandwich|個|sub|224|==346,21,40,7.1,6
+Subway厚切嫩牛潛艇堡（6 吋）|Subway 6-inch diced beef sub|潛艇堡 三明治 賽百味 sub sandwich|個|sub|236|==366,26,40,10.6,6
+Subway墨西哥辣牛潛艇堡（6 吋）|Subway 6-inch taco beef sub|潛艇堡 三明治 賽百味 sub sandwich|個|sub|211|==320,17,42,8.9,6
+Subway義大利牛肉丸潛艇堡（6 吋）|Subway 6-inch Italian meatball sub|潛艇堡 三明治 賽百味 sub sandwich|個|sub|255|==383,20,47,11.7,8
+Subway百味俱樂部潛艇堡（6 吋）|Subway 6-inch Club sub|潛艇堡 三明治 賽百味 sub sandwich|個|sub|226|==325,21,41,7.1,6
+Subway火腿潛艇堡（6 吋）|Subway 6-inch ham sub|潛艇堡 三明治 賽百味 sub sandwich|個|sub|221|==317,19,44,7.3,6
+Subway哈燒起司總匯潛艇堡（6 吋）|Subway 6-inch Melt sub|潛艇堡 三明治 賽百味 sub sandwich|個|sub|211|==321,18,42,8.6,5
+Subway蛋沙拉潛艇堡（6 吋）|Subway 6-inch egg mayo sub|潛艇堡 三明治 賽百味 sub sandwich|個|sub|225|==421,17,41,20.7,6
+Subway素食蔬菜潛艇堡（6 吋）|Subway 6-inch Veggie Delight sub|潛艇堡 三明治 賽百味 sub sandwich 素食|個|sub|165|==250,10,39,5.7,5
+Subway鮮嫩雞柳沙拉|Subway chicken strips salad|沙拉 賽百味 salad|份|serving|245|==158,19,6.8,6,4
+Subway照燒雞肉沙拉|Subway chicken teriyaki salad|沙拉 賽百味 salad|份|serving|273|==195,21,14,6.7,9.7
+Subway鮪魚沙拉|Subway tuna salad|沙拉 賽百味 salad|份|serving|255|==336,17,6.1,28,3.8
+Subway素食蔬菜沙拉|Subway Veggie Delight salad|沙拉 賽百味 salad|份|serving|181|==86,4.7,6,5.2,3.7
+Subway嫩雞沙拉捲餅|Subway chicken strip wrap|捲餅 賽百味 wrap|份|serving|191|==398,26,34,17.8,3
+Subway薯餅|Subway hash brown|薯餅 賽百味|片|piece|53|==115,1.4,12,6.7,0.4
+Subway巧克力豆餅乾|Subway chocolate chip cookie|餅乾 賽百味 cookie|片|piece|45|==220,2,30,10.4,18
+Subway葡萄燕麥餅乾|Subway oatmeal raisin cookie|餅乾 賽百味 cookie|片|piece|45|==187,2,28,7.6,11
+Subway蜂蜜芥末醬|Subway honey mustard|醬 賽百味 sauce|份|serving|14|==21,0,5,0.1,4
+Subway甜蔥醬|Subway sweet onion sauce|醬 賽百味 sauce|份|serving|18|==33,0,8,0.1,7
+Subway墨西哥西南醬|Subway chipotle southwest sauce|醬 賽百味 sauce|份|serving|14|==66,0,1,6.7,1
+Subway美乃滋|Subway mayonnaise|醬 賽百味 sauce|份|serving|14|==100,0,0,11,0
+## 漢堡王  https://www.burgerking.com.tw/nutrition （食物營養成份參考表，沒有公布重量）2026-12-29 讀
+漢堡王華堡|Burger King Whopper|漢堡王 BK 牛肉漢堡 漢堡 burger|個|burger|0|==630,30.8,54.9,32.4,15.3
+漢堡王小華堡|Burger King Whopper Jr.|漢堡王 BK 牛肉漢堡 漢堡 burger|個|burger|0|==299.5,12.9,32.6,13.4,4.6
+漢堡王雙層華堡|Burger King Double Whopper|漢堡王 BK 牛肉漢堡 漢堡 burger|個|burger|0|==894.6,51,54.9,53.1,15.3
+漢堡王辣味華堡|Burger King spicy Whopper|漢堡王 BK 牛肉漢堡 漢堡 burger|個|burger|0|==640.6,31.1,52.7,34.6,12.6
+漢堡王雙層小華堡（原味）|Burger King double Whopper Jr.|漢堡王 BK 牛肉漢堡 漢堡 burger|個|burger|0|==448.3,23.1,34.3,23,9.8
+漢堡王國王辣雞腿堡|Burger King spicy chicken thigh burger|漢堡王 BK 辣雞腿堡 雞腿堡 漢堡 burger|個|burger|0|==481.7,16.6,47.6,24.9,8.8
+漢堡王經典脆雞堡|Burger King classic crispy chicken burger|漢堡王 BK 雞肉漢堡 雞堡 漢堡 burger|個|burger|0|==405,15.4,43.4,19,8.1
+漢堡王華鱈魚堡|Burger King fish burger|漢堡王 BK 鱈魚堡 魚堡 漢堡 burger|個|burger|0|==309.1,15,39.2,10.3,6.4
+漢堡王雙起士牛肉堡|Burger King double cheese beef burger|漢堡王 BK 雙層起司 吉事堡 牛肉漢堡 漢堡 burger|個|burger|0|==338.3,17.1,30,16.8,7.4
+漢堡王雙層火烤牛肉堡|Burger King double flame-grilled beef burger|漢堡王 BK 牛肉漢堡 漢堡 burger|個|burger|0|==423.6,23.6,30,23.5,7.4
+漢堡王洋蔥圈烤牛堡|Burger King onion ring beef burger|漢堡王 BK 牛肉漢堡 漢堡 burger|個|burger|0|==354.6,15.3,41.1,14.4,10
+漢堡王BBQ培根牛肉堡|Burger King BBQ bacon beef burger|漢堡王 BK 牛肉漢堡 漢堡 burger|個|burger|0|==387.4,20.4,34,18.9,9.8
+漢堡王花生培根牛肉堡|Burger King peanut bacon beef burger|漢堡王 BK 牛肉漢堡 漢堡 burger|個|burger|0|==457.3,20.1,35,26.4,9.7
+漢堡王花生培根脆雞堡|Burger King peanut bacon crispy chicken burger|漢堡王 BK 雞肉漢堡 雞堡 漢堡 burger|個|burger|0|==541,22.9,47,29,9.7
+漢堡王安格斯厚切牛肉堡|Burger King Angus beef burger|漢堡王 BK 牛肉漢堡 漢堡 burger|個|burger|0|==574.7,30,38.6,33.7,11.8
+漢堡王薯條（小）|Burger King fries (small)|漢堡王 BK 小薯 薯條 fries|份|serving|0|==236.6,2.7,31.8,10.3,0.5
+漢堡王薯條（中）|Burger King fries (medium)|漢堡王 BK 中薯 薯條 fries|份|serving|0|==437.7,5,58.8,19,0.9
+漢堡王薯條（大）|Burger King fries (large)|漢堡王 BK 大薯 薯條 fries|份|serving|0|==602.1,6.9,80.9,26.2,1.2
+漢堡王辣薯球（小）|Burger King spicy potato tots (small)|漢堡王 BK 薯球 tater tots|份|serving|0|==202.6,2.5,23.8,11.4,0
+漢堡王洋蔥圈（小）|Burger King onion rings (small)|漢堡王 BK 洋蔥圈 onion rings|份|serving|0|==177,3.3,22.1,8.4,2.1
+漢堡王BK雞塊（4 塊）|Burger King nuggets (4 pieces)|漢堡王 BK 雞塊 nuggets|份|serving|0|==180.4,9.9,11.1,10.7,0.8
+漢堡王BK雞塊（6 塊）|Burger King nuggets (6 pieces)|漢堡王 BK 雞塊 nuggets|份|serving|0|==271.2,14.9,16.7,16.1,1.2
+漢堡王雞薯條（8 入）|Burger King chicken fries (8 pieces)|漢堡王 BK 雞柳條 chicken fries|份|serving|0|==313.9,13.9,16,21.6,0.7
+漢堡王蘋果派|Burger King apple pie|漢堡王 BK 派 pie|個|piece|0|==216,2,34,8,10
+## 必勝客  https://www.pizzahut.com.tw/aboutus/?parent_id=267 （大比薩圖 2026M12，一片；沒有公布糖）2026-12-29 讀
+必勝客夏威夷大比薩（鬆厚）|Pizza Hut large pan pizza Hawaiian|必勝客 披薩 比薩 pizza 鳳梨披薩 夏威夷披薩|片|slice|90|==291,11.4,29.9,13.9,-
+必勝客超級總匯大比薩（鬆厚）|Pizza Hut large pan pizza Super Supreme|必勝客 披薩 比薩 pizza 總匯披薩|片|slice|92|==277,10.6,26.5,13.2,-
+必勝客日式照燒雞大比薩（鬆厚）|Pizza Hut large pan pizza teriyaki chicken|必勝客 披薩 比薩 pizza 照燒雞披薩|片|slice|76|==231,7.6,26.9,10.3,-
+必勝客雙層美式臘腸大比薩（鬆厚）|Pizza Hut large pan pizza double pepperoni|必勝客 披薩 比薩 pizza 臘腸披薩 pepperoni|片|slice|80|==313,12.9,24.4,18,-
+必勝客超濃五重起司大比薩（鬆厚）|Pizza Hut large pan pizza five cheese|必勝客 披薩 比薩 pizza 起司披薩 cheese|片|slice|66|==241,8,25.3,11.9,-
+必勝客彩蔬鮮菇大比薩（鬆厚）|Pizza Hut large pan pizza veggie mushroom|必勝客 披薩 比薩 pizza 蔬菜披薩|片|slice|85|==227,8.4,26.8,9.6,-
+必勝客夏威夷大比薩（芝心）|Pizza Hut large cheesy crust Hawaiian|必勝客 披薩 比薩 pizza 鳳梨披薩 夏威夷披薩|片|slice|94|==298,14.3,26.7,14.6,-
+必勝客超級總匯大比薩（芝心）|Pizza Hut large cheesy crust Super Supreme|必勝客 披薩 比薩 pizza 總匯披薩|片|slice|98|==280,13.2,24.7,13.1,-
+必勝客日式照燒雞大比薩（芝心）|Pizza Hut large cheesy crust teriyaki chicken|必勝客 披薩 比薩 pizza 照燒雞披薩|片|slice|84|==224,9.8,24,9.9,-
+必勝客夏威夷大比薩（薄脆）|Pizza Hut large thin crust Hawaiian|必勝客 披薩 比薩 pizza 鳳梨披薩 夏威夷披薩|片|slice|78|==224,10.4,23.7,9.6,-
+必勝客超級總匯大比薩（薄脆）|Pizza Hut large thin crust Super Supreme|必勝客 披薩 比薩 pizza 總匯披薩|片|slice|79|==214,9.6,20.3,9.3,-
+必勝客日式照燒雞大比薩（薄脆）|Pizza Hut large thin crust teriyaki chicken|必勝客 披薩 比薩 pizza 照燒雞披薩|片|slice|60|==150,6.1,17.9,6,-
+必勝客BBQ烤雞（1 翅）|Pizza Hut BBQ chicken wing|必勝客 烤雞翅 雞翅|隻|piece|0|==79,5.5,2.1,5.2,-
+必勝客BBQ烤雞（1 腿）|Pizza Hut BBQ chicken drumette|必勝客 烤雞腿 翅腿|隻|piece|0|==83,7,2.2,5,-
+必勝客薯金幣（15 顆）|Pizza Hut potato coins (15 pieces)|必勝客 薯餅 炸薯|份|serving|0|==227,2.8,26.8,12,-
+必勝客番茄肉醬起司麵|Pizza Hut tomato meat sauce cheese pasta|必勝客 蕃茄肉醬麵 義大利麵 pasta|份|serving|239|==573,19.5,69.6,23.9,-
+必勝客炭烤雞肉白醬筆管麵|Pizza Hut grilled chicken cream penne|必勝客 義大利麵 pasta|份|serving|441|==837,35.9,84.1,39.7,-
+必勝客五倍起司焗烤千層麵|Pizza Hut five cheese lasagna|必勝客 義大利麵 lasagna|份|serving|478|==911,54.5,73.6,44,-
+必勝客炙燒嫩雞腿紅醬燉飯|Pizza Hut grilled chicken tomato risotto|必勝客 燉飯 risotto|份|serving|531|==718,36.9,84.1,26,-
+## 路易莎  https://www.louisacoffee.co/allergenImg?CatlogID=2 （輕食類、糕點類、活力新食感 營養標示彙整表 2026.11，沒有公布重量）2026-12-29 讀
+路易莎火腿起司磚壓三明治|Louisa ham and cheese panini|路易莎 louisa 帕尼尼 三明治 sandwich panini|份|sandwich|0|==436.1,20.5,48.8,17.7,6.4
+路易莎鮪魚玉米磚壓三明治|Louisa tuna corn panini|路易莎 louisa 帕尼尼 三明治 sandwich panini|份|sandwich|0|==463.8,18.7,48.3,21.8,7.1
+路易莎培根起司蛋磚壓三明治|Louisa bacon egg cheese panini|路易莎 louisa 帕尼尼 三明治 sandwich panini|份|sandwich|0|==519.1,22.6,47.3,26.6,6.3
+路易莎薑汁燒肉磚壓三明治|Louisa ginger pork panini|路易莎 louisa 帕尼尼 三明治 sandwich panini|份|sandwich|0|==469.6,19.6,48,22.1,8.3
+路易莎火腿麥香三明治|Louisa ham wheat sandwich|路易莎 louisa 三明治 sandwich|份|sandwich|0|==290.7,12.2,36.9,10.5,7.8
+路易莎鮪魚麥香三明治|Louisa tuna wheat sandwich|路易莎 louisa 三明治 sandwich|份|sandwich|0|==306.6,10,34.2,14.4,7.6
+路易莎燻雞麥香三明治|Louisa smoked chicken wheat sandwich|路易莎 louisa 三明治 sandwich|份|sandwich|0|==296.9,12.5,33.8,12.5,7.5
+路易莎烤腿排麥香三明治|Louisa grilled chicken thigh wheat sandwich|路易莎 louisa 雞腿三明治 三明治 sandwich|份|sandwich|0|==418.9,23.4,34.7,20.7,7
+路易莎起司蛋堡|Louisa cheese egg burger|路易莎 louisa 早餐 漢堡 burger|個|burger|0|==394.5,17.3,33.5,21.3,7.1
+路易莎豬肉瑪芬堡加蛋|Louisa pork and egg muffin|路易莎 louisa 早餐 滿福堡 muffin|個|sandwich|0|==390.7,22.3,29.9,20.2,3.6
+路易莎豬肉起司瑪芬堡|Louisa pork and cheese muffin|路易莎 louisa 早餐 滿福堡 muffin|個|sandwich|0|==315.3,15.4,29,15.3,3.5
+路易莎燻雞貝果|Louisa smoked chicken bagel|路易莎 louisa 貝果 bagel|個|bagel|0|==377.7,15.6,57.3,9.6,5.9
+路易莎鮪魚貝果|Louisa tuna bagel|路易莎 louisa 貝果 bagel|個|bagel|0|==387.4,13.3,57.6,11.5,5.9
+路易莎脆粒花生貝果|Louisa crunchy peanut bagel|路易莎 louisa 花生貝果 貝果 bagel|個|bagel|0|==420.7,15.6,58,14,4.7
+路易莎蜂蜜法式吐司|Louisa honey French toast|路易莎 louisa 法式吐司 早餐 toast|份|serving|0|==275.7,8.4,45.2,6.8,12.9
+路易莎脆粒花生法式吐司|Louisa crunchy peanut French toast|路易莎 louisa 花生吐司 法式吐司 早餐 toast|份|serving|0|==407.1,14.6,41.9,20.1,7.9
+路易莎薑汁燒肉炊米堡|Louisa ginger pork rice burger|路易莎 louisa 米漢堡 米堡 rice burger|個|burger|0|==367.7,11.5,56.7,10.6,3.5
+路易莎雞胸好好吃餐盒（台梗米）|Louisa chicken breast rice box|路易莎 louisa 雞胸便當 健康餐盒 便當 lunchbox|份|box|0|==494,30.6,79.5,5.9,3.5
+路易莎雞腿好棒棒餐盒（台梗米）|Louisa chicken thigh rice box|路易莎 louisa 雞腿便當 健康餐盒 便當 lunchbox|份|box|0|==570.6,33,79,13.6,4.2
+路易莎鮭魚游兒游餐盒（台梗米）|Louisa salmon rice box|路易莎 louisa 鮭魚便當 健康餐盒 便當 lunchbox|份|box|0|==546.4,30.9,77.7,12.6,2.9
+路易莎照燒好吃雞餐盒（台梗米）|Louisa teriyaki chicken rice box|路易莎 louisa 照燒雞便當 健康餐盒 便當 lunchbox|份|box|0|==725.3,43.2,86.4,23,9.8
+路易莎義式肉醬千層麵|Louisa lasagna bolognese|路易莎 louisa 千層麵 義大利麵 lasagna|份|serving|0|==481.7,24.4,44.9,22.8,11.2
+路易莎肉桂捲|Louisa cinnamon roll|路易莎 louisa 肉桂卷 麵包|個|piece|0|==353.3,5.2,46.4,16.3,19
+路易莎提拉米蘇|Louisa tiramisu|路易莎 louisa 蛋糕 cake|個|piece|0|==321.8,5,36,17.5,22.6
+路易莎經典起司蛋糕|Louisa classic cheesecake|路易莎 louisa 乳酪蛋糕 蛋糕 cake|個|piece|0|==197.6,4.6,11.6,14.8,9.9
+路易莎檸檬糖霜溫蛋糕|Louisa lemon glazed cake|路易莎 louisa 檸檬蛋糕 蛋糕 cake|個|piece|0|==271.6,3.1,34.9,13.3,21.2
+路易莎經典巧克力軟餅乾|Louisa classic chocolate soft cookie|路易莎 louisa 超人氣經典巧克力軟餅乾 餅乾 cookie|片|piece|0|==186.8,2.5,23.3,9.3,14.9

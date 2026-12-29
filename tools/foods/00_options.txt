@@ -1,0 +1,176 @@
+# 點選用的組。% 開頭是一組：%組名|英文|單選 或 複選；下面 @ 開頭是選項：@中文|英文|內容（寫法同 README.txt，- = 什麼都不加）
+%飯|Rice|單選
+@不要|None|-
+@半份|Half|A05002:50
+@正常|Full|A05002:100
+@加飯|Extra|A05002:150
+%配菜|Sides|複選
+@炒高麗菜|Stir-fried cabbage|E30001:80 + M1100101:5
+@炒青菜|Stir-fried greens|E3200602:80 + M1100101:5
+@燙青菜|Boiled greens|E3200602:80
+@青花菜|Broccoli|E5800402:70
+@滷蛋|Braised egg|K0120101:50
+@荷包蛋|Fried egg|K0123201:50
+@水煮蛋|Boiled egg|K0111101:50
+@番茄炒蛋|Egg and tomato|K0100102:40 + E74001:40 + M1100101:6 + N0100201:2
+@豆干|Pressed tofu|R4700203:40 + M1100101:2 + P0700101:4
+@麻婆豆腐|Mapo tofu|R4700901:70 + I03104:10 + M1100101:4 + P1004601:6
+@四季豆|Green beans|H1000201:60 + M1100101:5
+@茄子|Eggplant|E7300101:70 + M1100101:8
+@玉米|Corn|R1600101:50 + M1100101:3
+@豆芽菜|Bean sprouts|E7700701:70 + M1100101:4
+@筍子|Bamboo shoots|E1500101:70 + M1100101:4
+@海帶|Kelp|F0700105:50 + M1550101:3
+@香腸（半條）|Sausage (half)|R5300201:25
+@甜不辣|Fish cake|R6700401:40 + M1100101:3
+%麵量|Noodles|單選
+@少一點|Less|R2000101:45
+@正常|Regular|R2000101:90
+@加大|Large|R2000101:135
+%加點|Extras|複選
+@滷蛋|Braised egg|K0120101:50
+@燙青菜|Boiled greens|E3200602:80 + P1000301:4
+@豆干|Pressed tofu|R4700203:40 + P0700101:4
+@油豆腐|Fried tofu|R4701101:60
+@海帶|Kelp|F0700105:50 + M1550101:2
+@貢丸|Pork balls (2)|R5400201:44
+@豬肉片|Sliced pork|I0304101:40
+@牛肉片|Sliced beef|I01101:50
+@餛飩|Wontons (4)|R2201101:48
+@豬血|Pork blood curd|I0520101:100
+@泡菜|Kimchi|R4400301:40
+@起司|Cheese|L0500101:20
+%甜度|Sugar|單選
+@無糖|None|-
+@微糖|Light|N0100201:25
+@半糖|Half|N0100201:35
+@少糖|Less|N0100201:48
+@全糖|Full|N0100201:60
+%加料|Toppings|複選
+@珍珠|Tapioca pearls|R4100201:35 + N0100201:3
+@椰果|Coconut jelly|=70,0,17,0,14:60
+@仙草凍|Grass jelly|Q2100101:100
+@布丁|Pudding|Q2102301:90
+@芋圓|Taro balls|R4100101:50
+@紅豆|Red beans|H0505101:18 + N0100201:8
+@蘆薈|Aloe|=40,0,10,0,9:60
+@愛玉|Aiyu jelly|=4,0,1,0,0:100
+@奶蓋|Milk foam|=300,4,14,26,12:50
+@冰淇淋|Ice cream|Q2200201:60
+@芋泥|Taro paste|B0500101:55 + N0100201:9 + L01021:10
+@粉粿|Tapioca jelly cubes|Q2100601:80 + N0100401:4
+%早餐加料|Add-ons|複選
+@蛋|Egg|K0100102:50 + M1100101:2
+@起司|Cheese|L0500101:20
+@火腿|Ham|R5100301:20
+@培根|Bacon|R5100801:18
+@鮪魚|Tuna mayo|=230,14,3,18,1:35
+@玉米|Corn|R1600101:30
+@肉鬆|Pork floss|R5600201:10
+@熱狗|Hot dog|R5300501:45
+@薯餅|Hash brown|=230,2.3,24,14,0.5:55
+@豬肉片|Sliced pork|I0304101:45 + M1100101:2
+@燻雞|Smoked chicken|=140,20,4,5,2:40
+%湯底|Broth|單選
+@清湯|Clear|P0500401:500 + N0100201:2
+@昆布|Kelp|P0500401:500 + N0100201:4
+@番茄|Tomato|E74001:150 + N0100201:8 + M1100101:5
+@牛奶|Milk|L01021:250 + M0900201:5
+@麻辣|Spicy|M0200101:20 + P1004601:30
+@沙茶|Shacha|P1001701:30
+@泡菜|Kimchi|R4400301:120 + M1100101:5 + N0100201:4
+@豆漿|Soy milk|H1150201:400 + N0100201:4
+@咖哩|Curry|P0200501:30
+@南瓜|Pumpkin|E63001:180 + L01021:100
+%主食|Staple|單選
+@不要|None|-
+@白飯|Rice|A05002:75
+@冬粉|Glass noodles|R4600201:40
+@烏龍麵|Udon|R2001301:200
+@泡麵|Instant noodles|R2100201:65
+@雞蛋麵|Egg noodles|R2000701:60
+%火鍋料|Hot pot items|複選
+@菜盤|Vegetables|E30001:200
+@菇類|Mushrooms|G1600101:80
+@豆腐|Tofu|R4700901:80
+@凍豆腐|Frozen tofu|R4701001:60
+@豆皮|Tofu skin|R4700501:20
+@玉米|Corn|A0400301:60
+@芋頭|Taro|B0500101:60
+@南瓜|Pumpkin|E63001:60
+@貢丸|Pork balls (2)|R5400201:44
+@魚餃|Fish dumplings (3)|R6600501:36
+@蛋餃|Egg dumplings (3)|R6600301:40
+@燕餃|Pork-skin dumplings (3)|R6600701:33
+@米血|Rice blood cake|R0600101:50
+@蟹味棒|Crab sticks (2)|R6700101:35
+@蝦子|Shrimp (3)|J21009:50
+@蛤蜊|Clams|J3101001:35
+@生蛋|Egg|K0100102:50
+@鴨血|Duck blood curd|I0520101:100
+@沙茶醬|Shacha sauce (1 tbsp)|P1001701:12 + P0700101:8
+@魚豆腐|Fish tofu (3)|=150,9,12,7.5,2:60
+@水晶餃|Crystal dumplings (3)|R2900301:60
+@肉片加量|Extra pork slices|I0300101:60
+%滷味品項|Items|複選
+@豆干|Pressed tofu|R4700203:50 + P0700101:4
+@百頁豆腐|Layered tofu|R4700801:60 + P0700101:4
+@海帶|Kelp|F0700104:60
+@滷蛋|Braised egg|K0120101:50
+@鴨血|Duck blood curd|I0520101:100
+@米血|Rice blood cake|R0600101:65
+@甜不辣|Fish cake|R6700401:60
+@貢丸|Pork balls (2)|R5400201:44
+@高麗菜|Cabbage|E30001:100
+@花椰菜|Broccoli|E5800402:80
+@杏鮑菇|King oyster mushroom|G13002:70
+@金針菇|Enoki|G1600101:80
+@豆皮|Tofu skin|R4700501:20
+@王子麵|Instant noodles|R2100201:40
+@冬粉|Glass noodles|R4600201:40
+@雞翅|Chicken wing|I04062:45
+@雞胗|Chicken gizzard|I0420401:60
+@牛肚|Beef tripe|I01201:60
+@牛腱|Beef shank|I0108301:75
+@豬耳朵|Pig ear|=180,22,0.5,10,0:50
+@糯米腸|Sticky rice sausage|=192,3.8,31,5.8,1:80
+@豆輪|Wheat gluten rings|=540,38,30,30,1:12
+@素雞|Vegetarian chicken roll|=180,17,6,9.8,1:60
+@水晶餃|Crystal dumplings (3)|R2900301:60
+%炸物品項|Items|複選
+@鹽酥雞|Popcorn chicken|I04024:100 + P1500201:23 + M1100101:15
+@雞排|Chicken cutlet|I04024:200 + P1500201:45 + M1100101:26
+@雞皮|Chicken skin|I0421001:50 + P1500201:8
+@雞屁股|Chicken tail (1 stick)|I0420201:50
+@雞胗|Gizzard|I0420401:60 + P1500201:8 + M1100101:6
+@魷魚|Squid|J3500501:80 + P1500201:20 + M1100101:12
+@甜不辣|Fish cake|R6700401:80 + M1100101:8
+@米血|Rice blood cake|R0600101:80 + M1100101:6
+@百頁豆腐|Layered tofu|R4700801:70 + M1100101:7
+@豆干|Pressed tofu|R4700203:50 + M1100101:5
+@薯條|Fries|R4100401:80 + M1100101:8
+@地瓜薯條|Sweet potato fries|B0400601:80 + M1100101:9
+@四季豆|Green beans|H1000201:70 + M1100101:9
+@玉米筍|Baby corn|E1300201:60 + M1100101:7
+@杏鮑菇|King oyster mushroom|G13002:70 + P1500201:12 + M1100101:10
+@花枝丸|Cuttlefish balls (2)|R6100101:50 + M1100101:3
+@芋粿|Taro cake|Q0100401:80 + M1100101:8
+@糯米腸|Sticky rice sausage|=192,3.8,31,5.8,1:80 + M1100101:5
+@香菇|Shiitake|G08001:60 + P1500201:14 + M1100101:9
+@魚豆腐|Fish tofu (3)|=150,9,12,7.5,2:60 + M1100101:4
+%關東煮品項|Items|複選
+@白蘿蔔|Daikon|E04001:100
+@玉米|Corn|A0400301:70
+@米血|Rice blood cake|R0600101:65
+@黑輪|Fish cake|R6700401:50
+@貢丸|Pork ball|R5400201:30
+@魚丸|Fish ball|R6100401:30
+@油豆腐|Fried tofu|R4701101:40
+@高麗菜捲|Cabbage roll|E30001:50 + I03104:25
+@水煮蛋|Boiled egg|K0111101:50
+@蒟蒻|Konjac|=10,0.1,3,0,0:60
+@香腸|Sausage|R5300201:45
+@龍蝦棒|Lobster stick|R6700101:35
+@魚豆腐|Fish tofu|=150,9,12,7.5,2:40
+@福袋|Fish roe pouch|=170,10,10,10,2:30
+@玉子燒魚板|Egg fish cake|=190,9,12,12,3:50

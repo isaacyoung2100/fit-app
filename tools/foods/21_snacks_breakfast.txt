@@ -1,0 +1,229 @@
+# 夜市和路邊小吃、地方小吃、滷味、炸物、黑白切、燒烤、羹湯、早餐店。格式說明在 README.txt
+## 自己選料的攤子
+滷味|Braised snacks (pick your items)|加熱滷味 魯味 lu wei 鹵味|份|serving|0|P0700701:15 + M1550101:4|1|滷味品項=豆干,海帶,米血,高麗菜,王子麵
+鹹酥雞攤（自己選）|Fried snack stand (pick your items)|鹹酥雞 鹽酥雞 炸物 綜合炸物 fried|份|serving|0|-|1|炸物品項=鹽酥雞,甜不辣,四季豆
+關東煮|Oden (pick your items)|黑輪 超商關東煮|份|serving|0|-|1|關東煮品項=白蘿蔔,玉米,黑輪,米血
+## 早餐店：蛋餅、抓餅
+玉米蛋餅|Egg crepe with corn|蛋餅 早餐店|份|serving|0|R2700301:60 + K0100102:50 + M1100101:6|1|早餐加料=玉米
+培根蛋餅|Egg crepe with bacon|蛋餅 早餐店|份|serving|0|R2700301:60 + K0100102:50 + M1100101:6|1|早餐加料=培根
+鮪魚蛋餅|Egg crepe with tuna|蛋餅 早餐店|份|serving|0|R2700301:60 + K0100102:50 + M1100101:6|1|早餐加料=鮪魚
+火腿蛋餅|Egg crepe with ham|蛋餅 早餐店|份|serving|0|R2700301:60 + K0100102:50 + M1100101:6|1|早餐加料=火腿
+肉鬆蛋餅|Egg crepe with pork floss|蛋餅 早餐店|份|serving|0|R2700301:60 + K0100102:50 + M1100101:6|1|早餐加料=肉鬆
+熱狗蛋餅|Egg crepe with hot dog|蛋餅 早餐店|份|serving|0|R2700301:60 + K0100102:50 + M1100101:6|1|早餐加料=熱狗
+薯餅蛋餅|Egg crepe with hash brown|蛋餅 早餐店|份|serving|0|R2700301:60 + K0100102:50 + M1100101:6|1|早餐加料=薯餅
+燻雞蛋餅|Egg crepe with smoked chicken|蛋餅 早餐店 雞肉蛋餅|份|serving|0|R2700301:60 + K0100102:50 + M1100101:6|1|早餐加料=燻雞
+豬排蛋餅|Egg crepe with pork|蛋餅 早餐店 里肌蛋餅 肉片蛋餅|份|serving|0|R2700301:60 + K0100102:50 + M1100101:6|1|早餐加料=豬肉片
+蔬菜蛋餅|Egg crepe with vegetables|蛋餅 早餐店 高麗菜蛋餅|份|serving|0|R2700301:60 + K0100102:50 + E30001:50 + M1100101:7|1|早餐加料=
+九層塔蛋餅|Egg crepe with basil|蛋餅 早餐店|份|serving|0|R2700301:60 + K0100102:50 + E2700101:8 + M1100101:7|1|早餐加料=
+粉漿蛋餅|Old-style batter egg crepe|蛋餅 古早味蛋餅 早餐店|份|serving|0|A0320301:35 + B0720101:10 + K0100102:50 + E23001:10 + M1100101:9|1|早餐加料=
+蔥抓餅|Flaky scallion pancake|抓餅 手抓餅|份|serving|0|R2700101:110 + M1100101:6|1|早餐加料=
+起司蛋抓餅|Flaky pancake with egg and cheese|抓餅 蔥抓餅 手抓餅 蔥抓餅加起司 起司蔥抓餅|份|serving|0|R2700101:110 + M1100101:5|1|早餐加料=蛋,起司
+培根蛋抓餅|Flaky pancake with egg and bacon|抓餅 蔥抓餅 手抓餅|份|serving|0|R2700101:110 + M1100101:5|1|早餐加料=蛋,培根
+燻雞蛋抓餅|Flaky pancake with egg and smoked chicken|抓餅 蔥抓餅 手抓餅|份|serving|0|R2700101:110 + M1100101:5|1|早餐加料=蛋,燻雞
+蘿蔔糕加蛋|Radish cake with egg|煎蘿蔔糕加蛋 菜頭粿 早餐店|份|serving|0|Q0100401:160 + M1100101:7 + P0700701:10|1|早餐加料=蛋
+## 早餐店：吐司、三明治
+煎蛋吐司|Fried egg toast sandwich|蛋吐司 土司 三明治 早餐店 太陽蛋吐司|份|serving|0|Q1000101:65 + E6400201:20 + P1100101:9|1|早餐加料=蛋
+火腿蛋吐司|Ham and egg toast sandwich|土司 三明治 早餐店|份|serving|0|Q1000101:65 + E6400201:20 + P1100101:9|1|早餐加料=蛋,火腿
+培根蛋吐司|Bacon and egg toast sandwich|土司 三明治 培根蛋三明治 早餐店|份|serving|0|Q1000101:65 + E6400201:20 + P1100101:9|1|早餐加料=蛋,培根
+起司蛋吐司|Cheese and egg toast sandwich|土司 三明治 起司蛋三明治 早餐店|份|serving|0|Q1000101:65 + E6400201:20 + P1100101:9|1|早餐加料=蛋,起司
+鮪魚蛋吐司|Tuna and egg toast sandwich|土司 三明治 鮪魚蛋三明治 早餐店|份|serving|0|Q1000101:65 + E6400201:20 + P1100101:4|1|早餐加料=蛋,鮪魚
+肉蛋吐司|Pork and egg toast sandwich|土司 三明治 豬排蛋吐司 里肌蛋吐司 碳烤三明治 早餐店 豬肉蛋吐司|份|serving|0|Q1000101:65 + E6400201:20 + P1100101:9|1|早餐加料=蛋,豬肉片
+肉鬆蛋吐司|Pork floss and egg toast sandwich|土司 三明治 肉鬆三明治 早餐店|份|serving|0|Q1000101:65 + E6400201:20 + P1100101:9|1|早餐加料=蛋,肉鬆
+燻雞蛋吐司|Smoked chicken and egg toast sandwich|土司 三明治 燻雞三明治 早餐店|份|serving|0|Q1000101:65 + E53001:20 + P1100101:9|1|早餐加料=蛋,燻雞
+薯餅蛋吐司|Hash brown and egg toast sandwich|土司 三明治 早餐店|份|serving|0|Q1000101:65 + E6400201:20 + P1100101:9|1|早餐加料=蛋,薯餅
+卡啦雞腿吐司|Crispy chicken thigh toast sandwich|土司 三明治 咔啦雞 早餐店|份|serving|0|Q1000101:65 + I0404202:90 + P1500201:20 + M1100101:14 + E53001:20 + P1100101:9|1|早餐加料=
+鮪魚三明治|Tuna sandwich|三明治 鮪魚吐司 土司|個|sandwich|0|Q1000101:60 + E53001:15 + P1100101:4|1|早餐加料=鮪魚
+起司火腿熱壓吐司|Pressed ham and cheese toast|熱壓吐司 熱壓三明治 帕尼尼 panini 土司|份|serving|0|Q1000101:75 + L0500101:35 + R5100301:25 + M0900201:5|1|早餐加料=
+花生厚片|Thick toast with peanut butter|花生吐司 厚片吐司 花生醬吐司 土司|片|slice|0|Q1000101:75 + P1300901:18 + N0100201:3
+奶酥厚片|Thick toast with sweet milk butter|奶酥吐司 厚片吐司 土司|片|slice|0|Q1000101:75 + P1300101:25
+巧克力厚片|Thick toast with chocolate spread|巧克力吐司 厚片吐司 土司|片|slice|0|Q1000101:75 + =540,6,58,31,55:22
+草莓厚片|Thick toast with strawberry jam|果醬吐司 厚片吐司 土司|片|slice|0|Q1000101:75 + P1300301:25
+香蒜厚片|Thick garlic toast|大蒜吐司 蒜香吐司 大蒜麵包 厚片吐司 土司|片|slice|0|Q1000101:75 + P1301101:15
+奶油厚片|Thick buttered toast|奶油吐司 厚片吐司 土司|片|slice|0|Q1000101:75 + M0900201:12 + N0100201:3
+煉乳厚片|Thick toast with condensed milk|煉乳吐司 厚片吐司 土司|片|slice|0|Q1000101:75 + M0900201:7 + L0400201:20
+## 早餐店：漢堡、其他
+豬肉蛋堡|Pork and egg burger|漢堡 豬肉漢堡 豬排蛋堡 早餐店 豬柳蛋堡 蛋堡|個|burger|0|Q1001001:65 + I03104:55 + P1500501:4 + E53001:15 + P1100101:9 + M1100101:3|1|早餐加料=蛋
+卡啦雞腿堡|Crispy chicken thigh burger|漢堡 咔啦雞腿堡 雞腿漢堡 炸雞腿堡 早餐店 雞腿堡 卡拉雞腿堡 卡啦雞堡|個|burger|0|Q1001001:70 + I0404202:100 + P1500201:23 + M1100101:16 + E53001:20 + P1100101:12|1|早餐加料=
+香雞堡|Chicken patty burger|漢堡 雞肉漢堡 早餐店|個|burger|0|Q1001001:65 + R5500201:75 + M1100101:5 + E53001:15 + P1100101:10|1|早餐加料=
+牛肉起司堡|Breakfast beef burger with cheese|漢堡 起司漢堡 吉事堡 早餐店|個|burger|0|Q1001001:65 + R5500101:60 + E2400101:10 + P1003501:10 + P1100101:6 + M1100101:2|1|早餐加料=起司
+鱈魚堡|Fish burger|漢堡 魚堡 魚排堡 早餐店|個|burger|0|Q1001001:65 + =200,11,19,9,1:75 + M1100101:6 + E53001:15 + P1100101:12|1|早餐加料=
+燻雞蛋堡|Smoked chicken and egg burger|漢堡 燻雞漢堡 早餐店 蛋堡|個|burger|0|Q1001001:65 + E53001:15 + P1100101:9|1|早餐加料=蛋,燻雞
+培根蛋堡|Bacon and egg burger|漢堡 培根漢堡 早餐店 蛋堡|個|burger|0|Q1001001:65 + E53001:15 + P1100101:9|1|早餐加料=蛋,培根
+鮪魚蛋堡|Tuna and egg burger|漢堡 鮪魚漢堡 早餐店|個|burger|0|Q1001001:65 + E53001:15 + P1100101:4|1|早餐加料=蛋,鮪魚
+燻雞捲餅|Smoked chicken wrap|捲餅 墨西哥捲餅 雞肉捲餅 tortilla wrap|份|serving|0|=310,8,50,8,3:65 + =140,20,4,5,2:70 + E53001:30 + E74001:20 + P1100101:12|1|早餐加料=
+蘑菇鐵板麵|Teppanyaki noodles with mushroom sauce|鐵板麵 早餐店|份|serving|0|R2001101:200 + M1100101:13 + P1003701:70 + B0720101:4 + N0100201:3|1|早餐加料=蛋
+番茄鐵板麵|Teppanyaki noodles with tomato sauce|鐵板麵 蕃茄鐵板麵 茄汁鐵板麵 早餐店|份|serving|0|R2001101:200 + M1100101:12 + P1001301:70 + I03104:15 + N0100201:3|1|早餐加料=蛋
+豬排鐵板麵|Teppanyaki noodles with pork and egg|鐵板麵 肉片鐵板麵 早餐店|份|serving|0|R2001101:200 + M1100101:12 + P1002801:50|1|早餐加料=蛋,豬肉片
+奶油鐵板麵|Teppanyaki noodles with cream sauce|鐵板麵 白醬鐵板麵 奶油白醬 早餐店|份|serving|0|R2001101:200 + M1100101:10 + P1001101:60 + M0900301:25|1|早餐加料=蛋
+薯餅|Hash brown|早餐店 炸薯餅 browns|片|piece|55|=230,2.3,24,14,0.5
+早餐店薯條雞塊|Fries and chicken nuggets combo|點心盒 早餐店|份|serving|0|R4100401:90 + R5500201:54 + M1100101:12
+雞柳條|Chicken strips|雞柳 早餐店|份|serving|0|I04024:80 + P1500201:20 + M1100101:12
+德式香腸|German sausage|德國香腸 香腸 早餐店 煙燻香腸 bratwurst|條|link|70|R5300601
+## 傳統早餐、豆漿店
+飯糰（自己選料）|Sticky rice roll (pick fillings)|傳統飯糰 糯米飯糰 飯糰加蛋 蔥蛋飯糰|個|roll|0|A05005:80 + R3000101:25 + R5600201:10 + E0420101:8 + M1100101:2|1|早餐加料=蛋
+紫米飯糰|Purple rice roll|飯糰 黑米飯糰 五穀飯糰|個|roll|0|A05005:50 + A0500801:30 + R3000101:25 + R5600201:12 + E0420101:10 + M1100101:2|1|早餐加料=
+鮪魚飯糰|Sticky rice roll with tuna|飯糰 傳統飯糰|個|roll|0|A05005:80 + R3000101:20 + E0420101:8|1|早餐加料=鮪魚
+燻雞飯糰|Sticky rice roll with smoked chicken|飯糰 雞肉飯糰 傳統飯糰|個|roll|0|A05005:80 + R3000101:20 + E0420101:8|1|早餐加料=燻雞
+甜飯糰|Sweet sticky rice roll|飯糰 花生糖粉飯糰|個|roll|0|A05005:80 + R3000101:25 + C1720101:12 + N0100201:12
+素食飯糰|Vegetarian sticky rice roll|飯糰 素飯糰|個|roll|0|A05005:80 + R3000101:25 + E0420101:12 + =450,30,35,20,20:10
+燒餅夾蛋|Sesame flatbread with egg|燒餅 燒餅加蛋|份|serving|0|R2700401:70 + E23001:5 + M1100101:3|1|早餐加料=蛋
+燒餅夾牛肉|Sesame flatbread with sliced beef|燒餅 牛肉燒餅|份|serving|0|R2700401:80 + I0108301:60 + E23001:8 + P1002601:10
+蔥燒餅|Scallion sesame flatbread|燒餅 酥餅 蔥酥餅|個|piece|80|R2700401
+鹹豆漿|Savory soy milk|豆漿 鹹漿|碗|bowl|0|H1150201:350 + R3000101:12 + J2300101:2 + E0420101:5 + M1550101:2 + P0700101:5
+饅頭夾蛋|Steamed bun with egg|饅頭加蛋 饅頭|份|serving|0|R2400201:90 + M1100101:1|1|早餐加料=蛋
+饅頭夾肉鬆|Steamed bun with pork floss|饅頭 肉鬆饅頭|份|serving|0|R2400201:90 + P1100101:4|1|早餐加料=肉鬆
+芋頭饅頭|Taro steamed bun|饅頭 芋香饅頭 mantou|顆|bun|90|=245,6.5,51,1.5,9
+雜糧堅果饅頭|Nut steamed bun|饅頭 堅果饅頭 雜糧饅頭 mantou|顆|bun|100|=296,9.6,47.3,8.8,5
+花捲|Scallion flower roll|花卷 蔥花捲 饅頭|顆|bun|80|R2400401
+銀絲卷|Silver thread roll|銀絲捲 饅頭|條|roll|80|=279,8.9,54.5,3.3,8
+竹筍包|Bamboo shoot bun|包子 筍包 筍肉包|顆|bun|110|R2301301
+酸菜包|Pickled mustard and pork bun|包子 酸菜肉包|顆|bun|110|R2300201
+大餅捲牛肉|Beef roll in pancake|牛肉捲餅 捲餅 牛肉大餅|份|serving|0|R2700101:120 + I0108301:75 + E23001:15 + E6400201:20 + P1002601:15 + M1100101:4
+蔥肉餅|Scallion and pork pie|肉餅 豬肉餡餅 餡餅|個|piece|110|R2800501
+韭菜煎包|Pan-fried chive bun|韭菜包 水煎包 煎包|顆|bun|100|R2800301
+## 夜市、路邊小吃
+胡椒餅|Pepper pork bun (baked)|福州胡椒餅|個|piece|0|A0320301:58 + I03104:55 + E23001:25 + M0200101:5 + C1610101:3 + P0700101:4
+潤餅|Taiwanese soft spring roll|潤餅捲 春捲 拭餅 popiah|捲|roll|0|R1800201:70 + E30001:70 + E7700701:40 + E02001:15 + R4700203:25 + I0304101:30 + K0100102:15 + C1720101:13 + N0100201:8 + M1100101:7
+烤玉米|Grilled corn with sauce|碳烤玉米 玉米|根|ear|0|A0400201:160 + P1001701:6 + P1002301:15 + M1100101:2
+起司馬鈴薯|Baked potato with cheese sauce|焗烤馬鈴薯 起司洋芋 馬鈴薯|份|serving|0|B0700201:200 + P1000501:70 + R5100801:12 + R1600101:20 + E5800402:20 + M1100101:7
+夜市牛排|Night market steak with noodles and egg|鐵板牛排 平價牛排 牛排 貴族世家 我家牛排|份|serving|0|I0100301:150 + R2001101:110 + K0100102:50 + R1600101:15 + P1002801:60 + M1100101:12
+夜市雞腿排|Sizzling chicken steak with noodles|鐵板雞腿排 雞腿排 牛排館|份|serving|0|I0404202:160 + R2001101:110 + K0100102:50 + R1600101:15 + P1003701:60 + M1100101:12
+鹽水雞|Salt water chicken with vegetables|鹹水雞 涼拌雞肉 雞肉|份|serving|0|I04041:110 + E5800402:50 + E1300201:30 + E6400201:30 + M1550101:5 + E23001:5
+東山鴨頭|Dongshan duck head|鴨頭 滷鴨頭|個|piece|0|I0520701:65 + M1100101:4 + N0100201:4 + P0700101:4
+滷鴨翅|Braised duck wing|鴨翅 東山鴨頭 滷味|隻|wing|70|I0520601/0.8
+滷鴨舌|Braised duck tongue|鴨舌 滷味 鴨舌頭|份（5 支）|serving (5)|35|I0520801/0.85
+滷鴨脖子|Braised duck neck|鴨脖子 鴨脖 滷味|份|serving|80|=170,20,2,9,1
+滷雞胗|Braised chicken gizzard|雞胗 滷味|份|serving|80|I0420401/0.7
+滷大腸|Braised pork intestine|大腸頭 大腸 滷味 黑白切 魯大腸|份|serving|80|I0321801/0.75
+滷海帶|Braised kelp|海帶 滷味|份|serving|0|F07001:90 + P0700101:6 + M1550101:2 + N0100201:2
+滷豆干|Braised pressed tofu|豆干 大溪豆干 滷味 豆乾 眷村豆乾 滷豆乾|塊|piece|50|R4700203
+鐵蛋|Iron egg|淡水鐵蛋 阿婆鐵蛋 滷蛋|顆|egg|30|K0121101
+起司雞排|Cheese-stuffed fried chicken cutlet|雞排 爆漿雞排 起士雞排 炸雞排|片|piece|0|I04024:180 + L0500101:40 + P1500201:48 + M1100101:28
+烤雞排|Grilled chicken cutlet|雞排 碳烤雞排 炭烤雞排|片|piece|0|I04024:200 + P1500201:25 + M1100101:16 + P1002301:25
+豆乳雞|Fermented tofu fried chicken|炸雞 鹹酥雞|份|serving|0|I0404202:150 + R4701401:12 + B0420101:28 + M1100101:16
+唐揚雞|Karaage fried chicken|炸雞 日式炸雞|份|serving|0|I0404202:150 + B0720101:25 + M1100101:14 + P0700101:8
+炸雞皮|Fried chicken skin|雞皮 鹹酥雞|份|serving|0|I0421001:50 + P1500201:12
+炸七里香|Fried chicken tail|七里香 雞屁股 鹹酥雞|串|skewer|0|I0420201:40 + P1500201:4
+炸杏鮑菇|Fried king oyster mushroom|杏鮑菇 鹹酥菇 炸菇|份|serving|0|G13002:130 + P1500201:28 + M1100101:20
+炸四季豆|Fried green beans|四季豆 鹹酥雞|份|serving|0|H1000201:110 + P1500201:8 + M1100101:15
+炸甜不辣|Fried tempura fish cake strips|甜不辣 天婦羅 鹹酥雞 甜不辣條 旗魚黑輪 黑輪|份|serving|0|R6700401:110 + M1100101:11
+炸花枝丸|Fried cuttlefish ball|花枝丸 丸子|顆|piece|0|R6100101:25 + M1100101:1.5|4
+炸米血|Fried rice blood cake|米血 豬血糕 鹹酥雞|份|serving|0|R0600101:120 + M1100101:9
+炸百頁豆腐|Fried layered tofu|百頁豆腐 鹹酥雞|份|serving|0|R4700801:120 + M1100101:11
+炸芋粿|Fried taro cake|芋粿 芋頭粿 芋粿巧|份|serving|0|Q0100301:130 + M1100101:12
+炸銀絲卷|Fried silver thread roll|銀絲捲 炸饅頭|條|roll|0|R2400701:80 + M1100101:9 + L0400201:12
+炸鮮奶|Fried milk|脆皮鮮奶 炸牛奶|塊|piece|0|L01021:30 + B0720101:4 + A0320202:6 + N0100201:3 + M1100101:4|4
+炸春捲（夜市）|Fried spring roll (large)|春捲 炸捲|條|roll|0|R1800201:25 + E30001:40 + I03104:15 + M1100101:8
+雞捲|Taiwanese fried meat roll (ngo hiang)|五香雞捲 雞卷 繼光捲 炸雞捲|條|roll|0|I03104:45 + J0600701:20 + E2400101:30 + R4700401:8 + B0420101:12 + M1100101:9
+蝦捲|Fried shrimp roll|台南蝦捲 蝦卷 炸蝦捲|條|roll|0|R6400301:55 + P1500201:4 + M1100101:5|2
+炸蚵仔酥|Crispy fried oysters (Taiwanese)|蚵仔酥 炸蚵仔 酥炸鮮蚵 炸鮮蚵 蚵仔炸 酥炸蚵仔 牡蠣 熱炒|份|serving|0|J31002:110 + B0420101:30 + M1100101:18
+排骨酥|Fried pork ribs|炸排骨 酥炸排骨|份|serving|0|I0304301:100 + B0420101:20 + M1100101:9 + P0700101:4
+麻辣鴨血|Spicy duck blood curd|鴨血|份|serving|0|I0520101:250 + P1004601:30 + M0100201:9
+烤肉夾吐司|Grilled pork in toast|吐司夾烤肉 中秋烤肉 土司 烤肉吐司 烤肉土司|份|serving|0|Q1000101:30 + I0300301:45 + P1002301:10 + E53001:10
+雞翅包飯|Rice-stuffed chicken wing|飯包雞翅|隻|wing|0|I04062:70 + A05002:18 + P1002301:6
+燒酒螺|Spicy small snails|螺肉|份|serving|0|J3501001:45 + M1100101:4 + N0100201:5 + P0700101:6
+糖葫蘆|Candied fruit skewer|番茄糖葫蘆 草莓糖葫蘆 蕃茄|支|stick|0|E74004:75 + N0100201:25
+雞蛋糕|Egg-shaped cake bites|蛋糕 造型雞蛋糕 黑糖雞蛋糕|顆|piece|18|=300,6.5,50,8,20|6
+雞蛋仔|Hong Kong egg waffle|港式雞蛋仔 鬆餅|份|serving|0|A0320202:50 + K0100102:40 + N0100201:25 + L01021:30 + M0900201:7
+甜可麗餅|Sweet crepe with cream|可麗餅 法式薄餅 crepe|份|serving|0|A0320202:40 + K0100102:18 + N0100201:14 + M0900301:40 + P1300201:15 + D08001:40 + M0900201:4
+花生捲冰淇淋|Peanut ice cream roll|潤餅冰淇淋 冰淇淋|份|serving|0|R1800201:30 + Q6200301:25 + Q2200201:100 + =23,2.2,3.5,0.5,0:2
+白糖粿|Fried glutinous rice stick with sugar|糯米炸|支|stick|0|A0520401:35 + N0100201:9 + C1720101:4 + M1100101:7
+雙胞胎|Fried twin dough|雙胞胎麵包 炸麵包 脆皮甜甜圈|個|piece|0|A0320301:40 + N0100201:10 + M1100101:10
+糖炒栗子|Roasted chestnuts|栗子 天津甘栗|份|serving|80|=198,4.2,46.3,0.8,10
+菱角|Water caltrop|水煮菱角 蒸菱角|份|serving|100|B1000301
+大餅包小餅|Large pancake wrapped around crispy pastry|士林大餅包小餅|份|serving|120|=375,8.3,48.5,16.5,14
+豬血糕沾醬|Rice blood cake with chili sauce|豬血糕 米血|支|stick|0|R0600101:140 + P1002501:15 + C1720101:5
+甜不辣（淋醬）|Fish cake and radish in sweet sauce|台北甜不辣 甜不辣 黑輪 天婦羅|碗|bowl|0|R6700401:100 + E04001:70 + R0600101:35 + R4701101:20 + P1002501:30 + B0720101:4
+## 羹、湯
+花枝羹|Cuttlefish thick soup|花枝羹湯 羹湯|碗|bowl|0|R6700601:120 + B0720101:14 + E30001:40 + N0100201:4 + M1550101:2
+生炒花枝羹|Stir-fried cuttlefish thick soup|生炒花枝 花枝羹 羹湯|碗|bowl|0|J35001:120 + E1500101:30 + E02001:15 + B0720101:15 + N0100201:8 + M1100101:10 + P0600701:10
+土魠魚羹|Fried mackerel thick soup|土托魚羹 魚羹 羹湯|碗|bowl|0|J0414401:70 + B0420101:16 + M1100101:9 + E30001:50 + B0720101:12 + N0100201:5 + P0600701:8
+虱目魚羹|Milkfish paste thick soup|浮水魚羹 魚羹 羹湯|碗|bowl|0|J0401102:35 + J0600701:45 + B0720101:14 + E1900101:3 + N0100201:3
+鴨肉羹|Duck thick soup|羹湯 鴨肉|碗|bowl|0|I0500401:60 + B0720101:15 + E1500101:50 + N0100201:4 + M1100101:7 + P0600701:8
+羊肉羹|Lamb thick soup|羹湯|碗|bowl|0|I0210101:55 + B0720101:14 + E30001:40 + P1001701:6 + N0100201:3
+當歸羊肉湯|Angelica lamb soup|羊肉湯 藥膳羊肉|碗|bowl|0|I0200101:110 + P0201301:3 + E1900101:3
+藥燉土虱|Herbal catfish soup|土虱 藥燉土虱湯 當歸土虱|碗|bowl|0|J0401701:100 + P0201301:3
+## 燒烤、串燒
+烤雞腿肉串|Grilled chicken thigh skewer|雞肉串 串燒 燒烤 烤肉 yakitori 烤雞肉串|串|skewer|0|I0404202:55 + P1002301:5
+烤羊肉串|Grilled lamb skewer|羊肉串 孜然羊肉串 串燒 燒烤 烤肉|串|skewer|0|I0210101:55 + P0100201:1 + M1100101:1
+烤七里香|Grilled chicken tail skewer|七里香 雞屁股 串燒 燒烤 烤雞屁股|串|skewer|0|I0420201:35 + P1002301:4
+烤雞心串|Grilled chicken heart skewer|雞心 串燒 燒烤|串|skewer|0|I0420101:45 + P1002301:4
+烤雞胗串|Grilled chicken gizzard skewer|雞胗 串燒 燒烤|串|skewer|0|I0420401:50 + P1002301:4 + M1100101:1
+烤雞軟骨串|Grilled chicken cartilage skewer|雞軟骨 雞膝軟骨 串燒 燒烤|串|skewer|0|I0420901:50 + P1002301:4 + M1100101:1
+蔥肉串|Pork and scallion roll skewer|蔥肉捲 蔥捲肉 串燒 燒烤|串|skewer|0|I0308101:35 + E23001:25 + P1002301:5
+培根金針菇捲|Bacon-wrapped enoki|培根捲 金針菇培根 串燒 燒烤|串|skewer|0|R5100801:20 + G1600101:30
+培根番茄串|Bacon-wrapped tomato skewer|番茄培根 培根捲 蕃茄 串燒|串|skewer|0|R5100801:20 + E74004:40
+烤牛舌|Grilled beef tongue|牛舌 燒烤 燒肉|份|serving|0|=265,15,2,22,0:80 + M1500101:2
+烤扇貝|Grilled scallop with garlic|扇貝 焗烤扇貝 燒烤|顆|piece|0|J3100401:30 + M0900201:3 + E2100101:2|2
+烤生蠔|Grilled oyster on the half shell|生蠔 烤蚵仔 燒烤|顆|piece|0|J3100202:30 + M0900201:1|4
+烤香菇|Grilled shiitake skewer|香菇串 烤菇 串燒 燒烤|串|skewer|0|G08001:60 + P1002301:5 + M1100101:1
+烤杏鮑菇|Grilled king oyster mushroom|杏鮑菇 烤菇 燒烤|份|serving|0|G13002:120 + P1002301:10 + M1100101:3
+烤糯米椒|Grilled shishito peppers|糯米椒 烤青椒 串燒 燒烤|份|serving|0|E7500503:60 + P1002301:5 + M1100101:2
+烤甜不辣|Grilled fish cake|甜不辣 黑輪 燒烤|片|piece|0|R6700401:55 + P1002301:5
+烤米血|Grilled rice blood cake|米血 豬血糕 燒烤|片|piece|0|R0600101:70 + P1002301:8
+烤豆干|Grilled pressed tofu|豆干 燒烤|份|serving|0|R4700203:80 + P1002301:12 + M1100101:1
+## 黑白切
+粉腸|Pork small intestine|黑白切 豬粉腸|份|serving|80|I0322001/0.8
+豬肚|Pork tripe|黑白切 滷豬肚|份|serving|80|I0321201
+豬肝|Pork liver (cooked)|黑白切 煎豬肝 粉肝 滷豬肝|份|serving|80|I0320801/0.75
+豬心|Pork heart|黑白切|份|serving|80|I0320101/0.7
+豬舌|Pork tongue|黑白切 豬舌頭 豬舌肉|份|serving|80|I0320501/0.75
+脆管|Pork aorta|黑白切 豬脆管 黃喉 管廷|份|serving|80|I0320201/0.75
+鯊魚煙|Smoked shark|黑白切 鯊魚 煙燻鯊魚|份|serving|100|R7500101
+五味花枝|Cuttlefish with five-flavor sauce|花枝 涼拌花枝 五味章魚 黑白切|份|serving|0|J35001:130 + P1001401:25
+燙魷魚|Blanched squid with sauce|魷魚 水煮魷魚 黑白切|份|serving|0|J3500401:150 + P1001401:20 + P1002001:3
+煙燻鴨胸|Smoked duck breast|鴨胸 鴨肉|份|serving|80|I0502101
+燻雞肉|Smoked chicken|煙燻雞 燻雞 甘蔗雞|份|serving|100|R7300101
+## 地方小吃
+碗粿|Steamed savory rice pudding|台南碗粿 碗糕 鹹碗粿 油蔥粿|碗|bowl|0|A05001:55 + I0300301:25 + G08101:2 + K0208101:5 + P1000301:8 + P0200601:2 + M1100101:3 + P0700701:20
+棺材板|Coffin bread|官財板 台南棺材板|份|serving|190|R3000401
+蚵嗲|Oyster fritter|蚵仔嗲 蚵爹 炸粿 王功蚵嗲 蠣餅|個|piece|0|A0520201:28 + H1120101:6 + J31002:40 + E2600201:35 + M1100101:14
+清蒸肉圓|Steamed meatball dumpling|肉圓 蒸肉圓 南部肉圓|顆|piece|0|R0700101:170 + P1002501:15 + P0700701:8
+蝦仁肉圓|Tainan steamed shrimp ba-wan|肉圓 台南蝦仁肉圓|顆|piece|65|R0700201|3
+淡水阿給|A-gei (tofu stuffed with glass noodles)|阿給|份|serving|200|R3000501
+營養三明治|Keelung fried sandwich|基隆營養三明治 炸三明治 三明治|個|sandwich|0|Q1001101:75 + P1500501:6 + M1100101:11 + P1100101:20 + K0120101:25 + R5100301:20 + E74001:25 + E6400201:20
+鼎邊銼|Rice sheet soup (Dingbiancuo)|鼎邊趖 鼎邊挫 基隆鼎邊銼 鼎邊糊|碗|bowl|0|A0520201:45 + R5900101:30 + R6700601:30 + E30001:30 + G08101:1 + E5910101:2 + M0200101:4 + P0200601:2
+一口香腸|Bite-size sausage|小香腸 一口吃香腸 基隆一口香腸|顆|piece|15|R5300301|5
+虱目魚皮湯|Milkfish skin soup|魚皮湯 虱目魚 魚湯|碗|bowl|0|=180,20,1,10.5,0:100 + E1900101:5 + M1550101:1
+菜粽|Peanut rice dumpling|粽子 花生粽 素粽 台南菜粽|顆|piece|0|A0500402:70 + C1705201:18 + P0700701:12 + C1720101:4
+香腸熟肉|Assorted boiled meats (Tainan)|黑白切 香腸熟肉拼盤 滷熟肉|份|serving|0|R5300201:30 + I0310101:30 + I0322001:30 + R6700401:30 + J3500501:30 + P0700701:12
+萬巒豬腳|Wanluan pork knuckle|豬腳 屏東豬腳|份|serving|120|R5101101
+肉粿|Pingtung rice cake with sauce|屏東肉粿 粿仔|碗|bowl|0|A05001:60 + R5300201:20 + J2300201:3 + B0720101:8 + P1000301:10 + P0700101:8
+飯湯|Rice soup with bamboo and seafood|屏東飯湯 粥|碗|bowl|0|A05002:60 + I0304101:25 + J21009:20 + E1500101:40 + J2300201:3 + P0200601:3 + M1100101:5
+三星蔥餅|Sanxing scallion pie|宜蘭蔥油餅 蔥餡餅 蔥餅 蔥油餅 三星蔥油餅 宜蘭蔥餅|個|piece|0|A0320301:65 + E23001:45 + M1100101:14
+炸蛋蔥油餅|Fried scallion pancake with egg|花蓮炸蛋蔥油餅 炸彈蔥油餅 蔥油餅|份|serving|0|R2700101:115 + K0100102:50 + M1100101:17 + P0700701:8
+卜肉|Yilan fried pork strips|宜蘭卜肉 炸肉條|份|serving|0|I0306101:90 + A0320202:22 + K0100102:12 + M1100101:16
+糕渣|Yilan fried custard|宜蘭糕渣|塊|piece|0|B0720101:6 + I03104:6 + J2200701:4 + K0100102:3 + P1500501:3 + M1100101:4|4
+鴨賞|Smoked cured duck|宜蘭鴨賞|份|serving|50|R7300301
+西魯肉|Yilan braised cabbage with egg crisps|西滷肉 白菜滷 宜蘭|碗|bowl|0|E33001:120 + I0304101:25 + K0208101:12 + K0100102:10 + G08101:2 + B0720101:8 + M1100101:10
+小管米粉|Squid rice noodle soup|小卷米粉 台南小卷米粉 米粉湯|碗|bowl|0|R1100401:60 + J3500501:90 + E3700201:8 + P0200601:3 + M1100101:3
+繼光餅|Matsu ring bagel|光餅 馬祖 鹹光餅|個|piece|60|=290,9,54,4,4
+## 客家
+客家鹹豬肉|Hakka salted pork|鹹豬肉|份|serving|0|I0308201:80 + E2100201:10 + P0101301:1 + P0600201:10
+客家鹹湯圓|Savory Hakka tangyuan soup|鹹湯圓 湯圓 客家湯圓 粄圓|碗|bowl|0|A0520401:60 + I0300301:20 + G08101:2 + J2300201:2 + E4600101:50 + P0200601:3 + M0200101:5
+鮮肉湯圓|Pork-filled tangyuan|鹹湯圓 肉湯圓 湯圓|顆|piece|28|R0900301|4
+草仔粿|Mugwort rice cake|草粿 艾粄 鼠麴粿 青草粿|個|piece|0|A0520401:48 + N0100201:4 + E0420101:14 + I03104:10 + J2300201:2 + M1100101:5
+客家菜包|Hakka rice dumpling with radish|豬籠粄 菜包 豬籠粿|個|piece|0|A0520401:40 + A0520201:10 + E0420101:12 + I03104:10 + J2300201:2 + M1100101:5
+紅龜粿|Red turtle rice cake|紅龜 紅粿 紅豆粿 紅粄|個|piece|0|A0520401:50 + H0405101:18 + N0100201:15 + M1100101:3
+芋粿巧|Savory taro rice cake|芋粿曲 芋頭粿 芋粿|個|piece|0|A0520401:25 + A0520201:15 + B0500101:35 + J2300201:2 + P0200601:2 + M1100101:5
+水粄|Hakka steamed rice bowl|鹹水粄 客家水粄 碗粿|碗|bowl|0|A0520201:45 + E0420101:15 + I03104:8 + M1100101:5 + P0700701:8
+客家粄條湯|Hakka flat rice noodle soup|粄條 板條湯 粿仔湯 湯粄條|碗|bowl|0|R1100501:220 + I0304101:35 + E2600201:15 + E7700701:20 + P0200601:4 + M0200101:5
+客家擂茶|Hakka lei cha (ground tea)|擂茶|碗|bowl|0|A0810201:15 + C1720101:8 + C1610201:4 + C2110101:3 + N0100201:6
+## 稀飯配菜
+醬瓜|Pickled cucumber|花瓜 脆瓜 蔭瓜 粥配菜 稀飯配菜 醃冬瓜|份|serving|30|R4400401
+豆腐乳|Fermented bean curd|腐乳 豆乳 粥配菜 稀飯配菜|塊|piece|12|R4701401
+花生麵筋|Gluten with peanuts (canned)|麵筋 土豆麵筋 粥配菜 稀飯配菜|份|serving|45|R4900101
+香菇麵筋|Gluten with shiitake (canned)|麵筋 粥配菜 稀飯配菜|份|serving|45|=191,10.7,14.9,10,8
+魚鬆|Fish floss|旗魚鬆 鮪魚鬆 粥配菜 稀飯配菜|湯匙|tbsp|10|R6800401
+豆棗|Sweet fried soy snack|粥配菜 稀飯配菜 素食|份|serving|15|R4700701
+海苔醬|Seaweed paste|粥配菜 稀飯配菜|湯匙|tbsp|15|=218,6.4,49.3,0,30
+剝皮辣椒|Pickled peeled chili|粥配菜 醃辣椒|份|serving|20|R4400601
+榨菜|Pickled mustard stem|搾菜 粥配菜 稀飯配菜|份|serving|20|R4401301
+## 原住民
+竹筒飯|Bamboo tube rice|竹筒 原住民 月桃飯|支|tube|0|A0500401:75 + I0300301:15 + M0200101:2
+小米粽|Millet dumpling|阿拜 吉拿富 奇拿富 cinavu abai 原住民 粽子|條|piece|0|A0200201:55 + I0308201:30 + E3200602:20
+石板烤山豬肉|Stone-grilled wild boar|烤山豬肉 山豬肉 原住民 石板烤肉 山地豬|份|serving|0|I0308201:85 + E2100101:5 + E2400101:20
+山豬肉香腸|Wild boar sausage|香腸 原住民|條|link|55|R5300201
+馬告雞湯|Mountain pepper chicken soup|雞湯 原住民 山胡椒雞湯|碗|bowl|0|I0404102:100 + E1900101:5
+烤飛魚|Grilled flying fish|飛魚 飛魚乾 蘭嶼 原住民|尾|fish|100|J0403301/0.75
+鹽烤吳郭魚|Salt-grilled tilapia|鹽烤魚 吳郭魚 烤魚 台灣鯛|尾|fish|180|J0412106

@@ -1,0 +1,905 @@
+# 補上測試時找不到的食物。寫法見 README.txt。=／== 的數字多半是常見做法或包裝標示的約略值
+## 蛋餅、早餐
+脆皮蛋餅|Crispy egg crepe|酥皮蛋餅 蛋餅 早餐店|份|serving|0|R2700301:75 + K0100102:50 + M1100101:10
+河粉蛋餅|Rice noodle egg crepe|粄條蛋餅 蛋餅 早餐店|份|serving|0|R1100501:100 + K0100102:50 + M1100101:7
+牛肉蛋餅|Beef egg crepe|蛋餅 早餐店|份|serving|0|R2700301:60 + K0100102:50 + I0110104:50 + M1100101:7
+泡菜蛋餅|Kimchi egg crepe|蛋餅 早餐店|份|serving|0|R2700301:60 + K0100102:50 + R4400301:40 + M1100101:7
+雞胸蛋餅|Chicken breast egg crepe|雞肉蛋餅 舒肥雞胸蛋餅 蛋餅 早餐店|份|serving|0|R2700301:60 + K0100102:50 + =118,23.5,2,1.8,1:60 + M1100101:6
+芋頭包|Steamed taro bun|芋泥包 芋頭饅頭包 甜包子|個|bun|65|R2300301|1
+全麥饅頭|Whole wheat steamed bun|雜糧饅頭 黑麥饅頭 饅頭|個|bun|90|=242,8.8,48.5,1.6,4
+甜燒餅|Sweet sesame flatbread|糖燒餅 燒餅|個|piece|75|=350,7.5,56,10.5,14
+起司吐司|Cheese toast|起士吐司 烤起司吐司 吐司 早餐店|份|serving|0|Q1000101:50 + L0500101:20
+花生吐司|Peanut butter toast (thin)|花生醬吐司 薄片吐司 早餐店|份|serving|0|Q1000101:50 + P1300901:14 + N0100201:3
+巧克力吐司|Chocolate spread toast|巧克力薄片 早餐店|份|serving|0|Q1000101:50 + =540,6.5,57,31,55:14
+奶油吐司|Butter toast|奶油薄片 烤奶油吐司 早餐店|份|serving|0|Q1000101:50 + M0900201:8
+奶酥吐司|Milk butter spread toast|奶酥薄片 早餐店|份|serving|0|Q1000101:50 + =590,6,47,42,30:14
+雞蛋沙拉三明治|Egg salad sandwich|蛋沙拉三明治 雞蛋三明治 日式雞蛋三明治 egg sandwich|份|serving|0|Q1000101:60 + K0111101:60 + P1100101:16
+溏心蛋三明治|Soft-boiled egg sandwich|糖心蛋三明治 雞蛋三明治 三明治|份|serving|0|Q1000101:60 + K0111101:75 + P1100101:8
+生菜三明治|Lettuce sandwich|蔬菜三明治 生菜沙拉三明治 三明治|份|serving|0|Q1000101:60 + E5300601:50 + E74001:30 + L0500101:20 + P1100101:8
+玉子燒三明治|Japanese omelet sandwich|厚蛋三明治 玉子燒吐司 厚蛋燒三明治 厚蛋吐司 tamago sando|份|serving|0|Q1000101:70 + K0100102:90 + M1100101:5 + N0100201:4 + P1100101:8
+雞胸三明治|Chicken breast sandwich|雞胸肉三明治 雞肉三明治 舒肥雞胸三明治|份|serving|0|Q1000101:70 + =118,23.5,2,1.8,1:80 + E5300601:30 + P1100101:4
+水果三明治|Fruit and cream sandwich|草莓三明治 鮮奶油水果三明治 fruit sando|份|serving|0|Q1000101:60 + M0900301:32 + N0100201:4 + =38,0.6,9,0.2,7:60
+英式早餐|Full English breakfast|英式早午餐 早午餐 english breakfast|份|serving|0|R5300601:60 + R5100801:40 + K0123201:50 + =90,5,15,0.6,5:100 + Q1000101:50 + E74001:60 + G2000101:40 + M1100101:6
+奶精球|Coffee creamer cup|奶球 奶精 咖啡奶精 奶油球|顆|cup|5|P1400101
+奶精粉|Non-dairy creamer powder|奶精 咖啡伴侶|包|packet|5|P1400201
+生煎包|Shanghai pan-fried pork bun|上海生煎包 鮮肉生煎包 生煎|顆|bun|50|=248,9.3,26,11.9,2|4
+
+## 飯、便當
+鮭魚飯糰|Salmon onigiri|鮭魚御飯糰 三角飯糰 日式飯糰 超商飯糰|個|piece|110|=180,5,33.5,2.6,0.8
+明太子飯糰|Mentaiko onigiri|明太子御飯糰 三角飯糰 日式飯糰|個|piece|110|=172,4.6,33.5,2,0.8
+超商鮪魚飯糰|Tuna mayo onigiri|鮪魚御飯糰 鮪魚三角飯糰 鮪魚飯糰 三角飯糰|個|piece|110|=190,4.7,31,5,1.2
+肉鬆飯糰|Pork floss onigiri|肉鬆御飯糰 三角飯糰 飯糰|個|piece|110|=196,5,34,4.3,3
+泡菜飯糰|Kimchi onigiri|泡菜燒肉飯糰 三角飯糰 飯糰|個|piece|110|=185,4.8,33,3.6,1.5
+燒肉飯糰|Grilled meat onigiri|烤肉飯糰 牛肉飯糰 三角飯糰 飯糰|個|piece|110|=192,5.5,33,4.1,2.2
+雞肉飯便當|Shredded chicken rice bento|雞肉便當 火雞肉便當 便當 嘉義雞肉飯便當|個|box|0|I0700101:90 + M0300101:12 + P0700101:8|1|飯=正常; 配菜=炒高麗菜,炒青菜,滷蛋
+滷雞翅便當|Braised chicken wing bento|雞翅便當 便當|個|box|0|I04062:130 + P0700101:12 + N0100201:4|1|飯=正常; 配菜=炒高麗菜,炒青菜,滷蛋
+糖醋里肌飯|Sweet and sour pork over rice|糖醋里肌便當 糖醋肉飯 燴飯|份|serving|0|I0306101:110 + P1500201:22 + M1100101:16 + N0100201:12 + =110,1.5,26,0.2,22:18 + E7500201:30 + E2400101:30|1|飯=正常
+薑燒豬肉丼|Ginger pork rice bowl|薑汁燒肉丼 生薑燒肉丼 豬肉丼 豬肉蓋飯 丼飯|碗|bowl|0|A05002:105 + I0300101:110 + E2400101:60 + M1100101:7 + P0700101:14 + N0100201:6
+肉鬆飯|Pork floss rice|海苔肉鬆飯 肉鬆拌飯|碗|bowl|0|A05002:80 + R5600201:22
+白肉飯|Sliced pork belly rice|三層肉飯 知高飯 五花肉飯|碗|bowl|0|A05002:80 + I0308201:55 + P0700101:8 + N0100201:2
+納豆飯|Natto rice|日式納豆拌飯 納豆拌飯|碗|bowl|0|A05002:80 + =190,16.5,12.1,10,0.5:45 + P0700101:4
+生蛋拌飯|Raw egg over rice|日式生蛋拌飯 月見飯 雞蛋拌飯 tamago kake gohan|碗|bowl|0|A05002:80 + K0100102:50 + P0700101:6
+鐵火丼|Tuna sashimi rice bowl|鮪魚丼 鮪魚生魚片丼 丼飯 tekkadon|碗|bowl|0|A05002:110 + J0414601:110 + N0100201:6 + P0700101:10
+炊飯|Japanese mixed rice (takikomi)|日式炊飯 釜飯 雞肉炊飯 菇菇炊飯 takikomi gohan|碗|bowl|0|A05002:75 + I0404501:25 + G1600101:20 + E02001:15 + P0700101:8 + M1100101:1.5
+栗子飯|Chestnut rice|日式栗子飯 栗子炊飯|碗|bowl|0|A05002:75 + C0500202:35
+紅米飯|Red rice|紅糯米飯 野生紅米飯|碗|bowl|200|A0500601/2.4
+小米飯|Millet rice|原住民小米飯|碗|bowl|0|A0200101:35 + A05002:35
+軟飯|Soft-cooked rice|寶寶軟飯 爛飯|碗|bowl|200|A05002/3.9
+上海菜飯|Shanghai vegetable rice|菜飯 鹹肉菜飯|碗|bowl|0|A05002:90 + E3201202:60 + R5300201:12 + M0200101:7
+手抓飯|Lamb pilaf (Xinjiang)|新疆手抓飯 羊肉抓飯 抓飯 pilaf|盤|plate|0|A05002:110 + I0210301:80 + E02001:50 + E2400101:30 + M1100101:16
+八寶飯|Eight-treasure sticky rice|甜八寶飯 甜糯米飯|碗|bowl|0|A05005:60 + H0405101:12 + N0100201:14 + M0200101:4 + D2310101:6
+火腿蛋炒飯|Ham and egg fried rice|火腿炒飯 炒飯|盤|plate|0|A05002:110 + K0100102:50 + R5100301:40 + M1100101:18 + P0700101:4
+什錦炒飯|House special fried rice|綜合炒飯 招牌炒飯 炒飯|盤|plate|0|A05002:110 + K0100102:50 + J21009:30 + I0304101:30 + E30001:30 + E02001:15 + M1100101:19
+培根炒飯|Bacon fried rice|培根蛋炒飯 炒飯|盤|plate|0|A05002:110 + K0100102:50 + R5100801:35 + E30001:25 + M1100101:12
+鹹蛋炒飯|Salted egg fried rice|金沙炒飯 鹹蛋黃炒飯 炒飯|盤|plate|0|A05002:110 + K0100102:50 + K0214102:35 + M1100101:18
+沙茶炒飯|Shacha fried rice|沙茶牛肉炒飯 沙茶豬肉炒飯 炒飯|盤|plate|0|A05002:110 + K0100102:50 + I0304101:40 + P1001701:15 + E30001:25 + M1100101:12
+打拋豬炒飯|Thai basil pork fried rice|打拋炒飯 泰式打拋炒飯 炒飯|盤|plate|0|A05002:110 + I03104:60 + K0100102:50 + M1100101:16 + P0800401:8 + N0100201:3
+紅糟炒飯|Red yeast fried rice|馬祖紅糟炒飯 炒飯|盤|plate|0|A05002:110 + K0100102:50 + I0304101:40 + P1004301:20 + M1100101:17
+泰式炒飯|Thai fried rice|泰式蝦仁炒飯 泰國炒飯 炒飯 khao pad|盤|plate|0|A05002:115 + K0100102:50 + J21009:50 + E2400101:30 + E74001:30 + M1100101:19 + P0800401:8 + N0100201:4
+糯米腸|Grilled sticky rice sausage|烤糯米腸 米腸 糯米大腸 大腸 米腸沾醬|條|link|120|=192,3.8,31,5.8,1
+壽桃|Longevity peach bun|壽桃包 麵龜 平安龜 紅龜麵包|個|bun|80|=268,6.5,52,4,16
+鹹燕麥粥|Savory oatmeal with egg and pork|鹹麥片粥 燕麥鹹粥 粥|碗|bowl|0|A0810201:40 + K0100102:50 + E30001:40 + I0304101:20
+牛奶燕麥粥|Oatmeal with milk|牛奶燕麥 牛奶麥片 燕麥牛奶粥 oatmeal with milk|碗|bowl|0|A0810201:40 + L01021:240
+隔夜燕麥|Overnight oats|隔夜燕麥杯 燕麥杯 overnight oats|杯|cup|0|A0810201:40 + =64,3.3,4.8,3.4,4.4:80 + L01021:80 + =55,0.6,13,0.3,9:60
+蔬菜粥|Vegetable congee|青菜粥 什錦蔬菜粥 素粥 粥|碗|bowl|0|A05002:45 + E30001:60 + E02001:20 + G08001:15 + M1100101:3
+雞蛋粥|Egg congee|蛋花粥 蛋粥 粥|碗|bowl|0|A05002:45 + K0100102:50
+玉米粥|Corn congee|玉米蛋粥 玉米濃粥 粥|碗|bowl|0|A05002:40 + A0400301:50 + K0100102:25
+什錦粥|Mixed congee|綜合粥 什錦鹹粥 粥|碗|bowl|0|A05002:45 + I0304101:25 + J21009:20 + K0100102:25 + E30001:40 + M1100101:3
+五穀粥|Multigrain congee|雜糧粥 大麥粥 十穀粥 小麥粥|碗|bowl|0|A0510301:45
+牛奶粥|Milk rice porridge|甜牛奶粥 粥|碗|bowl|0|A05002:35 + L01021:180 + N0100201:6
+艇仔粥|Boat congee|港式艇仔粥 廣東粥 粥 sampan congee|碗|bowl|0|A05002:55 + J3500401:20 + J0412002:25 + R3000101:10 + R7101301:6 + I0320301:3
+米糕粥|Sweet sticky rice porridge|桂圓米糕粥 甜米糕粥|碗|bowl|0|A05005:55 + N0100401:18 + D2310101:10
+甜米糕|Sweet sticky rice cake with longan|桂圓米糕 桂圓甜米糕 米酒米糕 糯米糕|塊|piece|120|=275,4,60,1.5,25
+
+## 麵、米粉
+切仔麵|Taiwanese cut noodles with pork|切阿麵 切仔湯麵 古早味切仔麵 湯麵|碗|bowl|0|R2001101:180 + I0304101:25 + E7700701:30 + E2600201:10 + M0200101:5
+關廟麵|Guanmiao noodles|關廟乾麵 關廟麵拌麵|碗|bowl|0|=350,10.5,75,1,1:85 + M0200101:8 + P0700101:10 + E3200602:30
+豆菜麵|Bean sprout noodles (Tainan)|台南豆菜麵 冷拌麵|盤|plate|0|R2001101:190 + E7700701:50 + P0700701:15 + M1100101:4
+肉醬鐵板麵|Teppan noodles with meat sauce|鐵板肉醬麵 鐵板意麵 鐵板炒麵 鐵板麵 早餐店|份|serving|0|R2001101:180 + K0123201:50 + I03104:35 + =110,1.5,26,0.2,22:35 + M1100101:8
+青醬鐵板麵|Teppan noodles with pesto|鐵板青醬麵 鐵板麵 早餐店|份|serving|0|R2001101:180 + K0123201:50 + =460,5,5,47,2:28 + M1100101:4
+肉絲炒麵|Shredded pork fried noodles|豬肉炒麵 炒麵|盤|plate|0|R2001101:220 + I0304101:45 + E30001:50 + E02001:15 + M1100101:14 + P0700101:10
+沙茶炒麵|Shacha fried noodles|台南沙茶炒麵 沙茶牛肉炒麵 炒麵|盤|plate|0|R2001101:220 + I0304101:40 + P1001701:16 + E30001:50 + M1100101:9 + P0700101:8
+咖哩炒麵|Curry fried noodles|咖哩沙茶炒麵 炒麵|盤|plate|0|R2001101:220 + I0304101:40 + E2400101:40 + P0200501:18 + M1100101:10
+芋頭米粉|Taro rice noodle soup|芋頭米粉湯 芋香米粉|碗|bowl|0|R1100201:70 + B0500101:70 + I0304101:20 + G08101:3 + M0200101:5
+白鯧米粉|Pomfret rice noodle soup|烏魚米粉 鯧魚米粉 海鮮米粉湯|碗|bowl|0|R1100201:65 + J0415401:80 + E30001:40 + E1900103:3 + M1100101:5
+絲瓜麵線|Loofah thin noodles|澎湖絲瓜麵線 絲瓜湯麵線 麵線|碗|bowl|0|R1900301:75 + E6800101:120 + M1100101:5
+小管麵線|Squid thin noodles|澎湖小管麵線 小卷麵線 小卷米粉 麵線|碗|bowl|0|R1900301:75 + J3500501:80 + E30001:30 + M1100101:4
+老酒麵線|Matsu rice wine thin noodles|馬祖老酒麵線 麵線|碗|bowl|0|R1900301:75 + K0123201:50 + =122,0,2,0,1:40 + M1550101:5
+麵線糊|Thin noodle porridge|泉州麵線糊 金門麵線糊|碗|bowl|0|R1900301:45 + J31002:30 + I0321901:20 + B0320101:5 + M0200101:3
+貓鼠麵|Maoshu noodles (Changhua)|彰化貓鼠麵 湯麵|碗|bowl|0|R2001101:170 + R6100401:25 + R5400201:20 + M0200101:4
+玉里麵|Yuli noodles|花蓮玉里麵 湯麵|碗|bowl|0|R2001101:190 + I0304101:30 + E7700701:30 + M0200101:7
+炒粿|Stir-fried rice cake (kueh)|炒粿仔 沙茶炒粿 潮州炒粿|盤|plate|0|Q0100401:200 + K0100102:50 + E30001:40 + M1100101:14 + P0700701:12
+煎盤粿|Pan-fried rice kueh|煎粿 府城煎盤粿 香煎粿|份|serving|0|Q0100401:180 + R5300201:20 + M1100101:9 + P0700701:12
+豆簽羹|Bean noodle thick soup|豆簽湯 台南豆簽羹 蚵仔豆簽|碗|bowl|0|=345,18,65,2,2:40 + J31002:50 + B0320101:8 + M1100101:4
+馬祖魚麵|Matsu fish noodles|魚麵 炒魚麵 魚麵湯|碗|bowl|0|=330,14,65,1.5,1:70 + E30001:40 + I0304101:20 + M1100101:5
+杯麵|Cup noodles|小碗泡麵 小杯麵 日清杯麵 來一客 泡麵 cup noodle|杯|cup|65|=450,9.5,60,19,4
+碗裝泡麵|Bowl instant noodles|碗麵 桶麵 桶裝泡麵 大碗泡麵 阿Q桶麵 泡麵|碗|bowl|102|R2100201
+調理包牛肉泡麵|Instant noodles with real beef pouch|滿漢大餐 一度贊 調理包泡麵 牛肉泡麵 泡麵|碗|bowl|200|=295,8,31,15.5,2
+即食粥|Instant congee cup|速食粥 沖泡粥|碗|bowl|45|=370,8,76,3.8,3
+香積飯|Instant dried rice|乾燥飯 沖泡飯 速食飯 慈濟香積飯|包|pack|80|=375,7.5,82,2,1
+冬粉泡麵|Instant glass noodles|速食冬粉 冬粉杯 泡麵|碗|bowl|55|=350,2.5,72,6,3
+米粉泡麵|Instant rice noodles|速食米粉 肉燥米粉泡麵 泡麵|碗|bowl|60|=390,4,72,9.5,3
+非油炸泡麵|Air-dried instant noodles|非油炸麵 健康泡麵 蒸煮麵|包|pack|90|=365,10.5,69,5.2,5
+泡麵加蛋|Instant noodles with egg|煮泡麵 泡麵蛋 泡麵|碗|bowl|0|R2100201:90 + K0100102:50 + E30001:20
+玉米濃湯沖泡包|Instant corn soup packet|康寶濃湯 玉米濃湯粉 濃湯粉 沖泡濃湯 沖泡湯 濃湯沖泡包|包|packet|18|R8100201
+辛拉麵|Shin Ramyun (one pack)|韓國泡麵 韓式泡麵 韓式拉麵 shin ramyeon ramyun|包|pack|120|=418,8.5,66,13.3,3.5
+## 火鍋料
+蛋餃|Egg dumpling (hot pot)|火鍋餃 火鍋料 egg dumpling|顆|piece|13|R6600301|3
+魚餃|Fish dumpling (hot pot)|火鍋餃 火鍋料|顆|piece|12|R6600501|3
+燕餃|Pork-skin dumpling (hot pot)|火鍋餃 火鍋料|顆|piece|11|R6600701|3
+花枝餃|Cuttlefish dumpling (hot pot)|火鍋餃 蝦餃火鍋 火鍋蝦餃 火鍋料|顆|piece|12|R6600101|3
+起司餃|Cheese dumpling (hot pot)|起士餃 火鍋餃 火鍋料|顆|piece|15|=210,11,20,9.5,2|3
+水晶餃|Crystal dumpling (tapioca skin)|竹塹水晶餃 火鍋水晶餃 滷水晶餃|顆|piece|20|R2900301|5
+魚豆腐|Fish tofu|火鍋料 關東煮魚豆腐|塊|piece|20|=150,9,12,7.5,2|3
+起司魚豆腐|Cheese fish tofu|起士魚豆腐 火鍋料|塊|piece|20|=183,10,11,11,2|3
+鱈魚丸|Cod fish ball|火鍋料 丸子|顆|piece|20|R6100501|4
+福州魚丸|Fuzhou fish ball (pork filled)|福州丸 包心魚丸 包餡魚丸 燕丸 馬祖魚丸|顆|piece|35|=210,10,16,11.8,2|2
+牛肉丸|Beef ball|牛筋丸 潮州牛肉丸 撒尿牛丸 火鍋料 丸子 beef balls|顆|piece|20|=198,13,9,12,1|3
+爆漿起司球|Cheese-filled fish ball|起司丸 起司球丸 起司爆漿丸 火鍋料|顆|piece|20|=217,10,15,13,2|3
+魚卵福袋|Fish roe pouch|福袋 火鍋料 關東煮福袋|個|piece|30|=170,10,10,10,2|2
+魚卵卷|Fish roe roll|魚卵捲 火鍋料|塊|piece|15|R6700201|3
+響鈴捲|Fried tofu skin roll|炸豆皮捲 響鈴 豆皮捲 火鍋料|條|roll|15|=535,40,15,35,1|1
+高麗菜捲（關東煮）|Oden cabbage roll|關東煮高麗菜捲 菜捲|個|roll|0|E30001:50 + I03104:22|1
+玉子燒魚板|Egg fish cake|黃金玉子揚 火鍋料|個|piece|50|=190,9,12,12,3|1
+蝦滑|Shrimp paste (hot pot)|鮮蝦滑 蝦漿 火鍋料|份|serving|100|=112,14.5,6,3.2,1
+吉古拉|Grilled fish tube (chikuwa)|竹輪 基隆吉古拉 火鍋料 chikuwa 獅子狗|條|piece|40|=125,11,16,1.8,3
+豆漿鍋|Soy milk hot pot|豆乳鍋 豆漿火鍋 火鍋 小火鍋|鍋|pot|0|I0300101:120 + H1150201:400 + P1200101:12|1|主食=白飯; 火鍋料=菜盤,菇類,豆腐,玉米
+咖哩鍋|Curry hot pot|咖哩火鍋 火鍋 小火鍋|鍋|pot|0|I0300101:120 + P0200501:35|1|主食=白飯; 火鍋料=菜盤,玉米,豆腐,貢丸
+南瓜鍋|Pumpkin hot pot|南瓜火鍋 南瓜牛奶鍋 火鍋 小火鍋|鍋|pot|0|I0300101:120 + E63001:200 + L01021:120|1|主食=白飯; 火鍋料=菜盤,菇類,豆腐,貢丸
+泰式酸辣鍋|Tom yum hot pot|冬蔭功火鍋 酸辣鍋 泰式火鍋 火鍋 小火鍋|鍋|pot|0|J0412002:60 + J3500501:50 + =180,3,14,12.5,9:35 + N0100201:6|1|主食=冬粉; 火鍋料=菜盤,菇類,蝦子,蛤蜊
+魚火鍋|Fish hot pot|鮮魚火鍋 鮮魚鍋 火鍋 小火鍋|鍋|pot|0|J0412002:170|1|湯底=昆布; 主食=白飯; 火鍋料=菜盤,菇類,豆腐,蛤蜊
+椰子雞鍋|Coconut chicken hot pot|椰子雞 椰子雞湯 火鍋|份|serving|0|I0400101:200 + D41301:330|1|主食=不要; 火鍋料=菜盤,菇類,玉米
+石狩鍋|Ishikari salmon hot pot|鮭魚味噌鍋 日式鮭魚鍋 味噌鍋 火鍋|份|serving|0|J04024:130 + P1200101:30 + M0900201:5|1|主食=不要; 火鍋料=菜盤,菇類,豆腐
+牛腸鍋|Beef offal hot pot (motsunabe)|博多牛腸鍋 日式內臟鍋 火鍋 motsunabe|份|serving|0|=220,13,0,18.5,0:150 + E30001:200 + E2600101:40 + R4700901:80 + P1200101:20 + N0100201:4
+相撲火鍋|Chanko nabe|相撲鍋 力士鍋 火鍋 chankonabe|份|serving|0|I04042:100 + J0412002:60 + P1200101:15|1|主食=烏龍麵; 火鍋料=菜盤,菇類,豆腐,貢丸
+燒酒雞|Taiwanese rice wine chicken|米酒雞 燒酒雞湯 藥膳燒酒雞 進補|碗|bowl|0|I04042:180 + =122,0,0,0,0:60 + D2310101:4
+
+## 小吃
+紅燒鰻羹|Red yeast eel thick soup|紅燒鰻 鰻魚羹 紅燒鰻湯|碗|bowl|0|J0400201:70 + B0420101:20 + M1100101:7 + E33001:60 + B0320101:8
+鴨血湯|Duck blood curd soup|鴨血豆腐湯 鴨血酸菜湯|碗|bowl|0|I0520101:120 + R4401401:20 + M1550101:4
+脆腸|Crunchy pork intestine|小腸頭 生腸 脆腸切盤 黑白切|份|serving|0|=105,16,1,4,0:80 + P0700701:6 + E1900103:3
+鳳梨炒豬肺|Stir-fried pork lung with pineapple|豬肺 炒豬肺 鳳梨豬肺|份|serving|0|=84,14.6,0,2.5,0:120 + D11002:50 + M1100101:9 + N0100201:3
+豬肝腸|Pork liver sausage|肝腸 鴨肝腸|條|link|60|=320,16,12,23,8
+豬皮凍|Pork aspic (jellied skin)|豬腳凍 肉凍 肉皮凍 皮凍 膠凍|份|serving|80|R5900301
+雞腳凍|Jellied chicken feet|滷雞腳凍 冰鎮雞腳 膠質雞腳 雞爪凍|份|serving|0|I0420801:85 + P0700101:8 + N0100201:4
+豬油渣|Pork cracklings|豬油粕 油渣 油粕仔 pork rinds|份|serving|15|I0321301
+膽肝|Cured pork liver|鴨肝膽 宜蘭膽肝 膽肝切片 豬膽肝|份|serving|40|R5101301
+蚵仔包|Fried oyster bun|蚵仔大餅 海鮮包 金門蚵包|個|piece|0|J31002:50 + A0320301:40 + E2600201:20 + M1100101:8
+豆干包|Stuffed fried tofu (Hualien)|花蓮豆干包 玉里豆干包|個|piece|0|R4701101:60 + E1500101:25 + I03104:12 + M1100101:5
+蝦猴|Fried mud shrimp (Lukang)|蝦猴酥 鹿港蝦猴 炸蝦猴|份|serving|50|=280,20,14,16,1
+炸溪蝦|Fried river shrimp|溪蝦 鹽酥溪蝦 溪蝦酥 蝦酥|份|serving|0|J21009:75 + B0420101:12 + M1100101:9
+炸溪魚|Fried river fish|溪哥 炸溪哥 苦花魚 香酥溪魚 小魚酥|份|serving|0|=110,18,0,4,0:100 + B0420101:15 + M1100101:13
+芋丸|Fried taro ball|芋棗 炸芋丸 炸芋頭丸 芋頭丸 九份芋丸|顆|piece|40|=275,3,42,10.5,14|2
+炸芋頭餅|Fried taro patty|炸芋頭 芋頭餅 炸芋餅|個|piece|60|=265,2.5,37,12,8|1
+炸地瓜餅|Fried sweet potato patty|地瓜餅 甘薯餅 炸番薯 炸地瓜|個|piece|60|=250,2,38,10,12|1
+龍鳳腿|Fried meat and veggie roll (Keelung)|基隆龍鳳腿 炸龍鳳腿|支|stick|70|=265,9,22,15.6,3|1
+炸湯圓|Fried glutinous rice balls|炸花生湯圓 炸芝麻湯圓|顆|piece|25|=290,4.5,40,12.5,12|5
+炸皮蛋|Fried century egg|炸皮蛋塊 夜市炸物|顆|piece|0|K0113101:55 + P1500201:10 + M1100101:6|2
+烤鳥蛋|Grilled quail eggs|炸鳥蛋 烤鵪鶉蛋 滷鳥蛋 鳥蛋|串|skewer|0|K0300101:45 + M1100101:1 + P1002301:4
+鹽酥菇|Fried mushrooms|炸香菇 炸菇 炸金針菇 炸秀珍菇 炸蘑菇|份|serving|0|G08001:100 + P1500201:24 + M1100101:16
+炸玉米筍|Fried baby corn|炸玉米 夜市炸物|份|serving|0|E1300201:90 + P1500201:18 + M1100101:13
+雞米花|Chicken nibbles|小雞塊 雞肉花 炸雞米花|份|serving|100|=275,15,18,16,1
+起司熱狗|Cheese sausage|起士熱狗 爆漿起司熱狗 德式起司香腸 起司香腸 cheese sausage|條|link|70|=275,12.5,6,22.3,2|1
+三角骨|Fried chicken cartilage pieces|炸雞軟骨塊 夜市三角骨|份|serving|0|I04024:90 + I0421001:15 + P1500201:20 + M1100101:12
+花枝排|Cuttlefish patty (fried)|炸花枝排 花枝排餅|片|patty|0|R6200201:70 + M1100101:5|1
+蝦排|Shrimp patty (fried)|炸蝦排 月亮蝦排 鮮蝦排|片|patty|0|=165,10,20,5,2:65 + M1100101:4|1
+炸魚條|Fish sticks|炸魚柳 魚柳條 鱈魚條 fish fingers|份|serving|100|=235,12,19,12.3,1
+炸魚卵|Fried fish roe|魚卵 炸魚卵片 鱈魚卵|份|serving|0|=140,22,3,4.2,0:55 + B0420101:8 + M1100101:5
+炸物拼盤|Fried food platter|綜合炸物 炸物 薯條拼盤 雞塊薯條拼盤 派對拼盤 fried platter|份|serving|0|R4100401:130 + R5500201:100 + R6500101:50 + M1100101:25
+珍珠丸子|Sticky rice pearl meatball|糯米丸子 珍珠丸 糯米珍珠丸|顆|piece|30|R5400101|3
+狀元糕|Zhuangyuan steamed rice cake|狀元粿 蒸米糕|個|piece|25|=240,3.5,46,4.5,12|1
+鹹年糕|Savory New Year rice cake|港式鹹年糕 煎鹹年糕|份|serving|100|=215,3.5,38,5.5,3
+瓠仔粿|Bottle gourd rice cake|匏仔粿 瓠瓜粿 木瓜粄 菜瓜粿|塊|piece|120|=125,2.2,23,2.6,1.5
+炸粿|Fried savory rice cake|炸菜粿 炸蘿蔔糕 炸芋粿 炸粿仔|份|serving|120|=225,2.8,30,10.5,1
+菱角酥|Fried water caltrop fritters|炸菱角 官田菱角酥|份|serving|100|=250,5,34,10.5,2
+豆腐捲|Baked tofu roll|豆腐卷 粉絲豆腐捲|個|piece|140|=205,6.5,27,8,1.5
+麥仔煎|Taiwanese peanut griddle pancake|滿煎糕 麥煎 花生麥仔煎 紅豆麥仔煎 曼煎粿|塊|piece|110|=270,6.5,42,8.4,17
+番茄切盤|Tomato with ginger soy dip|番茄切盤薑汁 薑汁番茄 冰糖番茄 柑仔蜜切盤|盤|plate|0|E74001:200 + P0700701:12 + N0100201:12
+甘草芭樂|Licorice-pickled guava|醃芭樂 甘草水果 醃水果 梅粉芭樂|份|serving|150|=62,0.8,15.5,0.1,12
+肉圓湯|Meatball soup (Taiwanese)|新竹肉丸湯 香菇肉丸湯 清湯肉圓|碗|bowl|0|I03104:45 + B0320101:12 + E37002:5
+蘇格蘭蛋|Scotch egg|炸蛋肉丸 scotch egg|顆|piece|0|K0111101:50 + I03104:55 + P1500101:12 + M1100101:9
+糖蔥餅|Pulled sugar scallion wrap|糖蔥 糖蔥薄餅 澎湖糖蔥|份|serving|55|=370,3,80,4.2,45
+槓子頭|Dense baked wheat bun|山東槓子頭 硬火燒 火燒|個|piece|120|=275,9,58,0.8,2
+烙餅|Chinese pan-baked flatbread|鍋盔 山東大餅 泡餅 大餅 北方大餅|份|serving|100|=285,8.5,55,3.5,1
+餡餅|Northern Chinese filled pancake|豬肉餡餅 高麗菜餡餅|個|piece|100|=235,8.5,24,11.7,1.5
+餡餅粥|Filled pancake with millet porridge|餡餅配小米粥|份|serving|0|=235,8.5,24,11.7,1.5:100 + A0200101:35
+魚酥羹|Fried fish crisp thick soup|宜蘭魚酥羹 魚羹|碗|bowl|0|=480,18,45,25.5,2:30 + E33001:60 + B0320101:10 + M1100101:3
+
+## 地方米食、糕點
+客家粿粽|Hakka ground-rice zongzi|客家粽 粿粽 粄粽|個|piece|150|=200,5,30,6.6,1
+紅豆粽|Red bean zongzi|豆沙粽 甜粽 紅豆沙粽|個|piece|150|=220,4.8,48,0.9,16
+湖州粽|Huzhou pork zongzi|湖州肉粽 鮮肉粽 南門市場粽|個|piece|200|=240,7,30,10.2,1
+九層粿|Nine-layer rice cake|九層糕 九層粄 九重粿 千層糕粿|塊|piece|80|=190,1.8,42,1.5,18
+雙糕潤|Brown sugar rice cake (Kaohsiung)|雙糕嫩 雙糕軟|塊|piece|60|=235,2.5,55,0.6,28
+牛汶水|Hakka mochi in ginger syrup|湯粢 粄圓甜湯 客家甜點|碗|bowl|0|A0520401:55 + N0100401:18 + R7101301:4
+小米麻糬|Millet mochi|原住民小米麻糬 小米麻吉|個|piece|40|=250,4.5,48,4.5,16|1
+椪餅|Pong bing (hollow brown sugar pastry)|膨餅 泡餅 月子餅 香餅|個|piece|40|=390,7,78,5.5,24
+豆沙餅|Red bean pastry|紅豆沙餅 烏豆沙餅 綠豆沙餅 紅豆餅酥|個|piece|60|=395,6.5,60,14.3,26
+魯肉豆沙餅|Braised pork mung bean pastry|滷肉豆沙餅 三Q餅 3Q餅 QQ餅|個|piece|100|=385,8,53,15.7,22
+口酥餅|Lard shortbread|蟹殼黃 口酥 酥餅 豬油酥餅|個|piece|40|=480,7,58,24.5,12
+杏仁餅|Almond cookie (pressed)|豆仁餅 杏仁酥 豬油糕 花生酥|個|piece|20|=500,9,60,25,28|1
+新港飴|Peanut soft candy|花生軟糖 雙仁潤 老鼠糖|顆|piece|10|=415,5,72,12,42|2
+椪糖|Honeycomb sugar candy|膨糖 畫糖 dalgona 豬公糖|個|piece|20|=388,0.5,96.5,0,95
+李仔糖|Candied plum skewer|李子糖 鳥梨糖|支|stick|50|=195,0.3,48.5,0,44
+冬瓜糖|Candied winter melon|冬瓜條 糖冬瓜|塊|piece|10|=335,0.1,83.5,0,80|2
+生仁|Sugar-coated peanuts|花生糖球 寸棗 生仁糖|份|serving|15|=455,12,65,16.5,48
+馬祖酥|Matsu crispy bar|芙蓉酥 起馬酥|塊|piece|15|=465,5.5,67,19.5,32|1
+地瓜餃|Sweet potato sugar dumplings (Matsu)|黃金餃 馬祖黃金餃|份|serving|0|B0400601:90 + B0420101:25 + C1720101:12 + N0100201:10 + M1100101:3
+鹹餅|Penghu savory cracker|澎湖鹹餅 蔥餅乾|片|piece|12|=475,8,62,21.6,6|2
+糖酥餅|Sachima-style honey crisp|蜜麻花 索仔股 巧果|份|serving|30|=465,5,66,20,30
+沙翁|Chinese sugar egg puff|白糖沙翁 蛋球|個|piece|60|=385,8,43,20,16
+龍鬚糖|Dragon's beard candy|龍鬚酥|個|piece|15|=430,7,72,12.7,48|1
+## 滷味、素料、罐頭
+素雞|Vegetarian chicken roll (tofu)|滷素雞 素雞片 素雞捲|份|serving|80|=180,17,6,9.8,1
+素火腿|Vegetarian ham|素火腿片 素培根|份|serving|40|=200,18,11,9.3,3
+素肉鬆|Vegetarian floss|素鬆 海苔素鬆 黃豆鬆|份|serving|10|=480,29,42,21.8,22
+素香腸|Vegetarian sausage|素食香腸|條|link|45|=235,16,14,12.8,5
+素丸子|Vegetarian balls|素貢丸 素魚丸 香菇素丸|顆|piece|20|=190,13,14,9.1,2|3
+素肉燥|Vegetarian minced sauce|素燥 香菇素肉燥 素肉燥罐頭 素肉醬 素瓜仔肉|份|serving|25|P1000401
+素排|Vegetarian steak|素牛排 素豬排 素雞排 猴頭菇排 素漢堡排|片|piece|80|=212,17,13,10.2,3
+素魚|Vegetarian fish|素魚排 素鰻魚 素鱈魚|份|serving|80|=235,16,13,13.2,2
+素羊肉|Vegetarian mutton chunks|素雞丁 素肉塊 素牛肉 素猴頭菇|份|serving|80|=165,15,12,6.3,2
+素鵝|Vegetarian goose (tofu skin roll)|素鴨 素燒鵝 素烤鴨 豆皮素鵝|份|serving|80|=228,18,10,12.9,3
+素蝦|Konjac seafood (vegetarian)|素魷魚 素腰花 素花枝 素肚 蒟蒻花枝 蒟蒻蝦 素鮑魚|份|serving|80|=25,0.5,6,0.1,0
+滷豆輪|Braised wheat gluten rings|豆輪 麵輪 滷麵輪|份|serving|0|=540,38,30,30,1:18 + P0700101:8 + N0100201:3
+腐竹|Dried tofu stick|豆腐竹 支竹 豆筋 乾豆皮|份|serving|20|=470,45,18,25,2
+滷豆皮|Braised tofu skin|滷豆包 紅燒豆包 滷生豆皮 炒豆皮|份|serving|0|R4700401:50 + P0700101:6 + N0100201:2
+滷麵腸|Braised seitan|紅燒麵腸 炒麵腸 三杯麵腸|份|serving|0|R1700201:70 + P0700101:8 + N0100201:2 + M1100101:2
+煎豆包|Pan-fried fresh tofu skin|香煎豆包 煎豆皮 豆包 生豆包|片|piece|0|R4700401:80 + M1100101:5 + P0700101:3
+糖醋豆包|Sweet and sour tofu skin|糖醋豆皮 素糖醋|份|serving|0|R4700401:80 + M1100101:7 + N0100201:10 + =110,1.5,26,0.2,22:18
+紅燒麵筋|Braised fried gluten puffs|麵筋煲 滷麵筋 麵筋泡|份|serving|0|R1700101:22 + E33001:60 + P0700101:10 + N0100201:4
+素咖哩|Vegetarian curry (no rice)|蔬菜咖哩 素食咖哩|份|serving|0|B0700201:80 + E02001:50 + E2400101:40 + R4800101:20 + P0200501:22 + M1100101:4
+糖心蛋|Soft-boiled marinated egg|溏心蛋 半熟滷蛋 溫泉滷蛋 拉麵蛋 ajitama|顆|egg|55|=143,12.3,3,8.9,1.5
+麻油蛋|Sesame oil fried egg|麻油煎蛋 薑絲麻油蛋|份|serving|0|K0100102:55 + M1550101:7
+紅蛋|Red-dyed egg (birthday)|滿月紅蛋|顆|egg|50|=145,13,1.5,9.6,0
+水蜜桃罐頭|Canned peaches|水蜜桃罐頭切片 黃桃罐頭 canned peach|份|serving|150|=70,0.5,17.5,0.1,16
+水果罐頭|Canned fruit cocktail|綜合水果罐頭 鳳梨罐頭 荔枝罐頭 橘子罐頭 canned pineapple|份|serving|150|=70,0.4,17.6,0.1,16.5
+紅燒鰻魚罐頭|Canned braised eel|鰻魚罐頭 同榮鰻魚|罐|can|100|=232,17,10,13.8,7
+肉醬罐頭|Canned meat sauce|廣達香肉醬 肉燥罐頭 拌飯肉醬 辣味肉醬|湯匙|tbsp|20|=255,10,10,19.4,6
+沙丁魚罐頭|Canned sardines|油漬沙丁魚 沙丁魚 sardines 鯷魚罐頭|罐|can|100|=205,24,0,12,0
+鮭魚罐頭|Canned salmon (in water)|水煮鮭魚罐頭 canned salmon|罐|can|120|=138,21.5,0,5.8,0
+牛肉罐頭|Canned corned beef|鹹牛肉 罐頭牛肉 corned beef|份|serving|80|=215,23,1,13.2,0.5
+雞肉罐頭|Canned chicken|罐頭雞肉 水煮雞肉罐頭 雞胸肉罐頭 canned chicken|份|serving|80|=120,22,1,3,0
+洋菇罐頭|Canned mushrooms|蘑菇罐頭|份|serving|80|R4500601
+番茄罐頭|Canned tomatoes|切丁番茄罐頭 去皮番茄罐頭 整粒番茄罐頭 canned tomatoes|份|serving|100|=24,1.2,4.8,0.2,3.2
+螺肉罐頭|Canned snails|車輪牌鮑魚罐頭 貴妃鮑罐頭|份|serving|80|R7501201
+茄汁焗豆罐頭|Baked beans (canned)|茄汁黃豆 焗豆 番茄豆罐頭 baked beans|份|serving|130|=90,5,15.5,0.6,5
+咖哩調理包|Retort curry pouch|即食咖哩 調理包 微波食品 真空調理包|包|pouch|200|=95,3,11.5,4.1,3
+高麗菜乾|Dried cabbage|甘藍乾|份|serving|15|R4401001
+高麗菜酸|Taiwanese sour cabbage|客家高麗菜酸 酸高麗菜|份|serving|50|R4401101
+海苔飯捲|Seaweed rice roll with floss|海苔捲飯 海苔飯卷 紫菜飯捲|條|roll|0|A05002:50 + R5600201:8 + K0100102:15 + M1100101:1.5
+
+## 湯
+金針湯|Daylily bud soup|酸菜金針湯 金針菜湯 湯|碗|bowl|0|E5910101:10 + I0304101:8
+金針排骨湯|Daylily pork rib soup|排骨湯 湯|碗|bowl|0|I0308301:60 + E5910101:10
+蔬菜排骨湯|Vegetable pork rib soup|排骨湯 青木瓜排骨湯 海帶排骨湯 黃豆芽排骨湯 大黃瓜排骨湯 牛蒡排骨湯 番茄排骨湯 大頭菜排骨湯 結頭菜湯 高麗菜排骨湯 刺瓜排骨湯 湯|碗|bowl|0|I0308301:60 + E0900101:120
+冬瓜湯|Winter melon soup|冬瓜薑絲湯 冬瓜蛤蜊湯 清湯 湯|碗|bowl|0|E62001:150 + J3101001:15 + M1550101:2
+竹筍湯|Bamboo shoot soup|筍湯 筍片湯 綠竹筍湯 筍子湯 湯|碗|bowl|0|E1500101:120 + I0304101:10
+絲瓜湯|Loofah soup|菜瓜湯 絲瓜蛤蜊湯 湯|碗|bowl|0|E6800101:130 + M1100101:3
+瓠瓜湯|Bottle gourd soup|蒲瓜湯 瓠仔湯 湯|碗|bowl|0|E70001:130 + J2200101:8 + M1100101:3
+大黃瓜湯|Large cucumber soup|刺瓜湯 黃瓜湯 大黃瓜貢丸湯 湯|碗|bowl|0|E6400101:130 + R5400201:15
+白菜豆腐湯|Napa cabbage tofu soup|白菜湯 高麗菜湯 湯|碗|bowl|0|E33001:100 + R4701201:70 + M1550101:2
+菇菇湯|Mixed mushroom soup|金針菇湯 香菇湯 蘑菇清湯 鮮菇湯 湯|碗|bowl|0|G1600101:50 + G08001:40 + M1550101:2
+四物湯|Four-herb tonic (si wu)|四物飲 八珍湯 十全大補湯|碗|bowl|250|=20,0.3,4.8,0,2
+仙草雞湯|Grass jelly herb chicken soup|仙草雞 仙草排骨 湯|碗|bowl|0|I0400101:100 + D2310101:6
+蛤蜊雞湯|Clam chicken soup|蛤蜊雞 蛤蠣雞湯 雞湯 湯|碗|bowl|0|I0404202:90 + J3101001:40
+牛蒡雞湯|Burdock chicken soup|雞湯 湯|碗|bowl|0|I0404202:90 + E0100101:40
+干貝雞湯|Dried scallop chicken soup|鮑魚雞湯 雞湯 湯|碗|bowl|0|I0404202:90 + =300,66,8,1.5,1:7
+四物雞湯|Herbal chicken soup|藥膳雞湯 中藥雞湯 當歸雞湯 狗尾草雞湯 何首烏雞湯 雞湯 湯|碗|bowl|0|I0404202:95 + D2310101:6
+栗子雞湯|Chestnut chicken soup|雞湯 湯|碗|bowl|0|I0404202:85 + C0500202:40
+竹笙雞湯|Bamboo fungus chicken soup|竹笙湯 雞湯 湯 金針雞湯|碗|bowl|0|I0404202:90 + G08001:20
+酸菜鴨湯|Pickled mustard duck soup|酸菜鴨 鹹菜鴨 鹹菜鴨湯 湯|碗|bowl|0|I0500201:90 + R4401401:40
+魚頭湯|Fish head soup|鮭魚頭湯 鮭魚頭豆腐湯 鰱魚頭湯 湯|碗|bowl|0|J04024:70 + R4701201:80 + M1550101:2
+牛雜湯|Beef offal soup|牛雜 潮州牛雜 牛肚湯 湯|碗|bowl|0|I01201:70 + R5101001:40 + I0104101:30 + E04001:40
+羊雜湯|Lamb offal soup|羊肚湯 羊雜碎 湯|碗|bowl|0|=130,18,1.5,5.8,0:110 + M1550101:4
+豬心湯|Pork heart soup|麻油豬心 湯 腰子湯|碗|bowl|0|I0320101:80 + M1550101:3
+豬心冬粉|Pork heart glass noodle soup|豬心冬粉湯 冬粉 湯|碗|bowl|0|I0320101:80 + R4600201:40 + M1550101:3
+豬尾湯|Pork tail soup|豬尾巴湯 豬尾冬骨湯 湯|碗|bowl|0|I0320701:75 + E04001:60
+大骨湯|Pork bone broth|豬骨湯 骨頭湯 排骨清湯 高湯 湯 soup|碗|bowl|300|I0321402
+骨髓湯|Bone marrow soup|豬骨髓湯 龍骨髓湯 湯|碗|bowl|0|=350,8,0,35.5,0:50 + G08101:3
+米血湯|Rice blood cake soup|豬血糕湯 湯|碗|bowl|0|R0600101:80 + E37002:5
+蘿蔔糕湯|Radish cake soup|菜頭粿湯 鹹湯粿 鹹粿湯|碗|bowl|0|Q0100401:150 + I0304101:20 + E33001:40 + M1100101:4
+豆腐羹|Thick tofu soup|三絲豆腐羹 文思豆腐|碗|bowl|300|=45,3,4.3,1.8,0.8
+鴿子湯|Pigeon soup|燉鴿子 燉乳鴿 四物鴿子湯|碗|bowl|350|=52,5.8,0.6,2.8,0.2
+大頭菜湯|Kohlrabi soup|大頭菜排骨湯 高麗菜乾湯 結頭菜湯|碗|bowl|300|=38,2.4,2.4,2.1,1.2
+肉丸飯湯|Pork ball soup with rice|肉丸飯 貢丸湯飯|碗|bowl|450|=92,3.4,13,2.6,0.4
+蝦丸湯|Shrimp ball soup|花枝丸湯 虱目魚丸湯 湯|碗|bowl|0|R6100401:75 + E37002:5
+蜆湯|Freshwater clam soup|蜆仔湯 蜆精 蜆仔薑絲湯 湯|碗|bowl|0|J3100801:55 + E1900103:3
+菜尾湯|Banquet leftover stew|辦桌菜尾 澎湃菜尾 菜尾|碗|bowl|0|E33001:100 + I0308201:30 + R4701101:30 + R4401401:30
+雞仔豬肚鱉|Chicken stuffed in pork stomach soup|布袋雞 湯|碗|bowl|0|I0400101:90 + I0321201:50
+鱉湯|Soft-shell turtle soup|甲魚湯 蛇湯 蛇肉湯 湯|碗|bowl|0|=118,17.8,2,4.3,0:115
+泥鰍湯|Loach soup|泥鰍 湯|碗|bowl|0|=96,17.9,1.7,2,0:110 + R4701201:60
+樹豆排骨湯|Pigeon pea pork rib soup|樹豆湯 阿美族樹豆湯 湯|碗|bowl|0|H1700101:25 + I0308301:55
+野菜湯|Indigenous wild greens soup|原住民野菜湯 阿美族野菜湯 十心菜湯 湯|碗|bowl|0|E5600102:100 + M1100101:2
+麻芛湯|Jute leaf soup (Taichung)|麻薏湯 麻芛 麻薏 湯|碗|bowl|0|=35,3.5,6,0.4,0:60 + B0400601:30 + J0400501:10
+麵包果湯|Breadfruit soup|巴吉魯湯 麵包果小魚湯 湯|碗|bowl|0|E9900701:140 + =330,69,0,4,0:8
+醃篤鮮|Bamboo and cured pork soup|腌篤鮮 上海醃篤鮮 湯|碗|bowl|0|I0308301:55 + =330,17,1,29,0:30 + E1500101:60 + R4700801:20
+鴨肉湯|Duck soup|薑絲鴨肉湯 當歸鴨湯 鴨湯 湯|碗|bowl|0|I0500201:100 + E1900103:3
+土瓶蒸|Dobinmushi (seafood teapot soup)|日式土瓶蒸 松茸土瓶蒸|份|serving|0|J21009:25 + I04024:15 + G08001:20
+匈牙利牛肉湯|Hungarian goulash|匈牙利燉牛肉 goulash|碗|bowl|0|I0108201:110 + E2400101:60 + B0700201:60 + E7500201:30 + M1100101:7
+韓式海帶湯|Korean seaweed soup|海帶牛肉湯 miyeokguk 湯|碗|bowl|0|I0108201:35 + F0700105:60 + M1550101:3
+大醬湯|Korean soybean paste stew|韓式大醬湯 味噌鍋 doenjang jjigae 湯|碗|bowl|0|R4700901:100 + P1200101:20 + E6400201:30 + I0300101:20 + J3101001:15|1
+牛肉湯飯|Korean beef soup with rice|韓式牛肉湯飯 牛骨湯飯 gukbap 雪濃湯飯|碗|bowl|0|I0104101:55 + A05002:75 + M1550101:3
+豆芽湯飯|Korean bean sprout soup with rice|韓式豆芽湯飯 黃豆芽湯飯 kongnamul gukbap|碗|bowl|0|E7700401:100 + A05002:75 + K0100102:50 + M1550101:2
+韓式年糕湯|Korean rice cake soup|年糕湯 韓國年糕湯 tteokguk|碗|bowl|0|=235,4.3,52,0.9,1:150 + I0108201:30 + K0100102:30 + M1550101:3
+## 熱炒、家常菜
+椒鹽豬排|Salt and pepper pork chop|椒鹽里肌 熱炒|份（半盤）|serving (half plate)|0|I0304101:100 + P1500201:20 + M1100101:15
+滷排骨|Braised pork chop|滷大排 滷豬排 紅燒排骨（大排）|塊|piece|0|I0304101:110 + P0700101:12 + N0100201:5 + M1100101:5|1
+煎豬排|Pan-fried pork cutlet|煎肉排 烤豬排 洋蔥豬排 香煎豬排 豬排（不裹粉）|份|serving|0|I0304101:130 + M1100101:6 + P0700101:6
+糖醋雞塊|Sweet and sour chicken bites|糖醋雞|份（半盤）|serving (half plate)|0|I0404501:100 + P1500201:18 + M1100101:13 + N0100201:9 + =110,1.5,26,0.2,22:18 + E7500201:25
+鹽酥蝦|Salt and pepper shrimp|鹹酥蝦 椒鹽蝦 炸蝦 熱炒|份（半盤）|serving (half plate)|0|J21009:110 + B0320101:12 + M1100101:12
+蒜泥蝦|Shrimp with garlic sauce|蒜泥白蝦 蒜蓉蝦 熱炒|份（半盤）|serving (half plate)|0|J21009:120 + M1100101:5 + P0700701:8
+宮保蝦球|Kung pao shrimp balls|宮保蝦 熱炒|份（半盤）|serving (half plate)|0|J21009:110 + P1500201:12 + M1100101:14 + R7101301:8 + N0100201:4 + P0700101:8
+醉蝦|Drunken shrimp|紹興醉蝦 冰鎮醉蝦|份（半盤）|serving (half plate)|0|J21009:120 + =115,0.5,5,0,3:30
+奶油螃蟹|Butter crab|奶油蟹 焗奶油螃蟹|份（半盤）|serving (half plate)|0|J2500101:110 + M0900201:14 + L01021:40 + E2400101:20
+避風塘炒蝦|Typhoon shelter shrimp|蒜酥蝦 避風塘蝦|份（半盤）|serving (half plate)|0|J21009:110 + B0320101:8 + M1100101:15 + Q1000101:12
+蔥爆蚵仔|Scallion stir-fried oysters|蔥爆鮮蚵 蒜香蚵 豆豉鮮蚵 熱炒|份（半盤）|serving (half plate)|0|J31002:130 + B0420101:12 + E23001:25 + M1100101:9 + P0700101:6
+蔥爆魚片|Scallion fish fillet stir-fry|炒魚片 糖醋魚片 宮保魚片 熱炒|份（半盤）|serving (half plate)|0|J0412002:110 + B0320101:10 + E23001:25 + M1100101:12 + P0700101:6
+芹菜炒花枝|Cuttlefish with celery|芹菜花枝 熱炒|份（半盤）|serving (half plate)|0|J35001:120 + E37002:60 + M1100101:10 + P0700101:5
+三杯田雞|Three-cup frog|三杯蛙 塔香田雞 炒田雞 熱炒|份（半盤）|serving (half plate)|0|I9900101:120 + M1550101:12 + P0700101:12 + N0100201:6
+三杯豆腐|Three-cup tofu|三杯凍豆腐 素三杯|份（半盤）|serving (half plate)|0|R4700901:150 + M1550101:11 + P0700101:12 + N0100201:5
+沙茶豬肉|Shacha pork stir-fry|沙茶炒豬肉 沙茶肉片 熱炒|份（半盤）|serving (half plate)|0|I0300201:100 + P1001701:18 + E30001:30 + M1100101:6 + N0100201:3
+炒肉片|Home-style pork stir-fry|家常炒肉片 炒豬肉 洋蔥炒豬肉 高麗菜炒豬肉 蒜苗炒豬肉 小黃瓜炒肉片 木耳炒肉絲 芹菜炒肉絲 韭菜花炒肉絲 蔥炒肉絲 炒肉絲|份（半盤）|serving (half plate)|0|I0300201:85 + E2400101:60 + M1100101:10 + P0700101:8 + N0100201:2
+四季豆炒肉絲|Green beans with shredded pork|四季豆炒肉 四季豆炒肉片 長豆炒肉絲|份（半盤）|serving (half plate)|0|I0300201:55 + H1000201:100 + M1100101:10 + P0700101:6
+木須肉|Moo shu pork|木樨肉 木須炒肉|份（半盤）|serving (half plate)|0|I0300201:65 + K0100102:50 + G0200201:30 + E30001:30 + M1100101:14 + P0700101:6
+炒三絲|Three-shred stir-fry|涼拌三絲 三絲|份（半盤）|serving (half plate)|0|E30001:70 + E02001:30 + R4700203:25 + M1100101:6
+炒三鮮|Stir-fried three delicacies|炒什錦海鮮 三鮮 炒海鮮|份（半盤）|serving (half plate)|0|J21009:50 + J35001:50 + J3500401:40 + E1500101:30 + M1100101:12 + P0700101:6
+洋蔥炒牛肉|Beef and onion stir-fry|炒牛肉 牛肉炒洋蔥 牛肉片炒洋蔥 熱炒|份（半盤）|serving (half plate)|0|I0110104:95 + E2400101:80 + M1100101:9 + P0700101:9 + N0100201:2
+番茄炒牛肉|Tomato beef stir-fry|番茄牛肉 番茄滑蛋牛肉|份（半盤）|serving (half plate)|0|I0110104:90 + E74001:90 + M1100101:9 + N0100201:4 + P0700101:6
+炒雞肉|Home-style chicken stir-fry|炒雞丁 炒雞肉片 蘑菇炒雞肉 蔥爆雞丁|份（半盤）|serving (half plate)|0|I0404501:95 + E2400101:50 + M1100101:7 + P0700101:8 + N0100201:2
+香菇燒雞|Braised chicken with vegetables|栗子燒雞 蔥燒雞 紅燒雞塊 紅燒雞 馬鈴薯燒雞 花雕燒雞|份（半盤）|serving (half plate)|0|I0404202:120 + G08001:30 + M1100101:5 + P0700101:14 + N0100201:6
+花雕雞|Huadiao wine chicken|花雕雞鍋 花雕醉雞煲|份|serving|0|I0404202:230 + M1100101:10 + =115,0.5,5,0,3:50 + P0700701:15 + N0100201:6 + E37002:40
+當歸豬腳|Angelica pork knuckle|當歸豬腳湯 藥膳豬腳 藥燉豬腳|份|serving|0|I0322101:135 + D2310101:4
+檸檬雞|Lemon chicken|檸檬雞片 西檸雞 泰式檸檬雞|份（半盤）|serving (half plate)|0|I0404501:110 + P1500201:22 + M1100101:15 + N0100201:14 + D38003:15
+高麗菜捲|Stuffed cabbage roll|番茄高麗菜捲 日式高麗菜捲 菜捲|捲|roll|0|E30001:60 + I03104:28 + E74001:20|2
+香菇鑲肉|Pork-stuffed mushrooms|大黃瓜鑲肉 黃瓜鑲肉 刺瓜鑲肉 高麗菜封肉|份|serving|0|I03104:70 + G08001:60 + B0320101:5 + P0700101:6
+高麗菜封|Braised whole cabbage (Hakka)|冬瓜封 客家封菜 滷高麗菜|份（半盤）|serving (half plate)|0|E30001:200 + I0308201:20 + P0700101:12 + N0100201:4
+絲瓜炒蛋|Loofah with egg|菜瓜炒蛋 絲瓜蛋|份（半盤）|serving (half plate)|0|E6800101:130 + K0100102:75 + M1100101:9
+玉米炒蛋|Corn with egg|玉米蛋 玉米滑蛋|份（半盤）|serving (half plate)|0|R1600101:70 + K0100102:80 + M1100101:8
+苦瓜炒蛋|Bitter melon with egg|山苦瓜炒蛋|份（半盤）|serving (half plate)|0|E6500101:100 + K0100102:80 + M1100101:10
+蝦仁炒蛋|Shrimp with egg|滑蛋蝦 蝦仁蛋 毛豆蝦仁蛋|份（半盤）|serving (half plate)|0|J21009:60 + K0100102:90 + M1100101:10
+吻仔魚煎蛋|Whitebait omelet|魩仔魚煎蛋 魩仔魚蛋 吻仔魚烘蛋|份（半盤）|serving (half plate)|0|J0400501:40 + K0100102:90 + M1100101:9
+刺蔥蛋|Prickly ash leaf omelet|刺蔥煎蛋 香椿煎蛋|份（半盤）|serving (half plate)|0|K0100102:110 + M1100101:9
+番茄炒豆腐|Tofu with tomato|番茄豆腐 茄汁豆腐|份（半盤）|serving (half plate)|0|R4700901:150 + E74001:80 + M1100101:7 + N0100201:3
+炒豆干|Stir-fried pressed tofu|芹菜炒豆干 毛豆炒豆干 韭菜炒豆干 辣炒豆干 青椒炒豆干|份（半盤）|serving (half plate)|0|R4700203:80 + E37002:50 + M1100101:7 + P0700101:7
+辣炒小魚乾豆干|Spicy dried fish with tofu|小魚乾豆干 小魚豆干 辣炒小魚乾 豆干小魚乾 辣椒小魚乾|份（半盤）|serving (half plate)|0|R4700203:70 + =330,66,0,6,0:15 + R7101301:8 + M1100101:7 + P0700101:6
+味噌鯖魚|Miso-simmered mackerel|鯖魚味噌煮 味噌煮鯖魚|份|serving|0|J0414803:58 + P1200101:12 + N0100201:6
+味噌鮭魚|Miso salmon|味噌烤魚 味噌燒魚|份|serving|0|J04024:105 + P1200101:12 + N0100201:4
+味噌豬|Miso pork|味噌烤豬肉 味噌豬肉 味噌豬排|份|serving|0|I0300301:120 + P1200101:15 + N0100201:5 + M1100101:3
+西京燒|Saikyo miso grilled fish|西京燒魚 味噌烤鱈魚 西京味噌魚|份|serving|0|J0415701:80 + P1200101:12 + N0100201:4
+豆瓣魚|Fish in spicy bean sauce|豆瓣燒魚 豆瓣鯉魚 川味豆瓣魚|份（半盤）|serving (half plate)|0|J04044:140 + M1100101:14 + P1004101:15 + N0100201:5 + B0320101:4
+蔥燒鯽魚|Scallion-braised crucian carp|蔥㸆鯽魚 鯽魚 紅燒鯽魚|份（半盤）|serving (half plate)|0|=120,18,0,5,0:110 + E23001:50 + M1100101:8 + P0700101:12 + N0100201:6
+紅燒虱目魚|Braised milkfish|滷虱目魚 醬燒虱目魚 滷虱目魚肚|份|serving|0|J0401101:140 + M1100101:4 + P0700101:12 + N0100201:6
+紅燒划水|Braised fish tail (Shanghai)|紅燒下巴 紅燒魚尾 划水|份（半盤）|serving (half plate)|0|=130,17,0,6.8,0:140 + M1100101:9 + P0700101:14 + N0100201:9
+燻魚|Shanghai smoked fish|上海燻魚 蘇式燻魚 江浙燻魚|份|serving|0|=130,17,0,6.8,0:85 + M1100101:10 + P0700101:10 + N0100201:9
+炒鱔糊|Shanghai eel in hot oil|響油鱔糊 清炒鱔糊|份（半盤）|serving (half plate)|0|J0403801:130 + M1100101:20 + P0700101:12 + N0100201:6 + B0320101:5
+西湖醋魚|West Lake vinegar fish|醋溜魚 醋溜魚片|份（半盤）|serving (half plate)|0|=113,17,0,5,0:150 + M1100101:6 + N0100201:14 + B0320101:7 + P0700101:10
+油爆蝦|Oil-blasted shrimp|上海油爆蝦 油爆河蝦|份（半盤）|serving (half plate)|0|J21009:110 + M1100101:12 + N0100201:7 + P0700101:8
+剁椒魚頭|Fish head with chopped chili|剁椒魚 蒸魚頭|份（半盤）|serving (half plate)|0|=130,16,0,7.3,0:150 + M1100101:9 + =40,1.5,7,0.8,3:30
+紅糟鰻|Fried eel in red yeast|紅糟鰻魚 炸紅糟鰻 馬祖紅糟鰻|份|serving|0|J0400201:90 + P1004301:12 + B0420101:18 + M1100101:9
+鮮蝦粉絲煲|Shrimp vermicelli clay pot|蝦仁粉絲煲 粉絲煲 沙茶粉絲煲|份（半盤）|serving (half plate)|0|J21009:90 + R4600201:35 + M1100101:10 + P0800301:8 + P1001701:5
+塔香蛋|Basil omelet|九層塔煎蛋 九層塔蛋 九層塔烘蛋|份（半盤）|serving (half plate)|0|K0100102:110 + M1100101:9
+麻油炒豬肉|Sesame oil pork stir-fry|麻油豬肉 麻油肉片 麻油松阪豬|份（半盤）|serving (half plate)|0|I0300101:110 + M1550101:13 + E1900103:5
+麻油豬肝|Pork liver in sesame oil|麻油炒豬肝 麻油煎豬肝|份（半盤）|serving (half plate)|0|I0320801:110 + M1550101:13 + E1900103:8 + =122,0,0,0,0:10
+紅燒羊肉|Braised lamb|紅燒羊肉塊 羊肉煲 紅燒羊腩|份（半盤）|serving (half plate)|0|I0200101:150 + M1100101:7 + P0700101:12 + N0100201:6 + E04001:50
+滷雞翅（家常）|Home-braised chicken wings|滷翅膀 紅燒雞翅 蒜香雞翅|支|piece|0|I04062:60 + P0700101:4 + N0100201:2|2
+鹹水鴨|Salted duck|鹽水鴨 鹽水鵝 南京板鴨 冰糖醬鴨 醬鴨|份|serving|100|=235,18.5,1.5,17,0.5
+藍帶豬排|Pork cordon bleu|起司豬排 藍帶起司豬排 爆漿起司豬排 cordon bleu|份|serving|0|I0304101:120 + L0500101:30 + R5100301:20 + P1500101:28 + K0100102:10 + M1100101:20
+奶油玉米|Butter corn|奶油烤玉米 奶油玉米粒 butter corn|份|serving|0|A0400301:130 + M0900201:10
+燒番麥|Taiwanese roasted corn with sauce|炭烤玉米 沙茶烤玉米 醬燒玉米 烤番麥|支|ear|0|=160,4.5,33,2,4:150 + P1001701:8 + P0700701:12 + N0100201:6
+玉子豆腐|Tamago tofu (egg tofu)|日式玉子豆腐 冷玉子豆腐|條|tube|130|R4701301|1
+胡麻豆腐|Sesame tofu|日式胡麻豆腐 芝麻豆腐|份|serving|0|=95,3,8,5.8,1:90 + P0700101:4
+紅燒茄子|Braised eggplant|醬燒茄子 茄子煲 炒茄子 蒜炒茄子|份（半盤）|serving (half plate)|0|E7300101:160 + M1100101:14 + P0700101:9 + N0100201:4
+地三鮮|Stir-fried potato eggplant and pepper|東北地三鮮|份（半盤）|serving (half plate)|0|B0700201:90 + E7300101:80 + E7500201:40 + M1100101:18 + P0700101:8 + N0100201:3 + B0320101:4
+扣三絲|Shredded ham and bamboo mold|扣三絲湯|份|serving|0|I04024:35 + R5100301:25 + E1500101:50 + R4700203:25 + M1100101:5
+桂花魚翅|Scrambled egg with vermicelli and crab|桂花炒魚翅 桂花炒粉絲 炒素翅|份（半盤）|serving (half plate)|0|K0100102:80 + R4600201:20 + E7700701:40 + M1100101:9
+水晶餚肉|Crystal pork terrine|鎮江餚肉 肴肉|份|serving|80|=205,20,1,13.4,0
+醃生肉|Indigenous cured raw pork|原住民醃生肉 醃豬肉 tmmyan|份|serving|50|=330,15,4,28.2,1
+炸昆蟲|Fried insects|蜂蛹 炸蟋蟀 蟋蟀 炸蜂蛹 炸蚱蜢 蠶蛹|份|serving|50|=400,28,14,25.8,2
+烤乳豬|Roast suckling pig|乳豬 烤小豬 lechon 菲式烤乳豬|份|serving|100|=360,21,1,30.2,1
+番茄燉牛腩|Tomato beef brisket stew|番茄牛腩 蘿蔔燉牛腩 蘿蔔牛腩 清燉牛腩|份（半盤）|serving (half plate)|0|I0100201:120 + E74001:100 + M1100101:5 + P0700101:9 + N0100201:4
+
+## 炒青菜、涼拌
+炒小白菜|Stir-fried baby bok choy|小白菜 炒青菜|份|serving|0|E3200602:150 + M1100101:8
+炒油菜|Stir-fried rape greens|蒜炒油菜 炒青菜|份|serving|0|E3201101:150 + M1100101:8
+炒莧菜|Stir-fried amaranth|蒜炒莧菜 吻仔魚炒莧菜 炒青菜 魩仔魚莧菜|份|serving|0|E4800101:150 + M1100101:9
+炒A菜|Stir-fried A-choy|蒜炒A菜 炒萵苣 炒青菜|份|serving|0|E5300101:150 + M1100101:9
+炒皇宮菜|Stir-fried Malabar spinach|炒青菜|份|serving|0|E5200101:150 + M1100101:8
+炒川七|Stir-fried Madeira vine|麻油川七 炒青菜|份|serving|0|E5200201:150 + M1550101:9
+炒紅鳳菜|Stir-fried okinawan spinach|麻油紅鳳菜 炒青菜|份|serving|0|E3400201:150 + M1550101:9
+炒韭菜花|Stir-fried garlic chive buds|韭菜花炒豆干 炒韭菜 炒韭黃|份|serving|0|E2600101:140 + M1100101:9
+炒芹菜|Stir-fried celery|炒西洋芹 炒青菜|份|serving|0|E37002:150 + M1100101:8
+炒甜豆|Stir-fried sugar snap peas|炒荷蘭豆 炒豌豆莢 蒜炒甜豆|份|serving|0|H1200401:130 + M1100101:8
+炒皇帝豆|Stir-fried lima beans|皇帝豆炒蝦仁 滷皇帝豆|份|serving|0|H0900201:100 + M1100101:7
+炒蘆筍|Stir-fried asparagus|蒜炒蘆筍 清炒蘆筍 蘆筍炒蝦仁|份|serving|0|E17002:140 + M1100101:8
+炒茭白筍|Stir-fried water bamboo|炒筊白筍 清炒茭白筍 筊白筍炒肉絲|份|serving|0|E1300101:150 + M1100101:8
+烤茭白筍|Grilled water bamboo|烤筊白筍 水煮茭白筍|支|piece|60|E1300101|3
+炒玉米筍|Stir-fried baby corn|清炒玉米筍|份|serving|0|E1300201:130 + M1100101:8
+炒玉米|Stir-fried corn kernels|炒玉米粒 炒三色豆 玉米炒火腿|份|serving|0|R1600101:110 + M1100101:7
+炒佛手瓜|Stir-fried chayote|炒大黃瓜 炒黃瓜 炒櫛瓜 香煎櫛瓜 炒刺瓜|份|serving|0|E6600101:150 + M1100101:8
+炒冬瓜|Braised winter melon|滷冬瓜 紅燒冬瓜 蝦米冬瓜|份|serving|0|E62001:180 + M1100101:7 + P0700101:6
+炒南瓜|Stir-fried pumpkin|清炒南瓜 塔香南瓜 蒜炒南瓜|份|serving|0|E63001:140 + M1100101:7
+炒牛蒡|Stir-fried burdock|牛蒡絲 金平牛蒡 炒牛蒡絲 涼拌牛蒡 kinpira gobo|份|serving|0|E0100101:80 + E02001:20 + M1550101:5 + N0100201:4 + P0700101:6
+炒紅蘿蔔|Stir-fried carrots|炒胡蘿蔔 炒紅蘿蔔絲 紅蘿蔔炒肉絲|份|serving|0|E02001:120 + M1100101:7
+炒甜椒|Stir-fried bell peppers|炒彩椒 炒青椒|份|serving|0|E7500201:130 + M1100101:8
+炒香菇|Stir-fried shiitake|炒金針菇 炒洋菇 炒杏鮑菇 奶油炒菇 炒秀珍菇|份|serving|0|G08001:130 + M1100101:8
+滷香菇|Braised shiitake|紅燒香菇 滷菇|份|serving|0|G08001:100 + P0700101:8 + N0100201:4 + M1100101:2
+炒海帶|Stir-fried kelp|炒海帶絲 炒海龍 海茸 海龍 炒海茸 涼拌海茸 涼拌海龍|份|serving|0|F0700102:110 + M1100101:5 + P0700101:5
+滷海帶結|Braised kelp knots|海帶結 滷海帶捲|份|serving|0|F0700104:100 + P0700101:7 + N0100201:2 + M1550101:2
+炒酸菜|Stir-fried pickled mustard greens|酸菜 牛肉麵酸菜|份|serving|0|R4401401:60 + M1100101:5 + N0100201:4
+炒雪裡紅|Stir-fried salted mustard greens|雪裡紅炒肉末 雪菜炒肉末 雪菜肉末|份（半盤）|serving (half plate)|0|=25,2.2,4.5,0.4,1:90 + I03104:35 + M1100101:7
+炒高麗菜乾|Stir-fried dried cabbage|高麗菜乾炒肉|份|serving|0|R4401001:12 + I0308201:12 + M1100101:4
+高麗菜乾滷肉|Braised pork with dried cabbage|高麗菜乾控肉 高麗菜乾燉肉 滷肉 控肉|份|serving|0|I0308201:90 + R4401001:15 + P0700101:10 + N0100201:6 + M1100101:3
+炒花椰菜|Stir-fried cauliflower|炒白花菜 清炒花椰菜 炒花菜|份|serving|0|E5800101:150 + M1100101:8
+花椰菜飯|Cauliflower rice|花椰菜米 椰菜花飯 白花椰菜米 低醣飯 cauliflower rice|碗|bowl|200|E5800101
+燙花椰菜|Boiled broccoli or cauliflower|水煮花椰菜 燙青花菜 水煮青花菜|份|serving|0|E5800402:120
+烤蔬菜|Roasted vegetables|綜合烤蔬菜 綜合蔬菜 溫蔬菜 烤時蔬 grilled vegetables 溫沙拉|份|serving|0|E5800402:50 + E63001:40 + E7500201:40 + G13002:40 + M2700101:5
+藤心|Rattan heart|黃藤心 炒藤心|份|serving|0|=22,3,4.5,0.2,1:100 + M1100101:3
+半天花|Areca palm flower|檳榔花 炒半天花 半天筍 炒半天筍 檳榔心|份|serving|0|E2000101:130 + M1100101:8
+涼拌秋葵|Chilled okra|秋葵沙拉 燙秋葵|份|serving|0|E7600101:100 + P0700701:8 + M1550101:0.5
+涼拌四季豆|Chilled green beans|涼拌長豆|份|serving|0|H1000201:100 + M1550101:4
+涼拌菜心|Pickled celtuce stem|菜心 大菜心 醃菜心 炒菜心 萵苣筍|份|serving|0|=18,1.1,3.7,0.1,1.5:110 + M1550101:3 + N0100201:2
+涼拌粉皮|Chilled mung bean sheets|粉皮 涼拌涼粉 涼粉 雞絲粉皮|份|serving|0|=85,0.1,21,0,0:120 + P1000901:7 + P0700101:6 + N0100201:2
+漬物|Japanese pickles|醃漬小菜 日式醃蘿蔔 黃蘿蔔 醃黃瓜 tsukemono 醃嫩薑 醃蘿蔔|份|serving|30|=45,0.8,10.5,0.1,8
+鹹蜆仔|Soy-marinated clams|醃蜆仔 醬油蜆仔 鹹蛤蜊 醃蛤仔|份|serving|0|J3100801:55 + P0700101:12 + N0100201:3
+蚵乾|Dried oysters|蚵仔乾 牡蠣乾|份|serving|20|=330,46,24,6,0
+蒜香毛豆|Garlic pepper edamame|胡椒毛豆 黑胡椒毛豆 毛豆沙拉 涼拌毛豆 烤毛豆|份|serving|0|H1100101:80 + M1550101:3
+清粥小菜|Plain congee with side dishes|清粥配小菜 稀飯配小菜|份|serving|0|A05002:45 + R4700203:30 + K0100102:50 + M1100101:9 + E30001:80 + R4401201:5
+## 冰品、甜湯
+蜜豆冰|Mixed bean shaved ice|台中蜜豆冰 剉冰 刨冰|碗|bowl|0|N0100401:30 + H0405101:15 + =62,0.6,15,0.2,12:120 + Q2100101:60|1|加料=
+月見冰|Shaved ice with egg yolk|雞蛋牛奶冰 月見剉冰 剉冰|碗|bowl|0|N0100401:30 + H0405101:15 + K0108102:17 + L0400201:20|1|加料=
+泡泡冰|Keelung smooth shaved ice|基隆泡泡冰 花生泡泡冰 綿綿冰|碗|bowl|250|=130,2.2,25,2.4,22
+綠豆蒜|Hulled mung bean sweet soup|車城綠豆蒜 恆春綠豆蒜 綠豆蒜冰|碗|bowl|0|H0705102:40 + N0100401:26 + B0420101:8
+豆花湯圓|Tofu pudding with rice balls|湯圓豆花|碗|bowl|0|Q2104201:250 + A0520401:28 + N0100201:28
+鳳梨冰|Pineapple shaved ice|酸甘甜鳳梨冰 李鹹冰 烏梅冰 楊桃冰 古早味鳳梨冰 剉冰 酸梅冰|碗|bowl|0|=95,0.4,23.5,0.1,21:130 + N0100201:20
+情人果冰|Green mango ice|土芒果冰 情人果冰沙 芒果青冰|碗|bowl|0|=95,0.4,24,0.1,22:140 + N0100201:17
+仙人掌冰|Cactus fruit ice (Penghu)|澎湖仙人掌冰|球|scoop|60|=110,0.5,26,0.6,22|1
+石花凍|Agar jelly drink|石花菜 石花凍飲 石花|杯|cup|0|=5,0.2,1.2,0,0:200 + N0100201:20
+布丁冰|Pudding popsicle|雞蛋冰 雞蛋冰棒 布丁雪糕|支|stick|80|=150,2.8,23,5.3,19
+雪派|Ice cream mochi pie|小美雪派 冰淇淋派|個|piece|60|=235,3.2,31,11,21
+杯裝冰淇淋|Ice cream cup|小美冰淇淋 杜老爺冰淇淋 超商冰淇淋 ice cream cup|杯|cup|90|=180,2.8,24,8.1,19
+抹茶冰淇淋|Matcha ice cream|抹茶霜淇淋 冰淇淋 green tea ice cream|球|scoop|60|=195,3.2,22,10.5,18|1
+椰子冰淇淋|Coconut ice cream|泰式椰子冰淇淋 冰淇淋|球|scoop|60|=205,2.4,21,12.5,17|1
+土耳其冰淇淋|Turkish ice cream|土耳其冰淇淋甜筒 dondurma|份|serving|100|=205,3.5,27,9.2,21
+阿芙佳朵|Affogato|阿法奇朵 冰淇淋咖啡 affogato|杯|cup|0|Q2200201:75 + O0700101:30
+抹茶聖代|Matcha parfait|抹茶百匯 芭菲 日式聖代 parfait|杯|cup|0|Q2200201:90 + M0900301:15 + H0405101:8 + N0100201:9 + R4100101:25 + Q0900301:15
+冰淇淋鯛魚燒|Taiyaki with soft serve|霜淇淋鯛魚燒 鯛魚燒冰淇淋|個|piece|0|=225,5,43,3.3,18:80 + Q2200201:80
+珍多冰|Chendol|煎蕊 摩摩喳喳冰 cendol|碗|bowl|0|P0201101:70 + N0100401:25 + R1100601:35 + H0405101:8
+哈囉哈囉|Halo-halo|菲律賓剉冰 halo halo|碗|bowl|0|Q2200201:50 + L0400101:50 + N0100201:24 + H0405101:12 + Q2102301:45 + =70,0,17,0,14:40
+香蕉船|Banana split|香蕉聖代 banana split|份|serving|0|D08001:100 + Q2200201:150 + =340,2,0,39.1,3.2:20 + P1300201:20 + R7101301:6
+臘八粥|Laba porridge|臘八八寶粥 八寶甜粥|碗|bowl|0|A05005:25 + H0405101:10 + D2310101:8 + C1705101:8 + N0100201:14
+白木耳露|Snow fungus drink|銀耳露 銀耳飲 白木耳飲 木耳露|瓶|bottle|280|=30,0.2,7.3,0,5
+蓮藕茶|Lotus root tea|藕茶 蓮藕粉茶 藕粉|杯|cup|0|B0920101:25 + N0100201:16
+黑芝麻糊沖泡包|Instant black sesame paste|芝麻糊沖泡包 芝麻糊即溶包|包|packet|30|R8100901
+杏仁粉沖泡包|Instant apricot kernel powder|杏仁霜 杏仁粉 杏仁茶粉|包|packet|25|R7100201
+雙皮奶|Double-skin milk pudding|港式雙皮奶 順德雙皮奶|碗|bowl|0|L01021:200 + K0106102:35 + N0100201:14
+薑汁撞奶|Ginger milk curd|薑撞奶 薑汁燉奶|碗|bowl|0|L01021:220 + N0100201:14 + E1900103:8
+核桃糊|Walnut sweet soup|合桃糊 核桃露（甜湯）|碗|bowl|0|=660,15,14,65,2.5:22 + A0520201:18 + N0100201:20
+椰汁芋圓西米|Coconut sago with fruit|椰奶西米露 水果西米露 椰汁水果撈|碗|bowl|0|P0201101:50 + R4100501:22 + N0100201:20 + =55,0.6,13,0.3,10:80
+
+## 蛋糕、麵包、西點
+糰子|Dango|御手洗糰子 三色糰子 醬油糰子 日式糰子 花見糰子 dango|串|skewer|75|=190,3,43,0.5,11|1
+蕨餅|Warabi mochi|蕨餅黃豆粉 黑糖蕨餅 warabimochi|份|serving|100|=170,2.6,37,1.6,18
+生銅鑼燒|Cream-filled dorayaki|鮮奶油銅鑼燒 生乳銅鑼燒|個|piece|80|=290,5.5,40,12,24
+生甜甜圈|Nama donut (soft filled)|鮮奶油甜甜圈 爆餡甜甜圈 生乳甜甜圈|個|piece|80|=330,6,38,17,15
+可頌甜甜圈|Cronut|可頌圈 cronut|個|piece|80|=400,5.5,41,23.8,17
+生乳包|Fresh cream bun|爆餡生乳包 鮮奶油麵包 生奶油麵包|個|bun|95|=315,6,35,16.8,14
+明太子法國麵包|Mentaiko baguette|明太子法國 明太子麵包 法國麵包|個|piece|110|=310,8.5,40,12.9,2
+蘋果麵包|Apple bread|復古蘋果麵包 蘋果餡麵包|個|bun|90|=290,7.5,51,6.2,15
+巧巴達|Ciabatta|拖鞋麵包 巧巴達麵包 ciabatta|個|piece|90|=265,8.8,49,3.7,1.5
+布里歐|Brioche|布里歐麵包 布里歐修 奶油布里歐 brioche|個|piece|60|=355,8.5,46,15.2,10
+肉鬆蛋糕|Pork floss sponge cake|肉鬆小貝 鹹肉鬆蛋糕|個|piece|80|=355,8.5,36,19.7,14
+抹茶蛋糕|Matcha cake|抹茶千層 抹茶捲 抹茶慕斯 抹茶巴斯克|片|slice|100|=315,5.5,33,18,22
+紅絲絨蛋糕|Red velvet cake|紅絲絨 red velvet cake|片|slice|110|=350,4.3,41,18.8,29
+蒙布朗|Mont Blanc|栗子蛋糕 栗子蒙布朗 栗子塔 mont blanc|個|piece|110|=320,3.8,39,16.5,27
+波士頓派|Boston cream pie|波士頓蛋糕 鮮奶油波士頓派|片|slice|90|=285,5.5,28,16.8,17
+伯爵茶蛋糕|Earl Grey cake|伯爵蛋糕 紅茶蛋糕 伯爵戚風|片|slice|90|=310,5.5,34,16.9,21
+冰淇淋蛋糕|Ice cream cake|冰淇淋生日蛋糕|片|slice|110|=255,3.6,30,13.4,23
+歐培拉|Opera cake|歌劇院蛋糕 歐貝拉 opera cake|片|slice|85|=415,5.6,38,27,29
+達克瓦茲|Dacquoise|達可瓦茲 dacquoise|個|piece|40|=450,8.8,43,27,34
+布雪|Bouchee sponge sandwich|布雪蛋糕 bouchee|個|piece|35|=390,5.5,47,20,28
+乳酪塔|Cheese tart|起司塔 半熟乳酪塔 北海道起司塔 cheese tart|個|piece|65|=355,6.8,29,23.5,14
+佛羅倫汀|Florentine almond bar|佛羅倫汀焦糖杏仁 焦糖杏仁餅 florentine|片|piece|25|=510,8.5,50,31,29|1
+史多倫|Stollen|德國聖誕麵包 史多倫麵包 stollen|片|slice|50|=385,6.5,52,16.8,27
+潘娜朵妮|Panettone|義大利聖誕麵包 義式水果麵包 潘妮朵尼 panettone|片|slice|80|=360,7,51,14.2,24
+國王派|Galette des rois|國王餅 杏仁派 galette des rois|片|slice|100|=425,7,40,26.3,16
+南瓜派|Pumpkin pie|南瓜塔 pumpkin pie|片|slice|130|=235,4.4,30,10.8,17
+核桃派|Pecan pie|胡桃派 核桃塔 夏威夷豆塔 堅果塔 pecan pie|片|slice|100|=440,5.5,52,23.4,30
+薑餅|Gingerbread cookie|薑餅人 薑餅屋 gingerbread|片|piece|25|=410,5.8,71,11.4,33|1
+抹茶布丁|Matcha pudding|抹茶奶酪 紅茶布丁|個|piece|110|=130,3.6,16.5,5.5,14.5
+東京芭娜娜|Tokyo Banana cake|東京香蕉 香蕉蛋糕捲 tokyo banana|個|piece|32|=310,4.2,45,12.5,28|1
+甜甜圈球|Donut holes|迷你甜甜圈 donut holes|顆|piece|15|=410,5.5,49,21.3,20|4
+貝涅餅|Beignet|法式甜甜圈 beignet|個|piece|50|=370,6,46,18,14|2
+咖哩麵包|Curry bread|日式咖哩麵包 炸咖哩麵包 kare pan|個|bun|110|=290,6.6,33,14.6,4
+格仔餅|Hong Kong peanut butter waffle|港式格仔餅 花生格仔餅|份|serving|0|=280,6.5,45,8.2,12:110 + P1300901:10 + M0900201:3 + L0400201:6
+吉拿棒|Churros|西班牙油條 吉拿圈 吉拿果 churros|支|stick|50|=400,4.8,49,20.5,15|1
+巴克拉瓦|Baklava|土耳其果仁蜜餅 果仁千層酥 baklava|塊|piece|45|=430,6.5,43,25.8,28|1
+斑蘭蛋糕|Pandan chiffon cake|班蘭蛋糕 香蘭蛋糕 pandan cake|片|slice|65|=310,6,41,13.5,24
+千層糕（印尼）|Indonesian layer cake|印尼千層糕 九層蛋糕 kue lapis legit|片|slice|45|=440,6.5,40,28.2,25
+泰式香蕉煎餅|Thai banana roti|香蕉煎餅 泰式煎餅 banana roti|份|serving|0|=325,6.8,45,13,3:85 + D08001:60 + L0400201:18 + M1100101:4
+炸香蕉|Banana fritters|炸香蕉餅 印尼炸香蕉 香蕉春捲 pisang goreng turon|份|serving|0|D08001:110 + A0320301:22 + M1100101:9 + N0100201:6
+焦糖布丁（菲式）|Leche flan|菲律賓布丁 leche flan|份|serving|90|=275,7,38,10.5,36
+起司蛋糕（紐約）|New York cheesecake|紐約起司蛋糕 紐約乳酪蛋糕 重乳酪蛋糕 new york cheesecake|片|slice|125|=330,6,26,22.5,20
+鮮奶油蛋糕|Whipped cream cake|水果鮮奶油蛋糕 草莓鮮奶油蛋糕 草莓蛋糕 shortcake|片|slice|100|=275,4.5,30,15.3,20
+檸檬蛋糕|Lemon cake|檸檬磅蛋糕 檸檬小蛋糕 lemon cake|個|piece|60|=385,5,50,18.5,33
+糯米糍|Peanut coconut mochi ball|椰子麻糬 椰絲麻糬 雪媚娘 冰皮麻糬|個|piece|50|=270,3.8,44,8.8,20|1
+車輪餅（花生）|Peanut wheel cake|花生車輪餅 花生紅豆餅 紅豆餅 今川燒|個|piece|90|=275,7,41,9.3,18
+車輪餅（芝麻）|Black sesame wheel cake|芝麻車輪餅 芝麻紅豆餅 紅豆餅 今川燒|個|piece|90|=275,6,42,9.2,19
+鮮奶油鬆餅|Waffle with ice cream|冰淇淋鬆餅 水果鬆餅 比利時鬆餅冰淇淋|份|serving|0|=310,7,45,11.5,14:110 + Q2200201:60 + M0900301:20 + N0600101:15
+雞蛋糕（造型）|Custard-filled castella|爆漿雞蛋糕 奶油雞蛋糕|個|piece|35|=290,6.5,42,10.5,20|4
+
+## 餅乾、糖果、零食
+巧克力派|Chocolate marshmallow pie|好麗友巧克力派 巧克力夾心派 choco pie|個|piece|35|=435,4.5,67,16.5,34|1
+孔雀餅乾|Peacock biscuits|孔雀香酥脆 孔雀捲心餅 香酥餅乾|份|serving|30|=495,6,66,23,22
+燕麥餅乾|Oat cookies|燕麥巧克力餅乾 燕麥葡萄餅乾 oatmeal cookie|份|serving|30|=465,6.5,66,19.5,25
+蔓越莓餅乾|Cranberry cookies|手工餅乾 蔓越莓曲奇 杏仁餅乾 cranberry cookie|份|serving|30|=495,5.6,62,24.8,25
+馬林糖|Meringue cookies|蛋白霜 蛋白糖 蛋白餅 meringue|份|serving|20|=385,5,91,0.1,88
+小熊餅乾|Chocolate-filled bear biscuits|小熊巧克力餅乾 樂天小熊餅乾 帆船餅乾 koala|盒|box|37|=525,5.8,62,28.2,28
+小泡芙|Mini cream puff snack|泡芙餅乾 義美小泡芙|盒|box|57|=545,7,54,33.5,25
+米餅|Rice cake|糙米餅 米香餅乾 無油米餅 rice cake rice crackers|份|serving|18|=385,7.8,82,2.8,1
+寶寶米餅|Baby rice crackers|幼兒米餅 米菓（寶寶） 寶寶泡芙|份|serving|8|=388,6.8,86,1.9,8
+旺仔小饅頭|Mini egg biscuits|小饅頭餅乾 蛋酥小饅頭 幼兒小饅頭|份|serving|20|=392,3.5,88,2.9,30
+鍋巴|Crispy rice crust|鍋巴零食 香辣鍋巴 小米鍋巴|份|serving|30|=490,6.5,63,23.6,3
+香蕉片|Banana chips|香蕉脆片 香蕉乾 banana chips|份|serving|30|=515,2.2,59,31.5,30
+椰子脆片|Coconut chips|烤椰子片 椰子餅乾 coconut chips|份|serving|25|=560,4.5,45,40,28
+草莓乾|Dried strawberries|草莓果乾 藍莓乾|份|serving|25|=320,1,78,0.6,65
+蒟蒻乾|Konjac jerky|蒟蒻條零食 魔芋爽 素牛肉乾 素肉乾 蒟蒻干|份|serving|30|=165,3,30,3.8,12
+雞肉乾|Chicken jerky|雞胸肉乾 雞肉條 舒肥雞胸肉乾 chicken jerky 雞胸肉條|份|serving|30|=315,50,18,4.8,15
+起司脆餅|Baked cheese crisps|起司脆片 乳酪脆片 cheese crisps|份|serving|20|=540,38,5,41,1
+柿種|Kaki no tane rice crackers|柿之種 柿種米果 花生米果 日式米果|份|serving|30|=460,14,62,17.4,6
+烤黃豆|Roasted soybeans|烤鷹嘴豆 酥脆鷹嘴豆 黃豆零食 豆類零食|份|serving|30|=440,30,38,18.6,7
+高蛋白餅乾|Protein cookie|蛋白餅乾 高纖蛋白餅乾 protein cookie|份|serving|30|=430,24,48,15.8,14
+奶油酥條|Butter puff sticks|千層酥條 酥條 糖酥條|份|serving|30|=525,6.5,58,29.7,20
+乳加巧克力|Nougat chocolate bar|77乳加 七七乳加 七七乳加巧克力|條|bar|28|=490,7.5,61,24,45
+健達巧克力|Kinder milk chocolate bar|健達繽紛樂 健達 健達奇趣蛋 kinder 健達出奇蛋|條|bar|21|=565,8.6,52,35.5,51|1
+雷神巧克力|Black Thunder chocolate bar|雷神|條|bar|20|=545,6.2,62,30.3,38|1
+巧克力球|Chocolate malt or peanut balls|77巧克力球 明治巧克力球 麥麗素|份|serving|30|=525,7.5,60,28.5,50
+酒心巧克力|Liquor-filled chocolate|酒糖巧克力 威士忌巧克力 松露巧克力|顆|piece|12|=480,4.5,55,22,48|2
+健素糖|Yeast candy tablets|酵母糖 巧克力健素糖 啤酒酵母|顆|piece|2|Q6800201|5
+羅漢果糖|Herbal candy|枇杷糖 潤喉糖 羅漢果喉糖|顆|piece|4|Q6400301|1
+橄欖|Preserved olive|甘草橄欖 醃橄欖 台灣橄欖 鹹橄欖|份|serving|20|=175,1.5,42,0.5,34
+烏梅|Smoked dried plum|烏梅乾 無籽烏梅 化核梅|顆|piece|6|=245,1.8,59,0.6,48|2
+海苔捲餅乾|Seaweed roll snack|海苔捲 海苔脆片 小老闆海苔|份|serving|15|=500,20,45,26.7,8
+糙米香|Puffed grain bar|五穀米香 燕麥棒米香|條|bar|25|=400,6.5,80,6,28|1
+鹹餅乾棒|Salted pretzel sticks|蝴蝶餅零食 椒鹽脆餅 pretzels|份|serving|30|=385,9.5,79,3.5,3
+## 飲料
+紅豆奶茶|Red bean milk tea|紅豆鮮奶茶 奶茶 手搖|大杯|large|700|P1400201:42 + H0505101:22|1|甜度=半糖; 加料=
+芋圓奶茶|Taro ball milk tea|芋圓鮮奶茶 奶茶 手搖|大杯|large|700|P1400201:45 + R4100101:80|1|甜度=半糖; 加料=
+芋泥波波鮮奶|Taro paste milk with pearls|芋泥波波 芋泥鮮奶 芋泥波波奶茶 芋泥奶茶 手搖|大杯|large|700|L01021:280 + B0500101:80 + N0100201:12 + R4100201:30|1|甜度=無糖; 加料=
+紅茶加珍珠|Black tea with tapioca pearls|珍珠紅茶 波霸紅茶 珍珠綠茶 手搖|大杯|large|700|R4100201:35 + N0100201:3|1|甜度=半糖; 加料=
+生椰拿鐵|Coconut milk latte|椰奶拿鐵 椰子拿鐵 生椰咖啡 coconut latte|杯|cup|400|=48,0.5,4.6,3.1,3.6
+馬薩拉奶茶|Masala chai|印度奶茶 印度香料奶茶 香料奶茶 chai masala tea chai latte|杯|cup|300|L01021:150 + N0100201:12
+拉茶|Teh tarik|馬來西亞拉茶 印度拉茶 南洋拉茶 teh tarik|杯|cup|300|L0400201:35 + L0400101:40 + N0100201:6
+泰式紅茶|Thai iced tea|泰式檸檬紅茶 泰式冰茶 泰茶|杯|cup|450|=42,0.3,9.3,0.4,9
+凍檸茶|Hong Kong iced lemon tea|港式檸檬茶 冰檸檬茶 暴打檸檬茶 港式凍檸茶|杯|cup|400|N0100201:32 + D38003:20
+美祿|Milo (one sachet)|美祿沖泡包 阿華田沖泡包 阿華田粉 麥芽飲沖泡包 milo ovaltine|包|packet|33|=405,8.5,70,10,45
+可可沖泡包|Instant cocoa packet|巧克力沖泡包 熱可可 熱巧克力 沖泡可可 hot chocolate|包|packet|30|=400,6,76,8,60
+即溶咖啡|Instant black coffee|即溶黑咖啡 黑咖啡粉 咖啡粉 instant coffee|杯|cup|200|=2,0.1,0.4,0,0
+防彈咖啡|Bulletproof coffee|生酮咖啡 奶油咖啡 bulletproof coffee|杯|cup|0|O0700101:300 + M0900201:15 + =862,0,0,100,0:14
+蜂蜜水|Honey water|蜂蜜檸檬水 熱蜂蜜水 蜜茶|杯|cup|300|N0700201:20
+無糖檸檬水|Lemon water (unsweetened)|檸檬水 檸檬片水 lemon water|杯|cup|300|D3830102:12
+紅豆水|Red bean water (unsweetened)|紅豆薏仁水 薏仁水 黑豆水 紅豆茶 薏仁茶|瓶|bottle|500|=2,0.1,0.4,0,0
+牛蒡茶|Herbal tea (unsweetened)|枸杞茶 玉米鬚茶 玄米茶 人參茶 黑豆茶 蕎麥茶 決明子茶 紅棗枸杞茶 花茶 薄荷茶 薑茶（無糖）|杯|cup|400|=1.5,0.1,0.3,0,0
+冬瓜茶磚|Winter melon tea brick|冬瓜糖磚 冬瓜磚|份|serving|30|N0900101
+苦茶|Bitter herbal tea|涼茶 二十四味 百草茶 苦草茶 養肝茶|杯|cup|350|=6,0.1,1.4,0,1
+青汁|Green juice powder (aojiru)|大麥若葉 青汁粉 小麥草 aojiru|包|packet|6|=300,16,52,3.2,8
+紫米漿|Purple rice milk|紫米飲 紫米奶 黑糯米漿 紫米燕麥漿|杯|cup|350|=62,1.3,12.6,0.7,5.5
+芒果汁|Mango juice drink|芒果果汁 芒果多 芒果飲料 芒果綜合果汁|瓶|bottle|290|=48,0.1,11.9,0,11.3
+百香果汁|Passion fruit juice|百香果原汁 果汁|杯|cup|400|D0430101:60 + N0100201:32
+桑葚汁|Mulberry juice|桑椹汁 桑葚醋 果汁|杯|cup|350|=48,0.3,11.8,0,11
+苦瓜汁|Bitter melon juice|蜂蜜苦瓜汁 白玉苦瓜汁|杯|cup|350|E6500101:120 + N0700201:35
+蘆筍汁|Asparagus juice drink|津津蘆筍汁 蘆筍茶|罐|can|245|=37,0.2,9,0,8.8
+奇異果汁|Kiwi juice|橘子汁 橘子蘇打 火龍果汁 果汁|杯|cup|400|=45,0.4,11,0.1,9.5
+維他露P|Vitalon P soda|維他露 汽水|罐|can|330|=41,0,10.2,0,10.2
+蜜豆奶|Sweet flavored soy milk|統一蜜豆奶 麥芽豆奶 雞蛋蜜豆奶|包|carton|250|=50,1.7,8.1,1.2,7.2
+核桃露|Walnut drink|堅果飲 堅果奶 核桃飲 腰果奶 榛果奶 開心果奶|罐|can|240|=54,1,7.5,2.2,6.2
+燕麥飲|Oat drink (sweetened)|穀物飲 全穀飲 十六穀飲 薏仁燕麥飲|瓶|bottle|290|=52,1.1,9.8,0.9,5
+蛋酒|Eggnog|日式蛋酒 蛋蜜汁 eggnog|杯|cup|0|K0100102:50 + =115,0.5,5,0,3:80 + N0100201:15
+仙楂茶|Hawthorn tea|山楂茶 洛神山楂茶 山楂飲|杯|cup|400|=28,0.1,6.9,0,6.5
+克菲爾|Kefir|克菲爾優格 克弗爾 開菲爾 kefir|杯|cup|200|=60,3.4,4.6,3.2,4.4
+康普茶|Kombucha|紅茶菌 發酵茶 kombucha|瓶|bottle|330|=20,0,4.8,0,4.2
+保久乳|UHT whole milk|保久牛奶 全脂保久乳|包|carton|200|=63,3.1,4.8,3.5,4.8
+羊奶（低脂）|Low-fat goat milk|低脂羊乳 脫脂羊奶|瓶|bottle|200|=46,3.2,4.9,1.5,4.8
+燕窩飲|Bird's nest drink|燕窩 冰糖燕窩 即飲燕窩|瓶|bottle|75|=55,0.6,13,0,12
+滴雞精|Drip chicken essence|雞湯精 滴雞湯 田原香|包|pouch|60|=52,11.5,0.9,0.2,0
+蜆精|Clam essence|黃金蜆精 蜆錠|瓶|bottle|60|=35,5,3.6,0.1,1
+
+## 酒
+琴酒|Gin|烈酒 酒 gin|杯|shot|45|=224,0,0,0,0
+蘭姆酒|Rum|烈酒 酒 rum|杯|shot|45|=224,0,0,0,0
+龍舌蘭|Tequila|龍舌蘭酒 烈酒 酒 tequila shot|杯|shot|45|=224,0,0,0,0
+內格羅尼|Negroni|調酒 雞尾酒 酒 negroni|杯|glass|90|=224,0,0,0,0:30 + =145,0,13,0,13:30 + =245,0,30,0,30:30
+古典雞尾酒|Old fashioned|經典調酒 威士忌調酒 調酒 酒 old fashioned|杯|glass|80|=250,0,0.1,0,0:60 + N0100201:4
+馬丁尼|Martini|琴酒馬丁尼 伏特加馬丁尼 調酒 酒 martini|杯|glass|75|=224,0,0,0,0:65 + =110,0,3,0,2:10
+柯夢波丹|Cosmopolitan|調酒 酒 cosmopolitan|杯|glass|110|=224,0,0,0,0:45 + =320,0,30,0,30:15 + =50,0,12.5,0,12.5:35
+曼哈頓|Manhattan|調酒 酒 manhattan|杯|glass|90|=250,0,0.1,0,0:55 + =145,0,13,0,13:22
+血腥瑪麗|Bloody Mary|番茄調酒 調酒 酒 bloody mary|杯|glass|230|=224,0,0,0,0:45 + =18,0.8,3.9,0.1,3:150
+鳳梨可樂達|Pina colada|椰林風情 調酒 酒 pina colada|杯|glass|300|=224,0,0,0,0:50 + P0201101:45 + =52,0.3,13,0.1,11:120 + N0100201:15
+白色俄羅斯|White Russian|黑色俄羅斯 咖啡調酒 調酒 酒 white russian|杯|glass|130|=224,0,0,0,0:45 + =310,0,40,0,40:22 + M0900301:25
+威士忌酸酒|Whiskey sour|威士忌沙瓦 調酒 酒 whiskey sour|杯|glass|120|=250,0,0.1,0,0:50 + N0100201:12 + D3830102:22
+神風特攻隊|Kamikaze shot|shot 調酒 酒 kamikaze|杯|glass|90|=224,0,0,0,0:40 + =320,0,30,0,30:18 + D3830102:18
+藍色夏威夷|Blue Hawaii|藍色珊瑚礁 調酒 酒 blue hawaii|杯|glass|280|=224,0,0,0,0:45 + =320,0,30,0,30:15 + =52,0.3,13,0.1,11:100 + N0100201:6
+龍舌蘭日出|Tequila sunrise|調酒 酒 tequila sunrise|杯|glass|230|=224,0,0,0,0:45 + =45,0.6,10.4,0.2,8.5:130 + N0100201:9
+自由古巴|Rum and coke|蘭姆可樂 威士忌可樂 可樂調酒 調酒 酒 cuba libre jack and coke whiskey coke|杯|glass|220|=224,0,0,0,0:45 + =42,0,10.6,0,10.6:170
+橙光調酒|Aperol spritz|氣泡調酒 調酒 酒 aperol spritz|杯|glass|200|=145,0,20,0,20:55 + =75,0.1,2.5,0,1.2:85
+莫斯科騾子|Moscow mule|薑汁調酒 調酒 酒 moscow mule|杯|glass|220|=224,0,0,0,0:45 + =38,0,9.5,0,9.5:150 + D3830102:12
+含羞草|Mimosa|香檳柳橙汁 調酒 酒 mimosa|杯|glass|150|=75,0.1,2.5,0,1.2:80 + =45,0.6,10.4,0.2,8.5:70
+黛綺莉|Daiquiri|調酒 酒 daiquiri|杯|glass|120|=224,0,0,0,0:52 + N0100201:12 + D3830102:22
+桑格利亞|Sangria|西班牙水果酒 水果紅酒 紅酒水果酒 酒 sangria|杯|glass|220|=93,0.1,2.5,0,0.5:130 + =48,0.2,12,0,11:80 + N0100201:4
+熱紅酒|Mulled wine|香料熱紅酒 酒 mulled wine|杯|glass|180|=93,0.1,2.5,0,0.5:150 + N0100201:12
+蘋果酒|Hard cider|西打酒 水果啤酒 氣泡蘋果酒 酒 hard cider|罐|bottle|330|=46,0,4.5,0,4
+粉紅酒|Rose wine|玫瑰紅酒 粉紅葡萄酒 酒 rose wine|杯|glass|120|=83,0.1,3.8,0,2
+柚子酒|Yuzu wine|水果利口酒 荔枝酒 桃子酒 酒 yuzushu|杯|glass|90|=130,0.1,15,0,13
+野格炸彈|Jagerbomb|野格 能量調酒 調酒 酒 jagerbomb|杯|glass|180|=250,0,24,0,24:40 + =46,0.4,11,0,11:140
+馬格利|Makgeolli|韓國米酒 韓式濁酒 馬格利酒 酒 makgeolli|碗|bowl|200|=54,1,5.5,0,2
+貝禮詩咖啡|Baileys coffee|奶酒咖啡 咖啡酒 酒|杯|cup|200|O0700101:150 + =327,3,25,13,20:45
+參茸藥酒|Medicinal tonic wine|參茸酒 鹿茸酒 五加皮 酒|杯|glass|60|=195,0,8,0,7
+
+## 嬰幼兒、病人營養
+嬰兒配方奶|Infant formula (prepared)|配方奶 奶粉（嬰兒） 嬰兒奶粉 baby formula|瓶|bottle|180|=67,1.4,7.3,3.6,7.2
+母奶|Breast milk|母乳 人乳 breast milk|瓶|bottle|180|=68,1.1,6.9,4.1,6.9
+成長奶粉|Toddler milk powder|幼兒奶粉 兒童奶粉 成長配方奶粉|份|serving|30|=465,16,58,18.8,45
+米精|Baby rice cereal|麥精 嬰兒米精 嬰兒麥精 寶寶米精|份|serving|15|=385,7,84,2.3,5
+寶寶粥|Baby congee|副食品 米糊 嬰兒粥 副食品粥 baby food 十倍粥 寶寶粥包 糊狀食物|碗|bowl|150|=54,2.5,9,0.9,0.3
+南瓜泥|Pumpkin puree|蔬菜泥 副食品 寶寶蔬菜泥 地瓜泥|份|serving|60|E63001
+紅蘿蔔泥|Carrot puree|蔬菜泥 胡蘿蔔泥 青菜泥 副食品|份|serving|60|E02001
+蘋果泥|Apple puree|果泥 水果泥 香蕉泥 寶寶果泥 副食品 apple sauce|份|serving|60|=56,0.3,14.3,0.2,11
+均衡營養品（即飲）|Complete nutrition drink|安素 亞培安素 補體素 益富 桂格完膳 完膳 管灌配方 營養品 管灌 ensure|罐|can|237|=105,4,14.2,3.5,4.5
+糖尿病配方營養品|Diabetic nutrition drink|葡勝納 糖尿病營養品 低糖營養品 glucerna|罐|can|240|=94,4.6,9.8,4,2.5
+營養品沖泡粉|Nutrition powder drink|安素粉 三多補體康 營養奶粉 銀髮奶粉 高鈣奶粉|份|serving|55|=430,17,58,14.4,18
+
+## 健身、保健食品
+舒肥雞胸（即食）|Ready-to-eat chicken breast (sous vide)|舒肥雞胸 舒肥雞胸肉 即食雞胸 即食雞胸肉 超商雞胸肉 超商雞胸 雞胸肉 雞肉 sous vide chicken 嫩切雞胸 香草雞胸 黑胡椒雞胸 鹽麴雞|包|pack|120|=118,23.5,2,1.8,1
+火雞胸肉（熟）|Turkey breast (cooked)|即食火雞胸 火雞胸 火雞胸肉 雞肉 turkey breast ground turkey|份|serving|100|=145,30,0.5,2.2,0.3
+千張|Thin tofu sheets|千張皮 百頁皮 豆腐皮（千張）|張|sheet|5|=445,50,12,22,1|1
+豆渣|Okara (soy pulp)|豆腐渣 豆漿渣|份|serving|100|=80,4.5,12.5,1.9,0.8
+豆腐麵|Tofu noodles|千張麵 豆干麵 干絲麵 豆腐麵條|份|serving|150|=135,13.5,4,7.2,0.5
+茅屋起司|Cottage cheese|卡特基起司 鄉村起司 茅屋起士 cottage cheese|份|serving|100|=98,11.1,3.4,4.3,2.7
+切達起司|Cheddar cheese|切達乳酪 高達起司 cheddar gouda|片|slice|20|=403,24,2.5,33,0.5|1
+瑞可達起司|Ricotta cheese|瑞可塔起司 ricotta|份|serving|50|=160,11,3,12,0.5
+藍紋起司|Blue cheese|藍黴起司 blue cheese|份|serving|30|=340,20,1.5,28.2,0.5
+布拉塔起司|Burrata|布拉塔 布拉塔乳酪 burrata|顆|piece|100|=285,14,2,24.6,1.5
+高蛋白優格|High-protein yogurt|高蛋白希臘優格 skyr 冰島優格 優格 protein yogurt|杯|cup|150|=73,10,6,1,4.5
+豆漿優格|Soy yogurt|植物優格 椰子優格 燕麥優格 soy yogurt|杯|cup|120|=72,3.4,9.5,2.2,6.5
+高蛋白布丁|Protein pudding|蛋白布丁 高蛋白奶酪|個|piece|120|=92,8.3,9,2.5,5
+高蛋白冰淇淋|Protein ice cream|蛋白冰淇淋 低卡冰淇淋 低糖冰淇淋 零卡冰淇淋|份|serving|100|=132,8,17,3.5,7
+高蛋白鬆餅|Protein pancakes|蛋白鬆餅 高蛋白鬆餅粉 燕麥鬆餅 香蕉燕麥鬆餅 protein pancake|份|serving|120|=202,16.5,23,4.8,5
+奇亞籽布丁|Chia pudding|奇亞籽優格 chia pudding|杯|cup|0|=475,17.5,42,30.7,0:25 + L01021:150
+墨西哥餅皮|Flour tortilla|墨西哥薄餅皮 捲餅皮 全麥餅皮 全麥捲餅 tortilla wrap|片|piece|45|=300,8,49,8,3|1
+古斯米（熟）|Couscous (cooked)|北非小米 庫斯庫斯 couscous|份|serving|150|=112,3.8,23.2,0.2,0.1
+全麥義大利麵（煮熟）|Whole wheat pasta (cooked)|全麥義大利麵 全麥麵條 whole wheat pasta|份|serving|200|=149,6,30,1.7,0.8
+低醣麵包|Low-carb bread|生酮麵包 低碳麵包 杏仁粉麵包 低醣吐司 keto bread|份|serving|60|=280,20,19,15,2
+米豆（熟）|Black-eyed peas (cooked)|米豆 眉豆 白豆 black eyed peas|份|serving|100|H0205101/2.6
+杏仁醬|Almond butter|腰果醬 堅果醬 核桃醬 almond butter|湯匙|tbsp|15|=614,21,18.8,55.5,4.4
+黑芝麻醬|Black sesame paste (spread)|芝麻抹醬 無糖黑芝麻醬|湯匙|tbsp|15|P1301201
+杏仁粉（烘焙）|Almond flour|烘焙杏仁粉 almond flour|湯匙|tbsp|8|=590,21,20,50,4
+椰子粉|Coconut powder|椰子絲 椰蓉 椰子片|湯匙|tbsp|6|P0200801
+抹茶粉|Matcha powder|綠茶粉 matcha powder|茶匙|tsp|2|O0901601
+可可碎粒|Cacao nibs|可可粒 生可可碎 cacao nibs|湯匙|tbsp|10|=580,13,33,44,1
+巴西堅果|Brazil nuts|巴西豆 brazil nut|份|serving|25|=660,14.3,11.7,67,2.3
+MCT油|MCT oil|中鏈脂肪油 生酮油 mct|湯匙|tbsp|14|=855,0,0,95,0
+南瓜籽油|Pumpkin seed oil|堅果油 核桃油 葡萄籽油|茶匙|tsp|5|=884,0,0,100,0
+噴霧油|Cooking oil spray|噴油 橄欖油噴霧 噴油瓶|份|serving|1|M2700101
+無水奶油|Ghee|印度酥油 酥油 白油 ghee shortening|湯匙|tbsp|13|M9900101
+洋車前子|Psyllium husk|洋車前子粉 纖維粉 膳食纖維粉 psyllium|份|serving|5|=360,1.5,86,0.6,0
+果寡糖|Oligosaccharide syrup|寡糖 寡醣 果寡醣|湯匙|tbsp|15|N0400101
+桃膠|Peach gum|桃膠甜湯 雪燕 皂角米|碗|bowl|250|=42,0.2,10.4,0,8.5
+紅麴|Red yeast rice|紅麴米 紅糟 紅麴粉|湯匙|tbsp|10|=340,13,72,2.5,1
+鹽麴|Shio koji|塩麴 醬油麴|湯匙|tbsp|15|=165,2.4,37,0.4,24
+椰子醬油|Coconut aminos|coconut aminos|湯匙|tbsp|15|=95,0.5,23,0,20
+布丁粉|Pudding mix powder|果凍粉 愛玉粉|份|serving|20|=375,1,92,0.2,78
+燕麥麩皮|Oat bran|麩皮 小麥麩皮 oat bran|湯匙|tbsp|10|=265,16.5,64,6,1.5
+酪蛋白粉|Casein protein|酪蛋白 睡前蛋白 casein|份|scoop|33|=365,73,11,3.2,4
+代餐奶昔|Meal replacement shake|代餐 代餐粉 賀寶芙 代餐包 herbalife meal replacement|份|serving|55|=375,27,46,9.2,18
+肌酸|Creatine|一水肌酸 肌酸粉 creatine|份|serving|5|=0,0,0,0,0
+胺基酸粉|BCAA or EAA powder|BCAA EAA 支鏈胺基酸 必需胺基酸 bcaa eaa 麩醯胺酸 左旋麩醯胺酸|份|serving|10|=250,55,7,0,0
+運動前補劑|Pre-workout|訓練前補劑 氮泵 pre workout|份|serving|10|=150,5,32,0,0
+魚油|Fish oil capsule|魚油膠囊 omega-3 深海魚油 fish oil 魚肝油|顆|capsule|1|=900,0,0,100,0|1
+卵磷脂|Lecithin|大豆卵磷脂 卵磷脂顆粒|湯匙|tbsp|8|=750,0,8,79.8,0
+膠原蛋白粉|Collagen powder|膠原蛋白 膠原蛋白胜肽 collagen 胜肽|份|serving|5|=365,90,1,0,0
+綜合維他命|Multivitamin tablet|維他命 維他命C 維他命C錠 維他命B群 B群 維他命D 鋅 鈣片 鐵劑 葉黃素 維生素 維生素C multivitamin vitamin c 鋅片|顆|tablet|1.2|=250,0,60,0,20|1
+益生菌|Probiotic powder|乳酸菌粉 益生菌粉 酵素粉 probiotics|包|packet|2|=380,1,93,0.3,20
+能量膠|Energy gel|果膠 運動能量膠 energy gel|包|pack|40|=250,0,62.5,0,20
+發泡錠|Effervescent tablet|電解質錠 維他命C發泡錠 鹽錠 electrolyte tablet|顆|tablet|4|=230,0,55,0,5|1
+葡萄糖粉|Glucose or maltodextrin powder|麥芽糊精 葡萄糖 乳糖 maltodextrin glucose|份|serving|30|=380,0,95,0,60
+
+## 食材
+沙朗牛排|Sirloin steak (cooked)|沙朗 牛排 牛肉 sirloin steak|份|serving|200|I0100301/0.72
+戰斧牛排|Tomahawk steak|帶骨肋眼 牛排 tomahawk steak|份|serving|300|=275,25,0.5,19,0
+豬頰肉（熟）|Pork cheek (cooked)|豬頰肉 菊花肉 嘴邊肉（熟）|份|serving|100|I0310201/0.75
+雞翅（棒棒腿）|Chicken drumstick (cooked)|棒腿 棒棒腿 雞小腿 骨腿 drumstick|支|piece|80|I04043/0.8|1
+鹿肉（熟）|Venison (cooked)|鹿肉 炒鹿肉 venison|份|serving|100|=158,30,0,3.2,0
+鱷魚肉|Crocodile meat (cooked)|鱷魚 鱷魚湯|份|serving|100|=125,27,0,1.9,0
+兔肉（熟）|Rabbit (cooked)|兔肉 rabbit|份|serving|100|=197,29,0,8.1,0
+烤鵪鶉|Roast quail|炸鵪鶉 鴿子 烤乳鴿 炸乳鴿|隻|bird|110|=225,24,0,14,0
+鱘龍魚（熟）|Sturgeon (cooked)|鱘龍魚 鱘魚|份|serving|100|J0200401/0.8
+油魚子|Escolar roe|油魚卵|份|serving|25|R7500601
+曼波魚|Ocean sunfish|曼波魚皮 翻車魚|份|serving|100|J0416201
+河豚|Pufferfish (cooked)|河豚生魚片|份|serving|100|=92,20.5,0,0.8,0
+狗蝦|Greasyback shrimp (cooked)|沙蝦 蘆蝦 火燒蝦|份|serving|100|=100,22,0.5,0.9,0
+虱目魚腸|Milkfish intestine|煎虱目魚腸 魚腸 魚雜|份|serving|80|=215,13,1,17.5,0
+羊膝（熟）|Lamb shank (cooked)|羊膝 羊小腿 燉羊膝 lamb shank|份|serving|180|=205,27,0,10.2,0
+烏魚膘|Mullet milt|烏魚腱 魚膘 魚白 白子 shirako|份|serving|100|J0702101
+飛魚卵|Flying fish roe|魚子 蝦卵 tobiko|湯匙|tbsp|15|=130,20,5,3.3,3
+奇力魚（熟）|Lake fish (cooked)|總統魚 曲腰魚 日月潭奇力魚 香魚（熟）|份|serving|100|=150,21,0,6.8,0
+鮪魚肚|Tuna belly (raw)|鮪魚腹 黑鮪魚肚 大腹 toro|份|serving|80|=308,20.1,0.1,27.5,0
+黑鮪魚|Bluefin tuna sashimi|黑鮪魚生魚片 赤身|份|serving|100|J0414601
+煙燻鮭魚|Smoked salmon|燻鮭魚 冷燻鮭魚 smoked salmon|份|serving|60|=160,22,0.5,7.8,0
+帝王蟹|King crab legs|帝王蟹腳 鱈場蟹 蟹腳 king crab|份|serving|100|=95,19.5,0.3,1.5,0
+松葉蟹|Snow crab|松葉蟹腳 雪蟹 毛蟹 snow crab|份|serving|100|=92,19,0.5,1.4,0
+旭蟹|Frog crab|蝦姑頭 蛙形蟹|份|serving|100|J2500201
+沙公|Mud crab (steamed)|處女蟳 紅蟳 三點蟹 萬里蟹 花蟹 大閘蟹 mud crab|隻|piece|120|=105,20.5,1.5,1.7,0|1
+天使紅蝦|Argentine red shrimp|胭脂蝦 紅蝦 角蝦 牡丹蝦 蝦蛄 瀨尿蝦|尾|piece|25|=92,20.5,0.4,0.8,0|3
+竹蟶|Razor clam|蟶子 西施舌 珠螺 佛手貝 象拔蚌 razor clam 竹蛤|份|serving|80|=75,14,2.5,0.9,0
+花蛤|Manila clam|山瓜子 赤嘴 花蛤蜊|份|serving|80|J3101201
+佛手螺|Goose barnacles|龜爪|份|serving|60|=75,15,1,1.2,0
+麻糬福袋|Mochi pouch (oden)|年糕福袋 kinchaku|個|piece|45|=205,7,23,9.4,1|1
+魚漿|Fish paste|旗魚漿 魚肉泥|份|serving|100|J0600701
+鹹小卷|Salted baby squid|鹹小管 小卷乾|份|serving|40|R7501301
+鐵板年糕|Grilled rice cake sticks|烤年糕 日式烤麻糬 磯邊燒 日式年糕 mochi|塊|piece|50|=230,4,50.5,0.6,0.5|2
+乾麵條（生）|Dry noodles (uncooked)|乾麵條 陽春麵條 生麵條 白麵條 義大利麵條 麵條（乾） 義大利麵（乾） 快煮麵 拉麵條|份|serving|80|R2000101
+刈包皮|Steamed bao wrapper|刈包麵皮 割包麵皮 割包皮 荷葉餅 虎咬豬皮|個|piece|50|=255,7.5,49.5,2.8,6|1
+漢堡麵包|Hamburger bun|漢堡包 漢堡皮 熱狗麵包（無餡） burger bun|個|bun|60|Q1001001
+楊梅|Bayberry|楊梅果 樹梅|份|serving|100|=44,0.7,10.6,0.2,8
+杏桃|Apricot|新鮮杏桃 杏子 apricot|顆|piece|40|=50,1.4,11.6,0.4,9.2|2
+杏桃乾|Dried apricot|土耳其杏桃乾 dried apricot|份|serving|30|=245,3.4,62,0.5,53
+麵包果|Breadfruit|巴吉魯 breadfruit|份|serving|100|E9900701
+椰果|Nata de coco|高纖椰果 椰果凍|份|serving|100|=62,0,15.4,0,13
+粉圓|Tapioca pearls (cooked)|黑糖粉圓 青蛙下蛋 包心粉圓 波霸|份|serving|50|=140,0.1,34.6,0,9
+黑橄欖|Olives (pickled)|綠橄欖 橄欖 醃漬橄欖 olive olives|顆|piece|5|=150,0.9,5,14.6,0.3|5
+酸黃瓜|Dill pickles|醃小黃瓜 醃黃瓜 pickles|份|serving|40|=18,0.5,3.6,0.2,1.5
+蘿蔔泡菜|Radish kimchi|韓式蘿蔔泡菜 辣蘿蔔 kkakdugi|份|serving|50|=38,1.3,7.8,0.4,4.5
+
+## 醬料、調味
+香鬆|Furikake|海苔香鬆 飯友 三島香鬆 furikake 素香鬆|湯匙|tbsp|5|=430,22,45,18.5,18
+酸奶油|Sour cream|酸奶 酸奶醬 sour cream|湯匙|tbsp|30|=195,2.5,4.5,18.8,3.5
+優格黃瓜醬|Tzatziki|希臘黃瓜優格醬 tzatziki|份|serving|40|=78,4,4.8,4.8,3.5
+香料粉|Spice powder|辣椒粉 孜然粉 薑黃粉 蒜粉 洋蔥粉 義式香料 椒鹽粉 七味粉 肉桂粉 五香粉 白胡椒粉 迷迭香|茶匙|tsp|2|=330,11,58,6,3
+老乾媽辣椒醬|Chili crisp|老乾媽 香辣脆 香辣脆油辣子 辣渣 chili crisp|湯匙|tbsp|15|=600,8,15,56.4,4
+蔥油醬|Scallion ginger oil sauce|蔥薑醬 油蔥醬 蔥油|湯匙|tbsp|15|=600,1,4,64.5,1
+桔醬|Kumquat sauce (Hakka)|客家桔醬 金桔醬|湯匙|tbsp|15|P1002101
+番茄糊|Tomato paste|番茄紅醬 番茄泥 番茄膏 tomato paste|湯匙|tbsp|15|=85,4.3,19,0.5,12
+火鍋沾醬|Hot pot dipping sauce|沙茶沾醬 火鍋醬 沙茶蛋黃醬|份|serving|0|P1001701:15 + P0700101:15 + K0108102:17
+## 日式
+南蠻雞|Chicken nanban|南蠻炸雞 日式南蠻雞 塔塔醬炸雞 chicken nanban|份|serving|0|I0404202:150 + P1500201:25 + M1100101:14 + K0100102:15 + N0100201:8 + =480,1.5,7,49.5,4:28
+文字燒|Monjayaki|東京文字燒 monja|份|serving|0|A0320301:35 + E30001:150 + J3500401:30 + I0308201:25 + M1100101:9 + =110,1.5,26,0.2,22:15
+炸花枝圈|Fried calamari rings|炸魷魚圈 魷魚圈 花枝圈 炸中卷 calamari fried calamari|份|serving|0|R6500101:120 + M1100101:15 + P1100101:4
+味噌牛筋煮|Miso-stewed beef tendon|日式燉牛筋 日式燉煮|份|serving|0|R5101001:90 + E04001:60 + P1200101:12 + N0100201:5
+炸天婦羅拼盤|Tempura (assorted small plate)|炸天婦羅 炸野菜 天ぷら|份|serving|0|J21009:30 + E63001:40 + E7300101:30 + P1500101:25 + M1100101:16
+日式味噌豬肉湯|Pork miso soup (tonjiru)|豚汁 味噌豬肉湯 tonjiru|碗|bowl|0|I0300101:30 + P1200101:15 + E04001:40 + E02001:20 + E0100101:15
+蝦手捲|Shrimp hand roll|鮮蝦手捲 蝦卵手捲 鰻魚手捲 蝦手卷 手捲 hand roll|支|roll|0|A05002:22 + J21009:35 + P1100101:9
+茶碗蒸|Chawanmushi (savory egg custard)|日式茶碗蒸 日式蒸蛋 chawanmushi|碗|bowl|0|K0100102:50 + J21009:12 + I04024:12
+稻荷壽司|Inari sushi (one piece)|豆皮壽司（1 個） inari|個|piece|50|=180,4.8,29,4.8,7|2
+日式炸豬排三明治|Pork katsu sandwich|炸豬排三明治 豬排三明治 豬排吐司 katsu sando|份|serving|0|Q1000101:80 + I0304101:75 + P1500101:18 + M1100101:12 + E30001:20 + P1002301:15
+日式炸肉餅|Menchi katsu|炸肉餅 炸牛肉餅 炸漢堡排 menchi katsu|個|piece|100|=290,11,18,19.2,3|1
+日式炸雞排|Chicken katsu|吉利雞排 炸雞排（日式） chicken katsu torikatsu|份|serving|0|I04024:130 + P1500101:28 + K0100102:10 + M1100101:18
+漢堡排咖哩飯|Hamburg steak curry rice|漢堡排咖哩 咖哩漢堡排 咖哩飯|份|serving|0|A05002:115 + R5500101:120 + P0200501:32 + B0700201:30 + E02001:25 + M1100101:5
+日式便當|Japanese bento box|日式餐盒 幕之內便當 bento|個|box|0|A05002:90 + J04024:50 + K0100102:40 + I0404501:50 + M1100101:12 + E5800402:40 + R4401201:8
+
+## 韓式
+菜包肉|Bossam (boiled pork wraps)|韓式菜包肉 生菜包肉 bossam|份|serving|0|I0308201:120 + E5300601:60 + R4400301:60 + =190,4.5,42,1.5,25:15
+韓式豬腳|Jokbal (Korean pig trotters)|韓國豬腳 jokbal|份|serving|0|R5101101:190 + =190,4.5,42,1.5,25:12
+安東燉雞|Andong jjimdak|韓式燉雞 安東雞 jjimdak|份|serving|0|I04041:200 + R4600201:35 + B0700201:80 + E02001:30 + P0700101:22 + N0100201:14 + M1550101:4
+起司辣雞|Cheese buldak chicken|韓式起司辣雞 起司春川炒雞 火辣起司雞 cheese dakgalbi|份|serving|0|I0404501:170 + L0500301:55 + =190,4.5,42,1.5,25:30 + M1100101:8 + N0100201:6
+韓式血腸|Sundae (Korean blood sausage)|韓國血腸 米血腸 sundae soondae|份|serving|150|=195,6.5,28,6.3,1
+辣炒豬肉|Spicy stir-fried pork (jeyuk)|韓式辣炒豬肉 韓式炒豬肉 辣醬豬肉 jeyuk bokkeum|份|serving|0|I0300101:150 + E2400101:50 + =190,4.5,42,1.5,25:22 + M1550101:5 + N0100201:6
+醬蟹|Soy-marinated crab|醬油蟹 韓式醬蟹 醬油螃蟹 辣醬蟹 ganjang gejang|份|serving|0|J2500101:110 + P0700101:15 + N0100201:2
+韓式糖醋肉|Tangsuyuk|韓國糖醋肉 tangsuyuk|份|serving|0|I0306101:160 + B0720101:45 + M1100101:20 + N0100201:20 + E7500201:30
+辣炒章魚|Spicy stir-fried octopus|韓式辣炒章魚 辣炒小章魚 nakji bokkeum|份|serving|0|J3500201:180 + E2400101:60 + =190,4.5,42,1.5,25:28 + M1550101:7 + N0100201:6
+韓式年糕串|Tteok skewer (sotteok)|小熱狗年糕串 年糕串 烤年糕串 tteokkochi sotteok|串|skewer|0|=235,4.3,52,0.9,1:60 + R5300501:20 + M1100101:3 + =190,4.5,42,1.5,25:10
+韓式糖餅|Hotteok|糖餅 黑糖餅 韓國糖餅 hotteok|個|piece|90|=310,5.5,51,9.4,20
+雞蛋麵包|Gyeran-ppang (egg bread)|韓式雞蛋麵包 韓國雞蛋糕 gyeranppang|個|piece|90|=255,8.5,31,10.8,8
+韓式小菜|Korean side dishes (banchan)|韓國小菜 banchan|份|serving|0|E5000101:60 + E7700401:50 + M1550101:5
+韓式烤雞|Korean roast chicken|韓式一隻雞 韓國烤雞|份|serving|0|I04041:230 + M1550101:4 + N0100201:6 + P0700101:10
+人蔘雞|Samgyetang (whole)|蔘雞湯 韓國人蔘雞 韓式人蔘雞湯 人參雞 samgyetang|份|serving|0|I0400101:340 + A05005:40
+
+## 東南亞
+打拋雞|Thai basil chicken (no rice)|打拋牛 打拋雞肉 打拋牛肉 pad krapow gai|份|serving|0|I0404501:130 + M1100101:12 + P0800401:10 + N0100201:4 + E7500201:30
+泰式炒寬粉|Pad see ew|泰式醬油炒河粉 泰式炒粿條 pad see ew|盤|plate|0|R1100501:300 + I0300101:70 + K0100102:50 + M1100101:16 + P0700701:20 + N0100201:6
+泰北金麵|Khao soi|泰北咖哩麵 清邁金麵 khao soi|碗|bowl|0|R2000701:75 + I04042:90 + P0201101:80 + =250,8,28,12,10:20 + M1100101:5
+泰式酸辣湯麵|Tom yum noodle soup|冬蔭麵 酸辣海鮮湯麵 泰式酸辣麵 泰式酸辣河粉 tom yum noodles|碗|bowl|0|R1100201:70 + J21009:60 + J3500501:40 + =180,3,14,12.5,9:30 + L0400101:20
+泰式涼麵|Thai cold noodles|泰式椒麻涼麵 泰式涼拌麵 泰式涼拌米線|盤|plate|0|R2001101:200 + I04024:40 + R7101301:8 + N0100201:12 + P0800401:10 + E6400201:30
+涼拌海鮮冬粉|Yum woon sen (glass noodle salad)|泰式涼拌冬粉 涼拌冬粉 泰式冬粉沙拉 yum woon sen|份|serving|0|R4600201:35 + J21009:40 + J3500501:40 + R7101301:6 + N0100201:6 + P0800401:10
+泰式豬腳飯|Khao kha moo|泰國豬腳飯 khao kha moo|盤|plate|0|A05002:110 + R5101101:95 + K0111101:50 + P0700101:12 + N0100201:6 + M1100101:3
+泰式烤肉串|Moo ping|泰式豬肉串 泰國烤豬肉串 moo ping|串|skewer|60|=215,17,9,12.3,7|1
+媽媽麵|Mama instant noodles|泰國泡麵 mama 冬蔭功泡麵 mama noodles|包|pack|60|=455,9,63,18.5,4
+蠔煎|Thai or Malaysian oyster omelet|泰式蚵仔煎 馬來蠔煎 泰式蠔煎|份|serving|0|J31002:90 + K0100102:75 + B0320101:35 + M1100101:20
+順化牛肉米線|Bun bo Hue|越式牛肉米線 順化米線 bun bo hue|碗|bowl|0|R1100201:90 + I0108301:75 + I0322101:35 + M1100101:6
+牛肉丸河粉|Pho with beef balls|越式牛丸河粉 牛丸河粉 pho bo vien|碗|bowl|0|R1100201:85 + =198,13,9,12,1:80 + E7700701:40
+越式粉捲|Banh cuon|越南粉捲 越南粉卷 banh cuon|份|serving|0|R1100501:180 + I03104:40 + G0200201:15 + M1100101:4 + N0100201:4
+蔗蝦|Sugarcane shrimp|甘蔗蝦 越式甘蔗蝦 chao tom|份|serving|0|J21009:110 + B0320101:8 + N0100201:6 + M1100101:5
+越南雞肉飯|Vietnamese chicken rice|越式雞肉飯 com ga|盤|plate|0|A05002:115 + I0404202:90 + M1100101:4 + P0800401:8 + N0100201:4
+越南燉牛肉|Bo kho|越式燉牛肉 紅燒牛肉（越式） bo kho|份|serving|0|I0100201:140 + E02001:60 + M1100101:6 + =270,9,55,1.5,2.5:30
+越式炸雞翅|Vietnamese fish sauce wings|魚露雞翅 泰式炸雞翅 fish sauce wings|份|serving|0|I04062:150 + B0720101:14 + M1100101:7 + N0100201:8 + P0800401:10
+印尼肉丸湯|Bakso|印尼牛肉丸湯 印尼肉丸麵 bakso|碗|bowl|0|=198,13,9,12,1:90 + R2001101:110 + E3200602:30 + M1100101:3
+薑黃飯|Turmeric coconut rice|印尼薑黃飯 薑黃椰漿飯 nasi kuning|份|serving|0|A05002:110 + P0201101:35 + K0100102:35 + =330,66,0,6,0:5 + M1100101:3
+印尼炸雞|Ayam goreng|印尼香料炸雞 印尼辣炸雞 印尼烤雞 ayam geprek ayam goreng|份|serving|0|I04041:200 + B0720101:12 + M1100101:12
+印尼湯麵|Mie ayam|印尼雞肉麵 印尼雞肉湯麵 mie ayam|碗|bowl|0|R2001101:200 + I0404501:70 + E3200602:40 + M1100101:7 + P0700101:10
+印尼千層肉餅|Martabak|印尼煎餅 馬來煎蛋餅 月光餅 murtabak martabak|份|serving|0|=325,6.8,45,13,3:80 + K0100102:60 + I03104:45 + M1100101:7
+巴東飯|Nasi padang|印尼巴東飯 印尼飯 印尼自助餐 nasi padang nasi campur|份|serving|0|A05002:110 + I0100201:80 + P0201101:40 + K0111101:50 + E5600102:60 + M1100101:7
+菲式燉肉|Filipino adobo|阿斗波 菲律賓燉肉 菲式燉雞 chicken adobo pork adobo|份|serving|0|I0300101:100 + I04042:70 + M1100101:7 + P0700101:18 + N0100201:4
+菲式酸湯|Sinigang|菲律賓酸湯 酸子湯 sinigang|碗|bowl|0|I0308301:80 + E04001:50 + E5600102:40 + E74001:40
+菲式鐵板豬雜|Sisig|西西哥 鐵板豬頭皮 sisig|份|serving|0|=285,18,0.5,23.2,0:130 + E2400101:40 + K0100102:50 + P1100101:5 + M1100101:4
+菲律賓炒麵|Pancit|菲式炒麵 菲式炒米粉 pancit canton|盤|plate|0|R1100201:65 + I0300101:40 + E30001:50 + E02001:20 + M1100101:13 + P0700101:10
+菲式春捲|Lumpia|菲律賓春捲 lumpia|份|serving|0|=310,7.5,30,17.8,2:95
+脆皮豬腳|Crispy pata|菲式脆皮豬腳 炸豬腳 德式脆皮豬腳 crispy pata|份|serving|0|I0322101:240 + M1100101:12
+花生燉牛尾|Kare-kare|菲式花生燉牛肚 kare kare|份|serving|0|=262,20,0,20,0:110 + I01201:50 + P1300901:18 + E7300101:50 + A0520201:5 + M1100101:3
+菲式烤雞|Chicken inasal|菲律賓烤雞 chicken inasal|份|serving|0|I04041:215 + M0300101:4 + N0100201:4
+菲式早餐飯|Tapsilog|菲律賓早餐 蒜香炒飯配牛肉 tapsilog|盤|plate|0|A05002:100 + I0108201:80 + K0123201:50 + M1100101:8 + N0100201:4
+菲式香腸|Longganisa|菲律賓香腸 longanisa longganisa|份|serving|70|=350,14,15,26,12
+菲式雞粥|Arroz caldo (lugaw)|菲律賓粥 lugaw arroz caldo|碗|bowl|0|A05002:45 + I04042:40 + K0111101:20 + M1100101:3
+印度煎餅（多薩）|Masala dosa|多薩 印度米煎餅 馬薩拉多薩 dosa masala dosa|份|serving|0|=215,5,37,5,1:110 + B0700201:80 + M0900201:7 + E2400101:20
+印度全麥薄餅|Chapati|恰巴提 印度烙餅 恰帕提 chapati roti|片|piece|45|=270,9,51,3.4,1|1
+咖哩魚蛋|Curry fish balls|港式咖哩魚蛋 街頭魚蛋 咖哩魚丸 curry fish ball|份|serving|0|R6100401:120 + P0200501:14
+
+## 港澳
+豬扒包|Macau pork chop bun|澳門豬扒包 豬排包 pork chop bun|個|bun|0|=270,9,55,1.5,2.5:85 + I0304101:85 + M1100101:7 + M0900201:3
+車仔麵|Hong Kong cart noodles|港式車仔麵 cart noodles|碗|bowl|0|R2000101:75 + R6100401:50 + R4700501:15 + E04001:50 + R5300501:25 + M1100101:3
+魚蛋粉|Fish ball rice noodle soup|魚蛋河粉 魚蛋河 fish ball noodles|碗|bowl|0|R1100501:220 + R6100401:90 + E5300601:30 + M1100101:3
+沙嗲牛肉麵|Satay beef noodles|港式沙嗲牛肉麵 沙爹牛肉麵 satay beef noodles|碗|bowl|0|R2100201:70 + I0110104:70 + P1001701:10 + N0100201:4
+燒鵝|Hong Kong roast goose|港式燒鵝 深井燒鵝 燒鵝飯（不含飯） roast goose|份|serving|100|=325,21,2,25.8,1.5
+蘿蔔牛雜|Stewed beef offal with radish|港式牛雜 滷牛雜 牛雜煲 beef offal stew|份|serving|0|I01201:80 + R5101001:50 + I0104101:20 + E04001:120 + P1002901:12
+蒸芋頭糕|Taro cake (Cantonese)|芋頭糕 芋頭粿 芋頭粄 香煎芋頭糕 港式芋頭糕|份|serving|0|Q0100301:180 + M1100101:8
+碗仔翅|Imitation shark fin soup|港式碗仔翅 素翅羹 imitation shark fin soup|碗|bowl|0|R4600201:14 + I04024:25 + G08001:20 + K0100102:15 + B0320101:9 + P0700101:6
+腸仔包|Sausage bun (Hong Kong)|港式腸仔包 熱狗捲麵包 香腸麵包 德腸麵包|個|bun|100|=305,9.5,34,14.5,6
+雞尾包|Cocktail bun|港式雞尾包 椰子麵包 椰蓉麵包 奶油椰子麵包 cocktail bun|個|bun|90|=365,7,48,16.2,20
+
+## 川湘、北方
+麻辣香鍋|Mala xiang guo|乾鍋 麻辣乾鍋 mala dry pot|份|serving|0|I0308201:60 + J21009:40 + B0700201:80 + B0900101:50 + R4700501:15 + E5800402:50 + M1100101:24 + P1004601:30
+夫妻肺片|Sliced beef in chili sauce|麻辣牛雜 椒麻牛腱 fuqi feipian|份|serving|0|I0108301:70 + I01201:70 + M1100101:16 + R7101301:8 + N0100201:3
+毛血旺|Duck blood and tripe in chili broth|麻辣血旺 maoxuewang|份|serving|0|I0520101:150 + I01201:60 + =265,14,3,22,0:50 + E7700401:60 + M1100101:24 + P1004601:15
+冒菜|Mao cai (individual mala stew)|四川冒菜 mao cai|份|serving|0|I01101:60 + R4700901:60 + B0900101:50 + E30001:80 + R4600201:30 + M1100101:14 + P1004601:20
+鉢鉢雞|Cold chili oil skewers (bobo chicken)|缽缽雞 串串香 冷鍋串串 bobo ji|份|serving|0|I04024:70 + I0420401:50 + B0900101:50 + R4700203:30 + G1600101:40 + M1100101:15 + P1000901:6
+涼皮|Liangpi (cold skin noodles)|陝西涼皮 麵皮 涼麵皮 liangpi|份|serving|0|=135,3.5,29,0.5,0.5:230 + R1700201:20 + M1100101:7 + E6400201:30
+肉夾饃|Rou jia mo (Chinese hamburger)|臘汁肉夾饃 陝西肉夾饃 roujiamo|個|piece|0|=270,9,55,1.5,2:95 + I0300101:65 + P0700101:6
+羊肉泡饃|Lamb soup with torn bread|牛肉泡饃 西安泡饃 泡饃 yangrou paomo|碗|bowl|0|=270,9,55,1.5,2:120 + I0200101:80 + R4600201:12 + M1100101:5
+大盤雞|Big plate chicken (Xinjiang)|新疆大盤雞 dapanji|份|serving|0|I04041:150 + B0700201:100 + R2000101:35 + E7500201:40 + M1100101:14 + N0100201:4
+鍋包肉|Guo bao rou|東北鍋包肉 guobaorou|份（半盤）|serving (half plate)|0|I0306101:110 + B0720101:35 + M1100101:16 + N0100201:20
+紙包魚|Paper-wrapped fish|重慶紙包魚 萬州烤魚 重慶烤魚 麻辣烤魚 烤全魚|份|serving|0|J04044:200 + M1100101:16 + P1004601:15 + E7700401:40 + B0900101:40
+桂林米粉|Guilin rice noodles|桂林滷粉 桂林滷菜粉 guilin rice noodles|碗|bowl|0|R1100201:85 + I0108301:40 + R7101301:12 + M1100101:7
+豬肉燉粉條|Pork stewed with vermicelli|東北燉粉條 白菜豬肉燉粉條|份|serving|0|I0308201:70 + R4600201:35 + E33001:120 + P0700101:12 + M1100101:3
+排骨年糕|Pork chop with rice cakes (Shanghai)|上海排骨年糕 上海炒年糕排骨|份|serving|0|I0304101:100 + P1500101:12 + M1100101:15 + =235,4.3,52,0.9,1:120 + P1002601:15
+烤羊腿|Roast lamb leg|烤全羊 烤羊肉 羊肩|份|serving|0|I0200301:180 + M1100101:5
+
+## 歐美
+沙朗牛排餐|Steak dinner with sides|牛排套餐 牛排餐 西餐廳牛排|份|serving|0|I0100301:200 + M0900201:10 + R4100401:80 + M1100101:6 + E5800402:50
+龍蝦堡|Lobster roll|緬因龍蝦堡 龍蝦三明治 lobster roll|個|sandwich|0|Q1001001:70 + =90,19,0,1,0:85 + M0900201:12 + P1100101:8
+鮮蝦堡|Shrimp burger|蝦堡 蝦排堡 shrimp burger|個|burger|0|Q1001001:65 + =165,10,20,5,2:75 + M1100101:7 + P1100101:8 + E30001:15
+BLT三明治|BLT sandwich|培根生菜番茄三明治 培根三明治 blt|份|serving|0|Q1000101:75 + R5100801:42 + E5300601:20 + E74001:40 + P1100101:9
+玉米熱狗|Corn dog|美式玉米熱狗 炸熱狗 熱狗棒 corn dog|支|stick|0|R5300501:45 + =350,7.5,74,2.6,10:35 + M1100101:9
+炸薯球|Tater tots|薯球 薯餅球 炸馬鈴薯球 tater tots|份|serving|100|=215,2.2,27,10.9,0.5
+肉醬薯條|Chili cheese fries|辣肉醬薯條 起司肉醬薯條 chili cheese fries|份|serving|0|R4100401:160 + M1100101:15 + =110,7,9,5,3:90 + L0500301:20
+加拿大肉汁薯條|Poutine|肉汁起司薯條 肉汁乳酪薯條 poutine|份|serving|0|R4100401:210 + M1100101:20 + =330,21,3,26,0.5:50 + =40,1.5,5,1.5,0.5:90
+美式肉餅|Meatloaf|烤肉餅 肉糕 meatloaf|片|slice|130|=225,15.5,8,14.5,4|1
+玉米麵包（美式）|Cornbread|美式玉米麵包 cornbread|塊|piece|65|=315,6.5,46,11.6,13
+炸雞柳|Chicken tenders|美式炸雞柳 雞柳 炸雞條 雞柳棒 chicken tenders chicken strips|份|serving|0|I04021:130 + P1500201:35 + M1100101:16
+威靈頓牛排|Beef Wellington|beef wellington|份|serving|0|I0100301:130 + =450,6.5,38,30,1.5:55 + G2000101:30 + R5100801:12 + M0900201:3
+牧羊人派|Shepherd's pie|農舍派 馬鈴薯肉派 shepherds pie cottage pie|份|serving|0|I03104:90 + B0700201:200 + M0900201:12 + L01021:30 + E02001:30 + L0500301:12
+雞肉派|Chicken pot pie|雞肉鹹派 肉派 牛肉派 chicken pot pie|份|serving|200|=235,8.5,19.5,13.7,2.5
+韃靼牛肉|Beef tartare|生牛肉塔塔 牛肉塔塔 beef tartare|份|serving|0|I0108201:110 + K0108102:17 + M2700101:4 + E2400101:10
+俄羅斯酸奶牛肉|Beef stroganoff|俄式酸奶牛肉 斯特羅加諾夫 beef stroganoff|份|serving|0|I0110104:130 + =195,2.5,4.5,18.8,3.5:50 + G2000101:50 + E2400101:40 + M0900201:8 + R2000101:22
+瑞典肉丸|Swedish meatballs|IKEA肉丸 宜家肉丸 瑞典肉丸佐奶油醬 swedish meatballs|份|serving|0|=245,14.5,9,16.8,1.5:130 + M0900301:15 + =269,0.4,65,1.2,55:12 + B0700201:60
+普羅旺斯燉菜|Ratatouille|法式燉菜 燉蔬菜 ratatouille|份|serving|0|E7300101:80 + E74001:100 + E7500201:50 + E2400101:30 + M2700101:9
+白酒淡菜|Mussels in white wine|白酒蛤蜊 白酒煮淡菜 白酒蒸淡菜 moules mariniere|份|serving|0|J3100501:170 + M0900201:10 + M2700101:4 + =83,0.1,3,0,1:30
+起司火鍋|Cheese fondue|瑞士起司鍋 起士火鍋 乳酪火鍋 fondue|份|serving|0|=390,28,1.5,30,0.5:100 + =270,9,55,1.5,2.5:70
+德國鹼水麵包|Soft pretzel|扭結餅 鹼水麵包 蝴蝶餅麵包 椒鹽卷餅 德國結 pretzel|個|piece|100|=300,9,58,3.6,2.5
+布切塔|Bruschetta|番茄普切塔 普切塔 義式烤麵包 bruschetta|份（2 片）|serving (2 slices)|0|=270,9,55,1.5,2.5:50 + E74001:60 + M2700101:7
+披薩餃|Calzone|義式披薩餃 口袋披薩 calzone|個|piece|260|=255,11.5,29.5,10,2.5
+生火腿哈密瓜|Prosciutto and melon|帕瑪火腿哈密瓜 火腿哈密瓜 prosciutto e melone|份|serving|0|=250,27,0.5,15.5,0:35 + =34,0.8,8.2,0.2,7.5:130
+布拉塔起司沙拉|Burrata salad|布拉塔番茄沙拉 burrata salad|份|serving|0|=285,14,2,24.6,1.5:80 + E74001:120 + M2700101:7 + E5300601:20
+白醬寬扁麵|Fettuccine Alfredo|奶油白醬義大利麵 白醬義大利麵 奶油義大利麵 起司白醬義大利麵 fettuccine alfredo|份|serving|0|=352,12.5,72,1.5,2.5:95 + M0900301:80 + M0900201:10 + L0500401:20
+辣味番茄義大利麵|Penne arrabbiata|辣番茄義大利麵 紅醬義大利麵 番茄義大利麵 penne arrabbiata|份|serving|0|=352,12.5,72,1.5,2.5:95 + =55,1.5,8,2,5:130 + M2700101:9 + L0500401:4
+青醬蛤蜊義大利麵|Pesto pasta with clams|青醬義大利麵 青醬麵 蛤蜊青醬義大利麵 pesto pasta 青醬蛤蜊麵|份|serving|0|=352,12.5,72,1.5,2.5:95 + =460,5,5,47,2:40 + J3101001:50 + M2700101:4
+南瓜燉飯|Pumpkin risotto|奶油南瓜燉飯 南瓜雞肉燉飯 燉飯 pumpkin risotto|份|serving|0|A05002:95 + E63001:120 + M0900301:35 + M0900201:8 + L0500401:12 + M2700101:4
+冷肉拼盤|Charcuterie board|火腿拼盤 肉腸拼盤 熟成火腿拼盤 charcuterie cold cuts|份|serving|0|=250,27,0.5,15.5,0:40 + =400,21,2,34,1:40 + =150,0.9,5,14.6,0.3:20 + =270,9,55,1.5,2.5:20
+炸海鮮拼盤|Fried seafood platter|海鮮拼盤 炸海鮮 seafood platter|份|serving|0|R6500101:100 + J21009:60 + J0412002:70 + P1500101:35 + M1100101:32
+希臘沙拉|Greek salad|費達起司沙拉 feta沙拉 greek salad|份|serving|0|E74001:100 + E6400201:80 + =265,14.2,4,21.3,4:40 + =150,0.9,5,14.6,0.3:25 + M2700101:9
+烤春雞|Roasted spring chicken|香草烤雞 烤全雞 全雞 烤雞（整隻小） 甕仔雞 桶仔雞 竹筒雞|份|serving|0|I04041:260 + M2700101:4
+甕仔雞飯|Urn-roasted chicken with rice|桶仔雞飯 烤雞飯|份|serving|0|I04041:130 + M1100101:3|1|飯=正常; 配菜=炒高麗菜
+焗烤千層茄子|Eggplant parmigiana|焗烤茄子 起司茄子 eggplant parmesan|份|serving|0|E7300101:180 + =55,1.5,8,2,5:100 + L0500301:40 + M2700101:14
+奶油焗龍蝦|Baked lobster with cheese|焗烤龍蝦 起司焗龍蝦 起司焗大蝦 焗烤明蝦|份|serving|0|=90,19,0,1,0:140 + L0500301:30 + M0900201:10 + P1100101:4
+奶油燉菜|Cream stew|白醬燉菜 白醬燉雞 奶油燉雞 日式奶油燉菜 cream stew|份|serving|0|I0404501:90 + B0700201:80 + E02001:40 + E2400101:40 + L01021:120 + M0900201:10 + A0320301:12
+馬鈴薯濃湯|Potato cream soup|玉米巧達濃湯 青花菜濃湯 番茄濃湯 地瓜濃湯 cream soup 花椰菜濃湯|碗|bowl|250|=82,2.2,10,3.7,3.5
+
+## 墨西哥、中東
+法士達|Fajitas|墨西哥鐵板烤肉 雞肉法士達 牛肉法士達 fajitas fajita|份|serving|0|=300,8,49,8,3:80 + I04024:120 + E7500201:60 + E2400101:50 + M1100101:12 + =195,2.5,4.5,18.8,3.5:20
+墨西哥焗烤捲餅|Enchiladas|安吉拉捲 辣醬捲餅 enchiladas|份|serving|0|=300,8,49,8,3:90 + I04024:80 + L0500301:45 + =45,1.5,7,1.4,4:100 + M1100101:5
+炸魚塔可|Fish tacos|魚肉塔可 墨西哥魚塔可 鮮蝦塔可 fish taco|份|serving|0|=300,8,49,8,3:50 + J0412002:90 + P1500101:18 + M1100101:11 + E30001:30 + P1100101:6
+墨西哥飯|Mexican rice|西班牙番茄飯 墨西哥燉飯 spanish rice mexican rice|份|serving|0|A05002:55 + =45,1.5,7,1.4,4:40 + M1100101:5
+塔布勒沙拉|Tabbouleh|中東小麥沙拉 塔布蕾 布格麥沙拉 tabbouleh|份|serving|0|=345,12,75,1.5,0.5:22 + E74001:60 + M2700101:8
+慕薩卡|Moussaka|希臘茄子肉醬千層 希臘千層茄子 moussaka|份|serving|280|=162,7.8,9.5,10.4,3.5
+希臘捲餅|Gyro|希臘旋轉烤肉 皮塔捲餅 gyros gyro|份|serving|0|=275,9.1,55.7,1.2,1.5:85 + I0300101:100 + =78,4,4.8,4.8,3.5:45 + E74001:40 + R4100401:20 + M2700101:4
+
+## 燒肉、海鮮燒烤
+橫膈膜|Beef skirt (grilled)|牛橫膈膜 裙帶牛 牛五花燒肉 harami skirt steak 側腹橫肌 羽下肉|份|serving|100|=250,24,0.5,16.8,0
+伊比利豬|Iberico pork (grilled)|伊比利豬肉 伊比利梅花 梅花豬燒肉 iberico pork|份|serving|100|=300,23,0.5,22.8,0
+牛胸腹|Beef short plate (grilled)|牛胸腹肉 牛雪花 雪花牛 霜降牛 翼板牛 油花牛 牛腹肉 雪花牛肉片|份|serving|100|=345,20,0.5,29,0
+梅花牛|Chuck roll (grilled)|牛梅花 牛小排梅花 梅花牛肉片 燒肉牛肉|份|serving|100|I0110103/0.75
+烤蛤蜊|Grilled clams|鹽烤蛤蜊 奶油烤蛤蜊 錫箔蛤蜊|份|serving|0|J3101001:70 + M0900201:4
+烤花枝|Grilled cuttlefish|烤透抽 烤小卷 烤軟絲 鹽烤透抽 奶油烤透抽 烤章魚|份|serving|0|J35001:160 + M1100101:3
+烤干貝|Grilled scallops|鹽烤干貝 奶油干貝 奶油烤干貝|份|serving|0|J3200101:110 + M0900201:4
+烤蝦串|Grilled shrimp skewer|烤大蝦 烤明蝦 活蝦 鹽烤大蝦 串燒蝦 檸檬蝦|串|skewer|0|J21009:55 + M1100101:1|2
+烤魚下巴|Grilled fish collar|烤紅魽下巴 鹽烤魚下巴 烤青魽下巴 kama|份|serving|0|=215,18.5,0,15.1,0:140
+烤牛肉串|Barbecued beef skewer|牛肉串 骰子牛串 沙嗲牛肉串 beef skewer|串|skewer|70|=215,22,3,12.3,2|1
+烤豬肉串|Grilled pork skewer|豬肉串 烤肉串 中秋烤肉 烤肉片|串|skewer|60|=235,20,5,14.8,4|1
+錫箔紙金針菇|Foil-baked enoki|奶油金針菇 錫箔金針菇 烤金針菇 奶油蘑菇|份|serving|0|G1600101:120 + M0900201:8

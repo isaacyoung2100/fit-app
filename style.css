@@ -708,6 +708,31 @@ html:not([data-theme="dark"]) .lg-intake { background: color-mix(in srgb, var(--
 .mf-calc { min-height: 18px; margin-top: 8px; color: var(--ink-2); }
 .quick .pick small { color: var(--ink-3); font-weight: 600; }
 .quick .pick.active small { color: inherit; opacity: .7; }
+/* 食物表：打名稱出現的選項、點了之後的份量 */
+.fd-hits { max-height: none; }
+.fd-hits .pick { max-width: 100%; white-space: normal; text-align: left; border-radius: 18px; }
+.fd-hits .pick small { display: inline-block; white-space: nowrap; }
+.fd-list { margin-top: 10px; background: var(--surface-2); border-radius: 16px; padding: 4px 12px 12px; }
+.fd-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.fd-kcal { font-weight: 700; color: var(--ink-2); font-size: calc(14px * var(--fs)); white-space: nowrap; }
+.fd-x { border: 0; background: none; color: var(--ink-3); margin-right: -10px; }
+.fd-name { overflow-wrap: anywhere; }
+.fd-amt { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.fd-grp { display: inline-flex; align-items: center; gap: 6px; }
+.fd-g { margin-left: auto; }
+.fd-row { scroll-margin-bottom: 96px; }
+.fd-amt .inp { width: 58px; min-height: 40px; padding: 6px 4px; text-align: center; font-weight: 700; background: var(--surface); }
+.fd-unit { font-size: calc(13px * var(--fs)); color: var(--ink-2); }
+.fd-opt { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.fd-opt > .fd-unit { margin-right: 2px; }
+.fd-opt .pick { padding: 7px 12px; min-height: 36px; }
+.fd-opt .pick small { color: var(--ink-3); font-weight: 600; }
+.fd-opt .pick.active small { color: inherit; opacity: .7; }
+.fd-none { margin: 2px 0 0; flex-basis: 100%; }
+.fd-nosugar { grid-column: 1 / -1; margin: 6px 0 0; }
+#mf-more { margin-top: 10px; background: var(--surface); scroll-margin-top: 16px; }
+@media (max-width: 360px) { .fd-amt .inp { width: 46px; } .fd-amt, .fd-grp { gap: 4px; } }
+.fd-src { margin: 8px 0 0; }
 dialog select.inp { appearance: auto; }
 dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
 

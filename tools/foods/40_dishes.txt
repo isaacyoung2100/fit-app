@@ -1,0 +1,261 @@
+# 熱炒、家常菜、宴客菜、湯品。份（半盤）= 一個人配飯吃的量，大約熱炒店一盤的一半；格式說明在 README.txt
+## 熱炒、家常：肉
+三杯雞|Three-cup chicken|熱炒 雞肉|份（半盤）|serving (half plate)|0|I0404202:120 + M1550101:10 + P0700101:12 + N0100201:4 + E2700101:5
+宮保雞丁|Kung pao chicken|宮爆雞丁 熱炒 雞肉|份（半盤）|serving (half plate)|0|I0404202:100 + R7101501:12 + M1100101:12 + P0700101:10 + N0100201:4 + B0720101:4 + E23001:10
+糖醋排骨|Sweet and sour ribs|咕咾肉 熱炒 排骨 橙汁排骨|份（半盤）|serving (half plate)|0|I0308301:90 + B0720101:12 + M1100101:12 + =110,1.5,26,0.2,22:15 + N0100201:10 + E2400101:20 + E75001:20
+糖醋里肌|Sweet and sour pork|咕咾肉 古老肉 豬肉 糖醋里脊 糖醋肉|份（半盤）|serving (half plate)|0|I0306101:90 + B0720101:15 + M1100101:14 + =110,1.5,26,0.2,22:15 + N0100201:9 + E2400101:20 + E75001:20
+糖醋雞丁|Sweet and sour chicken|糖醋雞 雞肉|份（半盤）|serving (half plate)|0|I0404202:90 + B0720101:14 + M1100101:12 + =110,1.5,26,0.2,22:15 + N0100201:9 + E2400101:20 + E75001:20
+蔥爆牛肉|Scallion beef stir-fry|熱炒 牛肉|份（半盤）|serving (half plate)|0|I0108201:100 + E23001:40 + M1100101:13 + P0700101:12 + N0100201:3 + B0720101:3
+蔥爆豬肉|Scallion pork stir-fry|蔥爆肉絲 洋蔥炒肉 熱炒 豬肉|份（半盤）|serving (half plate)|0|I0300201:100 + E23001:30 + E2400101:30 + M1100101:11 + P0700101:12 + N0100201:3 + B0720101:3
+沙茶牛肉|Shacha beef|沙茶炒牛肉 空心菜炒牛肉 沙茶空心菜牛肉 熱炒 牛肉 炒沙茶牛肉|份（半盤）|serving (half plate)|0|I0108201:100 + E5600102:60 + P1001701:12 + M1100101:11 + P0700101:8 + N0100201:2 + B0720101:3
+沙茶羊肉|Shacha lamb|炒羊肉 沙茶炒羊肉 空心菜炒羊肉 羊肉炒空心菜 熱炒 羊肉|份（半盤）|serving (half plate)|0|I0200301:100 + E5600102:70 + P1001701:12 + M1100101:9 + P0700101:8 + N0100201:2 + B0720101:3
+芥蘭牛肉|Beef with Chinese kale|芥藍牛肉 牛肉|份（半盤）|serving (half plate)|0|I0108201:90 + E3900101:90 + M1100101:12 + P0800301:12 + N0100201:2 + B0720101:3
+黑胡椒牛柳|Black pepper beef strips|鐵板牛柳 黑胡椒牛肉 牛肉|份（半盤）|serving (half plate)|0|I0106202:100 + E2400101:40 + E75001:20 + M1100101:12 + P1002801:20 + B0720101:3
+滑蛋牛肉|Beef with soft scrambled eggs|牛肉炒蛋 牛肉 蛋|份（半盤）|serving (half plate)|0|I0108201:60 + K0100102:75 + M1100101:12 + E23001:10 + P0700101:5 + B0720101:4
+青椒肉絲|Shredded pork with green pepper|青椒牛肉 青椒炒肉絲 豬肉|份（半盤）|serving (half plate)|0|I0302301:80 + E75001:70 + M1100101:10 + P0700101:8 + B0720101:3
+客家小炒|Hakka stir-fry|小炒 熱炒 魷魚 豆干|份（半盤）|serving (half plate)|0|I0308201:35 + J3500401:50 + R4700203:40 + E37002:30 + E23001:20 + M1100101:6 + P0700101:8 + N0100201:2
+薑絲炒大腸|Pork intestine with ginger|薑絲大腸 炒大腸 大腸 熱炒|份（半盤）|serving (half plate)|0|I0321801:130 + E1900101:20 + R4401401:25 + M1100101:7 + N0100201:3 + B0720101:2
+蒜泥白肉|Sliced pork belly with garlic sauce|白切肉 黑白切 五花肉 豬肉|份（半盤）|serving (half plate)|0|I0308201:130 + P0700701:15 + E2100101:6 + M1550101:2 + N0100201:2
+回鍋肉|Twice-cooked pork|豬肉 熱炒|份（半盤）|serving (half plate)|0|I0308201:80 + E30001:60 + R4700203:20 + M1100101:7 + P1004101:8 + P1002601:6 + N0100201:2
+京醬肉絲|Shredded pork in sweet bean sauce|豬肉|份（半盤）|serving (half plate)|0|I0302301:100 + E23001:30 + M1100101:12 + P1002601:20 + N0100201:3 + B0720101:4
+魚香肉絲|Yu-shiang shredded pork|豬肉|份（半盤）|serving (half plate)|0|I0302301:80 + E1500101:30 + G0100101:20 + M1100101:12 + P1004101:8 + N0100201:5 + B0720101:4
+醬爆雞丁|Chicken in brown bean sauce|雞肉 熱炒|份（半盤）|serving (half plate)|0|I0404202:110 + E6400201:20 + M1100101:12 + P1002601:15 + N0100201:3 + B0720101:4
+辣子雞丁|Chongqing chili chicken|辣子雞 雞肉|份（半盤）|serving (half plate)|0|I0404202:110 + B0720101:12 + M1100101:16 + P0700101:6 + E75006:10
+左宗棠雞|General Tso's chicken|雞肉|份（半盤）|serving (half plate)|0|I0404202:110 + B0720101:14 + M1100101:14 + P0700101:10 + N0100201:9
+泡菜炒豬肉|Kimchi pork stir-fry|泡菜豬肉 韓式炒豬肉 豬肉 豬肉炒泡菜|份|serving|0|I0300301:90 + R4400301:80 + E2400101:20 + M1100101:7 + N0100201:2
+蒼蠅頭|Minced pork with garlic chives|韭菜花炒肉末 韭菜花 豆豉|份（半盤）|serving (half plate)|0|I03104:60 + E2600101:90 + R4700601:8 + M1100101:10 + P0700101:5 + N0100201:2
+豆干炒肉絲|Pork strips with pressed tofu|豆干肉絲 香干肉絲 豆乾 豬肉|份|serving|0|I0302301:50 + R4700203:60 + E23001:10 + M1100101:9 + P0700101:8 + N0100201:1
+榨菜炒肉絲|Shredded pork with zha cai|榨菜肉絲 豬肉|份|serving|0|I0302301:70 + R4401301:40 + M1100101:9 + P0700101:4 + N0100201:2
+筍絲炒肉絲|Shredded pork with bamboo shoots|炒筍絲 竹筍炒肉絲 豬肉 桂竹筍炒肉絲|份|serving|0|I0302301:50 + E1400101:100 + M1100101:9 + P0700101:5
+酸菜炒肉絲|Shredded pork with pickled mustard|酸菜肉絲 雪菜肉絲 雪裡紅炒肉絲 豬肉 酸菜炒豬肉|份|serving|0|I0302301:60 + R4401401:80 + M1100101:9 + N0100201:3
+蒜苗炒鹹豬肉|Salt-cured pork with garlic greens|鹹豬肉 客家鹹豬肉 原住民 豬肉|份（半盤）|serving (half plate)|0|I0308201:85 + E2100201:40 + M1100101:3 + P0600201:5
+紅燒肉|Red-braised pork|滷肉 五花肉 豬肉|份|serving|0|I0308201:100 + P0700101:12 + N0100201:5 + M1100101:2
+滷三層肉|Soy-braised pork belly|滷肉 焢肉 爌肉 控肉 五花肉 三層肉 炆爌肉 客家炆爌肉 炆豬肉|塊|piece|0|I0308201:80 + P0700101:8 + N0100201:3
+肉燥|Braised minced pork sauce|滷肉燥 肉臊 滷肉汁 豬肉|湯匙|tbsp|15|P1000301
+打拋豬肉|Thai basil pork|打拋豬 泰式打拋豬 豬肉|份|serving|0|I03104:100 + E74004:30 + E2700101:8 + M1100101:9 + P0800401:8 + N0100201:4
+瓜仔肉|Steamed pork with pickled cucumber|瓜仔蒸肉 蒸肉餅 蔭瓜蒸肉 豬絞肉 蔭瓜肉|份|serving|0|I03104:100 + R4400401:35 + P0700101:4 + B0720101:3
+馬鈴薯燉肉|Japanese pork and potato stew|洋芋燉肉 日式燉肉 豬肉|份|serving|0|I0300301:70 + B0700201:100 + E02001:30 + E2400101:40 + M1100101:5 + P0700101:14 + N0100201:6
+咖哩雞（不含飯）|Chicken curry (no rice)|咖哩雞肉 咖哩 雞肉|份|serving|0|I0404202:90 + P0200501:20 + B0700201:60 + E02001:30 + E2400101:40 + M1100101:4
+紅燒牛腩|Braised beef brisket|燉牛肉 紅燒牛肉 滷牛腩 牛肉|份|serving|0|I0100201:120 + E02001:40 + E04001:50 + M1100101:5 + P0700101:14 + N0100201:5
+香菇滷雞|Braised chicken with shiitake|香菇燉雞 香菇雞 滷雞肉 雞肉|份|serving|0|I0404202:120 + G08101:4 + M1100101:4 + P0700101:14 + N0100201:4
+可樂雞翅|Cola chicken wings|滷雞翅 雞肉 可樂滷雞翅|隻|wing|0|I04062:45 + M1100101:1 + P0700101:4 + N0100201:3|3
+豆豉排骨|Steamed ribs with black beans|豉汁排骨 蒸排骨 排骨|份|serving|0|I0308301:80 + R4700601:6 + B0720101:5 + M1550101:3 + P0700101:4 + N0100201:1
+粉蒸肉|Steamed pork in rice powder|粉蒸排骨 蒸肉 豬肉 排骨|份|serving|0|I0308201:70 + P1500301:20 + B0400601:40 + P0700101:6 + P1004101:4 + N0100201:2
+椒鹽排骨|Salt and pepper ribs|鹽酥排骨 蒜香排骨 排骨酥 炸排骨 排骨|份（半盤）|serving (half plate)|0|I0308301:100 + B0720101:14 + M1100101:13 + P0700101:4
+京都排骨|Peking-style pork ribs|京都子排 高昇排骨 排骨|份（半盤）|serving (half plate)|0|I0308301:100 + B0720101:10 + M1100101:12 + =110,1.5,26,0.2,22:12 + N0100201:10 + P0700101:6
+炸排骨|Deep-fried pork chop|炸豬排 炸里肌 排骨|片|piece|0|I0304101:110 + P1500101:15 + M1100101:12
+炸豬排|Tonkatsu|日式炸豬排 豬排 日式豬排|片|piece|0|I0304101:120 + P1500501:22 + K0100102:10 + M1100101:16
+炸雞翅|Deep-fried chicken wing|雞翅 炸雞|隻|wing|0|I04062:45 + P1500201:6 + M1100101:4|2
+紅糟肉|Fried red yeast pork|炸紅燒肉 紅燒肉 黑白切 豬肉 糟嬤肉|份|serving|0|I0308201:80 + P1004301:8 + B0320101:14 + M1100101:9
+炒豬肝|Stir-fried pork liver|熱炒豬肝 煎豬肝 醬爆豬肝 豬肝|份（半盤）|serving (half plate)|0|I0320801:100 + E23001:20 + M1100101:12 + P0700101:10 + N0100201:4 + B0720101:5
+麻油腰花|Sesame oil pork kidney|麻油腰子 炒腰花 腰子 腰只 豬腰|份（半盤）|serving (half plate)|0|I0321601:120 + E1900103:10 + M1550101:15 + P0700101:6 + N0100201:2
+五更腸旺|Spicy pork intestine and blood curd|大腸 鴨血 熱炒|份（半盤）|serving (half plate)|0|I0321801:80 + I0520101:120 + R4401401:20 + M1100101:9 + P1004101:12 + N0100201:2 + B0720101:4
+炸肥腸|Crispy fried pork intestine|脆皮大腸 酥炸大腸 蒜香肥腸 大腸頭 大腸|份（半盤）|serving (half plate)|0|I0321801:130 + B0720101:10 + M1100101:10
+孜然羊肉|Cumin lamb|炒羊肉 羊肉|份（半盤）|serving (half plate)|0|I0210101:100 + E2400101:40 + P0100201:2 + M1100101:9 + P0700101:6
+水煮牛肉|Sichuan boiled beef|水煮牛 川菜 牛肉 水煮肉片|份|serving|0|I0108201:110 + E7700401:80 + E33001:60 + M1100101:25 + P1004101:12 + B0720101:5
+塔香雞胗|Chicken gizzard with basil|炒雞胗 三杯雞胗 熱炒 雞胗|份（半盤）|serving (half plate)|0|I0420401:110 + E2700101:8 + M1100101:11 + P0700101:10 + N0100201:3
+鹹蛋蒸肉餅|Steamed pork patty with salted egg|蒸肉餅 蒸絞肉 豬絞肉|份|serving|0|I03104:90 + K0214102:25 + P0700101:4 + B0720101:4
+苦瓜鑲肉|Bitter melon stuffed with pork|苦瓜封 釀苦瓜 苦瓜|份|serving|0|E6500101:100 + I03104:60 + P0700101:6 + B0720101:4 + M1100101:3 + N0100201:2
+雞肉炒時蔬|Chicken and vegetable stir-fry|炒雞胸肉 清炒雞柳 健身餐 雞肉|份|serving|0|I04024:120 + E5800402:80 + E75001:30 + M1100101:8 + P0700101:6
+## 白切、滷、冷盤：肉
+白斬雞|Poached chicken|白切雞 土雞 放山雞 雞肉 客家白斬雞 客家鹹雞 鹹雞|份|serving|0|I0400101:130 + P0700701:10
+蔥油雞|Scallion oil chicken|油雞 雞肉|份|serving|0|I0404202:120 + E23001:15 + M1100101:9
+鹹水雞（雞肉）|Salt water chicken (meat only)|鹽水雞 雞肉 鹹水雞胸|份|serving|0|I04024:120 + E23001:10 + E2400101:20 + M1550101:5
+口水雞|Sichuan chicken in chili oil|川味口水雞 川菜 雞肉|份|serving|0|I0404202:110 + P0900101:12 + P0700101:10 + N0100201:4 + C1720101:4
+椒麻雞|Thai crispy chicken with lime sauce|泰式椒麻雞 泰式料理 炸雞 雞肉|份|serving|0|I0404402:150 + B0320101:22 + M1100101:16 + E30001:50 + P0800401:8 + N0100201:10
+醉雞|Drunken chicken|紹興醉雞 醉雞腿 雞肉|份|serving|0|I0404202:110 + =133,1.8,19.1,0,0:20
+滷牛腱切盤|Sliced braised beef shank|滷牛腱 滷牛肉 牛腱心 牛肉|份|serving|0|I0108301:120 + P0700101:8 + M1550101:3 + E23001:5
+滷牛肚|Braised beef tripe|涼拌牛肚 牛肚 小菜|碟|small plate|0|I0120201:80 + P0700101:6 + M1550101:4
+滷雞腳|Braised chicken feet|雞爪 鳳爪 滷雞爪 冰鎮雞腳 滷味 小菜|隻|foot|0|I0420801:22 + P0700101:2 + N0100201:0.5|4
+豬耳朵|Braised pig ear|滷豬耳朵 豬耳 小菜 滷味 黑白切|碟|small plate|0|I0320401:70 + P0700101:5 + M1550101:3
+豬頭皮|Braised pig head meat|滷豬頭皮 小菜 黑白切 豬頭肉|碟|small plate|0|I0310201:40 + I0320301:40 + P0700701:6 + M1550101:2
+嘴邊肉|Pork cheek meat|菊花肉 小菜 黑白切 豬肉|碟|small plate|0|I0310201:100 + P0700701:10 + E1900101:5
+肝連肉|Pork skirt meat (diaphragm)|肝連 肝連肉 小菜 黑白切 豬肉|碟|small plate|0|I0310101:90 + P0700701:10
+粉肝|Poached pork liver slices|豬肝 小菜 黑白切|碟|small plate|0|I0320801:90 + P0700701:8 + E1900101:5
+烤松阪豬|Grilled pork neck|松阪豬 松阪肉 松板豬 豬肉|份|serving|0|I0310301:120 + M1100101:2
+## 熱炒、家常：海鮮
+鳳梨蝦球|Pineapple shrimp with mayonnaise|美乃滋蝦球 蝦球 蝦仁 熱炒|份（半盤）|serving (half plate)|0|J21009:90 + B0720101:18 + M1100101:14 + P1100101:20 + D11002:50 + N0100201:3
+滑蛋蝦仁|Shrimp with soft scrambled eggs|蝦仁炒蛋 蝦仁滑蛋 蛋 蝦|份（半盤）|serving (half plate)|0|J21009:60 + K0100102:90 + M1100101:12 + E23001:10 + B0720101:3
+白灼蝦|Poached shrimp|水煮蝦 燙蝦 清燙蝦 蝦子|份|serving|0|J21009:110 + P0700101:6
+鹽烤蝦|Salt-baked shrimp|鹽焗蝦 烤蝦 泰國蝦 蝦子|份|serving|0|J21009:110 + M1100101:4
+胡椒蝦|Pepper shrimp|奶油胡椒蝦 泰國蝦 蝦子|份（半盤）|serving (half plate)|0|J2100101:120 + M0900201:8 + M1100101:8 + P0101301:4
+蒜蓉蒸蝦|Steamed shrimp with garlic|蒜蓉蝦 蒜泥蒸蝦 粉絲蒸蝦 蝦子|份|serving|0|J21009:90 + R4600201:15 + E2100101:12 + M1100101:9 + P0700101:8
+宮保蝦仁|Kung pao shrimp|宮爆蝦仁 蝦仁 熱炒|份（半盤）|serving (half plate)|0|J21009:110 + R7101501:12 + M1100101:12 + P0700101:10 + N0100201:4 + B0720101:6
+清炒蝦仁|Stir-fried shrimp|炒蝦仁 蘆筍炒蝦仁 青花菜炒蝦仁 蝦仁 龍井蝦仁 水晶蝦仁|份|serving|0|J21009:100 + E17002:60 + M1100101:9 + B0720101:3
+蝦鬆（含生菜）|Shrimp lettuce wraps|生菜蝦鬆 蝦仁|份|serving|0|J21009:70 + E1500101:30 + R3000101:12 + E5300601:60 + M1100101:9
+塔香蛤蜊|Clams with basil|炒蛤蜊 炒蛤仔 熱炒 蛤蠣|份（半盤）|serving (half plate)|0|J3101001:70 + E2700101:8 + M1100101:8 + P0700101:8 + N0100201:3
+炒海瓜子|Stir-fried baby clams|海瓜子 熱炒|份（半盤）|serving (half plate)|0|J3101201:65 + E2700101:8 + M1100101:8 + P0700701:8 + N0100201:2
+塔香螺肉|Snails with basil|炒螺肉 九層塔螺肉 熱炒 海鮮 福壽螺 蝸牛|份（半盤）|serving (half plate)|0|J3500901:80 + E2700101:8 + M1100101:10 + P0700101:10 + N0100201:3
+蔭豉蚵仔|Oysters with black beans|豆豉蚵仔 豆豉鮮蚵 牡蠣|份（半盤）|serving (half plate)|0|J31002:120 + R4700601:10 + E2100201:15 + M1100101:9 + P0700701:6 + N0100201:2 + B0720101:4
+炒花枝|Stir-fried cuttlefish|生炒花枝 三杯花枝 炒透抽 熱炒|份（半盤）|serving (half plate)|0|J35001:120 + E37002:30 + E02001:15 + M1100101:11 + P0700101:6 + N0100201:3 + B0720101:4
+芹菜炒魷魚|Squid with celery|炒魷魚 芹菜炒透抽 熱炒|份（半盤）|serving (half plate)|0|J3500301:120 + E37002:60 + M1100101:10 + P0700101:6
+三杯中卷|Three-cup squid|三杯小卷 三杯透抽 薑爆小卷 熱炒 中卷|份（半盤）|serving (half plate)|0|J3500501:120 + M1550101:9 + P0700101:12 + N0100201:4 + E2700101:5
+五味小卷|Squid with five-flavor sauce|五味軟絲 五味章魚 五味醬 川燙小卷 小管 白灼小卷|份|serving|0|J3500501:120 + P1001401:25
+烤魷魚|Grilled squid|烤中卷 烤小卷 碳烤魷魚|份|serving|0|J3500501:150 + P1002301:15 + M1100101:4
+炸龍珠|Deep-fried squid beaks|酥炸龍珠 椒鹽龍珠 龍珠 熱炒|份（半盤）|serving (half plate)|0|J3500301:130 + B0320101:35 + M1100101:26
+炸魷魚|Salt and pepper squid|椒鹽魷魚 炸花枝 酥炸魷魚 椒鹽中卷 熱炒|份（半盤）|serving (half plate)|0|J3500301:120 + B0320101:28 + M1100101:18
+清蒸魚|Steamed fish|清蒸鱸魚 清蒸石斑 樹子蒸魚 破布子蒸魚 魚|份|serving|0|J04044:150 + P0700101:10 + M1100101:6 + N0100201:1 + E23001:8
+清蒸鱈魚|Steamed cod|蒸鱈魚 扁鱈 大比目魚 魚|片|fillet|0|J0415701:110 + P0700101:8 + E23001:6
+豆酥鱈魚|Cod with crispy soybean crumbs|魚|片|fillet|0|J0415701:100 + P0200301:15 + M1100101:6
+紅燒魚|Red-braised fish|紅燒吳郭魚 紅燒鯛魚 滷魚 魚|份|serving|0|J0411801:140 + M1100101:12 + P0700101:14 + N0100201:5 + B0720101:3 + E23001:10
+糖醋魚|Sweet and sour fish|五柳枝 五柳魚 糖醋魚片 松鼠魚 魚 松鼠黃魚|份|serving|0|J0411801:110 + B0720101:12 + M1100101:12 + =110,1.5,26,0.2,22:12 + N0100201:9 + E2400101:20
+煎白帶魚|Pan-fried cutlassfish|乾煎白帶魚 白帶魚 魚 煎魚|塊|piece|0|J0413802:90 + M1100101:5
+煎肉魚|Pan-fried butterfish|乾煎肉魚 肉鯽 肉魚 魚 煎魚|條|fish|0|J0415102:90 + M1100101:6
+煎鱈魚|Pan-fried cod|乾煎鱈魚 扁鱈 魚|片|fillet|0|J0415701:120 + M1100101:5
+炸魚|Deep-fried fish|炸魚排 炸魚片 酥炸魚 炸旗魚 魚 炸白帶魚|份|serving|0|J0412002:110 + P1500201:22 + M1100101:14
+鹽烤香魚|Salt-grilled sweetfish|烤香魚 香魚 魚|條|fish|0|J0402001:80 + M1100101:1
+蒲燒鰻魚|Grilled eel (kabayaki)|烤鰻魚 鰻魚 蒲燒鰻 unagi|片|fillet|100|R7500201
+蒲燒鯛魚|Tilapia kabayaki|蒲燒鯛 鯛魚 魚|片|fillet|0|J0412002:110 + P1002901:18 + M1100101:4
+三杯鯊魚|Three-cup shark|蒜苗炒鯊魚 炒鯊魚 魚|份（半盤）|serving (half plate)|0|J0200301:120 + E2100201:20 + M1550101:9 + P0700101:10 + N0100201:3
+炒鱔魚|Stir-fried swamp eel|鱔魚 生炒鱔魚|份（半盤）|serving (half plate)|0|J0403801:100 + E2400101:40 + M1100101:14 + P0600701:8 + N0100201:9 + B0720101:6
+酸菜魚|Fish with pickled mustard greens|川菜 魚|份|serving|0|J0412002:140 + R4401401:80 + M1100101:16 + B0720101:5
+水煮魚|Sichuan boiled fish|川菜 魚|份|serving|0|J0412002:140 + E7700401:80 + M1100101:24 + P1004101:12 + B0720101:5
+泰式檸檬魚|Thai lime fish|檸檬魚 清蒸檸檬魚 泰式料理 魚|份|serving|0|J04044:150 + P0800401:12 + N0100201:6 + D38003:15 + M1100101:3
+月亮蝦餅|Thai shrimp pancake|蝦餅 泰式蝦餅 泰式料理 越南蝦餅|片|slice|0|R1800201:8 + J21009:24 + M1100101:6 + I0308101:4 + P1002501:5|2
+清蒸螃蟹|Steamed crab|螃蟹 紅蟳 花蟹 大閘蟹 三點蟹 蟹|隻|crab|0|J2500101:120 + P0600201:5
+避風塘炒蟹|Typhoon shelter crab|炒螃蟹 蔥薑炒蟹 咖哩螃蟹 螃蟹 蟹|份（半盤）|serving (half plate)|0|J2500101:110 + B0720101:8 + P0200901:8 + M1100101:14
+粉絲蒸扇貝|Steamed scallops with glass noodles|蒜蓉扇貝 蒜蓉粉絲扇貝 干貝|顆|piece|0|J3100401:35 + R4600201:5 + E2100101:4 + M1100101:3 + P0700101:2|2
+蔥燒海參|Braised sea cucumber with scallion|紅燒海參 燴海參 海參|份|serving|0|J4100501:120 + E1500101:30 + E23001:20 + M1100101:9 + P0800301:12 + B0720101:4
+花生丁香魚|Dried anchovies with peanuts|小魚乾花生 丁香花生 小魚花生 小魚乾 小菜 花生小魚乾 丁香魚花生 豆豉小魚|碟|small plate|0|J0400902:15 + R7101501:18 + M1100101:5 + N0100201:2
+涼拌海蜇皮|Jellyfish salad|海蜇皮 海蜇頭 小菜|碟|small plate|0|J5100101:80 + E6400201:20 + M1550101:4 + P0700101:4 + N0100201:3 + P0600201:5
+魚卵沙拉|Fish roe with mayonnaise|魚卵 鮸魚卵|份|serving|0|J0700301:60 + P1100101:15 + E30001:30
+## 蛋、豆腐
+菜脯蛋|Dried radish omelette|蘿蔔乾煎蛋 菜圃蛋 煎蛋 蛋 蘿蔔乾炒蛋 菜脯炒蛋|份|serving|0|K0100102:90 + E0420101:20 + E23001:8 + M1100101:11
+蔥花蛋|Scallion omelette|蔥蛋 煎蛋 九層塔煎蛋 塔香煎蛋 蛋|份|serving|0|K0100102:100 + E23001:15 + M1100101:10 + P0700101:2
+洋蔥炒蛋|Scrambled eggs with onion|炒蛋 蛋|份|serving|0|K0100102:90 + E2400101:60 + M1100101:10
+紅蘿蔔炒蛋|Scrambled eggs with carrot|胡蘿蔔炒蛋 炒蛋 蛋|份|serving|0|K0100102:75 + E02001:75 + M1100101:9
+韭菜炒蛋|Scrambled eggs with chives|韭菜煎蛋 炒蛋 蛋|份|serving|0|K0100102:90 + E2600201:50 + M1100101:10
+苦瓜鹹蛋|Bitter melon with salted egg|鹹蛋苦瓜 金沙苦瓜 苦瓜炒鹹蛋 熱炒|份（半盤）|serving (half plate)|0|E6500101:110 + K0214102:35 + M1100101:9 + N0100201:1
+玉子燒|Japanese rolled omelette|日式煎蛋 厚蛋燒 高湯玉子燒 蛋 日式煎蛋捲 tamagoyaki|份|serving|0|K0100102:100 + N0100201:5 + M1100101:5 + P0700101:2
+烘蛋|Fluffy fried omelette|四川烘蛋 魚香烘蛋 蛋|份|serving|0|K0100102:110 + I03104:15 + M1100101:16 + P0700101:4
+三色蛋|Three-color steamed egg|三色蒸蛋 蛋 炒三色蛋|份|serving|0|K0100102:45 + K0113101:20 + K0214102:20
+蛤蜊蒸蛋|Steamed egg with clams|蛤蠣蒸蛋 蒸蛋 蛋|碗|bowl|0|K0100102:70 + J3101001:20 + M1550101:1 + P0700101:3
+鐵板豆腐|Sizzling tofu|熱炒 豆腐|份（半盤）|serving (half plate)|0|R4701301:150 + I0302301:15 + E02001:10 + G0100101:10 + M1100101:9 + P0800301:10 + B0720101:4 + N0100201:2
+紅燒豆腐|Red-braised tofu|家常豆腐 滷豆腐 燒豆腐 豆腐|份|serving|0|R4700901:170 + I0302301:15 + M1100101:10 + P0700101:12 + N0100201:3 + B0720101:3
+蔥燒豆腐|Tofu braised with scallion|煎豆腐 香煎豆腐 乾煎豆腐 豆腐|份|serving|0|R4700901:170 + E23001:20 + M1100101:9 + P0700101:8 + N0100201:2
+老皮嫩肉|Crispy-skin egg tofu|炸豆腐 酥炸豆腐 炸雞蛋豆腐 豆腐|份（半盤）|serving (half plate)|0|R4701301:180 + B0720101:6 + M1100101:15 + P0700101:6
+宮保皮蛋|Kung pao century eggs|皮蛋 熱炒 糖醋皮蛋|份（半盤）|serving (half plate)|0|K0113101:90 + B0720101:8 + M1100101:13 + R7101501:8 + P0700101:8 + N0100201:4
+豆腐鑲肉|Tofu stuffed with pork|客家釀豆腐 鑲豆腐 釀豆腐 豆腐|份|serving|0|R4700901:140 + I03104:45 + M1100101:7 + P0700101:8 + B0720101:4
+金沙豆腐|Tofu with salted egg yolk|鹹蛋豆腐 豆腐 熱炒|份（半盤）|serving (half plate)|0|R4701301:150 + K0214801:15 + B0720101:10 + M1100101:13
+蟹黃豆腐|Crab roe tofu|蟹肉豆腐 海鮮豆腐煲 蝦仁豆腐 豆腐 蟹粉豆腐|份|serving|0|R4701201:180 + J2600101:25 + K0214801:8 + E02001:10 + M1100101:9 + B0720101:6
+皮蛋豆腐|Century egg tofu|涼拌皮蛋豆腐 豆腐 小菜|份|serving|0|R4701201:150 + K0113101:60 + P0700701:12 + R5600201:4 + M1550101:2
+涼拌豆腐|Cold tofu|冷豆腐 日式冷豆腐 豆腐 小菜|份|serving|0|R4701201:150 + P0700701:10 + J0800401:1 + E23001:5
+清蒸臭豆腐|Steamed stinky tofu|蒸臭豆腐 臭豆腐|份|serving|0|R4700901:200 + I03104:15 + M1100101:8 + P0700101:8 + H1100301:10
+麻辣臭豆腐|Spicy stinky tofu|麻辣鴨血臭豆腐 臭豆腐|份|serving|0|R4700901:180 + I0520101:120 + P1004601:20 + M0200101:10
+滷油豆腐|Braised fried tofu|滷豆腐 油豆腐 小菜 魯豆腐|塊|piece|0|R4701101:35 + P0700101:4 + N0100201:1|2
+涼拌干絲|Cold shredded tofu salad|涼拌豆干絲 豆干絲 小菜 涼拌乾絲|碟|small plate|0|R4700201:70 + E37002:20 + E02001:10 + M1550101:5 + P0700101:3
+雪菜百頁|Tofu sheets with preserved mustard|雪裡紅百頁 雪裡紅 毛豆 百頁|份|serving|0|R4700401:50 + E3800402:60 + H1100301:20 + M1100101:9
+毛豆莢|Edamame in pods (salted)|毛豆 鹽水毛豆 小菜 枝豆|碟|small plate|0|H1100201:60 + M1550101:3
+紅燒烤麩|Braised wheat gluten|烤麩 麵筋 素食 四喜烤麩|碟|small plate|0|R1700201:70 + G0100101:15 + E1500101:20 + M1100101:7 + P0700101:8 + N0100201:6
+## 蔬菜
+炒高麗菜|Stir-fried cabbage|清炒高麗菜 高麗菜 青菜 麻油高麗菜 櫻花蝦高麗菜|份|serving|0|E30001:150 + M1100101:8
+炒空心菜|Stir-fried water spinach|蝦醬空心菜 腐乳空心菜 空心菜 青菜|份|serving|0|E5600102:150 + M1100101:9 + P1004701:3
+炒地瓜葉|Stir-fried sweet potato leaves|地瓜葉 青菜|份|serving|0|E3100101:150 + M1100101:8
+炒水蓮|Stir-fried water lily stems|水蓮 樹子水蓮 破布子水蓮 青菜 樹子炒水蓮 破布子炒水蓮|份|serving|0|E9500101:150 + M1100101:9
+炒大陸妹|Stir-fried lettuce|大陸妹 A菜 炒A菜 青菜|份|serving|0|E5300104:150 + M1100101:8
+炒青江菜|Stir-fried bok choy|青江菜 青菜|份|serving|0|E3201202:150 + M1100101:8
+炒菠菜|Stir-fried spinach|菠菜 青菜|份|serving|0|E5000101:150 + M1100101:8
+炒青花菜|Stir-fried broccoli|蒜香青花菜 花椰菜 綠花椰 炒綠花椰 炒綠花椰菜|份|serving|0|E5800402:130 + M1100101:8
+炒龍鬚菜|Stir-fried chayote shoots|龍鬚菜 涼拌龍鬚菜 青菜|份|serving|0|E4700101:140 + M1100101:9
+炒山蘇|Stir-fried bird's nest fern|山蘇 小魚乾炒山蘇 青菜|份|serving|0|E8700101:120 + J0800101:4 + R4700601:4 + M1100101:9
+涼拌過貓|Fiddlehead fern salad|過貓 炒過貓 過貓沙拉 青菜|份|serving|0|E9300101:120 + P1100101:12 + C1720101:4
+炒豆芽菜|Stir-fried bean sprouts|炒豆芽 銀芽 韭菜炒豆芽|份|serving|0|E7700701:140 + E2600201:10 + M1100101:8
+炒四季豆|Stir-fried green beans|四季豆 炒敏豆 炒菜豆|份|serving|0|H1000201:130 + M1100101:9
+乾煸四季豆|Dry-fried green beans|四季豆 熱炒 乾扁四季豆|份（半盤）|serving (half plate)|0|H1000201:130 + I03104:20 + M1100101:14 + P0700101:6 + N0100201:2
+塔香茄子|Eggplant with basil|炒茄子 九層塔茄子 茄子|份（半盤）|serving (half plate)|0|E7300101:150 + E2700101:5 + M1100101:15 + P0700101:8 + N0100201:3
+魚香茄子|Yu-shiang eggplant|茄子 茄子煲 熱炒|份（半盤）|serving (half plate)|0|E7300101:150 + I03104:25 + M1100101:15 + P1004101:8 + N0100201:4 + B0720101:3
+蒜泥茄子|Steamed eggplant with garlic sauce|涼拌茄子 蒸茄子 茄子 小菜|碟|small plate|0|E7300101:120 + P0700701:12 + E2100101:4 + M1550101:3
+蛤蜊絲瓜|Luffa with clams|絲瓜蛤蜊 絲瓜蛤蠣 炒絲瓜 絲瓜|份（半盤）|serving (half plate)|0|E6800101:180 + J3101001:25 + M1100101:10 + B0720101:2
+金沙南瓜|Pumpkin with salted egg yolk|鹹蛋南瓜 南瓜|份（半盤）|serving (half plate)|0|E63001:120 + K0214801:12 + B0720101:8 + M1100101:11
+白菜滷|Braised napa cabbage|滷白菜 西滷肉 燉白菜 大白菜 魯白菜|碗|bowl|0|E33001:180 + I0302301:15 + I0320301:6 + E02001:10 + G08101:2 + K0100102:10 + M1100101:7 + P0700101:6
+開陽白菜|Napa cabbage with dried shrimp|炒大白菜 蝦米白菜 大白菜|份|serving|0|E33001:170 + J2300201:4 + M1100101:9 + B0720101:2
+蝦皮炒蒲瓜|Bottle gourd with dried shrimp|炒蒲瓜 炒瓠瓜 炒扁蒲 蒲仔 瓠仔|份|serving|0|E70001:160 + J2300101:3 + M1100101:8
+蠔油芥蘭|Chinese kale with oyster sauce|蠔油芥藍 炒芥藍 芥蘭|份|serving|0|E3900101:140 + P0800301:12 + M1100101:9 + N0100201:1
+皮蛋莧菜|Amaranth with century egg|金銀蛋莧菜 吻仔魚莧菜 莧菜 青菜|份|serving|0|E4800101:140 + K0113101:25 + J0400602:8 + M1100101:8 + B0720101:2
+上湯娃娃菜|Baby napa cabbage in broth|娃娃菜 炒娃娃菜|份|serving|0|E3300201:160 + K0113101:15 + R5100301:8 + M1100101:7 + B0720101:2
+三杯杏鮑菇|Three-cup king oyster mushrooms|炒杏鮑菇 杏鮑菇 素食 三杯猴頭菇|份（半盤）|serving (half plate)|0|G13002:150 + M1550101:10 + P0700101:12 + N0100201:4 + E2700101:5
+炒綜合菇|Stir-fried mixed mushrooms|炒菇 炒鴻喜菇 奶油炒菇 香菇 菇類|份|serving|0|G1900101:60 + G13002:50 + G08001:30 + M1100101:9 + P0700101:4
+炒木耳|Stir-fried wood ear mushroom|清炒木耳 黑木耳|份|serving|0|G0100101:100 + E02001:20 + M1100101:8 + P0700101:5
+炒箭筍|Stir-fried arrow bamboo shoots|辣炒箭筍 劍筍 箭竹筍 筍子|份|serving|0|E1600101:120 + I03104:15 + M1100101:10 + P1004201:6 + N0100201:1
+滷筍乾|Braised dried bamboo shoots|筍絲 滷筍絲 筍乾 控肉筍乾 滷桂竹筍 滷竹筍 炆筍乾|碟|small plate|0|R4400701:100 + M0200101:7 + P0700101:7 + N0100201:2
+滷白蘿蔔|Braised daikon|滷蘿蔔 白蘿蔔 蘿蔔 關東煮白蘿蔔 關東煮蘿蔔|份|serving|0|E04001:150 + P0700101:8 + N0100201:2 + M1100101:1
+炒馬鈴薯絲|Stir-fried shredded potato|酸辣土豆絲 土豆絲 醋溜土豆絲 洋芋絲|份|serving|0|B0700201:130 + M1100101:9 + P0600201:5
+豆豉苦瓜|Braised bitter melon with black beans|滷苦瓜 炒苦瓜 苦瓜|份|serving|0|E6500101:130 + R4700601:6 + M1100101:9 + P0700101:6 + N0100201:4
+乾鍋花椰菜|Dry pot cauliflower|炒花椰菜 炒白花椰 白花菜|份（半盤）|serving (half plate)|0|E5800101:140 + I0308201:20 + M1100101:9 + P1004201:6 + P0700101:4
+羅漢齋|Buddha's delight|什錦素菜 什錦蔬菜 素什錦 炒素菜 素食 什錦燴素|份|serving|0|E33001:60 + E02001:20 + G08001:20 + G0100101:15 + R4700401:15 + R1700201:15 + M1100101:9 + P0700101:6 + B0720101:2
+焗烤白菜|Cabbage gratin|奶油焗白菜 焗烤蔬菜 焗烤 白菜|份|serving|0|E33001:150 + L01021:60 + M0900201:8 + A0320301:7 + L0500101:20
+螞蟻上樹|Glass noodles with minced pork|炒冬粉 肉末冬粉 冬粉|份（半盤）|serving (half plate)|0|R4600201:40 + I03104:30 + M1100101:10 + P1004101:8 + P0700101:6
+馬鈴薯沙拉|Potato salad|洋芋沙拉 薯泥沙拉 沙拉|份|serving|0|B0700201:90 + K0111101:20 + E02001:10 + E6400201:15 + P1100101:20
+竹筍沙拉|Bamboo shoot salad with mayonnaise|涼筍 沙拉筍 涼拌竹筍 綠竹筍|份|serving|0|E1500101:150 + P1100101:20
+## 小菜、冷盤
+涼拌小黃瓜|Smashed cucumber salad|拍黃瓜 小黃瓜 小菜 涼拌黃瓜|碟|small plate|0|E6400201:90 + E2100101:3 + M1550101:3 + N0100201:3 + P0600201:5
+涼拌木耳|Wood ear salad|涼拌黑木耳 黑木耳 雲耳 小菜|碟|small plate|0|G0100101:70 + M1550101:3 + P0700101:5 + N0100201:2 + P0600201:5
+涼拌海帶絲|Kelp salad|海帶絲 海帶 小菜|碟|small plate|0|F0700105:80 + M1550101:4 + P0700101:4 + N0100201:2
+海帶芽沙拉|Seaweed salad|涼拌海帶芽 日式海草 中華海草 小菜|碟|small plate|0|F0800101:60 + M1550101:3 + N0100201:4 + P0700101:4 + C1610101:1
+滷花生|Braised peanuts|水煮花生 花生 小菜|碟|small plate|0|C1705301:30 + P0700101:4 + N0100201:1
+台式泡菜|Taiwanese pickled cabbage|泡菜 臭豆腐泡菜 小菜|碟|small plate|60|R4400101
+黃金泡菜|Golden kimchi|泡菜 小菜|碟|small plate|60|R4400201
+涼拌苦瓜|Bitter melon salad|冰鎮苦瓜 苦瓜 小菜|碟|small plate|0|E6500101:100 + P1100101:10 + N0100201:2
+涼拌洋蔥|Onion salad|洋蔥絲 和風洋蔥 小菜|碟|small plate|0|E2400101:80 + P1100401:15 + J0800401:1
+涼拌雞絲|Shredded chicken salad|雞絲拉皮 雞絲小黃瓜 雞肉 小菜 手撕雞 炒雞絲 雞絲沙拉|份|serving|0|I04024:70 + E6400201:50 + P1301201:12 + P0700101:6 + N0100201:2 + M1550101:2
+滷味拼盤|Braised snack platter|滷味 滷菜 小菜拼盤 小菜|份|serving|0|-|1|滷味品項=豆干,海帶,滷蛋
+## 宴客菜、年菜
+佛跳牆|Buddha jumps over the wall|年菜 辦桌 佛跳牆湯|碗|bowl|0|I0308301:55 + B0500101:55 + E33001:60 + K0300101:20 + J4100501:20 + G08101:3 + E1500101:20 + M1100101:7 + P0700101:6 + C0500202:15
+東坡肉|Dongpo pork|年菜 封肉 五花肉 豬肉 客家封肉 角煮|塊|piece|0|I0308201:95 + P0700101:10 + N0100201:7
+梅干扣肉|Pork belly with preserved mustard|梅乾扣肉 梅菜扣肉 梅干菜 五花肉|份|serving|0|I0308201:100 + R4401201:20 + P0700101:10 + N0100201:6 + M1100101:3
+紅燒獅子頭|Braised lion's head meatball|獅子頭 肉丸 年菜 四喜丸子|顆|piece|0|I03104:70 + R4701201:15 + B0800101:8 + B0720101:4 + E33001:50 + M1100101:7 + P0700101:7 + N0100201:2
+筍絲蹄膀|Braised pork hock with bamboo shoots|蹄膀 滷蹄膀 紅燒蹄膀 封肉 腿庫 年菜 筍乾蹄膀|份|serving|0|I0322301:120 + R4400701:50 + P0700101:12 + N0100201:6
+無錫排骨|Wuxi spare ribs|紅燒排骨 紅燒子排 排骨|份|serving|0|I0308301:110 + P0700101:12 + N0100201:9 + M1100101:5
+北京烤鴨|Peking duck|片皮鴨 烤鴨 鴨肉 櫻桃鴨|捲|wrap|0|I0504101:30 + R1800201:18 + P1002601:5 + E23001:5|3
+炒鴨架|Stir-fried duck carcass|烤鴨三吃 炒鴨肉 三杯鴨 鴨肉|份（半盤）|serving (half plate)|0|I0500201:90 + E23001:15 + E2400101:20 + M1100101:7 + P0700101:8 + N0100201:2
+烏魚子|Mullet roe|烏魚卵 年菜|片|slice|6|R7500802|4
+辦桌冷盤|Banquet cold platter|冷盤 拼盤 四色拼盤 冷盤拼盤|份|serving|0|I0108301:25 + J3500501:25 + R7500802:8 + J5100101:20 + J21009:20 + P1100101:8 + M1550101:2
+魚翅羹|Shark fin soup|白菜羹 三絲羹 辦桌 羹湯 湯|碗|bowl|0|E33001:40 + J2600101:25 + I0302301:20 + G08101:2 + E1500101:20 + E02001:10 + K0100102:15 + B0720101:10 + M1100101:5 + P0600701:5
+八寶芋泥|Eight-treasure taro paste|芋泥 甜芋泥 年菜 辦桌|份|serving|0|B0500101:80 + N0100201:12 + M0200101:6 + R4900401:12
+香腸切盤|Sliced sausage with garlic|烤香腸 香腸 蒜苗香腸 年菜|份|serving|0|R5300201:70 + E2100201:10
+蒜苗臘肉|Cured pork with garlic greens|臘肉 炒臘肉 湖南臘肉 年菜|份（半盤）|serving (half plate)|0|R5100902:60 + E2100201:50 + M1100101:5
+## 湯
+蛤蜊湯|Clam soup|薑絲蛤蜊湯 冬瓜蛤蜊湯 蛤蠣湯 蛤仔湯 湯|碗|bowl|0|J3101001:70 + E1900101:5 + M1550101:2
+番茄蛋花湯|Tomato egg drop soup|蕃茄蛋花湯 番茄湯 湯|碗|bowl|0|E74001:80 + K0100102:35 + M1100101:4 + N0100201:1
+海帶芽湯|Wakame soup|海帶湯 海帶芽蛋花湯 湯|碗|bowl|0|F0810101:3 + K0100102:15 + M1550101:2
+青菜豆腐湯|Vegetable tofu soup|豆腐湯 蔬菜湯 青菜湯 湯|碗|bowl|0|R4701201:80 + E3200602:50 + M1550101:2
+蘿蔔排骨湯|Daikon pork rib soup|排骨湯 白蘿蔔排骨湯 蘿蔔湯 湯 菜頭湯 菜頭排骨湯 玉米蘿蔔湯|碗|bowl|0|I0308301:60 + E04001:120
+玉米排骨湯|Corn pork rib soup|排骨湯 玉米湯 湯|碗|bowl|0|I0308301:60 + A0400301:60 + E02001:20
+冬瓜排骨湯|Winter melon pork rib soup|排骨湯 湯|碗|bowl|0|I0308301:60 + E62001:120
+苦瓜排骨湯|Bitter melon pork rib soup|排骨湯 苦瓜湯 湯|碗|bowl|0|I0308301:60 + E6500101:80 + J0400902:2
+竹筍排骨湯|Bamboo shoot pork rib soup|排骨湯 筍子湯 湯|碗|bowl|0|I0308301:55 + E1500101:100
+山藥排骨湯|Chinese yam pork rib soup|排骨湯 山藥湯 湯|碗|bowl|0|I0308301:60 + B01002:80 + E7210101:2
+蓮藕排骨湯|Lotus root pork rib soup|排骨湯 蓮藕湯 湯|碗|bowl|0|I0308301:60 + B0900101:80
+蒜頭雞湯|Garlic chicken soup|蒜頭雞 雞湯 湯|碗|bowl|0|I0404202:100 + E2100101:20 + J3101001:15
+鳳梨苦瓜雞湯|Pineapple bitter melon chicken soup|鳳梨苦瓜雞 苦瓜雞 雞湯 湯|碗|bowl|0|I0404202:90 + E6500101:60 + D11002:30
+剝皮辣椒雞湯|Peeled chili chicken soup|剝皮辣椒雞 雞湯 湯|碗|bowl|0|I0404202:100 + R4400601:30
+麻油雞|Sesame oil chicken soup|麻油雞湯 坐月子 雞湯 湯 雞酒 做月子|碗|bowl|0|I0404202:150 + E1900103:10 + M1550101:18 + N0100201:2
+人蔘雞湯|Ginseng chicken soup|人參雞 韓式人蔘雞 四物雞 雞湯 湯 人參雞湯|碗|bowl|0|I0404202:130 + D3100401:8 + E7210101:3 + A05005:12
+四神湯|Four-herb pork intestine soup|小腸湯 薏仁 湯 四臣湯|碗|bowl|0|I0321901:80 + A1000101:22 + C2305101:8 + C1800101:6
+藥燉排骨|Herbal pork rib soup|十全排骨 十全藥燉排骨 排骨湯 湯 十全排骨湯|碗|bowl|0|I0308301:110 + E7210101:3 + N0100201:1
+排骨酥湯|Fried pork rib soup|排骨酥 湯 蘿蔔排骨酥湯|碗|bowl|0|I0308301:80 + B0320101:14 + M1100101:7 + E04001:60
+當歸鴨|Angelica duck soup|當歸鴨湯 當歸鴨腿 鴨肉 湯|碗|bowl|0|I0500201:120 + E7210101:3 + N0100201:1
+花生豬腳湯|Pork trotter soup with peanuts|豬腳湯 豬腳 湯|碗|bowl|0|I0322101:120 + C1705201:15
+魚丸湯|Fish ball soup|虱目魚丸湯 花枝丸湯 丸子湯 湯 福州魚丸湯|碗|bowl|0|R6100401:75 + M0200101:1 + E37002:3
+虱目魚肚湯|Milkfish belly soup|虱目魚湯 魚肚湯 魚湯 湯|碗|bowl|0|J0401201:100 + E1900101:5
+鮮魚湯|Fresh fish soup|魚湯 鱸魚湯 石斑魚湯 薑絲魚湯 湯 清魚湯 旗魚湯 西瓜綿魚湯 魚片湯|碗|bowl|0|J04044:130 + E1900101:5 + M1550101:2
+鮭魚味噌湯|Salmon miso soup|味噌魚湯 味噌湯 湯 鮮魚味噌湯 魚片味噌湯|碗|bowl|0|J04024:50 + R4701201:50 + P1200101:15
+蚵仔湯|Oyster soup|鮮蚵湯 牡蠣湯 湯|碗|bowl|0|J31002:100 + B0320101:10 + R4401401:15 + M0200101:3
+豬肝湯|Pork liver soup|麻油豬肝湯 湯|碗|bowl|0|I0320801:80 + E1900101:5 + M1550101:4 + B0720101:2
+豬血湯|Pork blood soup|豬紅湯 湯 豬血湯韭菜 卑南豬血湯|碗|bowl|0|I0320601:200 + R4401401:20 + E2600201:10 + M0200101:4 + P1001701:3
+下水湯|Chicken giblet soup|雞下水湯 雞胗湯 湯 粉腸湯|碗|bowl|0|I0420401:50 + I0420301:30 + E1900101:5 + M1550101:2
+豬肚湯|Pork stomach soup|酸菜肚片湯 胡椒豬肚湯 肚片湯 湯|碗|bowl|0|I0321201:80 + R4401401:30 + M1550101:1
+豬腦湯|Pork brain soup|麻油豬腦 湯|碗|bowl|0|I0322601:90 + E1900103:5 + M1550101:4
+福菜肉片湯|Hakka mustard and pork soup|福菜湯 酸菜肉片湯 客家菜 湯|碗|bowl|0|I0300301:40 + R4401401:40 + E1500101:30
+魷魚螺肉蒜|Squid and snail garlic soup|螺肉蒜 魷魚螺肉蒜鍋 酒家菜 湯|碗|bowl|0|J3500401:50 + J3500901:35 + I0308301:30 + E2100201:25 + N0100201:4
+肉羹湯|Pork thick soup|肉羹 赤肉羹 羹 湯 肉焿|碗|bowl|0|R5900101:75 + E33001:30 + E1500101:20 + B0720101:12 + M1100101:2 + P0600701:5
+魷魚羹|Squid thick soup|生炒魷魚羹 花枝羹 生炒花枝羹 羹 湯|碗|bowl|0|J3500401:60 + R6700601:50 + E33001:30 + B0720101:14 + N0100201:5 + M1100101:4 + P1001701:4
+西湖牛肉羹|West Lake beef soup|牛肉羹 羹 湯|碗|bowl|0|I0108101:35 + K0106102:20 + R4701201:30 + B0720101:8 + M1550101:2
+溫體牛肉湯|Tainan beef soup|牛肉湯 台南牛肉湯 牛肉清湯 湯|碗|bowl|0|I0108101:100 + E1900101:3 + P0500301:80
+清燉牛肉湯|Clear braised beef soup|牛肉湯 紅燒牛肉湯 蘿蔔牛肉湯 湯|碗|bowl|0|I0108301:80 + I0100201:35 + E04001:60 + P0700101:5
+羅宋湯|Borscht|番茄牛肉湯 蔬菜牛肉湯 湯|碗|bowl|0|I0100201:40 + E74001:60 + B0700201:40 + E30001:40 + E02001:20 + E2400101:20 + M1100101:4
+番茄蔬菜湯|Tomato vegetable soup|蔬菜湯 減肥湯 巫婆湯 蕃茄湯 湯|碗|bowl|0|E74001:80 + E30001:60 + E2400101:30 + E02001:20 + E3700301:20 + M1100101:3
+南瓜濃湯|Pumpkin soup|濃湯 湯 南瓜湯|碗|bowl|0|E63001:120 + L01021:80 + E2400101:20 + M0900201:6 + M0900301:10
+洋蔥湯|French onion soup|法式洋蔥湯 湯|碗|bowl|0|E2400101:120 + M0900201:8 + Q1000101:15 + L0500101:10
+奶油蘑菇濃湯|Cream of mushroom soup|蘑菇湯 磨菇濃湯 濃湯 湯|碗|bowl|0|G2000101:60 + L01021:100 + M0900301:20 + M0900201:6 + A0320301:7
+蛤蜊巧達濃湯|Clam chowder|海鮮濃湯 蛤蠣巧達湯 濃湯 湯 蛤蜊濃湯|碗|bowl|0|J3101001:30 + B0700201:50 + L01021:120 + M0900301:15 + M0900201:7 + A0320301:7 + R5100801:5

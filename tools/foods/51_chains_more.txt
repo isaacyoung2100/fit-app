@@ -1,0 +1,769 @@
+# 連鎖店（續）。比 50_chains.txt 多收「店家只公布熱量（或熱量和糖）」的品項：熱量和糖是店家公布的，蛋白質、碳水、脂肪照成分估，加起來等於公布的熱量，每一段都有註明。糖沒公布就是 -
+# 規則 1 = 店家公布完整營養；規則 2 = 店家網站不給自動讀取，用明講引用店家數字的文章，盡量兩個來源；規則 3 = 店家只公布熱量（和糖），三大營養素是估的
+## 麥當勞  規則 2。官網（mcdonalds.com/tw）不給自動讀取；數字出自 https://baliman.tw/blog/post/mc-calories （2026/12，引用官方營養計算機），糖和重量出自 https://food.codecity.com.tw/b/mcdonalds 各品項頁（抄官網標示）和 https://dailydietitian.com.tw/ 的麥當勞菜單、早餐兩頁。2026-12-29 讀
+# 官方 2026 年改過一批數字（大麥克 602 → 503 等），以最新的為準；新舊不同的品項，舊的糖不能用，寫 -
+麥當勞大麥克|McDonald's Big Mac|麥當勞 McDonald's 大麥克 麥香堡 牛肉漢堡 漢堡 burger 麥當勞漢堡|個|burger|212|==503,26,43,25,6.1
+麥當勞麥香雞|McDonald's McChicken|麥當勞 McDonald's 麥香雞 麥香雞堡 雞肉漢堡 漢堡 burger 麥當勞漢堡|個|burger|167|==393,14,45,17,6.6
+麥當勞勁辣雞腿堡|McDonald's spicy chicken thigh burger|麥當勞 McDonald's 勁辣雞腿堡 勁辣堡 雞腿堡 漢堡 burger 麥當勞雞腿堡 麥當勞漢堡|個|burger|198|==537,23,49,28,6.4
+麥當勞麥香魚|McDonald's Filet-O-Fish|麥當勞 McDonald's 麥香魚 麥香魚堡 魚堡 漢堡 burger 麥當勞漢堡|個|burger|131|==343,15,36,16,4.3
+麥當勞麥克雞塊（4 塊）|McDonald's McNuggets (4 pieces)|麥當勞 McDonald's 麥克雞塊 雞塊 麥樂雞 nuggets 麥當勞雞塊|份|serving|68|==174,10,9.7,11,-
+麥當勞麥克雞塊（6 塊）|McDonald's McNuggets (6 pieces)|麥當勞 McDonald's 麥克雞塊 雞塊 麥樂雞 nuggets 麥當勞雞塊|份|serving|102|==261,16,14,16,0
+麥當勞麥克雞塊（10 塊）|McDonald's McNuggets (10 pieces)|麥當勞 McDonald's 麥克雞塊 雞塊 麥樂雞 nuggets 麥當勞雞塊|份|serving|170|==436,26,24,26,0
+麥當勞薯條（小）|McDonald's fries (small)|麥當勞 McDonald's 薯條 小薯 fries|份|serving|78|==241,3.7,31,11,0
+麥當勞薯條（中）|McDonald's fries (medium)|麥當勞 McDonald's 薯條 中薯 fries|份|serving|0|==346,5.3,45,16,0
+麥當勞薯條（大）|McDonald's fries (large)|麥當勞 McDonald's 薯條 大薯 fries|份|serving|0|==473,7.4,63,23,0
+麥當勞豬肉滿福堡加蛋|McDonald's Sausage McMuffin with Egg|麥當勞 McDonald's 滿福堡 豬肉滿福堡 滿福堡加蛋 豬滿加蛋 早餐 muffin 麥當勞早餐|個|burger|164|==389,22,30,20,1.9
+麥當勞豬肉滿福堡|McDonald's Sausage McMuffin|麥當勞 McDonald's 滿福堡 豬滿 早餐 muffin 麥當勞早餐|個|burger|116|==328,17,30,16,1.7
+麥當勞滿福堡|McDonald's Egg McMuffin|麥當勞 McDonald's 滿福堡 火腿滿福堡 早餐 muffin 麥當勞早餐|個|burger|138|==258,15,29,9,-
+麥當勞青蔬滿福堡|McDonald's veggie McMuffin|麥當勞 McDonald's 滿福堡 蔬菜滿福堡 早餐 muffin 麥當勞早餐|個|burger|0|==260,15,30,9,-
+麥當勞無敵豬肉滿福堡加蛋|McDonald's Mega Sausage McMuffin with Egg|麥當勞 McDonald's 滿福堡 無敵豬滿加蛋 早餐 muffin 麥當勞早餐|個|burger|0|==485,28,31,28,-
+麥當勞吉事漢堡|McDonald's cheeseburger|麥當勞 McDonald's 吉事堡 起司漢堡 漢堡 burger 麥當勞漢堡|個|burger|116|==297,16,30,13,-
+麥當勞漢堡|McDonald's hamburger|麥當勞 McDonald's 漢堡 牛肉漢堡 burger|個|burger|102|==248,13,29,9.2,-
+麥當勞麥克雙牛堡|McDonald's McDouble|麥當勞 McDonald's 雙牛堡 牛肉漢堡 漢堡 burger 麥當勞漢堡|個|burger|154|==402,24,32,20,-
+麥當勞雙層牛肉吉事堡|McDonald's double cheeseburger|麥當勞 McDonald's 雙吉 雙層吉事漢堡 雙層牛肉吉士堡 漢堡 burger 麥當勞漢堡|個|burger|167|==441,26,31,24,-
+麥當勞四盎司牛肉堡|McDonald's Quarter Pounder|麥當勞 McDonald's 四盎司 牛肉堡 漢堡 burger 麥當勞牛肉堡 麥當勞漢堡|個|burger|205|==558,33,39,30,-
+麥當勞雙層四盎司牛肉堡|McDonald's double Quarter Pounder|麥當勞 McDonald's 四盎司 牛肉堡 漢堡 burger 麥當勞牛肉堡 麥當勞漢堡|個|burger|0|==801,53,37,49,-
+麥當勞辣味四盎司牛肉堡|McDonald's spicy Quarter Pounder|麥當勞 McDonald's 四盎司 牛肉堡 漢堡 burger 麥當勞牛肉堡 麥當勞漢堡|個|burger|0|==631,33,37,39,-
+麥當勞雙層麥香魚|McDonald's double Filet-O-Fish|麥當勞 McDonald's 麥香魚 魚堡 漢堡 burger 麥當勞漢堡|個|burger|0|==489,24,44,25,-
+麥當勞BLT安格斯牛肉堡|McDonald's BLT Angus beef burger|麥當勞 McDonald's 安格斯 牛肉堡 漢堡 burger 麥當勞牛肉堡 麥當勞漢堡|個|burger|0|==543,29,41,29,10
+麥當勞蕈菇安格斯牛肉堡|McDonald's mushroom Angus beef burger|麥當勞 McDonald's 安格斯 牛肉堡 漢堡 burger 麥當勞牛肉堡 麥當勞漢堡|個|burger|0|==593,31,40,35,7.4
+麥當勞BLT香烙烤雞腿堡|McDonald's BLT grilled chicken thigh burger|麥當勞 McDonald's 烤雞腿堡 雞腿堡 漢堡 burger 麥當勞雞腿堡 麥當勞漢堡|個|burger|0|==464,25,43,21,11
+麥當勞炭燒醬烤雞腿堡|McDonald's BBQ grilled chicken thigh burger|麥當勞 McDonald's 烤雞腿堡 雞腿堡 漢堡 burger 麥當勞雞腿堡 麥當勞漢堡|個|burger|0|==347,22,40,11,8.8
+麥當勞煙燻勁脆雞腿堡|McDonald's smoky crispy chicken burger|麥當勞 McDonald's 勁脆雞腿堡 雞腿堡 漢堡 burger 麥當勞雞腿堡 麥當勞漢堡|個|burger|0|==561,21,64,25,10
+麥當勞肯瓊勁脆雞腿堡|McDonald's Cajun crispy chicken burger|麥當勞 McDonald's 勁脆雞腿堡 雞腿堡 漢堡 burger 麥當勞雞腿堡 麥當勞漢堡|個|burger|0|==572,21,61,28,7.7
+麥當勞原味麥脆雞（棒腿）|McDonald's original fried chicken drumstick|麥當勞 McDonald's 麥脆雞 麥脆鷄腿 炸雞 炸雞腿 fried chicken 麥當勞炸雞|塊|piece|0|==275,18,11,17,0
+麥當勞原味麥脆雞（大腿）|McDonald's original fried chicken thigh|麥當勞 McDonald's 麥脆雞 麥脆鷄腿 炸雞 炸雞腿 fried chicken 麥當勞炸雞|塊|piece|0|==425,25,16,29,0
+麥當勞原味麥脆雞（2 塊）|McDonald's original fried chicken (2 pieces)|麥當勞 McDonald's 麥脆雞 炸雞 炸雞腿 fried chicken 麥當勞炸雞|份|serving|255|==700,43,28,46,0
+麥當勞辣味麥脆雞（棒腿）|McDonald's spicy fried chicken drumstick|麥當勞 McDonald's 麥脆雞 炸雞 炸雞腿 fried chicken 麥當勞炸雞|塊|piece|0|==267,18,10,17,0
+麥當勞辣味麥脆雞（大腿）|McDonald's spicy fried chicken thigh|麥當勞 McDonald's 麥脆雞 炸雞 炸雞腿 fried chicken 麥當勞炸雞|塊|piece|0|==447,23,21,30,0
+麥當勞辣味麥脆雞（2 塊）|McDonald's spicy fried chicken (2 pieces)|麥當勞 McDonald's 麥脆雞 炸雞 炸雞腿 fried chicken 麥當勞炸雞|份|serving|0|==714,41,31,47,0
+麥當勞勁辣香雞翅（2 塊）|McDonald's spicy wings (2 pieces)|麥當勞 McDonald's 勁辣香雞翅 雞翅 辣雞翅 wings 麥當勞雞翅|份|serving|79|==250,12,12,17,0
+麥當勞勁辣香雞翅（6 塊）|McDonald's spicy wings (6 pieces)|麥當勞 McDonald's 勁辣香雞翅 雞翅 辣雞翅 wings 麥當勞雞翅|份|serving|0|==749,35,35,52,0
+麥當勞吉事蛋堡|McDonald's egg and cheese burger|麥當勞 McDonald's 蛋堡 起司蛋堡 早餐 burger 麥當勞早餐|個|burger|0|==305,12,31,15,-
+麥當勞火腿蛋堡|McDonald's ham and egg burger|麥當勞 McDonald's 蛋堡 早餐 burger 麥當勞早餐|個|burger|0|==326,15,31,15,-
+麥當勞豬肉蛋堡|McDonald's sausage and egg burger|麥當勞 McDonald's 蛋堡 早餐 burger 麥當勞早餐|個|burger|0|==431,21,32,24,-
+麥當勞鬆餅（3 片）|McDonald's hotcakes (3 pieces)|麥當勞 McDonald's 鬆餅 熱香餅 早餐 pancakes 麥當勞早餐|份|serving|143|==319,8,53,8.6,11
+麥當勞豬肉鬆餅|McDonald's hotcakes with sausage|麥當勞 McDonald's 鬆餅 熱香餅 早餐 pancakes 麥當勞鬆餅 麥當勞早餐|份|serving|0|==439,16,53,18,11
+麥當勞雞塊鬆餅大早餐|McDonald's big breakfast with nuggets|麥當勞 McDonald's 鬆餅 大早餐 早餐 pancakes 麥當勞鬆餅 麥當勞早餐|份|serving|0|==695,33,64,34,-
+麥當勞番茄嫩蛋焙果堡|McDonald's tomato egg bagel|麥當勞 McDonald's 焙果 貝果 早餐 bagel 麥當勞貝果 麥當勞早餐|個|burger|0|==478,22,53,20,-
+麥當勞蕈菇起司嫩蛋焙果堡|McDonald's mushroom cheese egg bagel|麥當勞 McDonald's 焙果 貝果 早餐 bagel 麥當勞貝果 麥當勞早餐|個|burger|0|==504,23,56,21,-
+麥當勞現烤焙果|McDonald's toasted bagel|麥當勞 McDonald's 焙果 貝果 早餐 bagel 麥當勞貝果 麥當勞早餐|個|piece|0|==249,7.9,52,1.2,5.9
+麥當勞薯餅|McDonald's hash brown|麥當勞 McDonald's 薯餅 早餐 hash brown 麥當勞早餐|片|piece|58|==177,1.9,14,13,0
+麥當勞玉米湯（小）|McDonald's corn soup (small)|麥當勞 McDonald's 玉米湯 玉米濃湯 濃湯 soup 麥當勞玉米濃湯|杯|cup|0|==93,1.9,17,2.1,5.3
+麥當勞玉米湯（大）|McDonald's corn soup (large)|麥當勞 McDonald's 玉米湯 玉米濃湯 濃湯 soup 麥當勞玉米濃湯|杯|cup|0|==140,2.8,25,3.1,-
+麥當勞玉米杯|McDonald's corn cup|麥當勞 McDonald's 玉米 玉米粒 corn|杯|cup|0|==93,3,18,1.2,6.5
+麥當勞四季沙拉（不含醬）|McDonald's side salad (no dressing)|麥當勞 McDonald's 沙拉 生菜 salad 麥當勞沙拉|份|serving|75|==20,0.7,3.9,0.2,1.4
+麥當勞蘋果派|McDonald's apple pie|麥當勞 McDonald's 蘋果派 派 甜點 apple pie 麥當勞甜點|個|piece|78|==217,2,32,9.2,9.4
+麥當勞OREO冰炫風|McDonald's OREO McFlurry|麥當勞 McDonald's 冰炫風 奧利奧冰炫風 冰淇淋 McFlurry ice cream 麥當勞冰淇淋|杯|cup|185|==312,5.2,49,11,38
+麥當勞雙倍OREO冰炫風|McDonald's double OREO McFlurry|麥當勞 McDonald's 冰炫風 奧利奧冰炫風 冰淇淋 McFlurry ice cream 麥當勞冰淇淋|杯|cup|0|==382,6.1,60,13,44
+麥當勞蛋捲冰淇淋|McDonald's ice cream cone|麥當勞 McDonald's 蛋捲冰淇淋 霜淇淋 甜筒 ice cream 麥當勞霜淇淋|支|cone|94|==145,2.5,23,4.6,18
+麥當勞大蛋捲冰淇淋|McDonald's large ice cream cone|麥當勞 McDonald's 蛋捲冰淇淋 霜淇淋 甜筒 ice cream 麥當勞霜淇淋|支|cone|0|==202,3.6,32,6.5,25
+麥當勞原味可頌|McDonald's plain croissant|麥當勞 McDonald's 可頌 牛角麵包 croissant 麥當勞可頌|個|piece|0|==256,4.8,30,13,4.6
+麥當勞巧克力榛果可頌|McDonald's chocolate hazelnut croissant|麥當勞 McDonald's 可頌 巧克力可頌 croissant 麥當勞可頌|個|piece|0|==264,4.3,31,14,11
+麥當勞肉桂捲|McDonald's cinnamon roll|麥當勞 McDonald's 肉桂捲 肉桂卷 cinnamon roll|個|piece|0|==350,5.5,41,19,14
+麥當勞可口可樂（小）|McDonald's Coca-Cola (small)|麥當勞 McDonald's 可樂 coke 麥當勞可樂|杯|cup|0|==158,0,39,0,39
+麥當勞可口可樂（中）|McDonald's Coca-Cola (medium)|麥當勞 McDonald's 可樂 coke 麥當勞可樂|杯|cup|0|==210,0,53,0,53
+麥當勞雪碧（小）|McDonald's Sprite (small)|麥當勞 McDonald's 雪碧 汽水 sprite|杯|cup|0|==128,0,32,0,32
+麥當勞雪碧（中）|McDonald's Sprite (medium)|麥當勞 McDonald's 雪碧 汽水 sprite|杯|cup|0|==171,0,43,0,43
+麥當勞檸檬風味紅茶（小）|McDonald's lemon iced tea (small)|麥當勞 McDonald's 檸檬紅茶 冰紅茶 紅茶 tea 麥當勞檸檬紅茶 麥當勞紅茶|杯|cup|0|==123,0,31,0,30
+麥當勞檸檬風味紅茶（中）|McDonald's lemon iced tea (medium)|麥當勞 McDonald's 檸檬紅茶 冰紅茶 紅茶 tea 麥當勞檸檬紅茶 麥當勞紅茶|杯|cup|0|==164,0,41,0,40
+麥當勞奶茶（冰）|McDonald's milk tea (iced)|麥當勞 McDonald's 冰奶茶 奶茶 milk tea|杯|cup|0|==213,2.5,41,4.5,38
+麥當勞奶茶（熱）|McDonald's milk tea (hot)|麥當勞 McDonald's 熱奶茶 奶茶 milk tea|杯|cup|0|==75,2.7,5,4.9,4.6
+麥當勞蜂蜜奶茶（冰）|McDonald's honey milk tea (iced)|麥當勞 McDonald's 蜂蜜奶茶 奶茶 milk tea 麥當勞奶茶|杯|cup|0|==212,2.6,39,4.7,36
+麥當勞蜂蜜奶茶（熱）|McDonald's honey milk tea (hot)|麥當勞 McDonald's 蜂蜜奶茶 奶茶 milk tea 麥當勞奶茶|杯|cup|0|==177,2.6,31,4.7,28
+麥當勞蜂蜜紅茶（冰）|McDonald's honey black tea (iced)|麥當勞 McDonald's 蜂蜜紅茶 紅茶 tea 麥當勞紅茶|杯|cup|0|==138,0,34,0,31
+麥當勞那堤（熱）|McDonald's latte (hot)|麥當勞 McDonald's 拿鐵 熱拿鐵 咖啡 McCafe latte 麥當勞拿鐵 麥當勞咖啡|杯|cup|0|==123.5,6.4,9.9,6.5,8.1
+麥當勞那堤（冰）|McDonald's latte (iced)|麥當勞 McDonald's 拿鐵 冰拿鐵 咖啡 McCafe latte 麥當勞拿鐵 麥當勞咖啡|杯|cup|0|==117.5,6.1,9.5,6.1,7.6
+麥當勞卡布奇諾（熱）|McDonald's cappuccino (hot)|麥當勞 McDonald's 卡布奇諾 咖啡 McCafe cappuccino 麥當勞咖啡|杯|cup|0|==148,7.6,12,7.9,9.9
+麥當勞卡布奇諾（冰）|McDonald's cappuccino (iced)|麥當勞 McDonald's 卡布奇諾 咖啡 McCafe cappuccino 麥當勞咖啡|杯|cup|0|==110,5.7,9.1,5.7,6.9
+麥當勞美式咖啡（熱）|McDonald's Americano (hot)|麥當勞 McDonald's 美式 黑咖啡 咖啡 McCafe americano 麥當勞咖啡|杯|cup|0|==15,0.9,2.2,0.3,0
+麥當勞美式咖啡（冰）|McDonald's Americano (iced)|麥當勞 McDonald's 美式 冰美式 黑咖啡 咖啡 McCafe americano 麥當勞咖啡|杯|cup|0|==20,1.2,2.9,0.4,0
+麥當勞鮮榨柳丁汁|McDonald's orange juice|麥當勞 McDonald's 柳丁汁 柳橙汁 果汁 juice|瓶|bottle|0|==119,2.1,28,0,25
+## 全家便利商店  規則 2。官方「食在購安心」（foodsafety.family.com.tw）不給自動讀取；數字出自 https://food.codecity.com.tw/b/family 各品項頁（抄官方完整標示、附原始頁面）。另外對過：鮪魚飯糰 https://www.mama-welldone.com/2024/03/cvs-vegan-onigiri.html ，肉鬆、辣炒豬肉、雙手卷 https://lifehealth99.com/convenience-store-rice-ball-calories/ ，都一樣。2026-12-29 讀
+全家鮪魚飯糰|FamilyMart tuna onigiri|全家 全家便利商店 FamilyMart 超商 御飯糰 飯糰 三角飯糰 onigiri 全家飯糰 超商飯糰|個|piece|106|==188,5,32,4.3,0.8
+全家經典肉鬆飯糰|FamilyMart pork floss onigiri|全家 全家便利商店 FamilyMart 超商 御飯糰 飯糰 三角飯糰 肉鬆飯糰 onigiri 全家飯糰 超商飯糰|個|piece|104|==223,6.4,37.2,5.3,2.3
+全家碳烤燒肉飯糰|FamilyMart grilled pork onigiri|全家 全家便利商店 FamilyMart 超商 御飯糰 飯糰 三角飯糰 燒肉飯糰 燒肉飯 onigiri 全家飯糰 超商飯糰|個|piece|108|==184,5.8,33.6,2.9,2.2
+全家鹽蔥燒肉飯糰|FamilyMart scallion pork onigiri|全家 全家便利商店 FamilyMart 超商 御飯糰 飯糰 三角飯糰 燒肉飯糰 onigiri 全家飯糰 超商飯糰|個|piece|105|==174,5.7,30.8,3.2,0
+全家雞肉飯飯糰|FamilyMart chicken rice onigiri|全家 全家便利商店 FamilyMart 超商 御飯糰 飯糰 三角飯糰 雞肉飯糰 onigiri 全家飯糰 超商飯糰|個|piece|106|==181,5.1,32.3,3.5,1.1
+全家贅澤鮭魚肚飯糰|FamilyMart salmon belly onigiri|全家 全家便利商店 FamilyMart 超商 御飯糰 飯糰 三角飯糰 鮭魚飯糰 onigiri 全家飯糰 超商飯糰|個|piece|97|==173,6.3,29.5,3.3,0
+全家炙烤牛飯糰|FamilyMart grilled beef onigiri|全家 全家便利商店 FamilyMart 超商 御飯糰 飯糰 三角飯糰 牛肉飯糰 壹號醬 onigiri 全家飯糰 超商飯糰|個|piece|109|==191,4.7,36.5,2.8,3.8
+全家麻油雞飯糰|FamilyMart sesame oil chicken onigiri|全家 全家便利商店 FamilyMart 超商 御飯糰 飯糰 大飯糰 onigiri 全家飯糰 超商飯糰|個|piece|197|==319,9.9,44.7,11.2,1.4
+全家芝麻香鬆飯糰（素）|FamilyMart sesame furikake onigiri (vegetarian)|全家 全家便利商店 FamilyMart 超商 御飯糰 飯糰 素食飯糰 植覺生活 onigiri 全家飯糰 超商飯糰|個|piece|104|==229,5.6,38.1,6,9
+全家雙手卷|FamilyMart double hand roll|全家 全家便利商店 FamilyMart 超商 手卷 飯糰 壽司 經典人氣雙手卷 hand roll 全家手卷 超商手卷 全家飯糰 超商飯糰|份|serving|170|==315,8.2,56.6,6.1,7
+全家韓式辣炒豬肉飯卷|FamilyMart spicy pork rice roll|全家 全家便利商店 FamilyMart 超商 飯捲 飯糰 海苔飯捲 kimbap 全家飯糰 超商飯糰|條|roll|124|==191,6.3,34.3,3.1,2.2
+全家火腿玉米蛋三明治|FamilyMart ham corn egg sandwich|全家 全家便利商店 FamilyMart 超商 三明治 sandwich 全家三明治 超商三明治|個|sandwich|69|==168,8.6,13.5,8.8,1.3
+全家雞蛋沙拉三明治|FamilyMart egg salad sandwich|全家 全家便利商店 FamilyMart 超商 三明治 蛋沙拉 sandwich 全家三明治 超商三明治|個|sandwich|86|==204,7.1,20.8,10.2,2.4
+全家總匯三明治|FamilyMart club sandwich|全家 全家便利商店 FamilyMart 超商 三明治 經典總匯 sandwich 全家三明治 超商三明治|個|sandwich|104|==209,8.6,22.7,9.3,3.1
+全家鮪魚起司溏心蛋三明治|FamilyMart tuna cheese egg sandwich|全家 全家便利商店 FamilyMart 超商 三明治 鮪魚三明治 sandwich 全家三明治 超商三明治|個|sandwich|100|==240,9.9,22.4,12.3,4.6
+全家香雞蛋堡|FamilyMart chicken and egg burger|全家 全家便利商店 FamilyMart 超商 漢堡 早餐 burger 全家漢堡 超商漢堡 全家早餐 超商早餐|個|burger|116|==254,11.9,28.1,10.4,2.7
+全家雙牛起司堡|FamilyMart double beef cheeseburger|全家 全家便利商店 FamilyMart 超商 漢堡 牛肉堡 burger 全家漢堡 超商漢堡 全家牛肉堡 超商牛肉堡|個|burger|129|==328,19,32.4,13.5,5
+全家美式雞腿堡|FamilyMart chicken thigh burger|全家 全家便利商店 FamilyMart 超商 漢堡 雞腿堡 burger 全家漢堡 超商漢堡 全家雞腿堡 超商雞腿堡|個|burger|132|==379,17.8,34.6,18.7,5.4
+全家黃金魚堡|FamilyMart fish burger|全家 全家便利商店 FamilyMart 超商 漢堡 魚堡 burger 全家漢堡 超商漢堡|個|burger|100|==309,12,31.1,15.2,4.5
+全家燒豚飯便當|FamilyMart grilled pork rice bento|全家 全家便利商店 FamilyMart 超商 便當 炙烤醬香燒豚飯 燒肉飯 bento 全家便當 超商便當|個|box|336|==645,17.5,93.4,22.5,5.4
+全家健身G肉餐盒|FamilyMart fitness chicken meal box|全家 全家便利商店 FamilyMart 超商 便當 健身雞肉餐盒 健康志向 雞胸肉 bento 全家便當 超商便當 全家雞胸肉 超商雞胸肉|盒|box|385|==481,30,66.6,10.4,0
+全家沙茶豬肉炒麵|FamilyMart satay pork fried noodles|全家 全家便利商店 FamilyMart 超商 炒麵 沙茶炒麵 noodles|份|serving|339|==556,22,73.2,19.3,6.8
+全家麻醬涼麵|FamilyMart sesame cold noodles|全家 全家便利商店 FamilyMart 超商 涼麵 台式涼麵 noodles 全家涼麵 超商涼麵|份|serving|293|==510,15.2,61.2,22.6,4.7
+全家椒麻香蔥雞涼拌麵|FamilyMart spicy scallion chicken cold noodles|全家 全家便利商店 FamilyMart 超商 涼麵 涼拌麵 noodles 全家涼麵 超商涼麵|份|serving|232|==445,17.2,55.7,17.2,5.8
+全家肉醬義大利麵|FamilyMart meat sauce spaghetti|全家 全家便利商店 FamilyMart 超商 義大利麵 pasta 全家義大利麵 超商義大利麵|份|serving|186|==264,11.7,38.5,7.1,5.8
+全家青醬蛤蜊義大利麵|FamilyMart pesto clam pasta|全家 全家便利商店 FamilyMart 超商 義大利麵 pasta 全家義大利麵 超商義大利麵|份|serving|193|==267,11,34.2,9.7,1.7
+全家奶油培根義大利麵|FamilyMart creamy bacon mushroom pasta|全家 全家便利商店 FamilyMart 超商 義大利麵 白醬 奶油蘑菇培根 pasta 全家義大利麵 超商義大利麵|份|serving|188|==251,9.6,29.9,10.3,3.6
+全家越式牛肉寬粉|FamilyMart Vietnamese beef pho|全家 全家便利商店 FamilyMart 超商 河粉 牛肉河粉 pho|碗|bowl|453|==227,16.8,24,7.2,2.3
+全家豬肉熟水餃|FamilyMart pork dumplings|全家 全家便利商店 FamilyMart 超商 水餃 及第水餃 餃子 dumplings 全家水餃 超商水餃|份|serving|227|==456,15,39.7,26.3,4.1
+# 小籠湯包：引用頁的脂肪印成 230 公克，是 23.0 漏了小數點（一份才 169 公克；用 23 算剛好 380 大卡）
+全家小籠湯包|FamilyMart soup dumplings|全家 全家便利商店 FamilyMart 超商 小籠包 湯包 xiaolongbao|份|serving|169|==380,19.6,23.8,23,1.4
+全家鹹酥雞|FamilyMart popcorn chicken|全家 全家便利商店 FamilyMart 超商 鹽酥雞 炸雞 fried chicken 全家鹽酥雞 超商鹽酥雞 全家炸雞 超商炸雞|份|serving|100|==270,16,18.1,14.8,3.4
+全家霸王腿條|FamilyMart fried chicken strips|全家 全家便利商店 FamilyMart 超商 黃金霸王腿條 炸雞 雞柳條 fried chicken 全家炸雞 超商炸雞|份|serving|88|==241,11.3,10.6,17,0.2
+全家香辣雞球|FamilyMart spicy chicken balls|全家 全家便利商店 FamilyMart 超商 香辣霸王雞球 炸雞 fried chicken 全家炸雞 超商炸雞|份|serving|96|==292,13.6,16.3,19.2,0
+全家韓式蒜味炸雞|FamilyMart Korean garlic fried chicken|全家 全家便利商店 FamilyMart 超商 炸雞 fried chicken 全家炸雞 超商炸雞|份|serving|85|==182,14.9,13.4,7.7,4.3
+全家蜜汁火烤雞排|FamilyMart honey grilled chicken steak|全家 全家便利商店 FamilyMart 超商 雞排 烤雞排 chicken|份|serving|130|==332,15.1,32.9,15.6,5.5
+全家香草烤雞翅|FamilyMart herb grilled chicken wings|全家 全家便利商店 FamilyMart 超商 匈牙利香草烤雞翅 烤雞翅 雞翅 wings 全家雞翅 超商雞翅|份|serving|95|==202,19.4,1.5,13.1,0.6
+全家翅包飯|FamilyMart rice-stuffed chicken wing|全家 全家便利商店 FamilyMart 超商 黃金翅包飯 雞翅包飯 wings|個|piece|120|==219.4,14.6,25.4,6.6,3.2
+全家剝皮辣椒雞湯|FamilyMart pickled chili chicken soup|全家 全家便利商店 FamilyMart 超商 雞湯 湯 soup 全家湯 超商湯|碗|bowl|321|==128,20.2,5.8,2.6,4.2
+全家香菇雞湯|FamilyMart mushroom chicken soup|全家 全家便利商店 FamilyMart 超商 香菇雞燉湯 雞湯 湯 soup 全家湯 超商湯|碗|bowl|320|==131,19.8,1,5.4,0
+全家王子麵（關東煮）|FamilyMart Prince noodles (oden)|全家 全家便利商店 FamilyMart 超商 王子麵 科學麵 關東煮 oden 全家關東煮 超商關東煮|包|pack|50|==249,4.2,32.6,11.3,0
+全家海鮮魚板（關東煮）|FamilyMart seafood fish cake (oden)|全家 全家便利商店 FamilyMart 超商 魚板 關東煮 oden 全家關東煮 超商關東煮|個|piece|50|==83,3.7,5.2,5.3,1.1
+全家菠蘿麵包|FamilyMart pineapple bun|全家 全家便利商店 FamilyMart 超商 菠蘿麵包 麵包 bread 全家麵包 超商麵包|個|piece|107|==395,10.5,56.2,14.2,15.4
+全家紅豆麵包|FamilyMart red bean bun|全家 全家便利商店 FamilyMart 超商 紅豆麵包 麵包 bread 全家麵包 超商麵包|個|piece|100|==261,8.4,50.8,2.7,16.7
+全家牛角麵包|FamilyMart butter croissant|全家 全家便利商店 FamilyMart 超商 可頌 牛角 麵包 croissant 全家可頌 超商可頌 全家麵包 超商麵包|個|piece|80|==344,7.5,39,17.6,7.7
+全家巧克力派司|FamilyMart chocolate pastry|全家 全家便利商店 FamilyMart 超商 巧克力麵包 麵包 bread 全家麵包 超商麵包|個|piece|75|==405,5.9,37,25.9,9.4
+全家海鹽奶油羅宋|FamilyMart sea salt butter roll|全家 全家便利商店 FamilyMart 超商 羅宋麵包 鹽可頌 麵包 bread 全家麵包 超商麵包|個|piece|100|==335,8.4,57.6,7.9,6.2
+全家雙重芝士條|FamilyMart double cheese stick|全家 全家便利商店 FamilyMart 超商 起司條 麵包 bread 全家麵包 超商麵包|個|piece|86|==302,9.6,38.2,12.3,8.4
+全家起司火腿貝果|FamilyMart mozzarella ham bagel|全家 全家便利商店 FamilyMart 超商 貝果 莫札瑞拉 bagel 全家貝果 超商貝果|個|piece|90|==252,17.9,32.9,5.4,5.5
+全家小麥胚芽土司|FamilyMart wheat germ toast|全家 全家便利商店 FamilyMart 超商 吐司 土司 麵包 toast 全家麵包 超商麵包|份|serving|105|==280,11.3,49.1,4.2,4
+全家紅豆鬆餅|FamilyMart azuki bean waffle|全家 全家便利商店 FamilyMart 超商 大納言紅豆鬆餅 鬆餅 waffle 全家鬆餅 超商鬆餅|個|piece|120|==359,6.8,56.4,11.8,31.6
+全家卡士達生甜甜圈|FamilyMart custard cream donut|全家 全家便利商店 FamilyMart 超商 香草卡士達 甜甜圈 donut|個|piece|80|==252,5.4,28.4,13,9.2
+全家起酥蛋糕|FamilyMart puff pastry cake|全家 全家便利商店 FamilyMart 超商 蛋糕 cake 全家蛋糕 超商蛋糕|個|piece|70|==235,5.2,32.1,9.5,11.5
+全家巧克力捲|FamilyMart chocolate swiss roll|全家 全家便利商店 FamilyMart 超商 蛋糕捲 瑞士捲 cake|個|piece|58|==213,6.4,34.6,5.5,7.5
+全家蜂蜜蛋糕|FamilyMart honey sponge cake|全家 全家便利商店 FamilyMart 超商 雙目糖蜂蜜蛋糕 長崎蛋糕 蛋糕 cake 全家蛋糕 超商蛋糕|份|serving|100|==357,7.4,49,14.6,28.5
+全家法式檸檬塔|FamilyMart lemon tart|全家 全家便利商店 FamilyMart 超商 檸檬塔 甜點 tart 全家甜點 超商甜點|個|piece|72|==267,4.5,31.6,13.6,18.5
+全家鮮奶酪|FamilyMart milk panna cotta|全家 全家便利商店 FamilyMart 超商 義美鮮奶酪 奶酪 甜點 panna cotta 全家甜點 超商甜點|個|piece|106|==129,2.7,12.5,7.6,8.7
+全家杏仁豆腐|FamilyMart almond tofu pudding|全家 全家便利商店 FamilyMart 超商 杏仁豆腐 甜點 pudding 全家甜點 超商甜點|個|piece|115|==125,1.4,21.5,3.7,13.5
+## 全家 Let's Café、酷繽沙  規則 3：熱量和糖出自 https://dailydietitian.com.tw/ 的全家咖啡菜單頁（2026/10/29 更新，引用全家官方資訊），美式對過 https://food.codecity.com.tw/b/family （那邊的中熱拿鐵寫 176 大卡，這裡照咖啡菜單頁用 172），酷繽沙對過 https://nevent.family.com.tw/frappe/ ；三大營養素照咖啡加鮮奶估。2026-12-29 讀
+全家拿鐵（熱 小杯）|FamilyMart latte (hot small)|全家 全家便利商店 FamilyMart 超商 let's cafe 咖啡 coffee 拿鐵 拿鐵咖啡 latte 全家咖啡 超商咖啡 超商拿鐵|杯|cup|0|==124,6.5,8,7.3,8
+全家拿鐵（熱 中杯）|FamilyMart latte (hot medium)|全家 全家便利商店 FamilyMart 超商 let's cafe 咖啡 coffee 拿鐵 拿鐵咖啡 latte 全家咖啡 超商咖啡 超商拿鐵|杯|cup|0|==172,9.1,11,10.2,11
+全家拿鐵（熱 大杯）|FamilyMart latte (hot large)|全家 全家便利商店 FamilyMart 超商 let's cafe 咖啡 coffee 拿鐵 拿鐵咖啡 latte 全家咖啡 超商咖啡 超商拿鐵|杯|cup|0|==222,12,13,13.5,13
+全家拿鐵（熱 特大杯）|FamilyMart latte (hot XL)|全家 全家便利商店 FamilyMart 超商 let's cafe 咖啡 coffee 拿鐵 拿鐵咖啡 latte 全家咖啡 超商咖啡 超商拿鐵|杯|cup|0|==276,14.7,17,16.6,17
+全家拿鐵（冰 中杯）|FamilyMart latte (iced medium)|全家 全家便利商店 FamilyMart 超商 let's cafe 咖啡 coffee 拿鐵 拿鐵咖啡 latte 全家咖啡 超商咖啡 超商拿鐵|杯|cup|0|==97,4.9,7,5.5,7
+全家拿鐵（冰 大杯）|FamilyMart latte (iced large)|全家 全家便利商店 FamilyMart 超商 let's cafe 咖啡 coffee 拿鐵 拿鐵咖啡 latte 全家咖啡 超商咖啡 超商拿鐵|杯|cup|0|==174,9.2,11,10.4,11
+全家拿鐵（冰 特大杯）|FamilyMart latte (iced XL)|全家 全家便利商店 FamilyMart 超商 let's cafe 咖啡 coffee 拿鐵 拿鐵咖啡 latte 全家咖啡 超商咖啡 超商拿鐵|杯|cup|0|==233,12.3,15,13.8,15
+全家特濃拿鐵（熱 大杯）|FamilyMart strong latte (hot large)|全家 全家便利商店 FamilyMart 超商 let's cafe 咖啡 coffee 拿鐵 latte 全家咖啡 超商咖啡 全家拿鐵 超商拿鐵|杯|cup|0|==228,11.9,15,13.4,15
+全家特濃拿鐵（冰 大杯）|FamilyMart strong latte (iced large)|全家 全家便利商店 FamilyMart 超商 let's cafe 咖啡 coffee 拿鐵 latte 全家咖啡 超商咖啡 全家拿鐵 超商拿鐵|杯|cup|0|==166,8.4,12,9.4,12
+全家卡布奇諾（熱 大杯）|FamilyMart cappuccino (hot large)|全家 全家便利商店 FamilyMart 超商 let's cafe 咖啡 coffee 卡布奇諾 cappuccino 全家咖啡 超商咖啡|杯|cup|0|==139,7.3,9,8.2,9
+全家美式咖啡（熱 中杯）|FamilyMart Americano (hot medium)|全家 全家便利商店 FamilyMart 超商 let's cafe 咖啡 coffee 美式 黑咖啡 americano 全家咖啡 超商咖啡 超商美式|杯|cup|0|==11,0.7,2.1,0,0
+全家美式咖啡（熱 大杯）|FamilyMart Americano (hot large)|全家 全家便利商店 FamilyMart 超商 let's cafe 咖啡 coffee 美式 黑咖啡 americano 全家咖啡 超商咖啡 超商美式|杯|cup|0|==15,0.9,2.8,0,0
+全家美式咖啡（熱 特大杯）|FamilyMart Americano (hot XL)|全家 全家便利商店 FamilyMart 超商 let's cafe 咖啡 coffee 美式 黑咖啡 americano 全家咖啡 超商咖啡 超商美式|杯|cup|0|==19,1.2,3.6,0,0
+全家美式咖啡（冰 中杯）|FamilyMart Americano (iced medium)|全家 全家便利商店 FamilyMart 超商 let's cafe 咖啡 coffee 美式 黑咖啡 americano 全家咖啡 超商咖啡 超商美式|杯|cup|0|==10,0.6,1.9,0,0
+全家美式咖啡（冰 大杯）|FamilyMart Americano (iced large)|全家 全家便利商店 FamilyMart 超商 let's cafe 咖啡 coffee 美式 黑咖啡 americano 全家咖啡 超商咖啡 超商美式|杯|cup|0|==16,1,3,0,0
+全家美式咖啡（冰 特大杯）|FamilyMart Americano (iced XL)|全家 全家便利商店 FamilyMart 超商 let's cafe 咖啡 coffee 美式 黑咖啡 americano 全家咖啡 超商咖啡 超商美式|杯|cup|0|==20,1.2,3.8,0,0
+全家燕麥拿鐵（大杯）|FamilyMart oat latte (large)|全家 全家便利商店 FamilyMart 超商 let's cafe 咖啡 coffee 燕麥奶拿鐵 Oatly oat latte 全家咖啡 超商咖啡|杯|cup|0|==228,3.9,29.1,10.7,16
+全家厚奶拿鐵（熱 大杯）|FamilyMart rich milk latte (hot large)|全家 全家便利商店 FamilyMart 超商 let's cafe 咖啡 coffee 厚乳拿鐵 拿鐵 latte 全家咖啡 超商咖啡 全家拿鐵 超商拿鐵|杯|cup|0|==290,15.2,19,17,19
+全家厚奶拿鐵（冰 大杯）|FamilyMart rich milk latte (iced large)|全家 全家便利商店 FamilyMart 超商 let's cafe 咖啡 coffee 厚乳拿鐵 拿鐵 latte 全家咖啡 超商咖啡 全家拿鐵 超商拿鐵|杯|cup|0|==313,16.2,21,18.2,21
+全家焦糖拿鐵（熱 大杯）|FamilyMart caramel latte (hot large)|全家 全家便利商店 FamilyMart 超商 let's cafe 咖啡 coffee 慢煮焦糖拿鐵 拿鐵 latte 全家咖啡 超商咖啡 全家拿鐵 超商拿鐵|杯|cup|0|==310,11.5,37,12.9,37
+全家焦糖拿鐵（冰 大杯）|FamilyMart caramel latte (iced large)|全家 全家便利商店 FamilyMart 超商 let's cafe 咖啡 coffee 慢煮焦糖拿鐵 拿鐵 latte 全家咖啡 超商咖啡 全家拿鐵 超商拿鐵|杯|cup|0|==265,8.9,35,10,35
+全家經典冰磚拿鐵（冰 大杯）|FamilyMart coffee ice cube latte (large)|全家 全家便利商店 FamilyMart 超商 let's cafe 咖啡 coffee 冰磚拿鐵 拿鐵 latte 全家咖啡 超商咖啡 全家拿鐵 超商拿鐵|杯|cup|0|==214,9.5,20,10.7,20
+全家經典黑炫酷繽沙（牛奶）|FamilyMart OREO frappe (milk)|全家 全家便利商店 FamilyMart 超商 酷繽沙 冰沙 奧利奧 oreo frappe|杯|cup|0|==347,5.6,45,16.1,37
+全家經典黑炫酷繽沙（咖啡）|FamilyMart OREO frappe (coffee)|全家 全家便利商店 FamilyMart 超商 酷繽沙 冰沙 奧利奧 oreo frappe|杯|cup|0|==303,4.7,41,13.4,33
+## 7-ELEVEN 鮮食  規則 3：熱量出自官網 https://www.7-11.com.tw/freshfoods/ 各分類（read_food_xml.aspx）；官網只公布熱量，沒有重量、糖和三大營養素。蛋白質和脂肪參考全家同類商品的官方標示估，其餘算碳水。2026-12-29 讀
+7-ELEVEN 雙蔬鮪魚飯糰|7-ELEVEN tuna onigiri|7-11 711 7-ELEVEN 小七 統一超商 超商 鮪魚飯糰 御飯糰 飯糰 三角飯糰 onigiri 7-11飯糰 711飯糰 小七飯糰 超商飯糰|個|piece|0|==221,5,34.5,7,-
+7-ELEVEN 御選肉鬆飯糰|7-ELEVEN pork floss onigiri|7-11 711 7-ELEVEN 小七 統一超商 超商 肉鬆飯糰 御飯糰 飯糰 三角飯糰 onigiri 7-11飯糰 711飯糰 小七飯糰 超商飯糰|個|piece|0|==248,6.5,37.5,8,-
+7-ELEVEN 炭火燒肉飯糰|7-ELEVEN grilled pork onigiri|7-11 711 7-ELEVEN 小七 統一超商 超商 燒肉飯糰 御飯糰 飯糰 三角飯糰 onigiri 7-11飯糰 711飯糰 小七飯糰 超商飯糰|個|piece|0|==179,6,32,3,-
+7-ELEVEN 炙烤鹽蔥燒肉飯糰|7-ELEVEN scallion pork onigiri|7-11 711 7-ELEVEN 小七 統一超商 超商 燒肉飯糰 御飯糰 飯糰 三角飯糰 onigiri 7-11飯糰 711飯糰 小七飯糰 超商飯糰|個|piece|0|==191,6.4,32.8,3.8,-
+7-ELEVEN 炙燒明太子鮭魚飯糰|7-ELEVEN mentaiko salmon onigiri|7-11 711 7-ELEVEN 小七 統一超商 超商 鮭魚飯糰 明太子飯糰 御飯糰 飯糰 三角飯糰 onigiri 7-11飯糰 711飯糰 小七飯糰 超商飯糰|個|piece|0|==185,6,33.5,3,-
+7-ELEVEN 哇沙米秋鮭飯糰|7-ELEVEN wasabi salmon onigiri|7-11 711 7-ELEVEN 小七 統一超商 超商 鮭魚飯糰 御飯糰 飯糰 三角飯糰 onigiri 7-11飯糰 711飯糰 小七飯糰 超商飯糰|個|piece|0|==198,6,33.4,4.5,-
+7-ELEVEN 溏心蛋飯糰|7-ELEVEN soft-boiled egg onigiri|7-11 711 7-ELEVEN 小七 統一超商 超商 石安牧場 蛋飯糰 御飯糰 飯糰 三角飯糰 onigiri 7-11飯糰 711飯糰 小七飯糰 超商飯糰|個|piece|0|==168,5.5,28.6,3.5,-
+7-ELEVEN 林聰明雞肉飯飯糰|7-ELEVEN chicken rice onigiri|7-11 711 7-ELEVEN 小七 統一超商 超商 雞肉飯糰 御飯糰 飯糰 三角飯糰 onigiri 7-11飯糰 711飯糰 小七飯糰 超商飯糰|個|piece|0|==226,6.4,36.6,6,-
+7-ELEVEN 櫸木燻雞飯糰|7-ELEVEN smoked chicken onigiri|7-11 711 7-ELEVEN 小七 統一超商 超商 燻雞飯糰 雞肉飯糰 御飯糰 飯糰 三角飯糰 onigiri 7-11飯糰 711飯糰 小七飯糰 超商飯糰|個|piece|0|==215,7,34.4,5.5,-
+7-ELEVEN 新極上煙燻銀鮭飯糰|7-ELEVEN smoked salmon onigiri|7-11 711 7-ELEVEN 小七 統一超商 超商 鮭魚飯糰 御飯糰 飯糰 三角飯糰 onigiri 7-11飯糰 711飯糰 小七飯糰 超商飯糰|個|piece|0|==221,8,36,5,-
+7-ELEVEN 新極上炭烤銀鮭飯糰|7-ELEVEN grilled salmon onigiri|7-11 711 7-ELEVEN 小七 統一超商 超商 鮭魚飯糰 御飯糰 飯糰 三角飯糰 onigiri 7-11飯糰 711飯糰 小七飯糰 超商飯糰|個|piece|0|==190,8,31.6,3.5,-
+7-ELEVEN 肉鬆玉子新極大飯糰|7-ELEVEN pork floss egg large onigiri|7-11 711 7-ELEVEN 小七 統一超商 超商 大飯糰 肉鬆飯糰 御飯糰 飯糰 三角飯糰 onigiri 7-11飯糰 711飯糰 小七飯糰 超商飯糰|個|piece|0|==311,9,46.2,10,-
+7-ELEVEN 炙燒蔥鹽牛肉新極大飯糰|7-ELEVEN scallion beef large onigiri|7-11 711 7-ELEVEN 小七 統一超商 超商 大飯糰 牛肉飯糰 御飯糰 飯糰 三角飯糰 onigiri 7-11飯糰 711飯糰 小七飯糰 超商飯糰|個|piece|0|==256,9,42.6,5.5,-
+7-ELEVEN 炸雞起司咖哩飯糰|7-ELEVEN fried chicken curry onigiri|7-11 711 7-ELEVEN 小七 統一超商 超商 壹番屋 咖哩飯糰 御飯糰 飯糰 三角飯糰 onigiri 7-11飯糰 711飯糰 小七飯糰 超商飯糰|個|piece|0|==266,8,41.6,7.5,-
+7-ELEVEN 鮪魚肉鬆雙手卷|7-ELEVEN tuna and pork floss hand rolls|7-11 711 7-ELEVEN 小七 統一超商 超商 手卷 雙手卷 壽司 hand roll 7-11手卷 711手卷 小七手卷 超商手卷|份|serving|0|==404,10,61.8,13,-
+7-ELEVEN 秋鮭鮪魚雙手卷|7-ELEVEN salmon and tuna hand rolls|7-11 711 7-ELEVEN 小七 統一超商 超商 手卷 雙手卷 北海道秋鮭 壽司 hand roll 7-11手卷 711手卷 小七手卷 超商手卷|份|serving|0|==364,10,59.6,9.5,-
+7-ELEVEN 爆漿起司燻腸飯卷|7-ELEVEN cheese sausage rice roll|7-11 711 7-ELEVEN 小七 統一超商 超商 飯捲 海苔飯捲 kimbap|條|roll|0|==488,14,63,20,-
+7-ELEVEN 黑胡椒烤雞握便當|7-ELEVEN black pepper chicken rice sandwich|7-11 711 7-ELEVEN 小七 統一超商 超商 握便當 飯糰 rice sandwich 7-11飯糰 711飯糰 小七飯糰 超商飯糰|個|piece|0|==334,14,49.2,9,-
+7-ELEVEN 奮起湖雙拼握便當|7-ELEVEN Fenqihu pork and chicken rice sandwich|7-11 711 7-ELEVEN 小七 統一超商 超商 握便當 奮起湖 飯糰 rice sandwich 7-11飯糰 711飯糰 小七飯糰 超商飯糰|個|piece|0|==419,15,58.2,14,-
+7-ELEVEN 肉鬆火腿蛋三明治|7-ELEVEN pork floss ham egg sandwich|7-11 711 7-ELEVEN 小七 統一超商 超商 三明治 sandwich 7-11三明治 711三明治 小七三明治 超商三明治|個|sandwich|0|==269,10,29.1,12.5,-
+7-ELEVEN 鮪魚洋芋溏心蛋三明治|7-ELEVEN tuna potato egg sandwich|7-11 711 7-ELEVEN 小七 統一超商 超商 三明治 鮪魚三明治 sandwich 7-11三明治 711三明治 小七三明治 超商三明治|個|sandwich|0|==281,11,27.8,14,-
+7-ELEVEN 紐奧良烤雞溏心蛋三明治|7-ELEVEN New Orleans chicken egg sandwich|7-11 711 7-ELEVEN 小七 統一超商 超商 三明治 雞肉三明治 sandwich 7-11三明治 711三明治 小七三明治 超商三明治|個|sandwich|0|==235,13,26.6,8.5,-
+7-ELEVEN 藍莓乳酪三明治|7-ELEVEN blueberry cheese sandwich|7-11 711 7-ELEVEN 小七 統一超商 超商 三明治 sandwich 7-11三明治 711三明治 小七三明治 超商三明治|個|sandwich|0|==175,4,26.2,6,-
+7-ELEVEN 熱壓厚起司蛋吐司|7-ELEVEN thick cheese egg toastie|7-11 711 7-ELEVEN 小七 統一超商 超商 熱壓吐司 熱壓土司 三明治 sandwich 7-11三明治 711三明治 小七三明治 超商三明治|個|sandwich|0|==333,16,29,17,-
+7-ELEVEN 熱壓紐奧良烤雞吐司|7-ELEVEN New Orleans chicken toastie|7-11 711 7-ELEVEN 小七 統一超商 超商 熱壓吐司 熱壓土司 三明治 sandwich 7-11三明治 711三明治 小七三明治 超商三明治|個|sandwich|0|==293,17,31.5,11,-
+7-ELEVEN 熱壓里肌肉蛋吐司|7-ELEVEN pork loin egg toastie|7-11 711 7-ELEVEN 小七 統一超商 超商 熱壓吐司 熱壓土司 三明治 sandwich 7-11三明治 711三明治 小七三明治 超商三明治|個|sandwich|0|==287,15,32,11,-
+7-ELEVEN 雞腿便當|7-ELEVEN chicken leg bento|7-11 711 7-ELEVEN 小七 統一超商 超商 便當 極饗 馬上大吉 bento 7-11便當 711便當 小七便當 超商便當|盒|box|0|==701,30,89,25,-
+7-ELEVEN 重量級雞排便當|7-ELEVEN big chicken cutlet bento|7-11 711 7-ELEVEN 小七 統一超商 超商 便當 極饗 椒鹽雞排便當 bento 7-11便當 711便當 小七便當 超商便當|盒|box|0|==862,38,101,34,-
+7-ELEVEN 雙拼餐盒|7-ELEVEN pork and chicken combo bento|7-11 711 7-ELEVEN 小七 統一超商 超商 便當 極饗 秘製雙拼 bento 7-11便當 711便當 小七便當 超商便當|盒|box|0|==715,28,92.2,26,-
+7-ELEVEN 香腸雙拼便當|7-ELEVEN sausage combo bento|7-11 711 7-ELEVEN 小七 統一超商 超商 便當 極饗 香腸便當 bento 7-11便當 711便當 小七便當 超商便當|盒|box|0|==701,26,90.8,26,-
+7-ELEVEN 炸豬排炒飯|7-ELEVEN pork cutlet fried rice|7-11 711 7-ELEVEN 小七 統一超商 超商 便當 極饗 豬排炒飯 fried rice 7-11便當 711便當 小七便當 超商便當|盒|box|0|==807,29,100.8,32,-
+7-ELEVEN 肉絲蛋炒飯|7-ELEVEN pork and egg fried rice|7-11 711 7-ELEVEN 小七 統一超商 超商 便當 肉絲黃金蛋炒飯 fried rice 7-11便當 711便當 小七便當 超商便當|盒|box|0|==616,19,87.8,21,-
+7-ELEVEN 滑蛋牛肉燴飯|7-ELEVEN beef and egg over rice|7-11 711 7-ELEVEN 小七 統一超商 超商 便當 極饗 滑蛋牛肉飯 rice 7-11便當 711便當 小七便當 超商便當|盒|box|0|==580,21,83.5,18,-
+7-ELEVEN 紅燒牛雙寶燴飯|7-ELEVEN braised beef over rice|7-11 711 7-ELEVEN 小七 統一超商 超商 便當 極饗 牛肉燴飯 rice 7-11便當 711便當 小七便當 超商便當|盒|box|0|==574,22,85.5,16,-
+7-ELEVEN 沙茶豬肉燴飯|7-ELEVEN satay pork over rice|7-11 711 7-ELEVEN 小七 統一超商 超商 便當 極饗 rice 7-11便當 711便當 小七便當 超商便當|盒|box|0|==684,22,90.5,26,-
+7-ELEVEN 麻辣豆腐飯|7-ELEVEN spicy tofu over rice|7-11 711 7-ELEVEN 小七 統一超商 超商 便當 極饗 四川風味 麻婆豆腐 rice 7-11便當 711便當 小七便當 超商便當|盒|box|0|==655,20,89.8,24,-
+7-ELEVEN 泰式打拋豬肉飯|7-ELEVEN Thai basil pork rice|7-11 711 7-ELEVEN 小七 統一超商 超商 便當 頌丹樂 打拋豬 rice 7-11便當 711便當 小七便當 超商便當|盒|box|0|==575,21,84.5,17,-
+7-ELEVEN 嘉義雞肉飯|7-ELEVEN Chiayi chicken rice|7-11 711 7-ELEVEN 小七 統一超商 超商 便當 21Plus 雞肉飯 rice 7-11便當 711便當 小七便當 超商便當|盒|box|0|==639,28,89,19,-
+7-ELEVEN 豬排咖哩蛋包飯|7-ELEVEN pork cutlet curry omurice|7-11 711 7-ELEVEN 小七 統一超商 超商 便當 壹番屋 咖哩飯 curry 7-11便當 711便當 小七便當 超商便當|盒|box|0|==770,25,100,30,-
+7-ELEVEN 歐姆蛋牛肉咖哩飯|7-ELEVEN beef curry with omelette|7-11 711 7-ELEVEN 小七 統一超商 超商 便當 咖哩飯 curry 7-11便當 711便當 小七便當 超商便當|盒|box|0|==666,22,92.8,23,-
+7-ELEVEN 爪哇咖哩豬肉飯|7-ELEVEN Java pork curry rice|7-11 711 7-ELEVEN 小七 統一超商 超商 便當 咖哩飯 curry 7-11便當 711便當 小七便當 超商便當|盒|box|0|==553,17,85.2,16,-
+7-ELEVEN 佛蒙特咖哩雞肉飯|7-ELEVEN Vermont chicken curry rice|7-11 711 7-ELEVEN 小七 統一超商 超商 便當 咖哩飯 curry 7-11便當 711便當 小七便當 超商便當|盒|box|0|==795,27,106.5,29,-
+7-ELEVEN 香蒜烤雞鮮蔬餐盒|7-ELEVEN garlic chicken veggie box|7-11 711 7-ELEVEN 小七 統一超商 超商 便當 健身餐 餐盒 bento 7-11便當 711便當 小七便當 超商便當|盒|box|0|==374,28,38.5,12,-
+7-ELEVEN 烤雞時蔬餐|7-ELEVEN roast chicken veggie meal|7-11 711 7-ELEVEN 小七 統一超商 超商 便當 21Plus 主廚烤雞 健身餐 bento 7-11便當 711便當 小七便當 超商便當|盒|box|0|==432,31,45.5,14,-
+7-ELEVEN 牛肉河粉|7-ELEVEN beef pho|7-11 711 7-ELEVEN 小七 統一超商 超商 河粉 銘記 越南河粉 pho|份|serving|0|==265,16,41.2,4,-
+7-ELEVEN 一風堂醬油豚骨拉麵|7-ELEVEN Ippudo shoyu tonkotsu ramen|7-11 711 7-ELEVEN 小七 統一超商 超商 拉麵 ramen|份|serving|0|==492,20,62.5,18,-
+7-ELEVEN 蕃茄蛋湯麵|7-ELEVEN tomato egg noodle soup|7-11 711 7-ELEVEN 小七 統一超商 超商 湯麵 番茄蛋麵 noodles|份|serving|0|==453,17,62.5,15,-
+7-ELEVEN 鮮肉餛飩麵|7-ELEVEN pork wonton noodles|7-11 711 7-ELEVEN 小七 統一超商 超商 餛飩麵 雲吞麵 noodles|份|serving|0|==431,19,59.5,13,-
+7-ELEVEN 府城赤肉炊粉羹|7-ELEVEN pork thick soup with rice noodles|7-11 711 7-ELEVEN 小七 統一超商 超商 肉羹 米粉 noodles|份|serving|0|==363,17,53.5,9,-
+7-ELEVEN 鹽水風味意麵|7-ELEVEN Yanshui yi mian|7-11 711 7-ELEVEN 小七 統一超商 超商 意麵 乾麵 noodles|份|serving|0|==491,15,67.2,18,-
+7-ELEVEN 羊肉炒麵|7-ELEVEN lamb fried noodles|7-11 711 7-ELEVEN 小七 統一超商 超商 炒麵 沙茶 noodles|份|serving|0|==613,24,75.2,24,-
+7-ELEVEN 沙茶牛肉炒麵|7-ELEVEN satay beef fried noodles|7-11 711 7-ELEVEN 小七 統一超商 超商 炒麵 noodles|份|serving|0|==645,26,76.8,26,-
+7-ELEVEN 咖哩雞排烏龍麵|7-ELEVEN chicken cutlet curry udon|7-11 711 7-ELEVEN 小七 統一超商 超商 烏龍麵 咖哩烏龍 udon|份|serving|0|==632,24,82.2,23,-
+7-ELEVEN 蕃茄肉醬義大利麵|7-ELEVEN tomato meat sauce spaghetti|7-11 711 7-ELEVEN 小七 統一超商 超商 義大利麵 番茄肉醬 pasta 7-11義大利麵 711義大利麵 小七義大利麵 超商義大利麵|份|serving|0|==609,22,85.2,20,-
+7-ELEVEN 培根蛋黃義大利麵|7-ELEVEN bacon carbonara pasta|7-11 711 7-ELEVEN 小七 統一超商 超商 義大利麵 奶油蛋黃醬培根 白醬 pasta 7-11義大利麵 711義大利麵 小七義大利麵 超商義大利麵|份|serving|0|==579,20,70.8,24,-
+7-ELEVEN 青醬蛤蠣義大利麵|7-ELEVEN pesto clam pasta|7-11 711 7-ELEVEN 小七 統一超商 超商 義大利麵 青醬 pasta 7-11義大利麵 711義大利麵 小七義大利麵 超商義大利麵|份|serving|0|==666,20,76.8,31,-
+7-ELEVEN 奶油雙拼義大利麵|7-ELEVEN garlic cream combo pasta|7-11 711 7-ELEVEN 小七 統一超商 超商 義大利麵 香蒜奶油雙拼 白醬 pasta 7-11義大利麵 711義大利麵 小七義大利麵 超商義大利麵|份|serving|0|==646,22,76.5,28,-
+7-ELEVEN 奶油蝦仁焗通心粉|7-ELEVEN baked shrimp macaroni|7-11 711 7-ELEVEN 小七 統一超商 超商 焗烤 焗烤奶油蝦仁通心粉 pasta|份|serving|0|==490,18,59.5,20,-
+7-ELEVEN 白醬蝦仁焗飯|7-ELEVEN shrimp gratin rice|7-11 711 7-ELEVEN 小七 統一超商 超商 焗烤 焗飯 蝦仁白醬焗烤飯 gratin|份|serving|0|==567,20,74.5,21,-
+7-ELEVEN 烤雞奶香焗飯|7-ELEVEN chicken cream gratin rice|7-11 711 7-ELEVEN 小七 統一超商 超商 焗烤 焗飯 gratin|份|serving|0|==642,26,78.2,25,-
+7-ELEVEN 主廚烤雞沙拉|7-ELEVEN roast chicken salad|7-11 711 7-ELEVEN 小七 統一超商 超商 沙拉 雞肉沙拉 salad 7-11沙拉 711沙拉 小七沙拉 超商沙拉|盒|box|0|==94,9,7.8,3,-
+7-ELEVEN 藍鑽蝦嫩雞沙拉|7-ELEVEN shrimp and chicken salad|7-11 711 7-ELEVEN 小七 統一超商 超商 沙拉 舒肥雞胸 salad 7-11沙拉 711沙拉 小七沙拉 超商沙拉|盒|box|0|==128,17,8.2,3,-
+7-ELEVEN 燻鮭魚帆立貝沙拉|7-ELEVEN smoked salmon scallop salad|7-11 711 7-ELEVEN 小七 統一超商 超商 沙拉 鮭魚沙拉 salad 7-11沙拉 711沙拉 小七沙拉 超商沙拉|盒|box|0|==89,9,6.5,3,-
+7-ELEVEN 海藻沙拉|7-ELEVEN seaweed salad|7-11 711 7-ELEVEN 小七 統一超商 超商 沙拉 一日野菜 salad 7-11沙拉 711沙拉 小七沙拉 超商沙拉|盒|box|0|==36,1.5,6.4,0.5,-
+7-ELEVEN 和風胡麻醬|7-ELEVEN sesame dressing|7-11 711 7-ELEVEN 小七 統一超商 超商 沙拉醬 胡麻醬 dressing|包|pack|0|==171,2,7,15,-
+7-ELEVEN 千島醬|7-ELEVEN Thousand Island dressing|7-11 711 7-ELEVEN 小七 統一超商 超商 沙拉醬 dressing|包|pack|0|==122,0.5,5.2,11,-
+7-ELEVEN 蔬果和風醬|7-ELEVEN Japanese vinaigrette|7-11 711 7-ELEVEN 小七 統一超商 超商 沙拉醬 和風醬 dressing|包|pack|0|==28,0.6,5.5,0.4,-
+7-ELEVEN 海鹽嫩雞胸|7-ELEVEN sea salt chicken breast|7-11 711 7-ELEVEN 小七 統一超商 超商 雞胸肉 嫩雞胸 即食雞胸 chicken breast 7-11雞胸肉 711雞胸肉 小七雞胸肉 超商雞胸肉|份|serving|0|==99,20.5,0.9,1.5,-
+7-ELEVEN 黑松露嫩雞胸|7-ELEVEN truffle chicken breast|7-11 711 7-ELEVEN 小七 統一超商 超商 雞胸肉 嫩雞胸 即食雞胸 chicken breast 7-11雞胸肉 711雞胸肉 小七雞胸肉 超商雞胸肉|份|serving|0|==146,23,4.5,4,-
+7-ELEVEN 桃木燻雞胸|7-ELEVEN smoked chicken breast|7-11 711 7-ELEVEN 小七 統一超商 超商 雞胸肉 即食雞胸 BEING Fit chicken breast 7-11雞胸肉 711雞胸肉 小七雞胸肉 超商雞胸肉|份|serving|0|==120,23,2.5,2,-
+7-ELEVEN 剝皮辣椒雞胸肉|7-ELEVEN pickled chili chicken breast|7-11 711 7-ELEVEN 小七 統一超商 超商 雞胸肉 即食雞胸 chicken breast 7-11雞胸肉 711雞胸肉 小七雞胸肉 超商雞胸肉|份|serving|0|==163,24,6.6,4.5,-
+7-ELEVEN 日式半熟蛋|7-ELEVEN soft-boiled egg|7-11 711 7-ELEVEN 小七 統一超商 超商 溏心蛋 半熟蛋 茶葉蛋 egg 7-11茶葉蛋 711茶葉蛋 小七茶葉蛋 超商茶葉蛋|份|serving|0|==63,6.3,0.4,4,-
+7-ELEVEN 溫泉蛋（2 入）|7-ELEVEN onsen eggs (2)|7-11 711 7-ELEVEN 小七 統一超商 超商 石安牧場 溫泉蛋 egg|份|serving|0|==106,10.5,0.2,7,-
+7-ELEVEN 黃金玉米棒|7-ELEVEN corn on the cob|7-11 711 7-ELEVEN 小七 統一超商 超商 玉米 水煮玉米 corn|份|serving|0|==264,8,49,4,-
+7-ELEVEN Simple Fit玉米棒|7-ELEVEN Simple Fit corn on the cob|7-11 711 7-ELEVEN 小七 統一超商 超商 玉米 水煮玉米 corn|份|serving|0|==167,5,31.1,2.5,-
+7-ELEVEN 蒜香鹽酥雞|7-ELEVEN garlic popcorn chicken|7-11 711 7-ELEVEN 小七 統一超商 超商 鹹酥雞 炸雞 21Plus fried chicken 7-11炸雞 711炸雞 小七炸雞 超商炸雞|份|serving|0|==281,16,19.4,15.5,-
+7-ELEVEN 椒鹽黑皮鹹酥雞|7-ELEVEN salt and pepper popcorn chicken|7-11 711 7-ELEVEN 小七 統一超商 超商 鹽酥雞 炸雞 21Plus fried chicken 7-11鹽酥雞 711鹽酥雞 小七鹽酥雞 超商鹽酥雞 7-11炸雞 711炸雞 小七炸雞 超商炸雞|份|serving|0|==252,16,17.8,13,-
+7-ELEVEN 辣香炸雞|7-ELEVEN spicy fried chicken|7-11 711 7-ELEVEN 小七 統一超商 超商 炸雞 21Plus fried chicken 7-11炸雞 711炸雞 小七炸雞 超商炸雞|份|serving|0|==332,20,20.2,19,-
+7-ELEVEN 水牛城辣雞翅|7-ELEVEN Buffalo chicken wings|7-11 711 7-ELEVEN 小七 統一超商 超商 雞翅 烤雞翅 wings 7-11雞翅 711雞翅 小七雞翅 超商雞翅|份|serving|0|==209,17,6,13,-
+7-ELEVEN 蜂蜜蒜香烤雞翅|7-ELEVEN honey garlic chicken wings|7-11 711 7-ELEVEN 小七 統一超商 超商 雞翅 烤雞翅 wings 7-11雞翅 711雞翅 小七雞翅 超商雞翅|份|serving|0|==235,17,12.5,13,-
+7-ELEVEN 甘梅薯條|7-ELEVEN plum powder sweet potato fries|7-11 711 7-ELEVEN 小七 統一超商 超商 薯條 地瓜薯條 21Plus fries 7-11薯條 711薯條 小七薯條 超商薯條|份|serving|0|==209.4,2,31.2,8.5,-
+7-ELEVEN 筒仔米糕|7-ELEVEN rice tube pudding|7-11 711 7-ELEVEN 小七 統一超商 超商 米糕 油飯 sticky rice|份|serving|0|==207,5,33.2,6,-
+7-ELEVEN 碗粿|7-ELEVEN savory rice cake|7-11 711 7-ELEVEN 小七 統一超商 超商 一甲子 碗粿 rice cake|份|serving|0|==238.8,5,42.3,5.5,-
+7-ELEVEN 薄皮黃金煎餃|7-ELEVEN pan-fried dumplings|7-11 711 7-ELEVEN 小七 統一超商 超商 煎餃 鍋貼 獨饗 potstickers 7-11鍋貼 711鍋貼 小七鍋貼 超商鍋貼|份|serving|0|==276,10,32,12,-
+7-ELEVEN 豬肉熟水餃|7-ELEVEN pork boiled dumplings|7-11 711 7-ELEVEN 小七 統一超商 超商 水餃 及第水餃 dumplings 7-11水餃 711水餃 小七水餃 超商水餃|份|serving|0|==430,15,40.8,23,-
+7-ELEVEN 三起司蔥抓餅|7-ELEVEN three-cheese scallion pancake|7-11 711 7-ELEVEN 小七 統一超商 超商 蔥抓餅 蔥油餅 獨饗 scallion pancake|份|serving|0|==494,14,48.8,27,-
+7-ELEVEN 炭火燒肉包|7-ELEVEN grilled pork bun|7-11 711 7-ELEVEN 小七 統一超商 超商 包子 乾杯 肉包 bun|份|serving|0|==263,9,38.8,8,-
+7-ELEVEN 皮蛋瘦肉粥|7-ELEVEN century egg pork congee|7-11 711 7-ELEVEN 小七 統一超商 超商 粥 粥天子 廣式 congee 7-11粥 711粥 小七粥 超商粥|碗|bowl|0|==301,12,43,9,-
+7-ELEVEN 香菇雞肉粥|7-ELEVEN mushroom chicken congee|7-11 711 7-ELEVEN 小七 統一超商 超商 粥 粥天子 congee 7-11粥 711粥 小七粥 超商粥|碗|bowl|0|==234,10,37.2,5,-
+7-ELEVEN 雞蓉玉米粥|7-ELEVEN chicken corn congee|7-11 711 7-ELEVEN 小七 統一超商 超商 粥 粥天子 congee 7-11粥 711粥 小七粥 超商粥|碗|bowl|0|==261,10,44,5,-
+7-ELEVEN 白粥|7-ELEVEN plain congee|7-11 711 7-ELEVEN 小七 統一超商 超商 稀飯 粥 粥天子 congee 7-11粥 711粥 小七粥 超商粥|碗|bowl|0|==152,3,34.3,0.3,-
+7-ELEVEN 四神湯|7-ELEVEN four-herb pork soup|7-11 711 7-ELEVEN 小七 統一超商 超商 湯 阿桐阿寶 soup 7-11湯 711湯 小七湯 超商湯|碗|bowl|0|==114,7,14.8,3,-
+7-ELEVEN 綠竹筍排骨湯|7-ELEVEN bamboo shoot rib soup|7-11 711 7-ELEVEN 小七 統一超商 超商 湯 排骨湯 膳馨 soup 7-11湯 711湯 小七湯 超商湯|碗|bowl|0|==103,8,4.2,6,-
+7-ELEVEN 芋頭排骨酥湯|7-ELEVEN taro fried rib soup|7-11 711 7-ELEVEN 小七 統一超商 超商 湯 排骨酥湯 soup 7-11湯 711湯 小七湯 超商湯|碗|bowl|0|==207,11,16,11,-
+7-ELEVEN 酸辣湯|7-ELEVEN hot and sour soup|7-11 711 7-ELEVEN 小七 統一超商 超商 湯 soup 7-11湯 711湯 小七湯 超商湯|碗|bowl|0|==78,3.5,11.5,2,-
+7-ELEVEN 水煎包|7-ELEVEN pan-fried buns|7-11 711 7-ELEVEN 小七 統一超商 超商 煎包 包子 御料小館 buns|份|serving|0|==457,15,58.8,18,-
+7-ELEVEN 鮮肉鍋貼|7-ELEVEN pork potstickers|7-11 711 7-ELEVEN 小七 統一超商 超商 煎餃 鍋貼 御料小館 potstickers 7-11鍋貼 711鍋貼 小七鍋貼 超商鍋貼|份|serving|0|==412,14,44,20,-
+7-ELEVEN 冷凍招牌水餃|7-ELEVEN frozen pork dumplings|7-11 711 7-ELEVEN 小七 統一超商 超商 水餃 御料小館 dumplings 7-11水餃 711水餃 小七水餃 超商水餃|份|serving|0|==376,15,45.2,15,-
+7-ELEVEN 原味嫩雞塊|7-ELEVEN chicken nuggets|7-11 711 7-ELEVEN 小七 統一超商 超商 雞塊 御料小館 nuggets 7-11雞塊 711雞塊 小七雞塊 超商雞塊|份|serving|0|==243,15,16.5,13,-
+7-ELEVEN 蔥抓餅|7-ELEVEN scallion pancake|7-11 711 7-ELEVEN 小七 統一超商 超商 蔥油餅 御料小館 scallion pancake|份|serving|0|==411,8,49.8,20,-
+7-ELEVEN 茄汁肉醬義大利麵（冷凍）|7-ELEVEN frozen meat sauce spaghetti|7-11 711 7-ELEVEN 小七 統一超商 超商 義大利麵 御料小館 pasta 7-11義大利麵 711義大利麵 小七義大利麵 超商義大利麵|份|serving|0|==335,12,53.8,8,-
+# 關東煮和熱狗：同一個官網（分類 6、23）。蔬菜、魚漿、豆製品照同類食物的比例估
+7-ELEVEN 白蘿蔔（關東煮）|7-ELEVEN daikon (oden)|7-11 711 7-ELEVEN 小七 統一超商 超商 蘿蔔 關東煮 黑輪 oden 7-11關東煮 711關東煮 小七關東煮 超商關東煮|個|piece|0|==8,0.3,1.7,0,-
+7-ELEVEN 香甜玉米（關東煮）|7-ELEVEN corn (oden)|7-11 711 7-ELEVEN 小七 統一超商 超商 玉米 關東煮 黑輪 oden 7-11關東煮 711關東煮 小七關東煮 超商關東煮|個|piece|0|==76,2.4,14.4,1,-
+7-ELEVEN 米血糕（關東煮）|7-ELEVEN pig blood rice cake (oden)|7-11 711 7-ELEVEN 小七 統一超商 超商 豬血糕 米血 關東煮 黑輪 oden 7-11關東煮 711關東煮 小七關東煮 超商關東煮|個|piece|0|==129,4,26.4,0.8,-
+7-ELEVEN 油豆腐（關東煮）|7-ELEVEN fried tofu (oden)|7-11 711 7-ELEVEN 小七 統一超商 超商 油豆腐 關東煮 黑輪 oden 7-11關東煮 711關東煮 小七關東煮 超商關東煮|個|piece|0|==60,5.5,1,3.8,-
+7-ELEVEN 高麗菜捲（關東煮）|7-ELEVEN cabbage roll (oden)|7-11 711 7-ELEVEN 小七 統一超商 超商 高麗菜卷 關東煮 黑輪 oden 7-11關東煮 711關東煮 小七關東煮 超商關東煮|個|piece|0|==40,2.5,3.5,1.8,-
+7-ELEVEN 貢丸（關東煮）|7-ELEVEN pork ball (oden)|7-11 711 7-ELEVEN 小七 統一超商 超商 貢丸 關東煮 黑輪 oden 7-11關東煮 711關東煮 小七關東煮 超商關東煮|個|piece|0|==85,5,1.6,6.5,-
+7-ELEVEN 花枝丸（關東煮）|7-ELEVEN squid ball (oden)|7-11 711 7-ELEVEN 小七 統一超商 超商 花枝丸 關東煮 黑輪 oden 7-11關東煮 711關東煮 小七關東煮 超商關東煮|個|piece|0|==61,3.5,5,3,-
+7-ELEVEN 虱目魚丸（關東煮）|7-ELEVEN milkfish ball (oden)|7-11 711 7-ELEVEN 小七 統一超商 超商 魚丸 關東煮 黑輪 oden 7-11關東煮 711關東煮 小七關東煮 超商關東煮|個|piece|0|==82,4,4.1,5.5,-
+7-ELEVEN 魚豆腐（關東煮）|7-ELEVEN fish tofu (oden)|7-11 711 7-ELEVEN 小七 統一超商 超商 魚豆腐 關東煮 黑輪 oden 7-11關東煮 711關東煮 小七關東煮 超商關東煮|個|piece|0|==91,4.5,7,5,-
+7-ELEVEN 台灣黑輪（關東煮）|7-ELEVEN Taiwanese fish cake stick (oden)|7-11 711 7-ELEVEN 小七 統一超商 超商 甜不辣 關東煮 黑輪 oden 7-11關東煮 711關東煮 小七關東煮 超商關東煮|個|piece|0|==103,5,12.9,3.5,-
+7-ELEVEN 旗魚黑輪（關東煮）|7-ELEVEN swordfish cake (oden)|7-11 711 7-ELEVEN 小七 統一超商 超商 甜不辣 關東煮 黑輪 oden 7-11關東煮 711關東煮 小七關東煮 超商關東煮|個|piece|0|==63,4.5,6.8,2,-
+7-ELEVEN 竹輪（關東煮）|7-ELEVEN chikuwa (oden)|7-11 711 7-ELEVEN 小七 統一超商 超商 野燒竹輪 關東煮 黑輪 oden 7-11關東煮 711關東煮 小七關東煮 超商關東煮|個|piece|0|==51,4.5,6.9,0.6,-
+7-ELEVEN 魚卵福袋（關東煮）|7-ELEVEN fish roe tofu pouch (oden)|7-11 711 7-ELEVEN 小七 統一超商 超商 福袋 關東煮 黑輪 oden 7-11關東煮 711關東煮 小七關東煮 超商關東煮|個|piece|0|==51,3,3,3,-
+7-ELEVEN 獅子頭（關東煮）|7-ELEVEN pork meatball (oden)|7-11 711 7-ELEVEN 小七 統一超商 超商 獅子頭 關東煮 黑輪 oden 7-11關東煮 711關東煮 小七關東煮 超商關東煮|個|piece|0|==84,5,2.5,6,-
+7-ELEVEN 黃金玉子揚（關東煮）|7-ELEVEN egg fish cake (oden)|7-11 711 7-ELEVEN 小七 統一超商 超商 玉子揚 關東煮 黑輪 oden 7-11關東煮 711關東煮 小七關東煮 超商關東煮|個|piece|0|==107,5,6,7,-
+7-ELEVEN 杏鮑菇（關東煮）|7-ELEVEN king oyster mushroom (oden)|7-11 711 7-ELEVEN 小七 統一超商 超商 杏鮑菇 菇 關東煮 黑輪 oden 7-11關東煮 711關東煮 小七關東煮 超商關東煮|個|piece|0|==14,1,2.3,0.1,-
+7-ELEVEN 鮮香菇（關東煮）|7-ELEVEN shiitake mushroom (oden)|7-11 711 7-ELEVEN 小七 統一超商 超商 香菇 菇 關東煮 黑輪 oden 7-11關東煮 711關東煮 小七關東煮 超商關東煮|個|piece|0|==11,0.9,1.9,0,-
+7-ELEVEN 娃娃菜（關東煮）|7-ELEVEN baby cabbage (oden)|7-11 711 7-ELEVEN 小七 統一超商 超商 娃娃菜 關東煮 黑輪 oden 7-11關東煮 711關東煮 小七關東煮 超商關東煮|個|piece|0|==6,0.5,1,0,-
+7-ELEVEN 筊白筍（關東煮）|7-ELEVEN water bamboo (oden)|7-11 711 7-ELEVEN 小七 統一超商 超商 茭白筍 關東煮 黑輪 oden 7-11關東煮 711關東煮 小七關東煮 超商關東煮|個|piece|0|==6,0.4,1.1,0,-
+7-ELEVEN 炙燒雞胸肉（關東煮）|7-ELEVEN chicken breast (oden)|7-11 711 7-ELEVEN 小七 統一超商 超商 雞胸肉 關東煮 黑輪 oden 7-11雞胸肉 711雞胸肉 小七雞胸肉 超商雞胸肉 7-11關東煮 711關東煮 小七關東煮 超商關東煮|個|piece|0|==48,9.2,1,0.8,-
+7-ELEVEN 科學麵（關東煮）|7-ELEVEN Science noodles (oden)|7-11 711 7-ELEVEN 小七 統一超商 超商 科學麵 王子麵 關東煮 黑輪 oden 7-11關東煮 711關東煮 小七關東煮 超商關東煮|包|pack|0|==188,3.5,25.5,8,-
+7-ELEVEN 春雨（關東煮）|7-ELEVEN glass noodles (oden)|7-11 711 7-ELEVEN 小七 統一超商 超商 春雨 冬粉 關東煮 黑輪 oden 7-11關東煮 711關東煮 小七關東煮 超商關東煮|包|pack|0|==108,0,27,0,-
+7-ELEVEN 美式熱狗|7-ELEVEN American hot dog sausage|7-11 711 7-ELEVEN 小七 統一超商 超商 熱狗 大亨堡 sausage hot dog 7-11熱狗 711熱狗 小七熱狗 超商熱狗|條|piece|0|==203,8,4.5,17,-
+7-ELEVEN 起司熱狗|7-ELEVEN cheese hot dog sausage|7-11 711 7-ELEVEN 小七 統一超商 超商 熱狗 大亨堡 sausage hot dog 7-11熱狗 711熱狗 小七熱狗 超商熱狗|條|piece|0|==210,9,5.2,17,-
+7-ELEVEN 原味香腸|7-ELEVEN Taiwanese sausage|7-11 711 7-ELEVEN 小七 統一超商 超商 香腸 烤香腸 sausage|條|piece|0|==265,11,10.2,20,-
+7-ELEVEN 大亨堡麵包|7-ELEVEN hot dog bun|7-11 711 7-ELEVEN 小七 統一超商 超商 大亨堡 熱狗麵包 bun|個|piece|0|==177,5.5,32,3,-
+7-ELEVEN 起司四重奏熱狗堡|7-ELEVEN four-cheese hot dog|7-11 711 7-ELEVEN 小七 統一超商 超商 大亨堡 熱狗堡 hot dog|個|piece|0|==453,18,41.2,24,-
+7-ELEVEN 大亨堡（不加醬）|7-ELEVEN hot dog in a bun (no sauce)|7-11 711 7-ELEVEN 小七 統一超商 超商 大亨堡 熱狗堡 美式熱狗 hot dog|個|piece|0|==380,13.5,36.5,20,-
+# 大亨堡（不加醬）= 美式熱狗 203 + 大亨堡麵包 177
+# 霜淇淋和甜點：同一個官網（分類 23、10），口味會換
+7-ELEVEN 巧克力霜淇淋|7-ELEVEN chocolate soft serve|7-11 711 7-ELEVEN 小七 統一超商 超商 霜淇淋 冰淇淋 ice cream 7-11霜淇淋 711霜淇淋 小七霜淇淋 超商霜淇淋 7-11冰淇淋 711冰淇淋 小七冰淇淋 超商冰淇淋|支|cone|0|==184.75,3.5,26.9,7,-
+7-ELEVEN 義美牛奶霜淇淋|7-ELEVEN I-Mei milk soft serve|7-11 711 7-ELEVEN 小七 統一超商 超商 霜淇淋 冰淇淋 ice cream 7-11霜淇淋 711霜淇淋 小七霜淇淋 超商霜淇淋 7-11冰淇淋 711冰淇淋 小七冰淇淋 超商冰淇淋|支|cone|0|==248.2,4.5,32.8,11,-
+7-ELEVEN 芋香牛奶霜淇淋|7-ELEVEN taro milk soft serve|7-11 711 7-ELEVEN 小七 統一超商 超商 霜淇淋 冰淇淋 芋頭霜淇淋 ice cream 7-11霜淇淋 711霜淇淋 小七霜淇淋 超商霜淇淋 7-11冰淇淋 711冰淇淋 小七冰淇淋 超商冰淇淋|支|cone|0|==154.7,3,24.4,5,-
+7-ELEVEN 菱格菠蘿麵包|7-ELEVEN pineapple bun|7-11 711 7-ELEVEN 小七 統一超商 超商 菠蘿麵包 統一麵包 麵包 bread 7-11麵包 711麵包 小七麵包 超商麵包|個|piece|0|==413,8,61.5,15,-
+7-ELEVEN 特濃奶酥麵包|7-ELEVEN butter custard bread|7-11 711 7-ELEVEN 小七 統一超商 超商 奶酥麵包 統一麵包 麵包 bread 7-11麵包 711麵包 小七麵包 超商麵包|個|piece|0|==403,8,54.5,17,-
+7-ELEVEN 紅豆麵包|7-ELEVEN red bean bread|7-11 711 7-ELEVEN 小七 統一超商 超商 統一麵包 糖蜜香紅豆 麵包 bread 7-11麵包 711麵包 小七麵包 超商麵包|個|piece|0|==303,8,56.5,5,-
+7-ELEVEN 巧克力派司|7-ELEVEN chocolate pastry|7-11 711 7-ELEVEN 小七 統一超商 超商 統一麵包 巧克力麵包 bread|個|piece|0|==396,6.5,40.8,23,-
+7-ELEVEN 芋頭肉鬆麵包|7-ELEVEN taro pork floss bread|7-11 711 7-ELEVEN 小七 統一超商 超商 統一麵包 麵包 bread 7-11麵包 711麵包 小七麵包 超商麵包|個|piece|0|==333,10,48.5,11,-
+7-ELEVEN 鹽奶油捲|7-ELEVEN salted butter roll|7-11 711 7-ELEVEN 小七 統一超商 超商 統一麵包 鹽可頌 麵包 bread 7-11麵包 711麵包 小七麵包 超商麵包|個|piece|0|==277,6,36.2,12,-
+7-ELEVEN 野生藍莓貝果|7-ELEVEN blueberry bagel|7-11 711 7-ELEVEN 小七 統一超商 超商 貝果 bagel 7-11貝果 711貝果 小七貝果 超商貝果|個|piece|0|==290,9.5,59,1.8,-
+7-ELEVEN 鮪魚沙拉夾心麵包|7-ELEVEN tuna salad bread|7-11 711 7-ELEVEN 小七 統一超商 超商 新感覺鮪魚沙拉 麵包 bread 7-11麵包 711麵包 小七麵包 超商麵包|個|piece|0|==211,6.5,28.2,8,-
+7-ELEVEN 花生夾心麵包|7-ELEVEN peanut cream bread|7-11 711 7-ELEVEN 小七 統一超商 超商 新感覺花生夾心 麵包 bread 7-11麵包 711麵包 小七麵包 超商麵包|個|piece|0|==297,8,34.8,14,-
+7-ELEVEN 巴斯克乳酪蛋糕|7-ELEVEN Basque cheesecake|7-11 711 7-ELEVEN 小七 統一超商 超商 金絲乳酪巴斯克 起司蛋糕 cheesecake 7-11起司蛋糕 711起司蛋糕 小七起司蛋糕 超商起司蛋糕|個|piece|0|==263,5,18,19,-
+7-ELEVEN 鮮奶油爆餡泡芙|7-ELEVEN custard cream puff|7-11 711 7-ELEVEN 小七 統一超商 超商 日本卡士達鮮奶油泡芙 泡芙 cream puff|個|piece|0|==244,4.5,20.5,16,-
+7-ELEVEN 檸檬塔|7-ELEVEN lemon tart|7-11 711 7-ELEVEN 小七 統一超商 超商 LADEARS 檸檬塔 甜點 tart 7-11甜點 711甜點 小七甜點 超商甜點|個|piece|0|==256,3.5,29,14,-
+7-ELEVEN 雞蛋布丁|7-ELEVEN egg pudding|7-11 711 7-ELEVEN 小七 統一超商 超商 吳寶春 布丁 pudding|個|piece|0|==174,5,20.5,8,-
+## CITY CAFE、CITY PEARL、CITY TEA（7-ELEVEN 現調）  規則 3：熱量和糖出自官方 https://www.citycafe.com.tw/file/ingredient.pdf （2026/12/23）；三大營養素照鮮奶、燕麥奶、奶精、珍珠的比例估。2026-12-29 讀
+CITY CAFE 美式咖啡（熱 中杯）|CITY CAFE Americano (hot medium)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 美式 黑咖啡 americano city咖啡 7-11咖啡 小七咖啡 city美式 7-11美式 小七美式|杯|cup|0|==12.9,0.8,2.4,0,0
+CITY CAFE 美式咖啡（熱 大杯）|CITY CAFE Americano (hot large)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 美式 黑咖啡 americano city咖啡 7-11咖啡 小七咖啡 city美式 7-11美式 小七美式|杯|cup|0|==16.8,1.1,3.2,0,0
+CITY CAFE 美式咖啡（熱 特大杯）|CITY CAFE Americano (hot XL)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 美式 黑咖啡 americano city咖啡 7-11咖啡 小七咖啡 city美式 7-11美式 小七美式|杯|cup|0|==25.9,1.6,4.9,0,0
+CITY CAFE 美式咖啡（冰 中杯）|CITY CAFE Americano (iced medium)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 美式 黑咖啡 americano city咖啡 7-11咖啡 小七咖啡 city美式 7-11美式 小七美式|杯|cup|0|==15.4,1,2.9,0,0
+CITY CAFE 美式咖啡（冰 大杯）|CITY CAFE Americano (iced large)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 美式 黑咖啡 americano city咖啡 7-11咖啡 小七咖啡 city美式 7-11美式 小七美式|杯|cup|0|==21.6,1.4,4.1,0,0
+CITY CAFE 美式咖啡（冰 特大杯）|CITY CAFE Americano (iced XL)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 美式 黑咖啡 americano city咖啡 7-11咖啡 小七咖啡 city美式 7-11美式 小七美式|杯|cup|0|==28.9,1.8,5.4,0,0
+CITY CAFE 拿鐵（熱 中杯）|CITY CAFE latte (hot medium)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 拿鐵 拿鐵咖啡 latte city咖啡 7-11咖啡 小七咖啡 city拿鐵 7-11拿鐵 小七拿鐵|杯|cup|0|==203,10.4,14.2,11.6,14.2
+CITY CAFE 拿鐵（熱 大杯）|CITY CAFE latte (hot large)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 拿鐵 拿鐵咖啡 latte city咖啡 7-11咖啡 小七咖啡 city拿鐵 7-11拿鐵 小七拿鐵|杯|cup|0|==254.4,13.3,16.7,14.9,16.7
+CITY CAFE 拿鐵（熱 特大杯）|CITY CAFE latte (hot XL)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 拿鐵 拿鐵咖啡 latte city咖啡 7-11咖啡 小七咖啡 city拿鐵 7-11拿鐵 小七拿鐵|杯|cup|0|==325.2,16.7,22.3,18.8,22.3
+CITY CAFE 拿鐵（冰 中杯）|CITY CAFE latte (iced medium)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 拿鐵 拿鐵咖啡 latte city咖啡 7-11咖啡 小七咖啡 city拿鐵 7-11拿鐵 小七拿鐵|杯|cup|0|==170.8,9.1,10.7,10.2,10.7
+CITY CAFE 拿鐵（冰 大杯）|CITY CAFE latte (iced large)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 拿鐵 拿鐵咖啡 latte city咖啡 7-11咖啡 小七咖啡 city拿鐵 7-11拿鐵 小七拿鐵|杯|cup|0|==188.1,9.6,13.1,10.8,13.1
+CITY CAFE 拿鐵（冰 特大杯）|CITY CAFE latte (iced XL)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 拿鐵 拿鐵咖啡 latte city咖啡 7-11咖啡 小七咖啡 city拿鐵 7-11拿鐵 小七拿鐵|杯|cup|0|==237.7,12.5,15.2,14.1,15.2
+CITY CAFE 濃萃拿鐵（熱 大杯）|CITY CAFE strong latte (hot large)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 拿鐵 latte city咖啡 7-11咖啡 小七咖啡 city拿鐵 7-11拿鐵 小七拿鐵|杯|cup|0|==244.8,12.7,16.4,14.3,16.4
+CITY CAFE 濃萃拿鐵（冰 大杯）|CITY CAFE strong latte (iced large)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 拿鐵 latte city咖啡 7-11咖啡 小七咖啡 city拿鐵 7-11拿鐵 小七拿鐵|杯|cup|0|==186,9.9,11.4,11.2,11.4
+CITY CAFE 燕麥拿鐵（熱 中杯）|CITY CAFE oat latte (hot medium)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 燕麥奶拿鐵 oat latte city咖啡 7-11咖啡 小七咖啡|杯|cup|0|==222.3,4.6,22.9,12.5,7.5
+CITY CAFE 燕麥拿鐵（熱 大杯）|CITY CAFE oat latte (hot large)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 燕麥奶拿鐵 oat latte city咖啡 7-11咖啡 小七咖啡|杯|cup|0|==261.3,5.4,27,14.6,9
+CITY CAFE 燕麥拿鐵（冰 中杯）|CITY CAFE oat latte (iced medium)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 燕麥奶拿鐵 oat latte city咖啡 7-11咖啡 小七咖啡|杯|cup|0|==174.6,3.6,18,9.8,6
+CITY CAFE 燕麥拿鐵（冰 大杯）|CITY CAFE oat latte (iced large)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 燕麥奶拿鐵 oat latte city咖啡 7-11咖啡 小七咖啡|杯|cup|0|==198.9,4.1,20.7,11.1,7
+CITY CAFE 厚乳拿鐵（熱 大杯）|CITY CAFE rich milk latte (hot large)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 厚奶拿鐵 拿鐵 latte city咖啡 7-11咖啡 小七咖啡 city拿鐵 7-11拿鐵 小七拿鐵|杯|cup|0|==290.6,14.9,20.1,16.7,20.1
+CITY CAFE 厚乳拿鐵（冰 大杯）|CITY CAFE rich milk latte (iced large)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 厚奶拿鐵 拿鐵 latte city咖啡 7-11咖啡 小七咖啡 city拿鐵 7-11拿鐵 小七拿鐵|杯|cup|0|==202.3,10.5,13.5,11.8,13.5
+CITY CAFE 卡布奇諾（熱 中杯）|CITY CAFE cappuccino (hot medium)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 卡布奇諾 cappuccino city咖啡 7-11咖啡 小七咖啡|杯|cup|0|==145.4,7.7,9.3,8.6,9.3
+CITY CAFE 卡布奇諾（熱 大杯）|CITY CAFE cappuccino (hot large)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 卡布奇諾 cappuccino city咖啡 7-11咖啡 小七咖啡|杯|cup|0|==186.6,9.8,12.1,11,12.1
+CITY CAFE 卡布奇諾（冰 大杯）|CITY CAFE cappuccino (iced large)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 卡布奇諾 cappuccino city咖啡 7-11咖啡 小七咖啡|杯|cup|0|==143.5,7.5,9.3,8.5,9.3
+CITY CAFE 焦糖瑪奇朵（熱 中杯）|CITY CAFE caramel macchiato (hot medium)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 香草焦糖風味瑪奇朵 macchiato city咖啡 7-11咖啡 小七咖啡|杯|cup|0|==329.6,11.8,40.6,13.3,40.6
+CITY CAFE 焦糖瑪奇朵（冰 大杯）|CITY CAFE caramel macchiato (iced large)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 香草焦糖風味瑪奇朵 macchiato city咖啡 7-11咖啡 小七咖啡|杯|cup|0|==331.1,11.9,40.9,13.3,40.9
+CITY CAFE 榛果太妃拿鐵（熱 中杯）|CITY CAFE hazelnut toffee latte (hot medium)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 黃金榛果太妃風味拿鐵 latte city咖啡 7-11咖啡 小七咖啡|杯|cup|0|==304.2,12,33.8,13.5,33.8
+CITY CAFE 榛果太妃拿鐵（冰 大杯）|CITY CAFE hazelnut toffee latte (iced large)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 黃金榛果太妃風味拿鐵 latte city咖啡 7-11咖啡 小七咖啡|杯|cup|0|==312.2,12.5,33.9,14.1,33.9
+CITY CAFE 濃抹茶拿鐵（熱 中杯）|CITY CAFE matcha latte (hot medium)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 抹茶拿鐵 日本靜岡 matcha city抹茶拿鐵 7-11抹茶拿鐵 小七抹茶拿鐵|杯|cup|0|==378.2,13.5,46.8,15.2,34.8
+CITY CAFE 濃抹茶拿鐵（冰 大杯）|CITY CAFE matcha latte (iced large)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 抹茶拿鐵 日本靜岡 matcha city抹茶拿鐵 7-11抹茶拿鐵 小七抹茶拿鐵|杯|cup|0|==465.6,18.7,50.6,21,38.6
+CITY CAFE 伯爵紅茶拿鐵（熱 中杯）|CITY CAFE Earl Grey tea latte (hot medium)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 紅茶拿鐵 鮮奶茶 皇家醇濃伯爵 milk tea city紅茶拿鐵 7-11紅茶拿鐵 小七紅茶拿鐵 city鮮奶茶 7-11鮮奶茶 小七鮮奶茶|杯|cup|0|==365.8,11.6,50.7,13,42.7
+CITY CAFE 伯爵紅茶拿鐵（冰 大杯）|CITY CAFE Earl Grey tea latte (iced large)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 紅茶拿鐵 鮮奶茶 皇家醇濃伯爵 milk tea city紅茶拿鐵 7-11紅茶拿鐵 小七紅茶拿鐵 city鮮奶茶 7-11鮮奶茶 小七鮮奶茶|杯|cup|0|==435.1,16,52.3,18,44.3
+CITY CAFE 好時經典可可（熱 中杯）|CITY CAFE Hershey's cocoa (hot medium)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 熱可可 巧克力 cocoa chocolate city巧克力 7-11巧克力 小七巧克力|杯|cup|0|==399.3,14.1,50.1,15.8,40.1
+CITY CAFE 好時經典可可（冰 大杯）|CITY CAFE Hershey's cocoa (iced large)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 熱可可 巧克力 cocoa chocolate city巧克力 7-11巧克力 小七巧克力|杯|cup|0|==455.7,17.7,51.6,19.8,41.6
+CITY CAFE 西西里檸檬咖啡（冰 特大杯）|CITY CAFE Sicilian lemon coffee (iced XL)|7-11 711 7-ELEVEN 小七 統一超商 超商 city cafe 咖啡 coffee 西西里 檸檬咖啡 lemon city咖啡 7-11咖啡 小七咖啡|杯|cup|0|==338.2,0,84.5,0,77.9
+CITY PEARL 珍珠奶茶（熱 大杯）|CITY PEARL bubble milk tea (hot large)|7-11 711 7-ELEVEN 小七 統一超商 超商 city pearl city tea 手搖飲 珍奶 bubble tea|杯|cup|0|==565.2,1.2,109.4,13.7,38.8
+CITY PEARL 珍珠奶茶（冰 特大杯）|CITY PEARL bubble milk tea (iced XL)|7-11 711 7-ELEVEN 小七 統一超商 超商 city pearl city tea 手搖飲 珍奶 bubble tea|杯|cup|0|==568.7,1.1,110.7,13.5,40.5
+CITY PEARL 黑糖珍珠撞奶（熱 大杯）|CITY PEARL brown sugar pearl milk (hot large)|7-11 711 7-ELEVEN 小七 統一超商 超商 city pearl city tea 手搖飲 黑糖珍珠鮮奶 bubble tea|杯|cup|0|==357.5,5.4,70.2,6.1,35.2
+CITY PEARL 黑糖珍珠撞奶（冰 大杯）|CITY PEARL brown sugar pearl milk (iced large)|7-11 711 7-ELEVEN 小七 統一超商 超商 city pearl city tea 手搖飲 黑糖珍珠鮮奶 bubble tea|杯|cup|0|==371.2,7.2,67.5,8.1,32.5
+CITY PEARL 咖啡珍珠歐蕾（冰 大杯）|CITY PEARL coffee pearl au lait (iced large)|7-11 711 7-ELEVEN 小七 統一超商 超商 city pearl city tea 手搖飲 珍珠拿鐵 咖啡 coffee city咖啡 7-11咖啡 小七咖啡|杯|cup|0|==388.2,7.5,70.5,8.5,35.5
+CITY TEA 琥珀小葉紅茶（冰 特大杯）|CITY TEA amber black tea (iced XL)|7-11 711 7-ELEVEN 小七 統一超商 超商 city pearl city tea 手搖飲 紅茶 black tea city紅茶 7-11紅茶 小七紅茶|杯|cup|0|==191.6,0,47.9,0,35
+CITY TEA 琥珀小葉奶茶（冰 特大杯）|CITY TEA amber milk tea (iced XL)|7-11 711 7-ELEVEN 小七 統一超商 超商 city pearl city tea 手搖飲 奶茶 milk tea city奶茶 7-11奶茶 小七奶茶|杯|cup|0|==322.4,0.5,65.5,6.5,53.4
+CITY TEA 梔子花青茶（冰 特大杯）|CITY TEA gardenia oolong tea (iced XL)|7-11 711 7-ELEVEN 小七 統一超商 超商 city pearl city tea 手搖飲 青茶 tea|杯|cup|0|==184.1,0,46,0,42.8
+CITY TEA 梔子花奶青（冰 特大杯）|CITY TEA gardenia oolong milk tea (iced XL)|7-11 711 7-ELEVEN 小七 統一超商 超商 city pearl city tea 手搖飲 奶青 奶茶 milk tea city奶茶 7-11奶茶 小七奶茶|杯|cup|0|==307.9,0.5,62.4,6.2,50.8
+CITY TEA 香鑽水果茶（冰 特大杯）|CITY TEA fruit tea (iced XL)|7-11 711 7-ELEVEN 小七 統一超商 超商 city pearl city tea 手搖飲 水果茶 fruit tea|杯|cup|0|==375.4,0,93.8,0,79.1
+CITY TEA 冰淇淋紅茶（冰 特大杯）|CITY TEA ice cream black tea (iced XL)|7-11 711 7-ELEVEN 小七 統一超商 超商 city pearl city tea 手搖飲 紅茶 ice cream tea city紅茶 7-11紅茶 小七紅茶|杯|cup|0|==439.5,5.1,76.1,12.7,68.1
+CITY TEA 一顆檸檬紅茶（冰 特大杯）|CITY TEA whole lemon black tea (iced XL)|7-11 711 7-ELEVEN 小七 統一超商 超商 city pearl city tea 手搖飲 檸檬紅茶 lemon tea city檸檬紅茶 7-11檸檬紅茶 小七檸檬紅茶|杯|cup|0|==357.9,0,89.5,0,70.8
+## 星巴克飲料  規則 3：熱量和糖出自官方 https://www.starbucks.com.tw/products/calories/calories_drinks.jspx （2026/12/29 的表；官方標的是最高值，用全脂鮮奶、照原配方）；三大營養素照鮮奶、鮮奶油的比例估。2026-12-29 讀
+星巴克美式咖啡（中杯）|Starbucks Americano (tall)|星巴克 Starbucks 咖啡 coffee 美式 黑咖啡 冰美式 熱美式 americano 星巴克咖啡|杯|cup|0|==12,0.8,2.2,0,0
+星巴克美式咖啡（大杯）|Starbucks Americano (grande)|星巴克 Starbucks 咖啡 coffee 美式 黑咖啡 冰美式 熱美式 americano 星巴克咖啡|杯|cup|0|==18,1.1,3.4,0,0
+星巴克美式咖啡（特大杯）|Starbucks Americano (venti)|星巴克 Starbucks 咖啡 coffee 美式 黑咖啡 冰美式 熱美式 americano 星巴克咖啡|杯|cup|0|==24,1.5,4.5,0,0
+星巴克那堤（熱 中杯）|Starbucks latte (hot tall)|星巴克 Starbucks 咖啡 coffee 拿鐵 拿鐵咖啡 latte 星巴克咖啡 星巴克拿鐵|杯|cup|0|==202,9.8,16,11,16
+星巴克那堤（熱 大杯）|Starbucks latte (hot grande)|星巴克 Starbucks 咖啡 coffee 拿鐵 拿鐵咖啡 latte 星巴克咖啡 星巴克拿鐵|杯|cup|0|==295,14.4,23,16.2,23
+星巴克那堤（熱 特大杯）|Starbucks latte (hot venti)|星巴克 Starbucks 咖啡 coffee 拿鐵 拿鐵咖啡 latte 星巴克咖啡 星巴克拿鐵|杯|cup|0|==325,15.7,26,17.6,26
+星巴克那堤（冰 中杯）|Starbucks latte (iced tall)|星巴克 Starbucks 咖啡 coffee 拿鐵 拿鐵咖啡 latte 星巴克咖啡 星巴克拿鐵|杯|cup|0|==146,7.2,11,8.1,11
+星巴克那堤（冰 大杯）|Starbucks latte (iced grande)|星巴克 Starbucks 咖啡 coffee 拿鐵 拿鐵咖啡 latte 星巴克咖啡 星巴克拿鐵|杯|cup|0|==189,9.4,14,10.6,14
+星巴克那堤（冰 特大杯）|Starbucks latte (iced venti)|星巴克 Starbucks 咖啡 coffee 拿鐵 拿鐵咖啡 latte 星巴克咖啡 星巴克拿鐵|杯|cup|0|==234,11.8,17,13.2,17
+星巴克焦糖瑪奇朵（熱 中杯）|Starbucks caramel macchiato (hot tall)|星巴克 Starbucks 咖啡 coffee 瑪奇朵 macchiato 星巴克咖啡|杯|cup|0|==280,9.6,36,10.8,36
+星巴克焦糖瑪奇朵（熱 大杯）|Starbucks caramel macchiato (hot grande)|星巴克 Starbucks 咖啡 coffee 瑪奇朵 macchiato 星巴克咖啡|杯|cup|0|==401,13.7,52,15.4,52
+星巴克焦糖瑪奇朵（熱 特大杯）|Starbucks caramel macchiato (hot venti)|星巴克 Starbucks 咖啡 coffee 瑪奇朵 macchiato 星巴克咖啡|杯|cup|0|==503,16.9,66,19,66
+星巴克焦糖瑪奇朵（冰 中杯）|Starbucks caramel macchiato (iced tall)|星巴克 Starbucks 咖啡 coffee 瑪奇朵 macchiato 星巴克咖啡|杯|cup|0|==264,8.5,36,9.6,36
+星巴克焦糖瑪奇朵（冰 大杯）|Starbucks caramel macchiato (iced grande)|星巴克 Starbucks 咖啡 coffee 瑪奇朵 macchiato 星巴克咖啡|杯|cup|0|==355,11.6,48,13,48
+星巴克焦糖瑪奇朵（冰 特大杯）|Starbucks caramel macchiato (iced venti)|星巴克 Starbucks 咖啡 coffee 瑪奇朵 macchiato 星巴克咖啡|杯|cup|0|==400,12.2,57,13.7,57
+星巴克卡布奇諾（熱 中杯）|Starbucks cappuccino (hot tall)|星巴克 Starbucks 咖啡 coffee 卡布奇諾 cappuccino 星巴克咖啡|杯|cup|0|==152,7.1,13,8,13
+星巴克卡布奇諾（熱 大杯）|Starbucks cappuccino (hot grande)|星巴克 Starbucks 咖啡 coffee 卡布奇諾 cappuccino 星巴克咖啡|杯|cup|0|==190,8.9,16,10,16
+星巴克卡布奇諾（熱 特大杯）|Starbucks cappuccino (hot venti)|星巴克 Starbucks 咖啡 coffee 卡布奇諾 cappuccino 星巴克咖啡|杯|cup|0|==257,12,22,13.5,22
+星巴克摩卡（熱 中杯）|Starbucks mocha (hot tall)|星巴克 Starbucks 咖啡 coffee 摩卡咖啡 巧克力 mocha 星巴克咖啡 星巴克巧克力|杯|cup|0|==455,11,53,22.1,47
+星巴克摩卡（熱 大杯）|Starbucks mocha (hot grande)|星巴克 Starbucks 咖啡 coffee 摩卡咖啡 巧克力 mocha 星巴克咖啡 星巴克巧克力|杯|cup|0|==576,14.2,66,28.4,60
+星巴克摩卡（熱 特大杯）|Starbucks mocha (hot venti)|星巴克 Starbucks 咖啡 coffee 摩卡咖啡 巧克力 mocha 星巴克咖啡 星巴克巧克力|杯|cup|0|==710,17.4,82,34.7,76
+星巴克摩卡（冰 中杯）|Starbucks mocha (iced tall)|星巴克 Starbucks 咖啡 coffee 摩卡咖啡 巧克力 mocha 星巴克咖啡 星巴克巧克力|杯|cup|0|==382,9.2,45,18.4,39
+星巴克摩卡（冰 大杯）|Starbucks mocha (iced grande)|星巴克 Starbucks 咖啡 coffee 摩卡咖啡 巧克力 mocha 星巴克咖啡 星巴克巧克力|杯|cup|0|==514,13,57,26,51
+星巴克摩卡（冰 特大杯）|Starbucks mocha (iced venti)|星巴克 Starbucks 咖啡 coffee 摩卡咖啡 巧克力 mocha 星巴克咖啡 星巴克巧克力|杯|cup|0|==574,14.1,66,28.2,60
+星巴克馥列白（熱 中杯）|Starbucks flat white (hot tall)|星巴克 Starbucks 咖啡 coffee 白咖啡 flat white 星巴克咖啡|杯|cup|0|==217,10,19,11.2,19
+星巴克馥列白（熱 大杯）|Starbucks flat white (hot grande)|星巴克 Starbucks 咖啡 coffee 白咖啡 flat white 星巴克咖啡|杯|cup|0|==274,12.9,23,14.5,23
+星巴克馥列白（熱 特大杯）|Starbucks flat white (hot venti)|星巴克 Starbucks 咖啡 coffee 白咖啡 flat white 星巴克咖啡|杯|cup|0|==361,16.8,31,18.9,31
+星巴克馥列白（冰 中杯）|Starbucks flat white (iced tall)|星巴克 Starbucks 咖啡 coffee 白咖啡 flat white 星巴克咖啡|杯|cup|0|==164,7.7,14,8.6,14
+星巴克馥列白（冰 大杯）|Starbucks flat white (iced grande)|星巴克 Starbucks 咖啡 coffee 白咖啡 flat white 星巴克咖啡|杯|cup|0|==231,10.7,20,12,20
+星巴克馥列白（冰 特大杯）|Starbucks flat white (iced venti)|星巴克 Starbucks 咖啡 coffee 白咖啡 flat white 星巴克咖啡|杯|cup|0|==267,12.7,22,14.3,22
+星巴克特選馥郁那堤（熱 中杯）|Starbucks signature rich latte (hot tall)|星巴克 Starbucks 咖啡 coffee 拿鐵 latte 星巴克咖啡 星巴克拿鐵|杯|cup|0|==216,10.8,16,12.1,16
+星巴克特選馥郁那堤（熱 大杯）|Starbucks signature rich latte (hot grande)|星巴克 Starbucks 咖啡 coffee 拿鐵 latte 星巴克咖啡 星巴克拿鐵|杯|cup|0|==297,15.4,20,17.3,20
+星巴克特選馥郁那堤（熱 特大杯）|Starbucks signature rich latte (hot venti)|星巴克 Starbucks 咖啡 coffee 拿鐵 latte 星巴克咖啡 星巴克拿鐵|杯|cup|0|==345,17.4,25,19.5,25
+星巴克特選馥郁那堤（冰 中杯）|Starbucks signature rich latte (iced tall)|星巴克 Starbucks 咖啡 coffee 拿鐵 latte 星巴克咖啡 星巴克拿鐵|杯|cup|0|==162,8.4,11,9.4,11
+星巴克特選馥郁那堤（冰 大杯）|Starbucks signature rich latte (iced grande)|星巴克 Starbucks 咖啡 coffee 拿鐵 latte 星巴克咖啡 星巴克拿鐵|杯|cup|0|==217,11.1,15,12.5,15
+星巴克特選馥郁那堤（冰 特大杯）|Starbucks signature rich latte (iced venti)|星巴克 Starbucks 咖啡 coffee 拿鐵 latte 星巴克咖啡 星巴克拿鐵|杯|cup|0|==239,11.8,18,13.3,18
+星巴克太妃核果那堤（熱 中杯）|Starbucks toffee nut latte (hot tall)|星巴克 Starbucks 咖啡 coffee 拿鐵 聖誕 latte 星巴克咖啡 星巴克拿鐵|杯|cup|0|==373,11,41,18.3,41
+星巴克太妃核果那堤（熱 大杯）|Starbucks toffee nut latte (hot grande)|星巴克 Starbucks 咖啡 coffee 拿鐵 聖誕 latte 星巴克咖啡 星巴克拿鐵|杯|cup|0|==503,14.7,56,24.5,56
+星巴克太妃核果那堤（熱 特大杯）|Starbucks toffee nut latte (hot venti)|星巴克 Starbucks 咖啡 coffee 拿鐵 聖誕 latte 星巴克咖啡 星巴克拿鐵|杯|cup|0|==607,17.4,69,29,69
+星巴克太妃核果那堤（冰 中杯）|Starbucks toffee nut latte (iced tall)|星巴克 Starbucks 咖啡 coffee 拿鐵 聖誕 latte 星巴克咖啡 星巴克拿鐵|杯|cup|0|==346,10.2,38,17,38
+星巴克太妃核果那堤（冰 大杯）|Starbucks toffee nut latte (iced grande)|星巴克 Starbucks 咖啡 coffee 拿鐵 聖誕 latte 星巴克咖啡 星巴克拿鐵|杯|cup|0|==458,13.8,49,23,49
+星巴克太妃核果那堤（冰 特大杯）|Starbucks toffee nut latte (iced venti)|星巴克 Starbucks 咖啡 coffee 拿鐵 聖誕 latte 星巴克咖啡 星巴克拿鐵|杯|cup|0|==505,14.4,58,23.9,58
+星巴克醇濃抹茶那堤（熱 中杯）|Starbucks matcha latte (hot tall)|星巴克 Starbucks 抹茶拿鐵 抹茶 matcha 星巴克抹茶拿鐵|杯|cup|0|==331,13,37,14.6,37
+星巴克醇濃抹茶那堤（熱 大杯）|Starbucks matcha latte (hot grande)|星巴克 Starbucks 抹茶拿鐵 抹茶 matcha 星巴克抹茶拿鐵|杯|cup|0|==443,16.9,51,19,51
+星巴克醇濃抹茶那堤（熱 特大杯）|Starbucks matcha latte (hot venti)|星巴克 Starbucks 抹茶拿鐵 抹茶 matcha 星巴克抹茶拿鐵|杯|cup|0|==570,21.7,66,24.4,66
+星巴克醇濃抹茶那堤（冰 中杯）|Starbucks matcha latte (iced tall)|星巴克 Starbucks 抹茶拿鐵 抹茶 matcha 星巴克抹茶拿鐵|杯|cup|0|==208,7.4,26,8.3,26
+星巴克醇濃抹茶那堤（冰 大杯）|Starbucks matcha latte (iced grande)|星巴克 Starbucks 抹茶拿鐵 抹茶 matcha 星巴克抹茶拿鐵|杯|cup|0|==295,10.1,38,11.4,38
+星巴克醇濃抹茶那堤（冰 特大杯）|Starbucks matcha latte (iced venti)|星巴克 Starbucks 抹茶拿鐵 抹茶 matcha 星巴克抹茶拿鐵|杯|cup|0|==362,12,48,13.5,48
+星巴克經典紅茶那堤（熱 中杯）|Starbucks black tea latte (hot tall)|星巴克 Starbucks 紅茶拿鐵 鮮奶茶 奶茶 tea 星巴克紅茶拿鐵 星巴克鮮奶茶 星巴克奶茶|杯|cup|0|==203,5.6,31,6.3,31
+星巴克經典紅茶那堤（熱 大杯）|Starbucks black tea latte (hot grande)|星巴克 Starbucks 紅茶拿鐵 鮮奶茶 奶茶 tea 星巴克紅茶拿鐵 星巴克鮮奶茶 星巴克奶茶|杯|cup|0|==279,8.1,41,9.2,41
+星巴克經典紅茶那堤（熱 特大杯）|Starbucks black tea latte (hot venti)|星巴克 Starbucks 紅茶拿鐵 鮮奶茶 奶茶 tea 星巴克紅茶拿鐵 星巴克鮮奶茶 星巴克奶茶|杯|cup|0|==344,9.9,51,11.1,51
+星巴克經典紅茶那堤（冰 中杯）|Starbucks black tea latte (iced tall)|星巴克 Starbucks 紅茶拿鐵 鮮奶茶 奶茶 tea 星巴克紅茶拿鐵 星巴克鮮奶茶 星巴克奶茶|杯|cup|0|==169,2.9,32,3.3,32
+星巴克經典紅茶那堤（冰 大杯）|Starbucks black tea latte (iced grande)|星巴克 Starbucks 紅茶拿鐵 鮮奶茶 奶茶 tea 星巴克紅茶拿鐵 星巴克鮮奶茶 星巴克奶茶|杯|cup|0|==216,3.7,41,4.1,41
+星巴克經典紅茶那堤（冰 特大杯）|Starbucks black tea latte (iced venti)|星巴克 Starbucks 紅茶拿鐵 鮮奶茶 奶茶 tea 星巴克紅茶拿鐵 星巴克鮮奶茶 星巴克奶茶|杯|cup|0|==277,5.5,50,6.1,50
+星巴克伯爵茶那堤（熱 中杯）|Starbucks Earl Grey tea latte (hot tall)|星巴克 Starbucks 伯爵奶茶 紅茶拿鐵 奶茶 tea 星巴克紅茶拿鐵 星巴克奶茶|杯|cup|0|==226,6.7,33,7.5,33
+星巴克伯爵茶那堤（熱 大杯）|Starbucks Earl Grey tea latte (hot grande)|星巴克 Starbucks 伯爵奶茶 紅茶拿鐵 奶茶 tea 星巴克紅茶拿鐵 星巴克奶茶|杯|cup|0|==296,8.5,44,9.6,44
+星巴克伯爵茶那堤（熱 特大杯）|Starbucks Earl Grey tea latte (hot venti)|星巴克 Starbucks 伯爵奶茶 紅茶拿鐵 奶茶 tea 星巴克紅茶拿鐵 星巴克奶茶|杯|cup|0|==373,10.8,55,12.2,55
+星巴克伯爵茶那堤（冰 中杯）|Starbucks Earl Grey tea latte (iced tall)|星巴克 Starbucks 伯爵奶茶 紅茶拿鐵 奶茶 tea 星巴克紅茶拿鐵 星巴克奶茶|杯|cup|0|==154,3.8,25,4.3,25
+星巴克伯爵茶那堤（冰 大杯）|Starbucks Earl Grey tea latte (iced grande)|星巴克 Starbucks 伯爵奶茶 紅茶拿鐵 奶茶 tea 星巴克紅茶拿鐵 星巴克奶茶|杯|cup|0|==204,5.1,33,5.7,33
+星巴克伯爵茶那堤（冰 特大杯）|Starbucks Earl Grey tea latte (iced venti)|星巴克 Starbucks 伯爵奶茶 紅茶拿鐵 奶茶 tea 星巴克紅茶拿鐵 星巴克奶茶|杯|cup|0|==255,6.2,42,6.9,42
+星巴克福吉茶那堤（熱 中杯）|Starbucks hojicha latte (hot tall)|星巴克 Starbucks 焙茶拿鐵 焙茶 hojicha|杯|cup|0|==376,10.3,45,17.2,45
+星巴克福吉茶那堤（熱 大杯）|Starbucks hojicha latte (hot grande)|星巴克 Starbucks 焙茶拿鐵 焙茶 hojicha|杯|cup|0|==509,13.5,63,22.5,63
+星巴克福吉茶那堤（熱 特大杯）|Starbucks hojicha latte (hot venti)|星巴克 Starbucks 焙茶拿鐵 焙茶 hojicha|杯|cup|0|==656,17.1,83,28.4,83
+星巴克福吉茶那堤（冰 中杯）|Starbucks hojicha latte (iced tall)|星巴克 Starbucks 焙茶拿鐵 焙茶 hojicha|杯|cup|0|==257,6.2,35,10.3,35
+星巴克福吉茶那堤（冰 大杯）|Starbucks hojicha latte (iced grande)|星巴克 Starbucks 焙茶拿鐵 焙茶 hojicha|杯|cup|0|==358,8.1,51,13.5,51
+星巴克福吉茶那堤（冰 特大杯）|Starbucks hojicha latte (iced venti)|星巴克 Starbucks 焙茶拿鐵 焙茶 hojicha|杯|cup|0|==458,10.2,66,17,66
+星巴克經典巧克力（熱 中杯）|Starbucks classic chocolate (hot tall)|星巴克 Starbucks 熱巧克力 熱可可 可可 chocolate cocoa|杯|cup|0|==554,12.1,66,26.9,56
+星巴克經典巧克力（熱 大杯）|Starbucks classic chocolate (hot grande)|星巴克 Starbucks 熱巧克力 熱可可 可可 chocolate cocoa|杯|cup|0|==727,16.3,84,36.2,74
+星巴克經典巧克力（熱 特大杯）|Starbucks classic chocolate (hot venti)|星巴克 Starbucks 熱巧克力 熱可可 可可 chocolate cocoa|杯|cup|0|==885,19.9,102,44.2,92
+星巴克經典巧克力（冰 中杯）|Starbucks classic chocolate (iced tall)|星巴克 Starbucks 熱巧克力 熱可可 可可 chocolate cocoa|杯|cup|0|==420,9.5,48,21.1,38
+星巴克經典巧克力（冰 大杯）|Starbucks classic chocolate (iced grande)|星巴克 Starbucks 熱巧克力 熱可可 可可 chocolate cocoa|杯|cup|0|==604,14.3,65,31.9,55
+星巴克經典巧克力（冰 特大杯）|Starbucks classic chocolate (iced venti)|星巴克 Starbucks 熱巧克力 熱可可 可可 chocolate cocoa|杯|cup|0|==723,16.3,83,36.2,73
+星巴克蜜柚紅茶（熱 中杯）|Starbucks honey citron black tea (hot tall)|星巴克 Starbucks 柚子茶 紅茶 tea 星巴克紅茶|杯|cup|0|==192,0,48,0,45
+星巴克蜜柚紅茶（熱 大杯）|Starbucks honey citron black tea (hot grande)|星巴克 Starbucks 柚子茶 紅茶 tea 星巴克紅茶|杯|cup|0|==281,0,70.2,0,66
+星巴克蜜柚紅茶（熱 特大杯）|Starbucks honey citron black tea (hot venti)|星巴克 Starbucks 柚子茶 紅茶 tea 星巴克紅茶|杯|cup|0|==370,0,92.5,0,87
+星巴克蜜柚紅茶（冰 中杯）|Starbucks honey citron black tea (iced tall)|星巴克 Starbucks 柚子茶 紅茶 tea 星巴克紅茶|杯|cup|0|==178,0,44.5,0,42
+星巴克蜜柚紅茶（冰 大杯）|Starbucks honey citron black tea (iced grande)|星巴克 Starbucks 柚子茶 紅茶 tea 星巴克紅茶|杯|cup|0|==266,0,66.5,0,63
+星巴克蜜柚紅茶（冰 特大杯）|Starbucks honey citron black tea (iced venti)|星巴克 Starbucks 柚子茶 紅茶 tea 星巴克紅茶|杯|cup|0|==355,0,88.8,0,83
+星巴克冷萃咖啡（中杯）|Starbucks cold brew (tall)|星巴克 Starbucks 咖啡 coffee 黑咖啡 cold brew 星巴克咖啡|杯|cup|0|==16,1,3,0,0.2
+星巴克冷萃咖啡（大杯）|Starbucks cold brew (grande)|星巴克 Starbucks 咖啡 coffee 黑咖啡 cold brew 星巴克咖啡|杯|cup|0|==32,2,6,0,0.2
+星巴克冷萃咖啡（特大杯）|Starbucks cold brew (venti)|星巴克 Starbucks 咖啡 coffee 黑咖啡 cold brew 星巴克咖啡|杯|cup|0|==33,2.1,6.2,0,0.2
+星巴克每日精選咖啡（熱 中杯）|Starbucks brewed coffee (hot tall)|星巴克 Starbucks 咖啡 coffee 黑咖啡 brewed coffee 星巴克咖啡|杯|cup|0|==23,1.4,4.3,0,0.2
+星巴克每日精選咖啡（熱 大杯）|Starbucks brewed coffee (hot grande)|星巴克 Starbucks 咖啡 coffee 黑咖啡 brewed coffee 星巴克咖啡|杯|cup|0|==23,1.4,4.3,0,0.2
+星巴克每日精選咖啡（熱 特大杯）|Starbucks brewed coffee (hot venti)|星巴克 Starbucks 咖啡 coffee 黑咖啡 brewed coffee 星巴克咖啡|杯|cup|0|==37,2.3,6.9,0,0.2
+星巴克每日精選咖啡（冰 中杯）|Starbucks brewed coffee (iced tall)|星巴克 Starbucks 咖啡 coffee 黑咖啡 brewed coffee 星巴克咖啡|杯|cup|0|==19,1.2,3.6,0,0.2
+星巴克每日精選咖啡（冰 大杯）|Starbucks brewed coffee (iced grande)|星巴克 Starbucks 咖啡 coffee 黑咖啡 brewed coffee 星巴克咖啡|杯|cup|0|==27,1.7,5.1,0,0.2
+星巴克每日精選咖啡（冰 特大杯）|Starbucks brewed coffee (iced venti)|星巴克 Starbucks 咖啡 coffee 黑咖啡 brewed coffee 星巴克咖啡|杯|cup|0|==36,2.2,6.8,0,0.2
+星巴克雲朵冰搖濃縮咖啡（中杯）|Starbucks iced shaken espresso (tall)|星巴克 Starbucks 咖啡 coffee 冰搖濃縮 espresso 星巴克咖啡|杯|cup|0|==118,2.7,20,3,20
+星巴克雲朵冰搖濃縮咖啡（大杯）|Starbucks iced shaken espresso (grande)|星巴克 Starbucks 咖啡 coffee 冰搖濃縮 espresso 星巴克咖啡|杯|cup|0|==131,2.5,24,2.8,24
+星巴克雲朵冰搖濃縮咖啡（特大杯）|Starbucks iced shaken espresso (venti)|星巴克 Starbucks 咖啡 coffee 冰搖濃縮 espresso 星巴克咖啡|杯|cup|0|==153,2.9,28,3.3,28
+星巴克冰搖檸檬紅茶（中杯）|Starbucks iced shaken lemon black tea (tall)|星巴克 Starbucks 檸檬紅茶 紅茶 tea 星巴克檸檬紅茶 星巴克紅茶|杯|cup|0|==113,0,29,0,29
+星巴克冰搖檸檬紅茶（大杯）|Starbucks iced shaken lemon black tea (grande)|星巴克 Starbucks 檸檬紅茶 紅茶 tea 星巴克檸檬紅茶 星巴克紅茶|杯|cup|0|==162,0,41,0,41
+星巴克冰搖檸檬紅茶（特大杯）|Starbucks iced shaken lemon black tea (venti)|星巴克 Starbucks 檸檬紅茶 紅茶 tea 星巴克檸檬紅茶 星巴克紅茶|杯|cup|0|==209,0,53,0,53
+星巴克焦糖咖啡星冰樂（中杯）|Starbucks caramel Frappuccino (tall)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 焦糖星冰樂 咖啡 coffee 星巴克咖啡|杯|cup|0|==427,4.1,72,13.6,70
+星巴克焦糖咖啡星冰樂（大杯）|Starbucks caramel Frappuccino (grande)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 焦糖星冰樂 咖啡 coffee 星巴克咖啡|杯|cup|0|==587,5.5,100,18.3,98
+星巴克焦糖咖啡星冰樂（特大杯）|Starbucks caramel Frappuccino (venti)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 焦糖星冰樂 咖啡 coffee 星巴克咖啡|杯|cup|0|==675,5.6,121,18.7,119
+星巴克咖啡星冰樂（中杯）|Starbucks coffee Frappuccino (tall)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 咖啡 coffee|杯|cup|0|==224,2,49,2.2,49
+星巴克咖啡星冰樂（大杯）|Starbucks coffee Frappuccino (grande)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 咖啡 coffee|杯|cup|0|==289,2.1,65,2.3,65
+星巴克咖啡星冰樂（特大杯）|Starbucks coffee Frappuccino (venti)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 咖啡 coffee|杯|cup|0|==512,9.4,95,10.5,95
+星巴克摩卡可可碎片星冰樂（中杯）|Starbucks mocha chip Frappuccino (tall)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 摩卡星冰樂 巧克力 mocha 星巴克巧克力|杯|cup|0|==353,3.7,61,10.5,58
+星巴克摩卡可可碎片星冰樂（大杯）|Starbucks mocha chip Frappuccino (grande)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 摩卡星冰樂 巧克力 mocha 星巴克巧克力|杯|cup|0|==562,6.1,95,17.5,92
+星巴克摩卡可可碎片星冰樂（特大杯）|Starbucks mocha chip Frappuccino (venti)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 摩卡星冰樂 巧克力 mocha 星巴克巧克力|杯|cup|0|==620,5.5,114,15.8,111
+星巴克焦糖可可碎片星冰樂（中杯）|Starbucks caramel chip Frappuccino (tall)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 巧克力 chocolate 星巴克巧克力|杯|cup|0|==486,5.7,79,16.3,75
+星巴克焦糖可可碎片星冰樂（大杯）|Starbucks caramel chip Frappuccino (grande)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 巧克力 chocolate 星巴克巧克力|杯|cup|0|==656,7.8,106,22.3,102
+星巴克焦糖可可碎片星冰樂（特大杯）|Starbucks caramel chip Frappuccino (venti)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 巧克力 chocolate 星巴克巧克力|杯|cup|0|==783,8.6,132,24.5,128
+星巴克巧克力可可碎片星冰樂（中杯）|Starbucks chocolate chip Frappuccino (tall)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 巧克力星冰樂 chocolate|杯|cup|0|==371,5.8,54,14.6,49
+星巴克巧克力可可碎片星冰樂（大杯）|Starbucks chocolate chip Frappuccino (grande)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 巧克力星冰樂 chocolate|杯|cup|0|==494,8.4,68,20.9,63
+星巴克巧克力可可碎片星冰樂（特大杯）|Starbucks chocolate chip Frappuccino (venti)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 巧克力星冰樂 chocolate|杯|cup|0|==583,9.5,83,23.7,78
+星巴克醇濃抹茶星冰樂（中杯）|Starbucks matcha Frappuccino (tall)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 抹茶星冰樂 抹茶 matcha|杯|cup|0|==345,5.5,50,13.7,47
+星巴克醇濃抹茶星冰樂（大杯）|Starbucks matcha Frappuccino (grande)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 抹茶星冰樂 抹茶 matcha|杯|cup|0|==487,8.4,66,21,63
+星巴克醇濃抹茶星冰樂（特大杯）|Starbucks matcha Frappuccino (venti)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 抹茶星冰樂 抹茶 matcha|杯|cup|0|==559,8.9,81,22.2,78
+星巴克香草風味星冰樂（中杯）|Starbucks vanilla Frappuccino (tall)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 香草星冰樂 vanilla|杯|cup|0|==347,4.9,50,14.1,48
+星巴克香草風味星冰樂（大杯）|Starbucks vanilla Frappuccino (grande)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 香草星冰樂 vanilla|杯|cup|0|==508,7,75,20,73
+星巴克香草風味星冰樂（特大杯）|Starbucks vanilla Frappuccino (venti)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 香草星冰樂 vanilla|杯|cup|0|==590,7.2,94,20.6,92
+星巴克草莓優格星冰樂（中杯）|Starbucks strawberry yogurt Frappuccino (tall)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 草莓星冰樂 strawberry|杯|cup|0|==285,4.4,47,8.8,39
+星巴克草莓優格星冰樂（大杯）|Starbucks strawberry yogurt Frappuccino (grande)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 草莓星冰樂 strawberry|杯|cup|0|==411,7,64,14.1,56
+星巴克草莓優格星冰樂（特大杯）|Starbucks strawberry yogurt Frappuccino (venti)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 草莓星冰樂 strawberry|杯|cup|0|==505,8.6,79,17.2,71
+星巴克雙果果汁星冰樂（中杯）|Starbucks mango passion Frappuccino (tall)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 芒果百香果 水果 juice|杯|cup|0|==182,0,45.5,0,41
+星巴克雙果果汁星冰樂（大杯）|Starbucks mango passion Frappuccino (grande)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 芒果百香果 水果 juice|杯|cup|0|==239,0,59.8,0,54
+星巴克雙果果汁星冰樂（特大杯）|Starbucks mango passion Frappuccino (venti)|星巴克 Starbucks 星冰樂 冰沙 frappuccino 芒果百香果 水果 juice|杯|cup|0|==319,0,81,0,81
+## 星巴克食物  規則 1：官方 https://www.starbucks.com.tw/products/calories/calories.jspx 的完整營養標示（2026/12/29 的表）2026-12-29 讀
+星巴克法式可頌|Starbucks croissant|星巴克 Starbucks 可頌 牛角麵包 croissant 星巴克可頌|個|piece|45|==203,3.8,20.3,11.8,2.5
+星巴克經典核桃肉桂捲|Starbucks walnut cinnamon roll|星巴克 Starbucks 肉桂捲 肉桂卷 cinnamon roll|個|piece|100|==424,8,48.2,22.1,20
+星巴克海鹽奶油捲|Starbucks sea salt butter roll|星巴克 Starbucks 鹽可頌 麵包 bread 星巴克麵包|個|piece|48|==159,4.5,23.1,5.4,2.9
+星巴克藍莓果粒貝果|Starbucks blueberry bagel|星巴克 Starbucks 貝果 bagel 星巴克貝果|個|piece|90|==248,7.7,52.6,0.8,14.5
+星巴克菠蘿可頌|Starbucks pineapple bun croissant|星巴克 Starbucks 可頌 菠蘿麵包 croissant 星巴克可頌|個|piece|80|==370,6,36.8,22.1,9.4
+星巴克雙起司軟歐麵包|Starbucks double cheese soft bread|星巴克 Starbucks 起司麵包 麵包 bread 星巴克麵包|個|piece|104|==322,10,43.9,11.9,7
+星巴克法式明太子麵包|Starbucks mentaiko baguette|星巴克 Starbucks 明太子法國麵包 麵包 bread 星巴克麵包|個|piece|55|==167,6.2,26.5,4,3.1
+星巴克裸麥核果麵包|Starbucks rye nut bread|星巴克 Starbucks 麵包 bread 星巴克麵包|個|piece|100|==288,8.2,49.5,6.4,13.1
+星巴克經典總匯三明治|Starbucks club sandwich|星巴克 Starbucks 三明治 總匯 sandwich 星巴克三明治|個|sandwich|220|==513,27.9,59.2,18.3,14.3
+星巴克烤雞生吐司三明治|Starbucks roast chicken sandwich|星巴克 Starbucks 三明治 雞肉三明治 sandwich 星巴克三明治|個|sandwich|165|==342,21,34.2,13.4,1.8
+星巴克明太子雞肉三明治|Starbucks mentaiko chicken sandwich|星巴克 Starbucks 三明治 sandwich 星巴克三明治|個|sandwich|120|==344,16.3,33.1,16.3,5.2
+星巴克黑松露嫩蛋三明治|Starbucks truffle egg sandwich|星巴克 Starbucks 三明治 蛋三明治 sandwich 星巴克三明治|個|sandwich|120|==275,8.4,39.4,9.4,7.2
+星巴克起司牛肉可頌|Starbucks beef cheese croissant|星巴克 Starbucks 可頌三明治 三明治 sandwich 星巴克三明治|個|sandwich|95|==388,11,27.6,25.9,6.2
+星巴克起司里肌可頌|Starbucks pork loin cheese croissant|星巴克 Starbucks 可頌三明治 三明治 sandwich 星巴克三明治|個|sandwich|100|==402,12.2,26.7,27.4,4.3
+星巴克松露厚牛雙起司可頌|Starbucks truffle beef cheese croissant|星巴克 Starbucks 可頌三明治 三明治 sandwich 星巴克三明治|個|sandwich|111|==391,16.7,25.6,24.6,3.8
+星巴克舒肥雞鮮蔬帕里尼|Starbucks chicken veggie panini|星巴克 Starbucks 帕尼尼 三明治 panini 星巴克三明治|個|sandwich|195|==437,18.5,42.9,21.3,5.5
+星巴克焗烤法式里肌三明治|Starbucks croque monsieur|星巴克 Starbucks 三明治 sandwich 星巴克三明治|個|sandwich|130|==352,16.9,36.1,15.5,7.8
+星巴克櫛瓜培根麥芬堡|Starbucks zucchini bacon muffin sandwich|星巴克 Starbucks 滿福堡 麥芬堡 早餐 muffin 星巴克早餐|個|sandwich|120|==262,11.9,22.2,14,5.9
+星巴克煙燻牛肉起司軟法堡|Starbucks smoked beef cheese roll|星巴克 Starbucks 三明治 sandwich 星巴克三明治|個|sandwich|110|==271,17.6,35.2,6.6,2.8
+星巴克馬鈴薯培根烘蛋堡|Starbucks potato bacon omelette burger|星巴克 Starbucks 蛋堡 早餐 burger 星巴克早餐|個|burger|110|==332,10.3,40.2,14.4,8.1
+星巴克辣炒牛肉起司長堡|Starbucks spicy beef cheese sub|星巴克 Starbucks 三明治 sandwich 星巴克三明治|個|sandwich|180|==463,19.4,59.4,16.4,10.6
+星巴克舒肥雞肉蔬菜盅|Starbucks chicken veggie bowl|星巴克 Starbucks 沙拉 健身餐 bowl 星巴克沙拉|盒|bowl|310|==384,24.2,52.1,8.7,0.9
+星巴克溫野菜|Starbucks warm vegetable bowl|星巴克 Starbucks 沙拉 蔬菜 salad 星巴克沙拉|盒|bowl|280|==302,8.7,49.3,7.8,8.7
+星巴克松露烤雞生義大利麵|Starbucks truffle chicken pasta|星巴克 Starbucks 義大利麵 pasta 星巴克義大利麵|份|serving|340|==509,23.8,65.3,17,2
+星巴克紅酒慢燉牛肉生義大利麵|Starbucks red wine beef pasta|星巴克 Starbucks 義大利麵 pasta 星巴克義大利麵|份|serving|315|==459,18.6,62.1,15.1,2.8
+星巴克莓果燕麥優格|Starbucks berry granola yogurt|星巴克 Starbucks 優格 燕麥 yogurt|杯|cup|220|==286,8.8,40.9,9.7,20.5
+星巴克經典起司蛋糕|Starbucks classic cheesecake|星巴克 Starbucks 起司蛋糕 乳酪蛋糕 cheesecake 星巴克起司蛋糕|片|slice|117|==439,7,28.4,33,19.4
+星巴克巴斯克起司蛋糕|Starbucks Basque cheesecake|星巴克 Starbucks 起司蛋糕 乳酪蛋糕 cheesecake 星巴克起司蛋糕|片|slice|95|==329,5.9,14.6,27.4,9.2
+星巴克草莓起司蛋糕|Starbucks strawberry cheesecake|星巴克 Starbucks 起司蛋糕 乳酪蛋糕 cheesecake 星巴克起司蛋糕|片|slice|92|==330,4.3,23.9,24.1,17.2
+星巴克經典法式千層薄餅|Starbucks mille crepe cake|星巴克 Starbucks 千層蛋糕 千層 crepe cake|片|slice|90|==271,5.2,17.6,20,10.7
+星巴克咖啡松露生巧克力蛋糕|Starbucks coffee truffle chocolate cake|星巴克 Starbucks 巧克力蛋糕 chocolate cake|片|slice|95|==334,5.5,33.3,19.9,24.8
+星巴克法式岩漿巧克力蛋糕|Starbucks chocolate lava cake|星巴克 Starbucks 熔岩巧克力 巧克力蛋糕 chocolate cake|個|piece|98|==422,6.5,34.1,28.8,23.2
+星巴克杜拜巧克力千層蛋糕|Starbucks Dubai chocolate crepe cake|星巴克 Starbucks 千層蛋糕 開心果 crepe cake|片|slice|100|==345,7.6,25.4,23.7,15
+星巴克馬斯卡邦輕乳蛋糕|Starbucks mascarpone light cheesecake|星巴克 Starbucks 輕乳酪蛋糕 蛋糕 cheesecake 星巴克蛋糕|片|slice|60|==195,4.3,12.3,14.3,8.9
+星巴克栗子提拉米蘇蛋糕|Starbucks chestnut tiramisu|星巴克 Starbucks 提拉米蘇 蛋糕 tiramisu 星巴克蛋糕|個|piece|200|==318,4,33.6,18.6,13
+星巴克經典巧克力塔|Starbucks chocolate tart|星巴克 Starbucks 巧克力塔 塔 tart|個|piece|58|==281,3.6,24.5,18.7,12.9
+星巴克經典檸檬塔|Starbucks lemon tart|星巴克 Starbucks 檸檬塔 塔 tart|個|piece|84|==256,4.6,34.9,10.9,19.8
+星巴克經典可麗露|Starbucks canele|星巴克 Starbucks 可麗露 可露麗 canele|個|piece|55|==170,3.4,30.8,3.7,20.5
+星巴克葡萄乾司康|Starbucks raisin scone|星巴克 Starbucks 司康 scone|個|piece|110|==424,9.1,60.9,16,28.3
+星巴克比利時巧克力棉花糖餅乾|Starbucks Belgian chocolate marshmallow cookie|星巴克 Starbucks 餅乾 曲奇 cookie 星巴克餅乾|個|piece|60|==300,3.5,36.7,15.5,18.1
+星巴克比利時風格鬆餅|Starbucks Belgian-style waffle|星巴克 Starbucks 鬆餅 waffle 星巴克鬆餅|個|piece|45|==208,3.6,23.8,11,11.2
+星巴克葡式蛋撻|Starbucks Portuguese egg tart|星巴克 Starbucks 蛋塔 蛋撻 egg tart 星巴克蛋塔|個|piece|80|==180.9,3.6,27,6.7,15.4
+星巴克經典奶油瑪德蓮|Starbucks butter madeleine|星巴克 Starbucks 瑪德蓮 madeleine|個|piece|45|==201.1,2.6,22.4,11.2,11.7
+星巴克黑白巧克力餅乾|Starbucks black and white chocolate cookie|星巴克 Starbucks 餅乾 曲奇 cookie 星巴克餅乾|個|piece|50|==220,2.9,28.9,10.3,19.6
+星巴克燕麥葡萄乾餅乾|Starbucks oatmeal raisin cookie|星巴克 Starbucks 餅乾 曲奇 cookie 星巴克餅乾|個|piece|50|==204.4,2.6,32.9,7.3,20.3
+星巴克諾曼第蘋果派|Starbucks Normandy apple pie|星巴克 Starbucks 蘋果派 派 apple pie|個|piece|100|==192.7,2.1,33.7,5.5,20.5
+星巴克焗烤奶油馬鈴薯塔|Starbucks potato gratin tart|星巴克 Starbucks 馬鈴薯 鹹派 potato|個|piece|120|==143.8,4.6,15.4,7.4,1.9
+## 路易莎飲料  規則 3：熱量和糖出自官方 https://www.louisacoffee.co/allergenImg?CatlogID=2 的飲品表（2026.09，全糖、正常冰；所以拿鐵也含加的糖，點無糖會低很多）；三大營養素照鮮奶的比例估。2026-12-29 讀
+路易莎美式咖啡（熱 中杯）|Louisa Americano (hot M)|路易莎 Louisa 咖啡 coffee 美式黑咖啡 黑咖啡 americano 路易莎咖啡|杯|cup|0|==15.7,1,2.9,0,0
+路易莎美式咖啡（熱 大杯）|Louisa Americano (hot L)|路易莎 Louisa 咖啡 coffee 美式黑咖啡 黑咖啡 americano 路易莎咖啡|杯|cup|0|==23.5,1.5,4.4,0,0
+路易莎拿鐵（熱 中杯 全糖）|Louisa latte (hot M full sugar)|路易莎 Louisa 咖啡 coffee 咖啡拿鐵 拿鐵 latte 路易莎咖啡|杯|cup|0|==214.5,8.1,25.1,9.1,25.1
+路易莎拿鐵（熱 大杯 全糖）|Louisa latte (hot L full sugar)|路易莎 Louisa 咖啡 coffee 咖啡拿鐵 拿鐵 latte 路易莎咖啡|杯|cup|0|==290.2,11,33.6,12.4,33.6
+路易莎拿鐵（冰 中杯 全糖）|Louisa latte (iced M full sugar)|路易莎 Louisa 咖啡 coffee 咖啡拿鐵 拿鐵 latte 路易莎咖啡|杯|cup|0|==267.9,7.8,39.6,8.7,39.6
+路易莎拿鐵（冰 大杯 全糖）|Louisa latte (iced L full sugar)|路易莎 Louisa 咖啡 coffee 咖啡拿鐵 拿鐵 latte 路易莎咖啡|杯|cup|0|==381.8,11.6,54.4,13.1,54.4
+路易莎卡布奇諾（熱 中杯 全糖）|Louisa cappuccino (hot M full sugar)|路易莎 Louisa 咖啡 coffee 卡布奇諾 cappuccino 路易莎咖啡|杯|cup|0|==194.6,7.1,23.6,8,23.6
+路易莎卡布奇諾（熱 大杯 全糖）|Louisa cappuccino (hot L full sugar)|路易莎 Louisa 咖啡 coffee 卡布奇諾 cappuccino 路易莎咖啡|杯|cup|0|==270.4,10.1,32.1,11.3,32.1
+路易莎卡布奇諾（冰 中杯 全糖）|Louisa cappuccino (iced M full sugar)|路易莎 Louisa 咖啡 coffee 卡布奇諾 cappuccino 路易莎咖啡|杯|cup|0|==205.1,4.6,35,5.2,35
+路易莎卡布奇諾（冰 大杯 全糖）|Louisa cappuccino (iced L full sugar)|路易莎 Louisa 咖啡 coffee 卡布奇諾 cappuccino 路易莎咖啡|杯|cup|0|==266.1,5.8,46,6.5,46
+路易莎焦糖瑪奇朵（熱 中杯 全糖）|Louisa caramel macchiato (hot M full sugar)|路易莎 Louisa 咖啡 coffee 瑪奇朵 macchiato 路易莎咖啡|杯|cup|0|==204.1,8.5,21,9.6,21
+路易莎焦糖瑪奇朵（熱 大杯 全糖）|Louisa caramel macchiato (hot L full sugar)|路易莎 Louisa 咖啡 coffee 瑪奇朵 macchiato 路易莎咖啡|杯|cup|0|==275.6,11.5,28.4,12.9,28.4
+路易莎焦糖瑪奇朵（冰 中杯 全糖）|Louisa caramel macchiato (iced M full sugar)|路易莎 Louisa 咖啡 coffee 瑪奇朵 macchiato 路易莎咖啡|杯|cup|0|==255.6,8.1,35.3,9.1,35.3
+路易莎焦糖瑪奇朵（冰 大杯 全糖）|Louisa caramel macchiato (iced L full sugar)|路易莎 Louisa 咖啡 coffee 瑪奇朵 macchiato 路易莎咖啡|杯|cup|0|==371.8,12.1,50.2,13.6,50.2
+路易莎摩卡（熱 中杯 全糖）|Louisa mocha (hot M full sugar)|路易莎 Louisa 咖啡 coffee 義式摩卡 巧克力 mocha 路易莎咖啡 路易莎巧克力|杯|cup|0|==217.6,9.3,21.6,10.4,21.6
+路易莎摩卡（熱 大杯 全糖）|Louisa mocha (hot L full sugar)|路易莎 Louisa 咖啡 coffee 義式摩卡 巧克力 mocha 路易莎咖啡 路易莎巧克力|杯|cup|0|==289.9,12.4,28.6,14,28.6
+路易莎摩卡（冰 中杯 全糖）|Louisa mocha (iced M full sugar)|路易莎 Louisa 咖啡 coffee 義式摩卡 巧克力 mocha 路易莎咖啡 路易莎巧克力|杯|cup|0|==257.5,8.3,35,9.4,35
+路易莎摩卡（冰 大杯 全糖）|Louisa mocha (iced L full sugar)|路易莎 Louisa 咖啡 coffee 義式摩卡 巧克力 mocha 路易莎咖啡 路易莎巧克力|杯|cup|0|==368,12.4,48.3,13.9,48.3
+路易莎燕麥拿鐵（熱 中杯 全糖）|Louisa oat latte (hot M full sugar)|路易莎 Louisa 咖啡 coffee 燕麥奶拿鐵 oat latte 路易莎咖啡|杯|cup|0|==194.5,2.6,29.9,7.2,21.1
+路易莎燕麥拿鐵（熱 大杯 全糖）|Louisa oat latte (hot L full sugar)|路易莎 Louisa 咖啡 coffee 燕麥奶拿鐵 oat latte 路易莎咖啡|杯|cup|0|==263.4,3.6,40.2,9.8,28.2
+路易莎燕麥拿鐵（冰 中杯 全糖）|Louisa oat latte (iced M full sugar)|路易莎 Louisa 咖啡 coffee 燕麥奶拿鐵 oat latte 路易莎咖啡|杯|cup|0|==248.9,2.5,44.3,6.9,35.8
+路易莎燕麥拿鐵（冰 大杯 全糖）|Louisa oat latte (iced L full sugar)|路易莎 Louisa 咖啡 coffee 燕麥奶拿鐵 oat latte 路易莎咖啡|杯|cup|0|==353.3,3.8,61.4,10.3,48.7
+路易莎黑糖拿鐵（冰 中杯 全糖）|Louisa brown sugar latte (iced M full sugar)|路易莎 Louisa 咖啡 coffee 黑糖風味拿鐵 latte 路易莎咖啡|杯|cup|0|==265.1,8.2,37.2,9.3,37.2
+路易莎黑糖拿鐵（冰 大杯 全糖）|Louisa brown sugar latte (iced L full sugar)|路易莎 Louisa 咖啡 coffee 黑糖風味拿鐵 latte 路易莎咖啡|杯|cup|0|==378.2,12.3,51.2,13.8,51.2
+路易莎香草拿鐵（冰 中杯 全糖）|Louisa vanilla latte (iced M full sugar)|路易莎 Louisa 咖啡 coffee 香草風味拿鐵 latte 路易莎咖啡|杯|cup|0|==240.5,7.8,32.6,8.8,32.6
+路易莎香草拿鐵（冰 大杯 全糖）|Louisa vanilla latte (iced L full sugar)|路易莎 Louisa 咖啡 coffee 香草風味拿鐵 latte 路易莎咖啡|杯|cup|0|==350.8,11.7,46.5,13.1,46.5
+路易莎榛果拿鐵（冰 中杯 全糖）|Louisa hazelnut latte (iced M full sugar)|路易莎 Louisa 咖啡 coffee 榛果風味拿鐵 latte 路易莎咖啡|杯|cup|0|==241.5,7.8,32.8,8.8,32.8
+路易莎榛果拿鐵（冰 大杯 全糖）|Louisa hazelnut latte (iced L full sugar)|路易莎 Louisa 咖啡 coffee 榛果風味拿鐵 latte 路易莎咖啡|杯|cup|0|==352.2,11.7,46.6,13.2,46.6
+路易莎抹茶拿鐵（冰 中杯 全糖）|Louisa matcha latte (iced M full sugar)|路易莎 Louisa 抹茶風味拿鐵 抹茶 matcha|杯|cup|0|==248.5,8.8,31.2,9.8,31.2
+路易莎抹茶拿鐵（冰 大杯 全糖）|Louisa matcha latte (iced L full sugar)|路易莎 Louisa 抹茶風味拿鐵 抹茶 matcha|杯|cup|0|==359.4,13.3,43.1,14.9,43.1
+路易莎莊園級拿鐵（冰 中杯 全糖）|Louisa single-origin latte (iced M full sugar)|路易莎 Louisa 咖啡 coffee 拿鐵 latte 路易莎咖啡 路易莎拿鐵|杯|cup|0|==267.7,7.7,39.6,8.7,39.6
+路易莎莊園級拿鐵（冰 大杯 全糖）|Louisa single-origin latte (iced L full sugar)|路易莎 Louisa 咖啡 coffee 拿鐵 latte 路易莎咖啡 路易莎拿鐵|杯|cup|0|==381.5,11.6,54.4,13,54.4
+路易莎英式奶茶（冰 中杯 全糖）|Louisa English milk tea (iced M full sugar)|路易莎 Louisa 精選英式奶茶 奶茶 milk tea 路易莎奶茶|杯|cup|0|==223.5,0.4,44,5.1,34.4
+路易莎英式奶茶（冰 大杯 全糖）|Louisa English milk tea (iced L full sugar)|路易莎 Louisa 精選英式奶茶 奶茶 milk tea 路易莎奶茶|杯|cup|0|==340.5,0.8,64,9.1,47
+路易莎英式紅茶拿鐵（冰 中杯 全糖）|Louisa English tea latte (iced M full sugar)|路易莎 Louisa 紅茶拿鐵 鮮奶茶 tea latte 路易莎紅茶拿鐵 路易莎鮮奶茶|杯|cup|0|==176.2,2.8,34.1,3.2,34.1
+路易莎英式紅茶拿鐵（冰 大杯 全糖）|Louisa English tea latte (iced L full sugar)|路易莎 Louisa 紅茶拿鐵 鮮奶茶 tea latte 路易莎紅茶拿鐵 路易莎鮮奶茶|杯|cup|0|==232.7,3.6,45.3,4.1,45.3
+路易莎義式巧克力（冰 中杯 全糖）|Louisa Italian chocolate (iced M full sugar)|路易莎 Louisa 巧克力 可可 chocolate cocoa 路易莎巧克力|杯|cup|0|==326.2,6.5,50.9,10.8,46.9
+路易莎義式巧克力（冰 大杯 全糖）|Louisa Italian chocolate (iced L full sugar)|路易莎 Louisa 巧克力 可可 chocolate cocoa 路易莎巧克力|杯|cup|0|==482.9,10.6,70.6,17.6,66.6
+路易莎西西里咖啡（冰 中杯 全糖）|Louisa Sicilian lemon coffee (iced M full sugar)|路易莎 Louisa 咖啡 coffee 西西里 檸檬咖啡 lemon 路易莎咖啡|杯|cup|0|==107.6,0,26.9,0,21.8
+路易莎英倫珍珠奶茶（冰 中杯 全糖）|Louisa English bubble tea (iced M full sugar)|路易莎 Louisa 珍奶 珍珠奶茶 bubble tea 路易莎珍珠奶茶|杯|cup|0|==373.6,0.5,79.3,6,46
+路易莎經典水果茶（冰 大杯 全糖）|Louisa fruit tea (iced L full sugar)|路易莎 Louisa 水果茶 fruit tea|杯|cup|0|==341.6,0,85.4,0,77.7
+路易莎錫蘭紅茶（冰 大杯 全糖）|Louisa Ceylon black tea (iced L full sugar)|路易莎 Louisa 紅茶 black tea 路易莎紅茶|杯|cup|0|==160,0,40,0,40
+## 清心福全  規則 3：熱量和糖出自官網各品項頁 https://www.chingshin.tw/product.php （正常冰，糖度照官網那一欄，多半是少糖；黑糖那兩樣的「無糖」是官網寫法，指不另外加糖，黑糖本身的糖已經算在裡面）；三大營養素照奶精、鮮奶、珍珠的比例估。2026-12-29 讀
+清心珍珠奶茶（大杯 少糖）|Ching Shin bubble milk tea (L less sugar)|清心 清心福全 手搖飲 珍奶 波霸奶茶 bubble tea 奶茶 milk tea 清心奶茶|杯|cup|0|==720,1.8,130.1,21.4,50
+清心珍珠奶茶（中杯 少糖）|Ching Shin bubble milk tea (M less sugar)|清心 清心福全 手搖飲 珍奶 波霸奶茶 bubble tea 奶茶 milk tea 清心奶茶|杯|cup|0|==475,1.2,85.6,14.2,33
+清心烏龍奶茶（大杯 少糖）|Ching Shin oolong milk tea (L less sugar)|清心 清心福全 手搖飲 烏龍奶 奶茶 milk tea 清心奶茶|杯|cup|0|==633,2,102.6,23.8,58
+清心烏龍奶茶（中杯 少糖）|Ching Shin oolong milk tea (M less sugar)|清心 清心福全 手搖飲 烏龍奶 奶茶 milk tea 清心奶茶|杯|cup|0|==417,1.3,67.5,15.8,38
+清心錫蘭奶紅（大杯 少糖）|Ching Shin Ceylon milk tea (L less sugar)|清心 清心福全 手搖飲 紅奶茶 紅茶奶茶 奶茶 milk tea 清心奶茶|杯|cup|0|==654,2.1,103.8,25.6,56
+清心錫蘭奶紅（中杯 少糖）|Ching Shin Ceylon milk tea (M less sugar)|清心 清心福全 手搖飲 紅奶茶 紅茶奶茶 奶茶 milk tea 清心奶茶|杯|cup|0|==431,1.4,68.5,16.8,37
+清心特級奶綠（大杯 少糖）|Ching Shin green milk tea (L less sugar)|清心 清心福全 手搖飲 奶綠 奶茶 milk tea 清心奶茶|杯|cup|0|==620,2,98.9,24,54
+清心特級奶綠（中杯 少糖）|Ching Shin green milk tea (M less sugar)|清心 清心福全 手搖飲 奶綠 奶茶 milk tea 清心奶茶|杯|cup|0|==409,1.3,65.5,15.8,36
+清心粉圓奶茶（大杯 少糖）|Ching Shin mini pearl milk tea (L less sugar)|清心 清心福全 手搖飲 珍珠奶茶 珍奶 奶茶 milk tea 清心珍珠奶茶 清心奶茶|杯|cup|0|==674,1.5,127.2,17.7,59
+清心粉圓奶茶（中杯 少糖）|Ching Shin mini pearl milk tea (M less sugar)|清心 清心福全 手搖飲 珍珠奶茶 珍奶 奶茶 milk tea 清心珍珠奶茶 清心奶茶|杯|cup|0|==445,1,83.9,11.7,39
+清心椰果奶茶（大杯 少糖）|Ching Shin coconut jelly milk tea (L less sugar)|清心 清心福全 手搖飲 奶茶 milk tea 清心奶茶|杯|cup|0|==538,1.2,100.4,14.6,65
+清心椰果奶茶（中杯 少糖）|Ching Shin coconut jelly milk tea (M less sugar)|清心 清心福全 手搖飲 奶茶 milk tea 清心奶茶|杯|cup|0|==354,0.8,66,9.6,43
+清心仙草凍奶茶（大杯 少糖）|Ching Shin grass jelly milk tea (L less sugar)|清心 清心福全 手搖飲 仙草奶茶 奶茶 milk tea 清心奶茶|杯|cup|0|==469,1.1,87.7,12.7,59
+清心仙草凍奶茶（中杯 少糖）|Ching Shin grass jelly milk tea (M less sugar)|清心 清心福全 手搖飲 仙草奶茶 奶茶 milk tea 清心奶茶|杯|cup|0|==309,0.7,57.7,8.4,39
+清心布丁奶茶（大杯 少糖）|Ching Shin pudding milk tea (L less sugar)|清心 清心福全 手搖飲 奶茶 milk tea 清心奶茶|杯|cup|0|==613,1.6,108.7,19.1,70
+清心布丁奶茶（中杯 少糖）|Ching Shin pudding milk tea (M less sugar)|清心 清心福全 手搖飲 奶茶 milk tea 清心奶茶|杯|cup|0|==355,1,60,12.3,34
+清心紅豆奶茶（大杯 半糖）|Ching Shin red bean milk tea (L half sugar)|清心 清心福全 手搖飲 相思紅豆奶茶 奶茶 milk tea 清心奶茶|杯|cup|0|==617,1.3,117.5,15.8,58
+清心紅豆奶茶（中杯 半糖）|Ching Shin red bean milk tea (M half sugar)|清心 清心福全 手搖飲 相思紅豆奶茶 奶茶 milk tea 清心奶茶|杯|cup|0|==490,1.1,92.3,13,43
+清心黑糖奶茶（大杯 無糖）|Ching Shin brown sugar milk tea (L min sugar)|清心 清心福全 手搖飲 琥珀黑糖奶茶 奶茶 milk tea 清心奶茶|杯|cup|0|==518,1.3,92.6,15.8,63
+清心黑糖奶茶（中杯 無糖）|Ching Shin brown sugar milk tea (M min sugar)|清心 清心福全 手搖飲 琥珀黑糖奶茶 奶茶 milk tea 清心奶茶|杯|cup|0|==367,1,64.7,11.6,43
+清心冰淇淋奶茶（大杯 少糖）|Ching Shin ice cream milk tea (L less sugar)|清心 清心福全 手搖飲 奶茶 milk tea 清心奶茶|杯|cup|0|==750,2.3,122.8,27.7,71
+清心冰淇淋奶茶（中杯 少糖）|Ching Shin ice cream milk tea (M less sugar)|清心 清心福全 手搖飲 奶茶 milk tea 清心奶茶|杯|cup|0|==494,1.5,81,18.2,47
+清心蜜香奶茶（大杯 少蜜）|Ching Shin honey milk tea (L less honey)|清心 清心福全 手搖飲 蜂蜜奶茶 奶茶 milk tea 清心奶茶|杯|cup|0|==737,2.2,122,26.7,72
+清心蜜香奶茶（中杯 少蜜）|Ching Shin honey milk tea (M less honey)|清心 清心福全 手搖飲 蜂蜜奶茶 奶茶 milk tea 清心奶茶|杯|cup|0|==486,1.5,80.7,17.5,48
+清心紅茶拿鐵（大杯 少糖）|Ching Shin black tea latte (L less sugar)|清心 清心福全 手搖飲 鮮奶茶 tea latte 清心鮮奶茶|杯|cup|0|==375,9.3,61,10.4,61
+清心紅茶拿鐵（中杯 少糖）|Ching Shin black tea latte (M less sugar)|清心 清心福全 手搖飲 鮮奶茶 tea latte 清心鮮奶茶|杯|cup|0|==247,6.2,40,6.9,40
+清心珍珠紅茶拿鐵（大杯 少糖）|Ching Shin pearl black tea latte (L less sugar)|清心 清心福全 手搖飲 珍珠鮮奶茶 鮮奶茶 bubble tea 清心珍珠鮮奶茶 清心鮮奶茶|杯|cup|0|==636,13,113,14.6,58
+清心珍珠紅茶拿鐵（中杯 少糖）|Ching Shin pearl black tea latte (M less sugar)|清心 清心福全 手搖飲 珍珠鮮奶茶 鮮奶茶 bubble tea 清心珍珠鮮奶茶 清心鮮奶茶|杯|cup|0|==401,8.9,69,10,34
+清心珍珠黑糖鮮奶（大杯 無糖）|Ching Shin brown sugar pearl milk (L min sugar)|清心 清心福全 手搖飲 珍珠琥珀黑糖鮮奶 黑糖珍珠鮮奶 bubble tea|杯|cup|0|==732,15.6,128,17.5,73
+清心珍珠黑糖鮮奶（中杯 無糖）|Ching Shin brown sugar pearl milk (M min sugar)|清心 清心福全 手搖飲 珍珠琥珀黑糖鮮奶 黑糖珍珠鮮奶 bubble tea|杯|cup|0|==427,7.6,80,8.5,48
+清心咖啡拿鐵（大杯 少糖）|Ching Shin coffee latte (L less sugar)|清心 清心福全 手搖飲 拿鐵 咖啡 latte coffee 清心拿鐵|杯|cup|0|==414,12.6,59,14.2,59
+清心咖啡拿鐵（中杯 少糖）|Ching Shin coffee latte (M less sugar)|清心 清心福全 手搖飲 拿鐵 咖啡 latte coffee 清心拿鐵|杯|cup|0|==273,8.3,39,9.3,39
+清心頂級可可（大杯 少糖）|Ching Shin cocoa milk (L less sugar)|清心 清心福全 手搖飲 可可 巧克力 cocoa chocolate 清心巧克力|杯|cup|0|==540,9.9,88,16.5,74
+清心頂級可可（中杯 少糖）|Ching Shin cocoa milk (M less sugar)|清心 清心福全 手搖飲 可可 巧克力 cocoa chocolate 清心巧克力|杯|cup|0|==356,6.5,58,10.9,49
+清心錫蘭紅茶（大杯 少糖）|Ching Shin Ceylon black tea (L less sugar)|清心 清心福全 手搖飲 紅茶 black tea 清心紅茶|杯|cup|0|==211,0,52.8,0,48
+清心錫蘭紅茶（中杯 少糖）|Ching Shin Ceylon black tea (M less sugar)|清心 清心福全 手搖飲 紅茶 black tea 清心紅茶|杯|cup|0|==139,0,34.8,0,32
+清心特級綠茶（大杯 少糖）|Ching Shin green tea (L less sugar)|清心 清心福全 手搖飲 綠茶 green tea 清心綠茶|杯|cup|0|==205,0,51.2,0,46
+清心特級綠茶（中杯 少糖）|Ching Shin green tea (M less sugar)|清心 清心福全 手搖飲 綠茶 green tea 清心綠茶|杯|cup|0|==135,0,33.8,0,30
+清心烏龍綠茶（大杯 少糖）|Ching Shin oolong green tea (L less sugar)|清心 清心福全 手搖飲 翡翠烏龍 烏綠 tea|杯|cup|0|==226,0,56.5,0,51
+清心烏龍綠茶（中杯 少糖）|Ching Shin oolong green tea (M less sugar)|清心 清心福全 手搖飲 翡翠烏龍 烏綠 tea|杯|cup|0|==149,0,37.2,0,34
+清心極品菁茶（大杯 少糖）|Ching Shin premium oolong tea (L less sugar)|清心 清心福全 手搖飲 青茶 烏龍茶 tea|杯|cup|0|==226,0,56.5,0,51
+清心極品菁茶（中杯 少糖）|Ching Shin premium oolong tea (M less sugar)|清心 清心福全 手搖飲 青茶 烏龍茶 tea|杯|cup|0|==149,0,37.2,0,34
+清心原鄉四季（大杯 半糖）|Ching Shin four seasons tea (L half sugar)|清心 清心福全 手搖飲 四季春 青茶 tea|杯|cup|0|==128,0,32,0,28
+清心原鄉四季（中杯 半糖）|Ching Shin four seasons tea (M half sugar)|清心 清心福全 手搖飲 四季春 青茶 tea|杯|cup|0|==84,0,21,0,18
+清心檸檬綠茶（大杯 少糖）|Ching Shin lemon green tea (L less sugar)|清心 清心福全 手搖飲 檸檬綠 tea|杯|cup|0|==202,0,50.5,0,47
+清心檸檬綠茶（中杯 少糖）|Ching Shin lemon green tea (M less sugar)|清心 清心福全 手搖飲 檸檬綠 tea|杯|cup|0|==133,0,33.2,0,31
+清心檸檬紅茶（大杯 少糖）|Ching Shin lemon black tea (L less sugar)|清心 清心福全 手搖飲 檸檬紅 tea|杯|cup|0|==208,0,52,0,49
+清心檸檬紅茶（中杯 少糖）|Ching Shin lemon black tea (M less sugar)|清心 清心福全 手搖飲 檸檬紅 tea|杯|cup|0|==137,0,34.2,0,32
+清心檸檬汁（大杯 少糖）|Ching Shin lemonade (L less sugar)|清心 清心福全 手搖飲 檸檬 lemon juice|杯|cup|0|==205,0,51.2,0,47
+清心檸檬汁（中杯 少糖）|Ching Shin lemonade (M less sugar)|清心 清心福全 手搖飲 檸檬 lemon juice|杯|cup|0|==135,0,33.8,0,31
+清心金桔檸檬（大杯 少糖）|Ching Shin kumquat lemon juice (L less sugar)|清心 清心福全 手搖飲 金桔檸檬汁 kumquat lemon|杯|cup|0|==211,0,52.8,0,48
+清心金桔檸檬（中杯 少糖）|Ching Shin kumquat lemon juice (M less sugar)|清心 清心福全 手搖飲 金桔檸檬汁 kumquat lemon|杯|cup|0|==139,0,34.8,0,31
+清心梅子綠茶（大杯 少糖）|Ching Shin plum green tea (L less sugar)|清心 清心福全 手搖飲 梅子綠 tea|杯|cup|0|==202,0,50.5,0,46
+清心梅子綠茶（中杯 少糖）|Ching Shin plum green tea (M less sugar)|清心 清心福全 手搖飲 梅子綠 tea|杯|cup|0|==133,0,33.2,0,30
+清心情人茶（大杯 少糖）|Ching Shin lemon plum green tea (L less sugar)|清心 清心福全 手搖飲 檸檬梅子綠 tea|杯|cup|0|==193,0,48.2,0,45
+清心情人茶（中杯 少糖）|Ching Shin lemon plum green tea (M less sugar)|清心 清心福全 手搖飲 檸檬梅子綠 tea|杯|cup|0|==127,0,31.8,0,30
+清心蜜香檸檬（大杯 少蜜）|Ching Shin honey lemon juice (L less honey)|清心 清心福全 手搖飲 蜂蜜檸檬 honey lemon 清心蜂蜜檸檬|杯|cup|0|==258,0,64.5,0,55
+清心蜜香檸檬（中杯 少蜜）|Ching Shin honey lemon juice (M less honey)|清心 清心福全 手搖飲 蜂蜜檸檬 honey lemon 清心蜂蜜檸檬|杯|cup|0|==170,0,42.5,0,36
+清心蜂蜜綠茶（大杯 少蜜）|Ching Shin honey green tea (L less honey)|清心 清心福全 手搖飲 蜜香綠茶 蜂蜜綠 tea|杯|cup|0|==300,0,75,0,65
+清心蜂蜜綠茶（中杯 少蜜）|Ching Shin honey green tea (M less honey)|清心 清心福全 手搖飲 蜜香綠茶 蜂蜜綠 tea|杯|cup|0|==198,0,49.5,0,43
+清心蜂蜜烏龍（大杯 少蜜）|Ching Shin honey oolong tea (L less honey)|清心 清心福全 手搖飲 蜂蜜烏龍茶 tea|杯|cup|0|==321,0,80.2,0,70
+清心蜂蜜烏龍（中杯 少蜜）|Ching Shin honey oolong tea (M less honey)|清心 清心福全 手搖飲 蜂蜜烏龍茶 tea|杯|cup|0|==212,0,53,0,46
+清心優多綠茶（大杯 少糖）|Ching Shin yakult green tea (L less sugar)|清心 清心福全 手搖飲 多多綠 養樂多綠 yakult tea 清心多多綠|杯|cup|0|==330,0,82.5,0,72
+清心優多檸檬（大杯 少糖）|Ching Shin lemon yogurt drink (L less sugar)|清心 清心福全 手搖飲 養樂多檸檬 多多檸檬 yakult lemon|杯|cup|0|==333,0,83.2,0,73
+清心冬瓜茶（大杯 半糖）|Ching Shin winter melon tea (L half sugar)|清心 清心福全 手搖飲 冬瓜 winter melon|杯|cup|0|==261,0,65.2,0,59
+清心冬瓜檸檬（大杯 半糖）|Ching Shin lemon winter melon tea (L half sugar)|清心 清心福全 手搖飲 冬瓜檸檬茶 winter melon|杯|cup|0|==261,0,65.2,0,61
+清心百香果綠茶（大杯 少糖）|Ching Shin passion green tea (L less sugar)|清心 清心福全 手搖飲 百香綠茶 百香綠 passion fruit tea|杯|cup|0|==399,0,99.8,0,71
+清心雙Q百香果綠茶（大杯 少糖）|Ching Shin QQ passion green tea (L less sugar)|清心 清心福全 手搖飲 百香綠茶 QQ百香綠 passion fruit tea|杯|cup|0|==500,0,125,0,89
+清心柳橙綠茶（大杯 半糖）|Ching Shin orange green tea (L half sugar)|清心 清心福全 手搖飲 柳橙綠 柳丁綠茶 orange tea|杯|cup|0|==403,0,100.8,0,93
+清心冰淇淋紅茶（大杯 少糖）|Ching Shin ice cream black tea (L less sugar)|清心 清心福全 手搖飲 冰紅茶 ice cream tea|杯|cup|0|==532,5.9,94,14.7,86
+清心冰淇淋紅茶（中杯 少糖）|Ching Shin ice cream black tea (M less sugar)|清心 清心福全 手搖飲 冰紅茶 ice cream tea|杯|cup|0|==351,3.9,62,9.7,57
+## 可不可熟成紅茶  規則 3：熱量和糖出自官網 https://kebuke.com/menu/ 各品項（官網標的糖量，沒有另寫糖度）；三大營養素照鮮奶、奶精、白玉珍珠的比例估。2026-12-29 讀
+可不可熟成紅茶（中杯）|Kebuke aged black tea (medium)|可不可 可不可熟成紅茶 Kebuke 手搖飲 紅茶 black tea 可不可紅茶|杯|cup|0|==180,0,45,0,45
+可不可熟成紅茶（大杯）|Kebuke aged black tea (large)|可不可 可不可熟成紅茶 Kebuke 手搖飲 紅茶 black tea 可不可紅茶|杯|cup|0|==200,0,50,0,50
+可不可麗春紅茶（中杯）|Kebuke floral black tea (medium)|可不可 可不可熟成紅茶 Kebuke 手搖飲 紅茶 black tea 可不可紅茶|杯|cup|0|==180,0,45,0,45
+可不可麗春紅茶（大杯）|Kebuke floral black tea (large)|可不可 可不可熟成紅茶 Kebuke 手搖飲 紅茶 black tea 可不可紅茶|杯|cup|0|==200,0,50,0,50
+可不可胭脂紅茶（中杯）|Kebuke peach black tea (medium)|可不可 可不可熟成紅茶 Kebuke 手搖飲 蜜桃紅茶 紅茶 black tea 可不可紅茶|杯|cup|0|==180,0,45,0,45
+可不可胭脂紅茶（大杯）|Kebuke peach black tea (large)|可不可 可不可熟成紅茶 Kebuke 手搖飲 蜜桃紅茶 紅茶 black tea 可不可紅茶|杯|cup|0|==200,0,50,0,50
+可不可春芽綠茶（中杯）|Kebuke spring green tea (medium)|可不可 可不可熟成紅茶 Kebuke 手搖飲 綠茶 green tea 可不可綠茶|杯|cup|0|==160,0,40,0,40
+可不可春芽綠茶（大杯）|Kebuke spring green tea (large)|可不可 可不可熟成紅茶 Kebuke 手搖飲 綠茶 green tea 可不可綠茶|杯|cup|0|==180,0,45,0,45
+可不可雪花冷露（中杯）|Kebuke winter melon tea (medium)|可不可 可不可熟成紅茶 Kebuke 手搖飲 冬瓜茶 冷露 winter melon 可不可冬瓜茶|杯|cup|0|==169,0,42.2,0,40
+可不可雪花冷露（大杯）|Kebuke winter melon tea (large)|可不可 可不可熟成紅茶 Kebuke 手搖飲 冬瓜茶 冷露 winter melon 可不可冬瓜茶|杯|cup|0|==233,0,58.2,0,55
+可不可熟成冷露（中杯）|Kebuke winter melon black tea (medium)|可不可 可不可熟成紅茶 Kebuke 手搖飲 冬瓜紅茶 冷露 winter melon|杯|cup|0|==135,0,33.8,0,33
+可不可熟成冷露（大杯）|Kebuke winter melon black tea (large)|可不可 可不可熟成紅茶 Kebuke 手搖飲 冬瓜紅茶 冷露 winter melon|杯|cup|0|==211,0,52.8,0,52
+可不可春芽冷露（中杯）|Kebuke winter melon green tea (medium)|可不可 可不可熟成紅茶 Kebuke 手搖飲 冬瓜綠茶 冷露 winter melon|杯|cup|0|==135,0,33.8,0,33
+可不可春芽冷露（大杯）|Kebuke winter melon green tea (large)|可不可 可不可熟成紅茶 Kebuke 手搖飲 冬瓜綠茶 冷露 winter melon|杯|cup|0|==211,0,52.8,0,52
+可不可檸檬冷露（中杯）|Kebuke lemon winter melon tea (medium)|可不可 可不可熟成紅茶 Kebuke 手搖飲 冬瓜檸檬 冷露 winter melon|杯|cup|0|==178.7,0,44.7,0,38.8
+可不可檸檬冷露（大杯）|Kebuke lemon winter melon tea (large)|可不可 可不可熟成紅茶 Kebuke 手搖飲 冬瓜檸檬 冷露 winter melon|杯|cup|0|==250.5,0,62.6,0,54.4
+可不可熟檸紅茶（中杯）|Kebuke lemon black tea (medium)|可不可 可不可熟成紅茶 Kebuke 手搖飲 檸檬紅茶 lemon tea 可不可檸檬紅茶|杯|cup|0|==211.3,0,52.8,0,49.4
+可不可熟檸紅茶（大杯）|Kebuke lemon black tea (large)|可不可 可不可熟成紅茶 Kebuke 手搖飲 檸檬紅茶 lemon tea 可不可檸檬紅茶|杯|cup|0|==256.8,0,64.2,0,59.3
+可不可春檸綠茶（中杯）|Kebuke lemon green tea (medium)|可不可 可不可熟成紅茶 Kebuke 手搖飲 檸檬綠茶 lemon tea|杯|cup|0|==211.3,0,52.8,0,49.4
+可不可春檸綠茶（大杯）|Kebuke lemon green tea (large)|可不可 可不可熟成紅茶 Kebuke 手搖飲 檸檬綠茶 lemon tea|杯|cup|0|==256.8,0,64.2,0,59.3
+可不可春梅冰茶（中杯）|Kebuke plum iced tea (medium)|可不可 可不可熟成紅茶 Kebuke 手搖飲 梅子 冬瓜 plum tea|杯|cup|0|==264.4,0,66.1,0,59.3
+可不可春梅冰茶（大杯）|Kebuke plum iced tea (large)|可不可 可不可熟成紅茶 Kebuke 手搖飲 梅子 冬瓜 plum tea|杯|cup|0|==338.1,0,85.9,0,85.9
+可不可金蜜熟成（中杯）|Kebuke honey black tea (medium)|可不可 可不可熟成紅茶 Kebuke 手搖飲 蜂蜜紅茶 honey tea|杯|cup|0|==165,0,41.2,0,38
+可不可金蜜熟成（大杯）|Kebuke honey black tea (large)|可不可 可不可熟成紅茶 Kebuke 手搖飲 蜂蜜紅茶 honey tea|杯|cup|0|==215,0,53.8,0,49
+可不可金蜜檸檬（中杯）|Kebuke honey lemon (medium)|可不可 可不可熟成紅茶 Kebuke 手搖飲 蜂蜜檸檬 honey lemon 可不可蜂蜜檸檬|杯|cup|0|==193.2,0,48.3,0,42.1
+可不可金蜜檸檬（大杯）|Kebuke honey lemon (large)|可不可 可不可熟成紅茶 Kebuke 手搖飲 蜂蜜檸檬 honey lemon 可不可蜂蜜檸檬|杯|cup|0|==249.1,0,62.3,0,53.3
+可不可胭脂多多（中杯）|Kebuke peach yakult tea (medium)|可不可 可不可熟成紅茶 Kebuke 手搖飲 養樂多 多多 蜜桃 yakult|杯|cup|0|==355,0,88.8,0,84
+可不可胭脂多多（大杯）|Kebuke peach yakult tea (large)|可不可 可不可熟成紅茶 Kebuke 手搖飲 養樂多 多多 蜜桃 yakult|杯|cup|0|==453,0,113.2,0,105
+可不可熟成歐蕾（中杯）|Kebuke black tea latte (medium)|可不可 可不可熟成紅茶 Kebuke 手搖飲 紅茶拿鐵 鮮奶茶 tea latte 可不可紅茶拿鐵 可不可鮮奶茶|杯|cup|0|==258,5,47,5.6,47
+可不可熟成歐蕾（大杯）|Kebuke black tea latte (large)|可不可 可不可熟成紅茶 Kebuke 手搖飲 紅茶拿鐵 鮮奶茶 tea latte 可不可紅茶拿鐵 可不可鮮奶茶|杯|cup|0|==311,6.4,55,7.2,55
+可不可冷露歐蕾（中杯）|Kebuke winter melon latte (medium)|可不可 可不可熟成紅茶 Kebuke 手搖飲 冬瓜拿鐵 冬瓜鮮奶 winter melon|杯|cup|0|==215,5.3,35,6,35
+可不可冷露歐蕾（大杯）|Kebuke winter melon latte (large)|可不可 可不可熟成紅茶 Kebuke 手搖飲 冬瓜拿鐵 冬瓜鮮奶 winter melon|杯|cup|0|==293,7.2,48,8,48
+可不可金蜜歐蕾（中杯）|Kebuke honey tea latte (medium)|可不可 可不可熟成紅茶 Kebuke 手搖飲 蜂蜜鮮奶茶 tea latte|杯|cup|0|==224,5.7,36,6.4,36
+可不可金蜜歐蕾（大杯）|Kebuke honey tea latte (large)|可不可 可不可熟成紅茶 Kebuke 手搖飲 蜂蜜鮮奶茶 tea latte|杯|cup|0|==333,7.7,56,8.7,56
+可不可胭脂歐蕾（中杯）|Kebuke peach tea latte (medium)|可不可 可不可熟成紅茶 Kebuke 手搖飲 蜜桃鮮奶茶 tea latte|杯|cup|0|==254.1,4.9,46.4,5.5,46.4
+可不可胭脂歐蕾（大杯）|Kebuke peach tea latte (large)|可不可 可不可熟成紅茶 Kebuke 手搖飲 蜜桃鮮奶茶 tea latte|杯|cup|0|==312.8,6.5,55.3,7.3,55.3
+可不可白玉歐蕾（中杯）|Kebuke white pearl tea latte (medium)|可不可 可不可熟成紅茶 Kebuke 手搖飲 珍珠鮮奶茶 珍珠紅茶拿鐵 bubble tea 可不可珍珠鮮奶茶|杯|cup|0|==439,6.4,87,7.2,42
+可不可白玉歐蕾（大杯）|Kebuke white pearl tea latte (large)|可不可 可不可熟成紅茶 Kebuke 手搖飲 珍珠鮮奶茶 珍珠紅茶拿鐵 bubble tea 可不可珍珠鮮奶茶|杯|cup|0|==492,7.9,95,8.9,50
+可不可熟成奶茶（中杯）|Kebuke aged milk tea (medium)|可不可 可不可熟成紅茶 Kebuke 手搖飲 奶茶 milk tea 可不可奶茶|杯|cup|0|==406.4,0.9,76,11,55.4
+可不可熟成奶茶（大杯）|Kebuke aged milk tea (large)|可不可 可不可熟成紅茶 Kebuke 手搖飲 奶茶 milk tea 可不可奶茶|杯|cup|0|==529.8,1.3,96.8,15.3,68.3
+可不可白玉奶茶（中杯）|Kebuke white pearl milk tea (medium)|可不可 可不可熟成紅茶 Kebuke 手搖飲 珍珠奶茶 珍奶 bubble tea 可不可珍珠奶茶|杯|cup|0|==471.8,0.9,94.3,10.1,53.3
+可不可白玉奶茶（大杯）|Kebuke white pearl milk tea (large)|可不可 可不可熟成紅茶 Kebuke 手搖飲 珍珠奶茶 珍奶 bubble tea 可不可珍珠奶茶|杯|cup|0|==581.3,1.2,113.1,13.8,65.3
+## 麻古茶坊  規則 3：熱量和糖出自官方 https://www.macutea.com.tw/upload_image/calorie/calorie.jpg （大杯、全糖）；三大營養素照奶蓋、奶精、鮮奶、珍珠的比例估。2026-12-29 讀
+麻古楊枝甘露（大杯 全糖）|Macu mango pomelo sago (large full sugar)|麻古 麻古茶坊 Macu 手搖飲 楊枝甘露2.0 芒果 mango sago|杯|cup|0|==389,1.2,82,6.2,74
+麻古芝芝芒果果粒（大杯 全糖）|Macu cheese foam mango (large full sugar)|麻古 麻古茶坊 Macu 手搖飲 芒果奶蓋 芝芝芒果 mango|杯|cup|0|==516,3.8,82,19.2,77
+麻古芝芝葡萄果粒（大杯 全糖）|Macu cheese foam grape (large full sugar)|麻古 麻古茶坊 Macu 手搖飲 葡萄奶蓋 芝芝葡萄 grape|杯|cup|0|==531,3.5,90,17.4,85
+麻古葡萄果粒波波（大杯 全糖）|Macu grape jelly drink (large full sugar)|麻古 麻古茶坊 Macu 手搖飲 葡萄 水果茶 grape|杯|cup|0|==373,0,93.2,0,87
+麻古香橙果粒茶（大杯 全糖）|Macu orange fruit tea (large full sugar)|麻古 麻古茶坊 Macu 手搖飲 柳橙 水果茶 orange tea|杯|cup|0|==346,0,86.5,0,73
+麻古柳橙果粒茶（大杯 全糖）|Macu navel orange fruit tea (large full sugar)|麻古 麻古茶坊 Macu 手搖飲 柳丁 水果茶 orange tea|杯|cup|0|==336,0,84,0,75
+麻古翡翠柳橙（大杯 全糖）|Macu orange green tea (large full sugar)|麻古 麻古茶坊 Macu 手搖飲 柳橙綠茶 柳丁綠 orange tea|杯|cup|0|==315,0,78.8,0,71
+麻古百香綠茶（大杯 全糖）|Macu passion fruit green tea (large full sugar)|麻古 麻古茶坊 Macu 手搖飲 百香果綠茶 passion fruit tea|杯|cup|0|==333,0,83.2,0,65
+麻古百香雙Q果（大杯 全糖）|Macu passion fruit QQ (large full sugar)|麻古 麻古茶坊 Macu 手搖飲 百香果 珍珠 椰果 passion fruit|杯|cup|0|==508,0,127,0,86
+麻古金萱雙Q（大杯 全糖）|Macu jin xuan tea with QQ (large full sugar)|麻古 麻古茶坊 Macu 手搖飲 珍珠 椰果 tea|杯|cup|0|==322,0,80.5,0,55
+麻古養樂多綠茶（大杯 全糖）|Macu yakult green tea (large full sugar)|麻古 麻古茶坊 Macu 手搖飲 多多綠 養樂多綠 yakult tea 麻古多多綠|杯|cup|0|==328,0,82,0,70
+麻古蜂蜜檸檬（大杯 全糖）|Macu honey lemon (large full sugar)|麻古 麻古茶坊 Macu 手搖飲 蜂蜜檸檬汁 honey lemon|杯|cup|0|==280,0,70,0,64
+麻古梅子綠茶（大杯 全糖）|Macu plum green tea (large full sugar)|麻古 麻古茶坊 Macu 手搖飲 梅子綠 plum tea|杯|cup|0|==230,0,57.5,0,54
+麻古錫蘭紅茶（大杯 全糖）|Macu Ceylon black tea (large full sugar)|麻古 麻古茶坊 Macu 手搖飲 紅茶 black tea 麻古紅茶|杯|cup|0|==184,0,46,0,43
+麻古翡翠綠茶（大杯 全糖）|Macu jade green tea (large full sugar)|麻古 麻古茶坊 Macu 手搖飲 綠茶 green tea 麻古綠茶|杯|cup|0|==147,0,36.8,0,34
+麻古高山金萱茶（大杯 全糖）|Macu jin xuan oolong tea (large full sugar)|麻古 麻古茶坊 Macu 手搖飲 金萱 烏龍 青茶 tea|杯|cup|0|==147,0,36.8,0,34
+麻古錫蘭奶茶（大杯 全糖）|Macu Ceylon milk tea (large full sugar)|麻古 麻古茶坊 Macu 手搖飲 奶茶 milk tea 麻古奶茶|杯|cup|0|==458,1.4,77,16.1,47
+麻古波霸奶茶（大杯 全糖）|Macu bubble milk tea (large full sugar)|麻古 麻古茶坊 Macu 手搖飲 珍珠奶茶 珍奶 bubble tea 麻古珍珠奶茶|杯|cup|0|==642,1.4,123,16.1,61
+麻古紅茶拿鐵（大杯 全糖）|Macu black tea latte (large full sugar)|麻古 麻古茶坊 Macu 手搖飲 鮮奶茶 tea latte 麻古鮮奶茶|杯|cup|0|==312,9.1,46,10.2,46
+麻古波霸紅茶拿鐵（大杯 全糖）|Macu pearl black tea latte (large full sugar)|麻古 麻古茶坊 Macu 手搖飲 珍珠鮮奶茶 珍珠紅茶拿鐵 bubble tea 麻古珍珠鮮奶茶|杯|cup|0|==518,10.1,94,11.3,59
+麻古芝芝金萱（大杯 全糖）|Macu cheese foam jin xuan (large full sugar)|麻古 麻古茶坊 Macu 手搖飲 奶蓋茶 奶蓋金萱 cheese foam tea|杯|cup|0|==335,3.4,42,17,37
+## 迷客夏  規則 3：熱量和糖出自 https://food.codecity.com.tw/b/milksha （抄官網「現場調製飲料標示」第 3.3 版，正常糖、正常冰）；官網首頁 https://www.milksha.com/ 目前標芋頭鮮奶 470 大卡，和表上大杯 463 接近。純茶的新舊數字差太多，沒收。三大營養素照鮮奶、珍珠、芋頭的比例估。2026-12-29 讀
+迷客夏珍珠大正紅茶拿鐵（中杯）|Milksha pearl black tea latte (medium)|迷客夏 Milksha 手搖飲 珍珠紅茶拿鐵 珍珠鮮奶茶 bubble tea 迷客夏珍珠鮮奶茶|杯|cup|0|==300,5.7,55,6.4,27
+迷客夏珍珠大正紅茶拿鐵（大杯）|Milksha pearl black tea latte (large)|迷客夏 Milksha 手搖飲 珍珠紅茶拿鐵 珍珠鮮奶茶 bubble tea 迷客夏珍珠鮮奶茶|杯|cup|0|==407,8.4,72,9.5,34
+迷客夏珍珠鮮奶（中杯）|Milksha pearl fresh milk (medium)|迷客夏 Milksha 手搖飲 珍珠牛奶 bubble milk|杯|cup|0|==356,10.5,52,11.8,20
+迷客夏珍珠鮮奶（大杯）|Milksha pearl fresh milk (large)|迷客夏 Milksha 手搖飲 珍珠牛奶 bubble milk|杯|cup|0|==477,14.5,68,16.3,26
+迷客夏芋頭鮮奶（中杯）|Milksha taro fresh milk (medium)|迷客夏 Milksha 手搖飲 芋頭牛奶 芋泥鮮奶 taro milk|杯|cup|0|==343,10.4,49,11.7,31
+迷客夏芋頭鮮奶（大杯）|Milksha taro fresh milk (large)|迷客夏 Milksha 手搖飲 芋頭牛奶 芋泥鮮奶 taro milk|杯|cup|0|==463,14.4,65,16.2,41
+迷客夏手炒黑糖鮮奶（中杯）|Milksha brown sugar fresh milk (medium)|迷客夏 Milksha 手搖飲 黑糖鮮奶 brown sugar milk|杯|cup|0|==334,12,41,13.5,41
+迷客夏手炒黑糖鮮奶（大杯）|Milksha brown sugar fresh milk (large)|迷客夏 Milksha 手搖飲 黑糖鮮奶 brown sugar milk|杯|cup|0|==436,15.3,55,17.2,55
+迷客夏伯爵紅茶拿鐵（中杯）|Milksha Earl Grey tea latte (medium)|迷客夏 Milksha 手搖飲 紅茶拿鐵 鮮奶茶 tea latte 迷客夏紅茶拿鐵 迷客夏鮮奶茶|杯|cup|0|==179,5,27,5.7,27
+迷客夏伯爵紅茶拿鐵（大杯）|Milksha Earl Grey tea latte (large)|迷客夏 Milksha 手搖飲 紅茶拿鐵 鮮奶茶 tea latte 迷客夏紅茶拿鐵 迷客夏鮮奶茶|杯|cup|0|==236,7.1,34,8,34
+迷客夏娜杯紅茶拿鐵（中杯）|Milksha signature black tea latte (medium)|迷客夏 Milksha 手搖飲 紅茶拿鐵 鮮奶茶 tea latte 迷客夏紅茶拿鐵 迷客夏鮮奶茶|杯|cup|0|==178,3.8,31,4.3,31
+迷客夏娜杯紅茶拿鐵（大杯）|Milksha signature black tea latte (large)|迷客夏 Milksha 手搖飲 紅茶拿鐵 鮮奶茶 tea latte 迷客夏紅茶拿鐵 迷客夏鮮奶茶|杯|cup|0|==230,5.5,38,6.2,38
+迷客夏琥珀烏龍拿鐵（中杯）|Milksha amber oolong tea latte (medium)|迷客夏 Milksha 手搖飲 烏龍拿鐵 烏龍鮮奶茶 tea latte|杯|cup|0|==165,4.3,26,4.9,26
+迷客夏琥珀烏龍拿鐵（大杯）|Milksha amber oolong tea latte (large)|迷客夏 Milksha 手搖飲 烏龍拿鐵 烏龍鮮奶茶 tea latte|杯|cup|0|==218,6.1,33,6.8,33
+迷客夏茉香綠茶拿鐵（中杯）|Milksha jasmine green tea latte (medium)|迷客夏 Milksha 手搖飲 綠茶拿鐵 鮮奶綠 tea latte|杯|cup|0|==166,4.4,26,4.9,26
+迷客夏茉香綠茶拿鐵（大杯）|Milksha jasmine green tea latte (large)|迷客夏 Milksha 手搖飲 綠茶拿鐵 鮮奶綠 tea latte|杯|cup|0|==219,6.2,33,6.9,33
+## 八方雲集  規則 3：官網（8way.com.tw）不給自動讀取，也只公布每 100 公克的熱量；數字出自引用官網的 https://baliman.tw/blog/post/8way-calories 和 https://dailydietitian.com.tw/ 的八方雲集菜單頁。一顆算 30 公克（兩頁都這樣換算；舊的官方一顆熱量 63.5 也對得上）。三大營養素照衛福部鍋貼、水餃的比例估。咖哩、玉米水餃兩頁互相對調，沒收。麵和湯一碗幾克是別人估的，也沒收。2026-12-29 讀
+八方雲集招牌鍋貼|Bafang signature potstickers|八方雲集 八方 8way 鍋貼 煎餃 高麗菜鍋貼 potstickers 八方鍋貼|顆|piece|30|==64.2,2.4,6.9,3,-|10
+八方雲集韭菜鍋貼|Bafang chive potstickers|八方雲集 八方 8way 鍋貼 煎餃 potstickers 八方鍋貼|顆|piece|30|==66.3,2.5,6.9,3.2,-|10
+八方雲集韓式辣味鍋貼|Bafang Korean spicy potstickers|八方雲集 八方 8way 鍋貼 泡菜鍋貼 煎餃 potstickers 八方鍋貼|顆|piece|30|==65.4,2.4,7,3.1,-|10
+八方雲集咖哩鍋貼|Bafang curry potstickers|八方雲集 八方 8way 鍋貼 咖哩雞肉鍋貼 煎餃 potstickers 八方鍋貼|顆|piece|30|==64.8,2.4,7,3,-|10
+八方雲集玉米鍋貼|Bafang corn potstickers|八方雲集 八方 8way 鍋貼 煎餃 potstickers 八方鍋貼|顆|piece|30|==59.7,2.3,6.8,2.6,-|10
+八方雲集新蔬食鍋貼|Bafang plant-based potstickers|八方雲集 八方 8way 鍋貼 素食 植物肉 煎餃 potstickers 八方鍋貼|顆|piece|30|==58.8,2.4,7.1,2.3,-|10
+八方雲集招牌水餃|Bafang signature boiled dumplings|八方雲集 八方 8way 水餃 高麗菜水餃 dumplings 八方水餃|顆|piece|30|==51.9,2.3,6,2.1,-|10
+八方雲集韭菜水餃|Bafang chive boiled dumplings|八方雲集 八方 8way 水餃 dumplings 八方水餃|顆|piece|30|==59.7,2.4,6.2,2.8,-|10
+八方雲集韓式辣味水餃|Bafang Korean spicy boiled dumplings|八方雲集 八方 8way 水餃 泡菜水餃 dumplings 八方水餃|顆|piece|30|==52.5,2.3,5.9,2.2,-|10
+八方雲集鮮蝦水餃|Bafang shrimp boiled dumplings|八方雲集 八方 8way 水餃 蝦仁水餃 dumplings 八方水餃|顆|piece|30|==55.2,2.7,6.2,2.2,-|10
+八方雲集新蔬食水餃|Bafang plant-based boiled dumplings|八方雲集 八方 8way 水餃 素食 植物肉 dumplings 八方水餃|顆|piece|30|==57.3,2.4,6.7,2.3,-|10
+## 頂呱呱  規則 1：官網各品項頁 https://www.tkkinc.com.tw/yummy.html （sideDishProduct_編號）的營養成分 2026-12-29 讀
+頂呱呱原味炸雞|TKK original fried chicken|頂呱呱 TKK 炸雞 fried chicken 頂呱呱炸雞|塊|piece|0|==243,16.7,4.3,17.7,0.1
+頂呱呱辣味炸雞|TKK spicy fried chicken|頂呱呱 TKK 炸雞 fried chicken 頂呱呱炸雞|塊|piece|0|==332,26.3,8.2,21.6,-
+頂呱呱原味雞腿|TKK original drumstick|頂呱呱 TKK 炸雞腿 炸雞 棒腿 fried chicken 頂呱呱炸雞|支|piece|0|==126,11.8,3.3,7.3,-
+頂呱呱辣味雞翅|TKK spicy chicken wing|頂呱呱 TKK 雞翅 炸雞翅 wings 頂呱呱雞翅|支|piece|0|==176,12.3,4.9,11.9,-
+頂呱呱呱呱包|TKK sticky rice in chicken skin|頂呱呱 TKK 雞皮包油飯 油飯 呱呱包 sticky rice|個|piece|0|==331,11.6,40.5,13.6,0.4
+頂呱呱地瓜薯條|TKK sweet potato fries|頂呱呱 TKK 薯條 地瓜條 fries 頂呱呱薯條|份|serving|0|==295,2.1,47.6,10.7,10.25
+頂呱呱甜甜包（2 個）|TKK sweet buns (2)|頂呱呱 TKK 小餐包 麵包 bun 頂呱呱麵包|份|serving|0|==225,5.4,35.1,7,5.9
+頂呱呱阿勇雞塊（6 塊）|TKK nuggets (6 pieces)|頂呱呱 TKK 雞塊 nuggets 頂呱呱雞塊|份|serving|0|==271.2,16.8,14.76,16.1,-
+頂呱呱雞柳條（3 條）|TKK chicken strips (3)|頂呱呱 TKK 呱呱雞柳條 雞柳 chicken strips|份|serving|0|==185,26.3,16.8,1.4,-
+頂呱呱無敵烤腿|TKK roast chicken leg quarter|頂呱呱 TKK 烤雞腿 烤腿 roast chicken|支|piece|0|==480,31.5,6.1,36.6,2.8
+頂呱呱炸雞堡|TKK fried chicken burger|頂呱呱 TKK 雞腿堡 漢堡 burger 頂呱呱雞腿堡 頂呱呱漢堡|個|burger|0|==533,39.9,38.7,24.2,-
+頂呱呱雞脖子|TKK fried chicken neck|頂呱呱 TKK 炸雞脖子 chicken neck|份|serving|0|==185,21.6,8,7.4,0
+頂呱呱口袋披薩|TKK pocket pizza|頂呱呱 TKK 口袋Pizza 披薩 pizza 頂呱呱披薩|個|piece|0|==298,15.8,44.3,6.4,4.4
+頂呱呱玉米濃湯|TKK corn soup|頂呱呱 TKK 玉米湯 濃湯 soup|杯|cup|0|==201,6.1,32.5,5.2,9.4
+頂呱呱紅茶雪泥（中杯）|TKK black tea slush (medium)|頂呱呱 TKK 紅茶冰沙 冰沙 slush|杯|cup|0|==211,0.2,48.6,1.9,45
+頂呱呱紅茶雪泥（大杯）|TKK black tea slush (large)|頂呱呱 TKK 紅茶冰沙 冰沙 slush|杯|cup|0|==282,0.3,64.8,2.6,60.1
+## 好市多餐飲部  規則 3：店內熱量表（重量、熱量）出自報導 https://www.ettoday.net/news/20260816/3220174.htm 、 https://www.chinatimes.com/realtimenews/20260817001119-260405 、 https://health.tvbs.com.tw/medical/365384 ，滷肉飯、脆雞、霜淇淋出自 https://baliman.tw/blog/post/costco-food-court （引用官方標示，只有這一個來源）。三大營養素照食材估。2026-12-29 讀
+# 熱狗堡 992 大卡是店內表上的數字（2013、2020 年的表是 140 公克 448 大卡），報導推測可能連醬料一起算。起司披薩兩家寫 738、一家寫 732，用 738
+好市多熱狗堡|Costco hot dog|好市多 Costco 美食街 熱狗 大亨堡 豬肉熱狗 hot dog|份|serving|320|==992,30,78.5,62,-
+好市多起司披薩|Costco cheese pizza slice|好市多 Costco 美食街 披薩 比薩 pizza 好市多披薩|片|slice|288|==738,38,76.8,31,-
+好市多海鮮披薩|Costco seafood pizza slice|好市多 Costco 美食街 披薩 比薩 pizza 好市多披薩|片|slice|280|==588,30,67.5,22,-
+好市多夏威夷披薩|Costco Hawaiian pizza slice|好市多 Costco 美食街 披薩 比薩 pizza 好市多披薩|片|slice|351|==744,38,85,28,-
+好市多牛肉捲|Costco beef bake|好市多 Costco 美食街 牛肉卷 捲餅 beef bake|條|roll|330|==905,42,89.8,42,-
+好市多海鮮捲|Costco seafood bake|好市多 Costco 美食街 海鮮卷 捲餅 seafood bake|條|roll|343|==764,32,87,32,-
+好市多凱薩雞肉沙拉（含醬）|Costco chicken Caesar salad (with dressing)|好市多 Costco 美食街 凱撒沙拉 沙拉 salad 好市多沙拉|份|serving|553|==1001,45,36.5,75,-
+好市多蛤蜊巧達濃湯|Costco clam chowder|好市多 Costco 美食街 蛤蜊濃湯 濃湯 soup|碗|bowl|340|==235,9,25,11,-
+好市多台式滷肉飯|Costco braised pork rice|好市多 Costco 美食街 滷肉飯 魯肉飯 飯 rice 好市多滷肉飯|碗|bowl|298|==628,20,80.8,25,-
+好市多蒜辣薄皮脆雞（6 塊）|Costco garlic spicy fried chicken (6 pieces)|好市多 Costco 美食街 炸雞 脆皮炸雞 fried chicken 好市多炸雞|份|serving|654|==1223,95,48.8,72,-
+好市多北海道霜淇淋|Costco Hokkaido soft serve|好市多 Costco 美食街 霜淇淋 冰淇淋 北海道鮮奶 ice cream 好市多霜淇淋 好市多冰淇淋|杯|cup|180|==250,6,38.5,8,-

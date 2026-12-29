@@ -1,0 +1,200 @@
+# 飲料。手搖飲的內容是「無糖、不加料」的一大杯，甜度和加料用點選的；官方沒驗糖的飲料改用 = 寫，糖照碳水算
+## 手搖飲（一大杯 700 克）
+珍珠奶茶|Bubble milk tea|珍奶 波霸奶茶 奶茶 手搖 手搖飲 boba pearl 珍珠奶綠 珍珠 大杯珍奶 50嵐 迷克夏 珍煮丹 一沐日 鮮茶道|大杯|large|700|P1400201:50|1|甜度=半糖; 加料=珍珠
+奶茶|Milk tea|紅茶奶茶 手搖 手搖飲 冰奶 伯爵奶茶 阿薩姆奶茶 燕麥奶茶 50嵐 迷克夏 鮮茶道|大杯|large|700|P1400201:50|1|甜度=半糖; 加料=
+紅茶|Black tea|古早味紅茶 阿薩姆紅茶 錫蘭紅茶 冰紅茶 茶 手搖 tea 熟成紅茶 大杯紅茶|大杯|large|700|O0700501:700|1|甜度=半糖; 加料=
+綠茶|Green tea|茉莉綠茶 茉香綠茶 冰綠茶 茶 手搖 tea 50嵐 迷克夏 微糖綠茶 鮮茶道|大杯|large|700|O0701301:700|1|甜度=半糖; 加料=
+烏龍茶|Oolong tea|冰烏龍 高山烏龍 茶 手搖 tea 金萱 金萱茶 烏龍綠 鐵觀音 東方美人茶 膨風茶|大杯|large|700|O0700901:700|1|甜度=半糖; 加料=
+青茶|Four Seasons oolong tea|四季春 四季春茶 冰青茶 高山青茶 包種茶 茶 手搖 tea|大杯|large|700|O0700801:700|1|甜度=半糖; 加料=
+鮮奶茶|Fresh milk tea|拿鐵茶 紅茶拿鐵 牛奶紅茶 奶茶 手搖 tea latte 紅茶牛奶 紅茶牛乳|大杯|large|700|L01021:290|1|甜度=半糖; 加料=
+珍珠鮮奶茶|Fresh milk tea with tapioca pearls|珍珠紅茶拿鐵 珍奶 波霸鮮奶茶 奶茶 手搖 boba 黑糖珍珠鮮奶茶|大杯|large|700|L01021:290|1|甜度=半糖; 加料=珍珠
+黑糖珍珠鮮奶|Brown sugar boba milk|黑糖鮮奶 黑糖波霸鮮奶 黑糖珍珠 髒髒茶 手搖|大杯|large|700|L01021:400 + N0100401:40|1|加料=珍珠
+奶綠|Green milk tea|奶茶綠 茉香奶茶 茉莉奶綠 綠奶茶 奶茶 手搖|大杯|large|700|P1400201:50|1|甜度=半糖; 加料=
+烏龍奶茶|Oolong milk tea|鐵觀音奶茶 四季奶青 奶青 奶茶 手搖|大杯|large|700|P1400201:50|1|甜度=半糖; 加料=
+烏龍鮮奶茶|Oolong tea latte|烏龍拿鐵 鐵觀音拿鐵 鐵觀音鮮奶茶 綠茶拿鐵 青茶拿鐵 鮮奶茶 手搖|大杯|large|700|L01021:290|1|甜度=半糖; 加料=
+多多綠茶|Yakult green tea|養樂多綠茶 養樂多綠 多多綠 手搖|大杯|large|700|L0308101:200|1|甜度=微糖; 加料=
+檸檬綠茶|Lemon green tea|檸檬綠 檸檬茶 檸檬青茶 手搖|大杯|large|700|D38003:45|1|甜度=半糖; 加料=
+檸檬紅茶|Lemon black tea|檸檬紅 檸檬茶 冰檸檬茶 手搖|大杯|large|700|D38003:45|1|甜度=半糖; 加料=
+冬瓜茶|Winter melon tea|冬瓜露 冬瓜紅茶 冬瓜青茶 手搖|大杯|large|700|O0702801|1|加料=
+冬瓜檸檬|Winter melon lemonade|冬瓜檸檬茶 冬瓜茶 手搖 檸檬冬瓜|大杯|large|700|O0702801:640 + D38003:45|1|加料=
+冬瓜鮮奶|Winter melon milk|冬瓜拿鐵 冬瓜牛奶 冬瓜茶 手搖|大杯|large|700|O0702801:400 + L01021:250|1|加料=
+百香果綠茶|Passion fruit green tea|百香綠 百香綠茶 百香果茶 百香雙響炮 水果茶 手搖|大杯|large|700|D0430101:70|1|甜度=半糖; 加料=
+水果茶|Fruit tea|鮮果茶 綜合水果茶 滿杯水果茶 果茶 手搖|大杯|large|700|O0100401:120 + D0430101:30 + D32004:40|1|甜度=半糖; 加料=
+葡萄柚綠茶|Grapefruit green tea|葡萄柚綠 葡萄柚茶 水果茶 手搖|大杯|large|700|D3700401:220|1|甜度=半糖; 加料=
+柳橙綠茶|Orange green tea|鮮橙綠茶 柳橙綠 柳橙果粒茶 水果茶 手搖|大杯|large|700|O0100401:200|1|甜度=微糖; 加料=
+金桔檸檬|Kumquat lemon juice|桔子檸檬 金桔檸檬汁 金桔檸檬綠 手搖|大杯|large|700|D3400303:50 + D38003:30|1|甜度=少糖; 加料=
+蜂蜜檸檬|Honey lemonade|蜂蜜檸檬汁 檸檬汁 手搖|大杯|large|700|N0700201:75 + D38003:50|1|加料=
+檸檬汁|Lemonade|現榨檸檬汁 檸檬原汁 果汁 手搖|大杯|large|700|D38003:60|1|甜度=少糖; 加料=
+翡翠檸檬|Lime green tea|翡翠檸檬綠 香檬綠茶 檸檬綠茶 手搖|大杯|large|700|D3830102:45|1|甜度=半糖; 加料=
+蜂蜜綠茶|Honey green tea|蜂蜜綠 蜂蜜紅茶 蜂蜜茶 手搖|大杯|large|700|N0700201:50|1|加料=
+梅子綠茶|Plum green tea|梅子綠 梅綠 冰梅綠 話梅綠 手搖|大杯|large|700|O0100501:120|1|甜度=半糖; 加料=
+蘋果紅茶|Apple black tea|蘋果茶 蘋果綠茶 水果茶 手搖|大杯|large|700|O0101301:150|1|甜度=微糖; 加料=
+鳳梨冰茶|Pineapple iced tea|鳳梨綠茶 鳳梨青茶 旺來冰茶 水果茶 手搖|大杯|large|700|D11002:120|1|甜度=半糖; 加料=
+荔枝烏龍|Lychee oolong tea|荔枝紅茶 荔枝綠茶 荔枝茶 水果茶 手搖|大杯|large|700|D22001:80|1|甜度=半糖; 加料=
+葡萄烏龍|Grape oolong tea|葡萄綠茶 多肉葡萄 葡萄茶 水果茶 手搖|大杯|large|700|D1700201:120|1|甜度=半糖; 加料=
+草莓果茶|Strawberry tea|草莓綠茶 草莓茶 水果茶 手搖|大杯|large|700|D1400101:120|1|甜度=半糖; 加料=
+芒果綠茶|Mango green tea|芒果青茶 芒果茶 芒果冰茶 水果茶 手搖|大杯|large|700|D2100204:150|1|甜度=半糖; 加料=
+水蜜桃烏龍|Peach oolong tea|白桃烏龍 蜜桃烏龍 水蜜桃紅茶 水蜜桃茶 水果茶 手搖|大杯|large|700|D28001:100|1|甜度=半糖; 加料=
+甘蔗青茶|Sugarcane oolong tea|甘蔗檸檬 甘蔗茶 甘蔗春烏龍 手搖|大杯|large|700|D3930101:300|1|加料=
+楊枝甘露|Mango pomelo sago|芒果西米露 芒果椰奶 手搖|大杯|large|700|D2100204:200 + O9900301:200 + D3700401:40 + R4100201:15 + N0100201:25
+檸檬愛玉飲|Lemon aiyu drink|愛玉檸檬 愛玉冰茶 檸檬愛玉 手搖|大杯|large|700|D38003:45|1|甜度=半糖; 加料=愛玉
+奶蓋茶|Milk foam tea|奶蓋紅茶 奶蓋綠茶 奶蓋烏龍 芝士奶蓋 海鹽奶蓋 手搖|大杯|large|700|O0700501:600|1|甜度=微糖; 加料=奶蓋
+布丁奶茶|Milk tea with pudding|奶茶 手搖|大杯|large|700|P1400201:50|1|甜度=半糖; 加料=布丁
+仙草奶茶|Grass jelly milk tea|仙草凍奶茶 仙草奶凍 奶茶 手搖|大杯|large|700|P1400201:50|1|甜度=半糖; 加料=仙草凍
+椰果奶茶|Coconut jelly milk tea|奶茶 手搖|大杯|large|700|P1400201:50|1|甜度=半糖; 加料=椰果
+泰式奶茶|Thai milk tea|泰奶 奶茶 手搖|大杯|large|700|L0400201:50 + L0400101:80 + N0100201:20|1|加料=
+港式奶茶|Hong Kong style milk tea|絲襪奶茶 凍奶茶 奶茶 茶餐廳|杯|cup|350|L0400101:80 + N0100201:20
+鴛鴦奶茶|Coffee milk tea|鴛鴦 港式鴛鴦 咖啡奶茶 奶茶|杯|cup|350|O0700101:100 + L0400101:55 + N0100201:20 + L0400201:12
+焦糖奶茶|Caramel milk tea|黑糖奶茶 太妃奶茶 奶茶 手搖|大杯|large|700|P1400201:50 + N0100301:50|1|加料=
+抹茶拿鐵|Matcha latte|抹茶牛奶 抹茶鮮奶 抹茶歐蕾 抹茶那堤|杯|cup|480|L01021:350 + O0901601:5 + N0100201:20
+芋頭鮮奶|Taro milk|芋頭牛奶 芋香鮮奶 芋泥鮮奶 芋泥牛奶 手搖|大杯|large|700|B0500101:120 + L01021:300 + N0100201:30|1|加料=
+芋頭奶茶|Taro milk tea|芋香奶茶 芋泥奶茶 奶茶 手搖|大杯|large|700|P1400201:45 + B0500101:80|1|甜度=微糖; 加料=
+可可|Hot cocoa|熱可可 巧克力 熱巧克力 冰可可 可可牛奶 巧克力牛奶 chocolate 可可亞 巧克力飲|杯|cup|400|L01021:300 + O0901701:15 + N0100201:25
+阿華田|Ovaltine malt drink|美祿 麥芽飲 冰阿華田 阿華田拿鐵 milo|杯|cup|400|L01021:200 + =390,9,75,6,40:45
+柚子茶|Honey citron tea|蜂蜜柚子茶 韓式柚子茶 柚子蜜|杯|cup|350|P1300501:45
+桂圓紅棗茶|Longan and red date tea|紅棗茶 桂圓茶 黑糖桂圓紅棗茶 養生茶|杯|cup|400|D2310101:15 + D3100401:12 + N0100401:35
+黑糖薑茶|Brown sugar ginger tea|薑母茶 薑茶 熱薑茶|杯|cup|350|N0100401:30 + E1900103:10
+早餐店大冰奶|Breakfast shop iced milk tea|大冰奶 早餐店奶茶 冰奶茶 熱奶茶 奶茶 早餐店 中冰奶 小冰奶 大溫奶 大杯冰奶 大熱奶 中溫奶 小溫奶|杯|cup|500|P1400201:35 + N0100201:32
+早餐店紅茶|Breakfast shop sweet black tea|大冰紅 冰紅茶 紅茶 早餐店|杯|cup|500|N0100201:38
+豆漿紅茶|Soy milk black tea|豆奶紅茶 紅茶豆漿 豆漿奶茶 豆乳紅茶 早餐店 無糖豆漿紅茶|杯|cup|500|H1150201:250 + N0100201:28
+## 咖啡（一杯的內容照咖啡店中杯）
+卡布奇諾|Cappuccino|咖啡 卡布 coffee|杯|cup|360|O0700301:300
+卡布奇諾（加糖）|Cappuccino with sugar|咖啡 卡布 coffee|杯|cup|360|O0700301:300 + N0100201:10
+拿鐵（加糖）|Latte with sugar|咖啡 含糖拿鐵 甜拿鐵 拿鐵咖啡 coffee|杯|cup|360|O0700301:350 + N0100201:12
+大杯拿鐵|Large latte (unsweetened)|咖啡 特大杯拿鐵 拿鐵咖啡 coffee 大冰拿 大熱拿 大杯冰拿鐵 大杯熱拿鐵|杯|cup|480|O0700301
+燕麥拿鐵|Oat milk latte|燕麥奶拿鐵 燕麥奶咖啡 咖啡 coffee|杯|cup|360|=61,1.1,7.1,3,3.4:270 + O0700101:80
+豆漿拿鐵|Soy latte|豆乳拿鐵 豆奶拿鐵 咖啡 coffee|杯|cup|360|H1150201:270 + O0700101:80
+焦糖瑪奇朵|Caramel macchiato|焦糖拿鐵 瑪奇朵 咖啡 coffee|杯|cup|480|L01021:320 + O0700101:60 + N0100201:28 + M0900301:4
+香草拿鐵|Vanilla latte|榛果拿鐵 風味拿鐵 咖啡 coffee|杯|cup|360|O0700301:340 + N0100201:20
+摩卡咖啡|Cafe mocha|摩卡 巧克力咖啡 咖啡 coffee|杯|cup|480|L01021:300 + O0700101:60 + P1300201:45 + M0900301:25
+黑糖拿鐵|Brown sugar latte|黑糖咖啡 咖啡 coffee|杯|cup|480|O0700301:400 + N0100401:25
+西西里咖啡|Lemon coffee|檸檬咖啡 西西里檸檬咖啡 咖啡 coffee|杯|cup|360|O0700101:240 + D38003:30 + N0100201:20
+冰滴咖啡|Cold brew coffee|冷萃咖啡 冷萃 冰釀咖啡 手沖咖啡 單品咖啡 黑咖啡 咖啡 coffee|杯|cup|300|O0700101
+濃縮咖啡|Espresso|義式濃縮 黑咖啡 咖啡 coffee|份|shot|30|=9,0.5,1.5,0.2,0
+罐裝咖啡|Canned milk coffee|伯朗咖啡 藍山咖啡 咖啡廣場 咖啡牛奶 咖啡 coffee 貝納頌|罐|can|240|=48,0.8,9,1,7.8
+越南咖啡|Vietnamese iced coffee|越式咖啡 煉乳咖啡 咖啡 coffee|杯|cup|250|O0700101:120 + L0400201:45
+二合一咖啡|2-in-1 instant coffee|無糖即溶咖啡 咖啡 coffee|包|packet|12|O0900201
+愛爾蘭咖啡|Irish coffee|咖啡 coffee|杯|cup|240|O0700101:150 + =225,0,0,0,0:40 + N0100201:8 + M0900301:30
+咖啡星冰樂|Coffee frappe|星冰樂 冰沙咖啡 咖啡冰沙 冰炫咖啡 frappuccino|杯|cup|480|L01021:200 + O0700101:60 + N0100201:42 + M0900301:30
+巧克力冰沙|Chocolate frappe|巧克力星冰樂 可可碎片星冰樂 可可冰沙 oreo冰沙 frappuccino|杯|cup|480|L01021:220 + P1300201:50 + N0100201:20 + M0900301:35 + Q6100601:8
+## 果汁、冰沙
+蘋果汁|Apple juice|果汁 蘋果原汁|杯|cup|300|O0101301
+葡萄汁|Grape juice|果汁 葡萄原汁|杯|cup|300|=60,0.2,14.8,0.1,14
+西瓜汁|Watermelon juice|果汁 鮮榨西瓜汁|杯|cup|500|D19002
+芭樂汁|Guava juice|果汁 番石榴汁|杯|cup|350|=45,0.2,11,0.1,10.5
+番茄汁|Tomato juice|蕃茄汁 果汁 蔬果汁|杯|cup|300|=22,0.7,4.4,0.2,3.2
+綜合蔬果汁|Mixed vegetable and fruit juice|蔬果汁 波蜜果菜汁 果菜汁 蔬菜汁 果汁 甜菜根汁 芹菜汁 綜合果汁|杯|cup|350|=44,0.4,10.5,0.1,9.5
+鮮打蔬果汁|Fresh blended vegetable and fruit juice|精力湯 綠拿鐵 現打蔬果汁 果菜汁 smoothie|杯|cup|500|D32004:120 + D11002:80 + D08001:40 + E3200602:40 + E02001:30 + C0405101:5
+胡蘿蔔汁|Carrot juice|紅蘿蔔汁 蘿蔔汁 蔬果汁|杯|cup|300|=40,0.9,9.3,0.1,4
+葡萄柚汁|Grapefruit juice|果汁|杯|cup|300|=40,0.2,9.7,0.2,9
+鳳梨汁|Pineapple juice|果汁|杯|cup|300|=47,0.3,11.3,0.2,10.5
+蔓越莓汁|Cranberry juice|果汁 小紅莓汁|杯|cup|300|O0101001
+甘蔗汁|Sugarcane juice|果汁 紅甘蔗汁|杯|cup|350|D3930101
+楊桃汁|Starfruit juice|楊桃湯 果汁|杯|cup|400|=48,0,12,0.1,11.5
+酸梅湯|Smoked plum drink|酸梅汁 烏梅汁 洛神酸梅湯|杯|cup|400|O0100501
+洛神花茶|Roselle tea|洛神茶 洛神花 花草茶|杯|cup|400|E6010101:3 + N0100201:28
+椰子水|Coconut water|椰子汁|瓶|bottle|330|D41301
+芒果冰沙|Mango smoothie|冰沙 smoothie|杯|cup|500|D2100204:220 + N0100201:35
+水果冰沙|Fruit smoothie|冰沙 草莓冰沙 百香果冰沙 smoothie|杯|cup|500|D1400101:120 + D11002:60 + N0100201:42
+綠豆沙牛奶|Mung bean milk smoothie|綠豆沙 綠豆冰沙 綠豆牛奶 手搖|大杯|large|700|H0705102:55 + L01021:200 + N0100201:42
+西瓜牛奶|Watermelon milk|果汁牛奶|杯|cup|500|D19002:260 + L01021:180 + N0100201:15
+酪梨牛奶|Avocado milk|酪梨布丁牛奶 果汁牛奶|杯|cup|500|D0900301:130 + L01021:250 + N0100201:25
+香蕉牛奶|Banana milk|果汁牛奶|杯|cup|450|D08001:120 + L01021:250 + N0100201:12
+草莓牛奶|Strawberry milk|果汁牛奶 草莓鮮奶|杯|cup|450|D1400101:120 + L01021:250 + N0100201:20
+火龍果牛奶|Dragon fruit milk|紅龍果牛奶 果汁牛奶|杯|cup|450|D0700201:150 + L01021:230 + N0100201:12
+## 汽水、包裝飲料
+雪碧|Lemon-lime soda|汽水 七喜 檸檬汽水 sprite|罐|can|330|=42,0,10.6,0,10.6
+蘋果西打|Apple soda|汽水 芬達 橘子汽水 葡萄汽水 水果汽水 soda|罐|can|330|=46,0,11.5,0,11.5
+沙士|Sarsaparilla soda|黑松沙士 汽水 麥根沙士 root beer|罐|can|330|=37,0,9.2,0,9.2
+加鹽沙士|Salted sarsaparilla soda|鹽沙士 沙士 汽水|罐|can|330|O0600401
+黑麥汁|Malt beverage|麥汁|瓶|bottle|330|O0200801
+薑汁汽水|Ginger ale|薑汁 汽水|罐|can|330|=38,0,9.6,0,9.6
+氣泡水|Sparkling water|無糖氣泡水 蘇打水|瓶|bottle|500|=0,0,0,0,0
+通寧水|Tonic water|汽水|罐|can|330|=35,0,8.8,0,8.8
+氣泡果汁飲|Sparkling fruit drink|水果氣泡飲 氣泡飲 果汁汽水|杯|cup|400|O0100401:80 + N0100201:28
+包裝紅茶（有糖）|Bottled sweetened black tea|麥香紅茶 純喫茶 冰紅茶 紅茶 超商|瓶|bottle|500|=34,0,8.6,0,8.6
+包裝奶茶|Bottled milk tea|麥香奶茶 純萃喝 午後奶茶 奶茶 超商|瓶|bottle|400|=48,0.7,8.5,1.2,7.8
+包裝綠茶（有糖）|Bottled sweetened green tea|麥香綠茶 純喫茶綠茶 綠茶 蜂蜜綠茶 超商|瓶|bottle|500|=22,0,5.4,0,5.4
+包裝茶（無糖）|Bottled unsweetened tea|無糖綠茶 無糖茶 御茶園 茶裏王 超商 每朝健康 分解茶 冷泡茶 無糖紅茶 無糖烏龍 無糖烏龍茶 無糖青茶 普洱茶|瓶|bottle|600|O0701301
+奶茶沖泡包|Instant milk tea packet|三合一奶茶 即溶奶茶 三點一刻 奶茶 奶茶粉 立頓奶茶|包|packet|20|=452,1.7,82.3,12.9,50
+麥茶|Barley tea|決明子茶 無糖麥茶|杯|cup|350|=2,0,0.4,0,0
+菊花茶|Chrysanthemum tea|枸杞菊花茶 花草茶|杯|cup|350|=30,0,7.4,0,7.4
+青草茶|Taiwanese herbal tea|百草茶 涼茶 仙草茶 風茹茶|杯|cup|500|=24,0,6,0,6
+仙草蜜|Grass jelly drink|仙草飲料 仙草茶|罐|can|320|=35,0,8.8,0,8.8
+蘆薈飲料|Aloe drink|蘆薈露 蘆薈汁|瓶|bottle|350|=43,0,10.9,0,10
+可爾必思|Calpis lactic drink|乳酸飲料 乳酸飲品 calpis|瓶|bottle|400|=45,0.2,11,0,11
+果醋飲料|Fruit vinegar drink|水果醋 蘋果醋 梅子醋 醋飲 蘋果醋飲 酵素飲|瓶|bottle|280|=37,0,9.3,0,9
+維他命飲料|Vitamin drink|維他命C飲料 維大力 C.C. lemon 機能飲料|瓶|bottle|350|=46,0,11.5,0,11.5
+能量飲料|Energy drink|紅牛 魔爪 機能飲料 提神飲料 red bull monster|罐|can|250|=46,0.4,11,0,11
+能量飲料（無糖）|Sugar-free energy drink|無糖紅牛 魔爪超越 白魔爪 提神飲料|罐|can|355|=4,0,1,0,0
+機能提神飲料|Vitamin tonic energy drink|蠻牛 康貝特 提神飲料 機能飲料|瓶|bottle|150|=65,0.5,15.5,0,14
+汽水冰沙|Soda slush|思樂冰 可樂冰沙 冰沙 slurpee|杯|cup|400|=43,0,10.7,0,10.7
+運動飲料（低卡）|Low-calorie sports drink|低糖運動飲料 無糖運動飲料 電解質水|瓶|bottle|580|=9,0,2.2,0,2
+開水|Water|水 白開水 礦泉水 冰水 熱水|杯|cup|350|=0,0,0,0,0
+## 豆漿、植物奶、穀物飲
+黑豆漿|Black soybean milk (unsweetened)|黑豆奶 豆漿 無糖黑豆漿 黑豆飲|杯|cup|400|H0650101
+黑豆漿（有糖）|Black soybean milk (sweetened)|黑豆奶 豆漿|杯|cup|400|H0650101:400 + N0100201:22
+高纖豆漿|High-fiber soy milk (unsweetened)|全豆豆漿 高纖無糖豆漿 豆漿|瓶|bottle|400|H1150301
+豆奶|Bottled soy drink|維他奶 義美豆奶 調味豆奶 豆漿|盒|carton|250|=52,2.4,7.4,1.4,6
+杏仁茶|Almond tea|杏仁露 熱杏仁茶|杯|cup|350|R7100201:30 + N0100201:30
+杏仁奶|Almond milk (unsweetened)|無糖杏仁奶 堅果奶 植物奶|杯|cup|240|=15,0.5,0.6,1.2,0.1
+椰奶|Coconut milk drink|椰子奶 椰汁|杯|cup|240|O9900301
+花生牛奶|Peanut milk|花生奶 花生湯飲料|杯|cup|350|L01021:200 + P1300901:18 + N0100201:20
+紅豆牛奶|Red bean milk|紅豆鮮奶 紅豆拿鐵|杯|cup|500|H0405101:30 + L01021:280 + N0100201:25
+薏仁漿|Job's tears drink|薏仁飲 薏仁水 薏仁牛奶|杯|cup|350|A1000101:18 + N0100201:18
+糙米漿|Brown rice milk|米漿 玄米漿 米奶|杯|cup|400|R1300301
+黑芝麻飲|Black sesame drink|芝麻牛奶 黑芝麻牛奶 芝麻糊飲|杯|cup|350|L01021:240 + C1620101:12 + N0100201:12
+五穀粉沖泡飲|Multigrain powder drink|堅果穀粉 穀粉 十穀漿 薏仁粉 沖泡穀粉|包|packet|30|R8101001
+燕麥片沖泡包|Instant oatmeal drink packet|三合一麥片 牛奶麥片 桂格麥片 麥片|包|packet|30|=415,8,73,9.5,24
+## 牛奶、優格飲
+脫脂鮮奶|Skim milk|脫脂牛奶 零脂肪鮮奶 牛奶 milk 脫脂鮮乳 脫脂牛乳|杯|cup|240|=35,3.4,5,0.2,5
+調味牛奶|Flavored milk|果汁牛奶 麥芽牛奶 蘋果牛奶 調味乳 牛奶|瓶|bottle|290|L0124301
+布丁牛奶|Pudding-flavored milk|調味乳 牛奶|瓶|bottle|290|=61,1.6,9.8,1.7,8.5
+蜂蜜牛奶|Honey milk|牛奶|杯|cup|300|L01021:280 + N0700201:20
+羊奶|Goat milk|羊乳 鮮羊乳|瓶|bottle|200|L1100101
+奶粉（全脂）|Whole milk powder|沖泡奶粉 牛奶粉 奶粉 milk powder|份|serving|30|L0200101
+奶粉（低脂）|Low-fat milk powder|沖泡奶粉 牛奶粉 奶粉 高鈣奶粉|份|serving|30|L0204101
+奶昔|Milkshake|香草奶昔 巧克力奶昔 草莓奶昔 shake|杯|cup|400|Q2200201:150 + L01021:220 + N0100201:10
+草莓優酪乳|Strawberry drinking yogurt|優酪乳 水果優酪乳 果粒優酪乳|瓶|bottle|200|L0314301
+無糖優酪乳|Unsweetened drinking yogurt|優酪乳 優酪乳無糖|瓶|bottle|200|=58,3.2,5.5,2.6,4.2
+低脂優酪乳|Low-fat drinking yogurt|優酪乳|瓶|bottle|200|L0316101
+低糖養樂多|Reduced-sugar probiotic drink|養樂多300 活菌發酵乳 多多 乳酸菌飲料|瓶|bottle|100|=46,1.2,10.5,0,6
+印度拉西|Lassi|拉昔 優格飲 芒果拉西 優格冰沙 mango lassi|杯|cup|350|L0322101:200 + D2100204:60 + N0100201:12
+## 高蛋白飲
+高蛋白飲（即飲）|Ready-to-drink protein shake|蛋白飲 乳清蛋白飲 即飲高蛋白 protein shake 蛋白質飲|瓶|bottle|350|=43,6,3.4,0.6,1.8
+高蛋白牛奶|High-protein milk|高蛋白鮮奶 高蛋白乳飲 高蛋白牛乳 高蛋白鮮乳 光泉高蛋白牛乳|瓶|bottle|290|=54,6,4.6,1.3,4.5
+高蛋白豆漿|High-protein soy milk|高蛋白無糖豆漿 濃豆漿 豆漿|瓶|bottle|400|=48,6,2,1.8,0.5
+乳清蛋白加牛奶|Whey protein shake with milk|高蛋白 蛋白粉加牛奶 protein shake 高蛋白奶昔 蛋白粉奶昔|杯|cup|330|=400,80,8,5,5:30 + L01021:300
+分離乳清蛋白|Whey protein isolate|高蛋白 蛋白粉 乳清 protein powder 分離式乳清 水解乳清|匙|scoop|30|=370,86,4,1,2
+大豆蛋白粉|Soy protein powder|植物蛋白 豌豆蛋白 高蛋白 蛋白粉 vegan protein powder 植物性蛋白粉 米蛋白 素食高蛋白 植物蛋白粉|匙|scoop|30|=385,78,7,5,2
+增重乳清|Mass gainer|增肌粉 高熱量乳清 蛋白粉|份|serving|100|=385,25,65,3,15
+## 酒（熱量含酒精）
+生啤酒|Draft beer|啤酒 台灣啤酒 台啤 金牌 beer|杯|mug|500|=43,0.4,3.1,0,0
+精釀啤酒|Craft beer (IPA)|IPA 啤酒 艾爾啤酒 beer|罐|can|330|=58,0.5,4.8,0,0
+黑啤酒|Stout|黑生啤 健力士 啤酒 beer|罐|can|330|=47,0.4,4,0,0
+水果啤酒|Fruit beer|芒果啤酒 鳳梨啤酒 葡萄啤酒 啤酒 beer|罐|can|330|=48,0.2,7.2,0,6
+低卡啤酒|Light beer|淡啤酒 低醣啤酒 啤酒 beer|罐|can|330|=30,0.3,1.2,0,0
+無酒精啤酒|Non-alcoholic beer|零酒精啤酒 啤酒 beer|罐|can|330|=21,0.2,4.9,0,1
+白酒|White wine|白葡萄酒 葡萄酒 酒 wine|杯|glass|120|=83,0.1,2.6,0,1
+氣泡酒|Sparkling wine|香檳 氣泡葡萄酒 酒 champagne|杯|glass|120|=78,0.2,1.8,0,1.4
+高粱酒（58度）|Kaoliang liquor (58%)|金門高粱 白酒 白乾 烈酒 酒|小杯|shot|30|=321,0,0,0,0
+高粱酒（38度）|Kaoliang liquor (38%)|金門高粱 烈酒 酒|小杯|shot|30|=210,0,0,0,0
+威士忌|Whisky|烈酒 酒 whiskey bourbon|杯|shot|45|=224,0,0.1,0,0
+白蘭地|Brandy|干邑 烈酒 酒 cognac|杯|shot|45|=224,0,0,0,0
+伏特加|Vodka|烈酒 酒|杯|shot|45|=224,0,0,0,0
+清酒|Sake|日本酒 酒|杯|glass|90|=103,0.4,3.6,0,2.5
+韓國燒酒|Soju|燒酒 真露 酒 燒酎|杯|shot|50|=101,0,0.5,0,0.3
+水果燒酒|Flavored soju|燒酒 葡萄燒酒 水蜜桃燒酒 酒 水果酒|杯|shot|50|=112,0,11,0,9
+梅酒|Plum wine|酒 umeshu|杯|glass|90|=155,0.1,20.5,0,19
+紹興酒|Shaoxing wine|黃酒 花雕 酒|杯|glass|60|=110,1.5,4.5,0,2
+藥酒飲料|Herbal liquor drink|保力達 保力達B 維士比 提神飲料 酒|杯|glass|100|=125,0.3,17,0,14
+米酒|Rice wine|料理米酒 酒|杯|glass|60|=122,0,0,0,0
+小米酒|Millet wine|原住民小米酒 酒|杯|glass|120|=120,0.5,15,0,13
+水果沙瓦|Canned fruit chuhai|沙瓦 罐裝調酒 水果調酒 冰結 微醺 酒 chuhai 冰火|罐|can|350|=52,0,5.8,0,5.5
+威士忌蘇打|Highball|高球 嗨啵 調酒 角嗨 酒|杯|glass|300|=224,0,0,0,0:45
+琴通寧|Gin and tonic|調酒 雞尾酒 酒|杯|glass|250|=224,0,0,0,0:45 + =35,0,8.8,0,8.8:180
+莫希托|Mojito|調酒 雞尾酒 薄荷調酒 mojito 酒|杯|glass|300|=224,0,0,0,0:50 + N0100201:15 + D3830102:25
+長島冰茶|Long Island iced tea|調酒 雞尾酒 酒|杯|glass|250|=224,0,0,0,0:75 + =320,0,30,0,30:15 + =42,0,10.6,0,10.6:100 + N0100201:8
+瑪格麗特|Margarita|調酒 雞尾酒 酒|杯|glass|120|=224,0,0,0,0:45 + =320,0,30,0,30:20 + D3830102:20
+水果調酒|Fruit cocktail drink|調酒 雞尾酒 螺絲起子 酒 cocktail screwdriver|杯|glass|300|=224,0,0,0,0:45 + O0100401:180 + N0100201:8
+奶酒|Irish cream liqueur|貝禮詩 酒 baileys|杯|shot|45|=325,3,24,13,20

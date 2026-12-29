@@ -43,6 +43,18 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }));
     return;
   }
+  // 食物表：網址帶版本（foods.js?v=…），存著就不用再抓；有新版就換掉舊的，沒網路時沒有新版就先用舊的
+  if (new URL(req.url).pathname.endsWith('/foods.js')) {
+    e.respondWith(caches.open(CACHE).then((c) => c.match(req).then((hit) => hit || fetch(req).then(async (res) => {
+      if (res.ok) {
+        const copy = res.clone();
+        await c.delete(req, { ignoreSearch: true });
+        await c.put(req, copy);
+      }
+      return res;
+    }).catch(async (err) => { const old = await c.match(req, { ignoreSearch: true }); if (old) return old; throw err; }))));
+    return;
+  }
   // 自己網站上的圖（可愛主題的 Lulu、Mimi、主畫面圖示）：先用存著的，同時在背景更新。
   // 瀏覽器自己只會留一小時，不存的話在沒訊號的健身房打開，圖會全部破掉
   if (/\.(png|webp|svg)$/.test(new URL(req.url).pathname)) {

@@ -28,7 +28,7 @@ Four tabs: **飲食** (today's meals and weight), **運動** (next workout and t
     - choose what a day with a workout or other exercise becomes (or keep the weekday's type);
     - set specific future dates to a type.
   - Priority: a type picked by hand for that day > workout rule > weekday. Tap the day type on the 飲食 page to change one day.
-  - Add or edit meals with meal type, name, sliders plus number boxes, and notes. Meals you've eaten before become quick picks, and it shows the calories implied by the macros.
+  - Add or edit meals with meal type, name, sliders plus number boxes, and notes. Meals you've eaten before become quick picks, and it shows the calories implied by the macros. Typing a name looks it up in a built-in table of about 4,100 common foods in Taiwan (works offline, no AI): tap a match, set the amount, add more foods to the same entry. For a 便當 you can also choose how much rice and which side dishes. Data: Taiwan FDA open data; dishes are estimates marked 約.
   - Weight log: 記體重 sits next to 新增飲食紀錄; the summary card shows that day's weight (dashed when not logged).
   - Meal photos (camera or album), with a download button on the preview. **✨ AI 估算** under the photo fills in calories and macros from the picture (signed-in accounts only; the numbers stay editable).
   - The calorie slider moves in steps of 50 and the macro sliders in steps of 5. The number boxes accept any value.

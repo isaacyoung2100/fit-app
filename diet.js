@@ -529,8 +529,10 @@ async function runAi() {
     if (!$('#mf-name')) return; // 表單已經關了
     const num = (x, max) => Math.max(0, Math.min(max, Math.round((+x || 0) * 10) / 10));
     if (!$('#mf-name').value.trim() && r.name) $('#mf-name').value = String(r.name).slice(0, 40);
+    resetFoods(); // 整筆換成 AI 估的
     setField('kcal', Math.round(num(r.kcal, 9999)));
     setField('p', num(r.p, 999)); setField('c', num(r.c, 999)); setField('f', num(r.f, 999)); setField('s', Math.min(num(r.s, 999), num(r.c, 999)));
+    syncOwn();
     updateCalc();
     const note = $('#mf-note');
     // 備註放 AI 拆開估的每一樣（再估一次就換新的；自己寫的不蓋掉）
@@ -1051,12 +1053,291 @@ function quickPicks() {
   return out;
 }
 
+/* ---------- 食物表（foods.js）：打名稱就帶出熱量 ---------- */
+// 食物表有四千樣，不跟著頁面一起下載：打開 App 幾秒後在背後載入，打開「新增紀錄」時還沒有就馬上載入。
+// 存在手機裡（sw.js），之後沒網路也能查
+let foodsLoading;
+const foodsReady = () => typeof FOODS !== 'undefined';
+function loadFoods() {
+  if (foodsReady()) return Promise.resolve(true);
+  return foodsLoading || (foodsLoading = new Promise((done) => {
+    const s = document.createElement('script');
+    s.src = 'foods.js?v=dev';
+    s.onload = () => done(foodsReady());
+    s.onerror = () => { s.remove(); foodsLoading = null; done(false); };
+    document.head.appendChild(s);
+  }));
+}
+window.addEventListener('load', () => setTimeout(() => { if (dietOn() && !document.documentElement.classList.contains('is-new')) loadFoods(); }, 2500));
+
+const FD = { zh: 0, en: 1, alias: 2, unit: 3, unitEn: 4, g: 5, n: 6, vals: 7, opt: 12 };
+const foodName = (f) => f[EN ? FD.en : FD.zh];
+// 英文的單位超過 1 要加複數（2 eggs、10 pieces）；括號前面那個字才加
+function foodUnit(f, n = 1) {
+  if (!EN) return f[FD.unit];
+  if (n <= 1 || /^(shrimp|fish|tbsp|tsp|medium|large)\b/.test(f[FD.unitEn])) return f[FD.unitEn];
+  return f[FD.unitEn].replace(/^[a-z ]*[a-z]/, (w) => w + (/(x|ch|sh|ss)$/.test(w) ? 'es' : 's'));
+}
+const foodKcal = (f, n) => aboutKcal(f, f[FD.vals] * n);
+// 能點選的（便當的飯和配菜、手搖的甜度和加料…）：x.picks 是每一組勾了哪幾樣
+const optGroups = (f) => (f[FD.opt] ? f[FD.opt][1].map(([g]) => FOOD_OPTS[g]) : []);
+const foodVals = (x) => (x.picks
+  ? x.f[FD.opt][0].map((v, k) => v + optGroups(x.f).reduce((a, g, i) => a + x.picks[i].reduce((b, j) => b + g[3][j][2 + k], 0), 0))
+  : x.f.slice(FD.vals, FD.vals + 5));
+const aboutKcal = (f, kcal) => `${!f.mine && (!f[FD.g] || f[FD.opt]) ? L('約 ', '~') : ''}${Math.round(kcal)} ${L('大卡', 'kcal')}`; // 用食材加總的標「約」
+const rowKcal = (x) => aboutKcal(x.f, foodVals(x)[0] * x.n);
+const FOOD_SEP = /[、，,+＋]/;
+let mfFoods = []; // 這張表單點了哪些：{ f, n, label, seg }，能點選的再加 picks（label 是寫進名稱的字，seg 是在名稱的第幾段，不在就是 -1）
+let mfFoodSum = {}; // 點選食物的合計
+let mfOwn = {}; // 使用者自己加減的部分（可以是負的）；欄位值 = 合計 + 這個，最少 0
+
+// 查詢用的小寫名稱，第一次查的時候準備好（兩千多樣，每打一個字都重算手機會頓）
+let foodIndex;
+const foodKeys = () => foodIndex || (foodIndex = FOODS.map((f) => {
+  const zh = f[FD.zh].toLowerCase(), en = f[FD.en].toLowerCase(), alias = f[FD.alias].toLowerCase();
+  return { zh, en, alias: alias.split(' '), words: ` ${en} ${alias}`, starts: ` ${zh}\n ${en}`, tail: ` ${en.replace(/ *\(.*\)| with .*/g, '')}` };
+}));
+
+// 名稱或俗名完全一樣的在前，再來是開頭符合的，最後是中間有的；同一級照表裡的順序（常見的在前）
+function foodHits(text, max = 8) {
+  const q = text.split(FOOD_SEP).pop().trim().toLowerCase();
+  const ascii = /^[\x00-\x7f]+$/.test(q);
+  if (!q || (ascii && q.length < 2) || !foodsReady()) return [];
+  const words = q.split(/\s+/);
+  const score = (f) => {
+    if (f.zh === q || f.en === q) return 0;
+    if (ascii && f.tail.endsWith(' ' + q)) return 0.5; // 英文的主角在最後：egg → Boiled egg 比 Egg crepe 前面
+    if (f.alias.includes(q)) return 1; // 俗名完全一樣：打「牛奶」先給鮮奶
+    if (f.starts.includes(' ' + q)) return ascii ? 1 : 2; // 開頭；英文每個字的開頭都算（rice → Brown rice），跟俗名同一級，常見的才會在前
+    if (f.zh.includes(q)) return 3;
+    if (words.length > 1 && words.every((w) => f.words.includes(' ' + w))) return 3;
+    return f.alias.some((s) => s.startsWith(q)) ? 4 : 9;
+  };
+  return foodKeys().map((f, i) => [score(f), i]).filter((x) => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, max).map((x) => x[1]);
+}
+
+// 完全找不到時找類似的：中文的主角在後面，從前面一個字一個字拿掉（池上便當 → 便當），
+// 剩下的要是食物的最後幾個字才算（大麥克 ≠ 麥克雞塊）
+function nearHits(text) {
+  let q = text.split(FOOD_SEP).pop().trim();
+  const en = /^[\x00-\x7f]+$/.test(q);
+  // 先拿掉大小、份量、甜度、溫度：大杯豆漿、溏心蛋兩顆、珍奶半糖、豆花加珍珠
+  const UNIT = '(?:杯|碗|份|盤|顆|個|片|包|瓶|罐|塊|條|支|串|根|盒|球|匙)';
+  const plain = q.replace(/(?:無|微|半|少|全|正常)糖|去冰|少冰|微冰|加熱|(?:冰|熱|溫)的/g, '').trim()
+    .replace(new RegExp(`^(?:[特超]?[大中小]|迷你|[\\d.]+|[半一二兩三四五六七八九十]+)${UNIT}`), '')
+    .replace(new RegExp(`(?:[大中小]|[\\d.]+|[半一二兩三四五六七八九十]+) *${UNIT}$`), '').replace(/(.{2,}?) *加.*$/, '$1').trim();
+  if (plain !== q && plain) {
+    const hits = foodHits(plain, 6);
+    if (hits.length) return hits;
+    q = `　${plain}`; // 下面會先拿掉一個字
+  }
+  for (;;) {
+    q = en ? q.replace(/^\S+\s*/, '') : q.slice(1).trim();
+    if (q.length < (en ? 3 : 2)) return [];
+    const tail = (s) => s.replace(/（.*）|\(.*\)/, '').trim().toLowerCase().endsWith(q.toLowerCase());
+    const hits = foodHits(q, 99).filter((i) => tail(foodName(FOODS[i])) || FOODS[i][FD.alias].split(' ').some(tail));
+    if (hits.length) return hits.slice(0, 6);
+  }
+}
+
+// 自己記過、表裡沒有的：打名稱一樣跳出來。寫成跟食物表同樣的格式
+function mineHits(text) {
+  const q = text.split(FOOD_SEP).pop().trim().toLowerCase();
+  if (q.length < 2) return [];
+  const seen = new Set();
+  return [...diet().meals].sort((a, b) => b.at - a.at).filter((m) => {
+    if (!m.kcal || seen.has(m.name) || FOOD_SEP.test(m.name) || !m.name.toLowerCase().includes(q)) return false;
+    seen.add(m.name);
+    return !foodsReady() || !FOODS.some((f) => m.name === foodName(f) || m.name.startsWith(foodName(f) + ' '));
+  }).slice(0, 3);
+}
+const mineFood = (m) => Object.assign([m.name, m.name, '', L('份', 'serving'), 'serving', 0, 1, m.kcal, m.p, m.c, m.f, m.s || 0], { mine: true });
+
+function hitsHtml(text) {
+  const btn = (id, f, tag) => `<button type="button" class="pick" data-action="diet-food" data-i="${esc(id)}">${esc(foodName(f))} <small>${tag} · ${foodKcal(f, f[FD.n])}</small></button>`;
+  const food = (i) => btn(i, FOODS[i], `${fmtW(FOODS[i][FD.n])} ${esc(foodUnit(FOODS[i], FOODS[i][FD.n]))}`);
+  const html = mineHits(text).map((m) => btn('m:' + m.id, mineFood(m), L('吃過', 'Eaten before'))).join('')
+    + foodHits(text).map(food).join('');
+  const q = text.split(FOOD_SEP).pop().trim();
+  if (html || q.length < (/^[\x00-\x7f]+$/.test(q) ? 3 : 2)) return html;
+  if (!foodsReady()) return `<p class="small muted fd-none">${foodsLoading ? L('食物表載入中…', 'Loading the food list…') : L('現在連不上網路，還查不到。可以先自己填', 'You are offline, so the list isn\'t available yet. You can type the numbers yourself')}</p>`;
+  const near = nearHits(text).map(food).join('');
+  return `<p class="small muted fd-none">${near ? L('沒有完全一樣的，類似的有：', 'No exact match. Similar:')
+    : L('表裡沒有這個。自己填一次，下次打名稱就會跳出來', 'Not in the list. Enter it once and it will show up next time')}</p>${near}`;
+}
+
+// 寫進餐點名稱的樣子：茶葉蛋、茶葉蛋 2 顆
+function foodLabel(f, n) {
+  if (EN) return n === 1 ? foodName(f) : `${foodName(f)} ×${fmtW(n)}`;
+  return n === 1 ? foodName(f) : `${foodName(f)} ${fmtW(n)} ${foodUnit(f).replace(/（.*）/, '')}`;
+}
+
+function foodsHtml() {
+  if (!mfFoods.length) return '';
+  return `<div class="fd-list">${mfFoods.map((x, i) => `
+      <div class="fd-row" data-i="${i}">
+        <b class="fd-name">${esc(foodName(x.f))}</b><span class="fd-kcal num">${rowKcal(x)}</span>
+        <button type="button" class="icon-btn fd-x" data-action="diet-food-del" data-i="${i}" aria-label="${L(`拿掉 ${esc(foodName(x.f))}`, `Remove ${esc(foodName(x.f))}`)}">✕</button>
+        <div class="fd-amt"><span class="fd-grp">
+          <button type="button" class="icon-btn" data-action="diet-food-step" data-i="${i}" data-v="-1" aria-label="${L('少一點', 'Less')}">−</button>
+          <input class="inp num" data-food="n" data-i="${i}" type="text" inputmode="decimal" value="${fmtW(x.n)}" aria-label="${L('份量', 'Amount')}">
+          <span class="fd-unit">${esc(foodUnit(x.f, x.n))}</span>
+          <button type="button" class="icon-btn" data-action="diet-food-step" data-i="${i}" data-v="1" aria-label="${L('多一點', 'More')}">＋</button></span>
+          ${x.f[FD.g] ? `<span class="fd-grp fd-g"><input class="inp num" data-food="g" data-i="${i}" type="text" inputmode="decimal" value="${fmtW(Math.round(x.n * x.f[FD.g]))}" aria-label="${L('公克', 'Grams')}"><span class="fd-unit">g</span></span>` : ''}
+        </div>
+        ${x.f[FD.vals + 4] === null ? `<p class="small muted fd-nosugar">${L('店家沒公布糖，所以糖沒有算進去', 'Sugar is not published, so it is not counted')}</p>` : ''}
+        ${optGroups(x.f).map((g, k) => `<div class="fd-opt" role="group" aria-label="${esc(g[EN ? 1 : 0])}"><span class="fd-unit">${esc(g[EN ? 1 : 0])}</span>${g[3].map((o, j) => {
+          const on = x.picks[k].includes(j);
+          return `<button type="button" class="pick${on ? ' active' : ''}" aria-pressed="${on}" data-action="diet-food-opt" data-i="${i}" data-g="${k}" data-v="${j}">${esc(o[EN ? 1 : 0])}${g[2] ? '' : ` <small>${Math.round(o[2])}</small>`}</button>`;
+        }).join('')}</div>`).join('')}
+      </div>`).join('')}
+    <input class="inp" id="mf-more" placeholder="${L('＋ 再加一樣', '+ Add another food')}" autocomplete="off" maxlength="40" aria-label="${L('再加一樣食物', 'Add another food')}">
+    <div class="lib quick fd-hits" id="mf-more-hits" hidden></div>
+    <p class="small muted fd-src">${L('數字是大概值 · 資料：衛福部食藥署、店家公布', 'Approximate values · Data: Taiwan FDA, restaurants')}</p></div>`;
+}
+
+function showHits(box, text) {
+  const html = hitsHtml(text);
+  box.innerHTML = html;
+  box.hidden = !html;
+}
+
+// 使用者動了欄位（或整筆換掉）之後，記下跟合計差多少
+function syncOwn(k) {
+  for (const fd of MF_FIELDS) if (!k || k === fd.k) mfOwn[fd.k] = (parseNum($(`#mf-${fd.k}`).value) || 0) - (mfFoodSum[fd.k] || 0);
+}
+
+// 把點的食物加總填進欄位，自己改的那部分留著
+// removed：剛拿掉一樣。改小的多半是針對它，跟著不算，免得剩下的被扣成 0
+function applyFoods(removed) {
+  MF_FIELDS.forEach((fd, k) => {
+    if (removed) mfOwn[fd.k] = Math.max(0, mfOwn[fd.k] || 0);
+    const sum = mfFoods.reduce((a, x) => a + foodVals(x)[k] * x.n, 0);
+    mfFoodSum[fd.k] = fd.k === 'kcal' ? Math.round(sum) : Math.round(sum * 10) / 10;
+    setField(fd.k, Math.max(0, Math.round(((mfOwn[fd.k] || 0) + mfFoodSum[fd.k]) * 10) / 10));
+  });
+  updateCalc();
+}
+
+function pickFood(id, more) {
+  const mine = id.startsWith('m:') && diet().meals.find((m) => 'm:' + m.id === id);
+  const f = mine ? mineFood(mine) : FOODS[id];
+  if (!f) return;
+  const n = f[FD.n], input = $('#mf-name');
+  const label = foodLabel(f, n), parts = input.value.split(/([、，,+＋])/);
+  // 從名稱欄點的：換掉正在打的那一段；從「再加一樣」點的：接在後面
+  const sofar = input.value.replace(/[、，,+＋\s]+$/, '').trim();
+  const head = more ? (sofar ? sofar + (EN ? ' + ' : '、') : '') : parts.slice(0, -1).join('') + (EN && parts.length > 1 ? ' ' : '');
+  if (!more && !head.trim()) { // 名稱整個重打 → 之前的數字不算
+    mfFoods = []; mfFoodSum = {}; mfOwn = {};
+  }
+  const had = mfFoods.length;
+  if (!more) mfFoods = mfFoods.filter((x) => x.seg < 0 || head.includes(foodName(x.f))); // 原本寫在名稱裡、被刪掉或改成別的 → 那樣不算了
+  const removed = mfFoods.length < had;
+  mfFoods.push({ f, n, label, seg: -1, ...(f[FD.opt] ? { picks: f[FD.opt][1].map(([, on]) => [...on]) } : {}) });
+  if ((head + label).length <= 40) input.value = head + label;
+  else toast(L('名稱太長寫不下，熱量有加進去', 'The name is full, but the calories were added'));
+  markSegs();
+  $$('.quick .pick.active').forEach((b) => b.classList.remove('active'));
+  drawFoods();
+  applyFoods(removed);
+  $$('.fd-row').pop().scrollIntoView({ block: 'nearest' });
+}
+
+const nameSegs = () => $('#mf-name').value.split(FOOD_SEP).map((s) => s.trim());
+// 記下每樣食物在名稱的第幾段（同樣的食物點兩次，各占一段）
+function markSegs() {
+  const segs = nameSegs();
+  for (const x of mfFoods) {
+    x.seg = segs.indexOf(x.label);
+    if (x.seg >= 0) segs[x.seg] = null;
+  }
+}
+
+function drawFoods() {
+  $('#mf-foods').innerHTML = foodsHtml();
+  showHits($('#mf-hits'), '');
+}
+
+function resetFoods() {
+  mfFoods = [];
+  mfFoodSum = {};
+  mfOwn = {};
+  if ($('#mf-foods')) drawFoods();
+}
+
+// 改份量：from 是正在打字的那格（'n' 或 'g'），不要蓋掉它
+function setFoodN(i, n, from) {
+  const x = mfFoods[i], row = $(`.fd-row[data-i="${i}"]`);
+  if (!x || !row) return;
+  x.n = Math.min(99, Math.floor(9999 / Math.max(1, foodVals(x)[0])), Math.max(0, n)); // 一筆最多存 9999 大卡
+  if (x.n) x.ok = x.n;
+  const g = x.f[FD.g];
+  if (from !== 'n') $('[data-food=n]', row).value = fmtW(x.n);
+  if (g && from !== 'g') $('[data-food=g]', row).value = fmtW(Math.round(x.n * g));
+  $('.fd-kcal', row).textContent = rowKcal(x);
+  $('.fd-unit', row).textContent = foodUnit(x.f, x.n);
+  if (x.n) renameFood(x, foodLabel(x.f, x.n)); // 打字打到一半是空的，名稱先不動
+  applyFoods();
+}
+
+// 名稱裡那一段跟著換；使用者自己改過就找不到，不動
+function renameFood(x, label) {
+  const input = $('#mf-name');
+  const parts = input.value.split(/([、，,+＋])/);
+  const same = (i) => i >= 0 && parts[i] != null && parts[i].trim() === x.label;
+  const at = same(x.seg * 2) ? x.seg * 2 : parts.findIndex((s) => s.trim() === x.label); // 中間夾著分隔號，所以乘 2
+  if (at < 0) return;
+  const old = parts[at];
+  if (label) parts[at] = old.replace(x.label, () => label);
+  else parts.splice(at ? at - 1 : 0, 2); // 連同一個分隔號拿掉
+  if (parts.join('').trim().length > 40) { label = foodName(x.f); parts[at] = old.replace(x.label, () => label); } // 寫不下份量就只留名稱
+  const v = parts.join('').trim();
+  if (v.length > 40) return;
+  input.value = v;
+  x.label = label;
+  markSegs();
+}
+
+// 點選：單選換一個，複選點一下加、再點一下拿掉
+function pickOpt(i, k, j) {
+  const x = mfFoods[i], row = $(`.fd-row[data-i="${i}"]`);
+  if (!x || !x.picks || !row) return;
+  const was = x.picks[k];
+  x.picks[k] = optGroups(x.f)[k][2] ? [j] : was.includes(j) ? was.filter((v) => v !== j) : [...was, j].sort((a, b) => a - b);
+  x.picked = true; // 自己選過才寫進備註
+  $$(`[data-action=diet-food-opt][data-g="${k}"]`, row).forEach((b) => {
+    const on = x.picks[k].includes(+b.dataset.v);
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on);
+  });
+  setFoodN(i, x.n);
+}
+
+// 點選過的寫成一行備註，之後翻紀錄看得到：飯：半份；配菜：炒高麗菜、滷蛋
+const optNote = () => mfFoods.filter((x) => x.picked).map((x) => optGroups(x.f).map((g, k) => (x.picks[k].length
+  ? `${g[EN ? 1 : 0]}${L('：', ': ')}${x.picks[k].map((j) => g[3][j][EN ? 1 : 0]).join(L('、', ', '))}` : '')).filter(Boolean).join(L('；', '; '))).filter(Boolean).join('\n').slice(0, 500);
+
+// 一顆一顆數的（蛋、水餃）一次加 1，其他一次 0.5
+function stepFood(i, dir) {
+  const x = mfFoods[i];
+  if (!x || (dir < 0 && x.n <= 0.5)) return;
+  const step = /^[顆片隻塊]$/.test(x.f[FD.unit]) && (dir > 0 ? x.n >= 1 : x.n > 1) ? 1 : 0.5;
+  setFoodN(i, Math.max(0.5, Math.round((x.n + dir * step) * 100) / 100));
+}
+
 function openMealForm(id) {
+  if (!foodsReady()) loadFoods().then(() => {
+    for (const [inp, box] of [['#mf-name', '#mf-hits'], ['#mf-more', '#mf-more-hits']]) if ($(inp) && document.activeElement === $(inp) && $(inp).value) showHits($(box), $(inp).value);
+  });
   const m = id ? diet().meals.find((x) => x.id === id) : null;
   const v = m || { meal: guessMeal(), name: '', kcal: 0, p: 0, c: 0, f: 0, note: '' };
   const quick = !m ? quickPicks() : [];
   mfPhoto = null;
   mfPhotoPending = null;
+  mfFoods = [];
+  mfFoodSum = {};
+  mfOwn = {};
   const fields = MF_FIELDS.map((f) => `
     <div class="mf-field${f.sub ? ' mf-sub' : ''}">
       <div class="row">
@@ -1077,9 +1358,11 @@ function openMealForm(id) {
     <div class="row" style="margin-top:14px;align-items:flex-end">
       <div style="flex:1"><label class="small muted" for="mf-meal">${L(`餐別`, `Meal`)}</label>
         <select class="inp" id="mf-meal">${MEALS.map((x) => `<option value="${x}"${x === v.meal ? ' selected' : ''}>${mealName(x)}</option>`).join('')}</select></div>
-      <div style="flex:1.6"><label class="small muted" for="mf-name">${L(`餐點名稱`, `Food`)}</label>
-        <input class="inp" id="mf-name" value="${esc(v.name)}" placeholder="${L(`例如：雞胸肉便當`, `e.g. chicken rice bowl`)}" maxlength="40"></div>
+      <div style="flex:1.6"><label class="small muted" for="mf-name">${L(`名稱（可查熱量）`, `Food (look up)`)}</label>
+        <input class="inp" id="mf-name" value="${esc(v.name)}" placeholder="${L(`例如：茶葉蛋`, `e.g. tea egg`)}" autocomplete="off" maxlength="40"></div>
     </div>
+    <div class="lib quick fd-hits" id="mf-hits" hidden></div>
+    <div id="mf-foods"></div>
     ${fields}
     <div class="mf-calc small" id="mf-calc"></div>
     <label class="small muted" for="mf-note" style="display:block;margin-top:10px">${L(`備註`, `Notes`)}</label>
@@ -1089,6 +1372,7 @@ function openMealForm(id) {
       <button type="button" class="btn btn-ghost" data-action="diet-share-meal" data-id="${esc(m.id)}">${L(`分享`, `Share`)}</button>` : ''}
       <button type="button" class="btn btn-primary" data-action="diet-save" data-id="${m ? esc(m.id) : ''}" style="flex:2">${L(`儲存`, `Save`)}</button>
     </div>`);
+  syncOwn();
   updateCalc();
   fillOrphans();
 }
@@ -1127,7 +1411,7 @@ async function saveMeal(id) {
   if (!name && !vals.kcal) { $('#mf-name').focus(); toast(L('填一下餐點名稱或大卡', 'Enter a food name or calories')); return; }
   if (vals.s > vals.c) vals.s = vals.c; // 糖是碳水的一部分
   if (!vals.s) delete vals.s;
-  const data = { meal: $('#mf-meal').value, name: name || L('未命名', 'Untitled'), ...vals, note: $('#mf-note').value.trim() };
+  const data = { meal: $('#mf-meal').value, name: name || L('未命名', 'Untitled'), ...vals, note: $('#mf-note').value.trim() || optNote() };
   let tm;
   if (id) {
     tm = diet().meals.find((x) => x.id === id);
@@ -1334,15 +1618,38 @@ document.addEventListener('click', async (e) => {
     case 'diet-quick': {
       const q = diet().meals.find((x) => x.id === el.dataset.id);
       if (!q) return;
+      resetFoods();
       $('#mf-name').value = q.name;
-      for (const f of MF_FIELDS) setField(f.k, q[f.k]);
+      for (const f of MF_FIELDS) setField(f.k, q[f.k] || 0);
+      syncOwn();
       $('#mf-note').value = q.note;
       $$('.quick .pick').forEach((b) => b.classList.toggle('active', b === el));
       updateCalc();
       break;
     }
+    case 'diet-food':
+      pickFood(el.dataset.i, !!el.closest('#mf-more-hits'));
+      if (!e.detail) $('#mf-more').focus(); // 用鍵盤點的：按鈕不見了，焦點移到下一步（手指點的不動，免得鍵盤跳出來）
+      break;
+    case 'diet-food-step':
+      stepFood(+el.dataset.i, +el.dataset.v);
+      break;
+    case 'diet-food-opt':
+      pickOpt(+el.dataset.i, +el.dataset.g, +el.dataset.v);
+      break;
+    case 'diet-food-del': {
+      const [x] = mfFoods.splice(+el.dataset.i, 1);
+      if (!x) return;
+      renameFood(x, '');
+      drawFoods();
+      markSegs();
+      applyFoods(true);
+      if (!e.detail) $(mfFoods.length ? '#mf-more' : '#mf-name').focus();
+      break;
+    }
     case 'diet-apply-est':
       setField('kcal', +el.dataset.v);
+      syncOwn('kcal');
       updateCalc();
       break;
     case 'diet-share-meal': {
@@ -1489,17 +1796,34 @@ document.addEventListener('click', async (e) => {
   }
 });
 
-// 滑桿與數字框同步
+// 滑桿與數字框同步；打名稱查食物表；改份量
 document.addEventListener('input', (e) => {
+  if (e.target.id === 'mf-name') { showHits($('#mf-hits'), e.target.value); return; }
+  if (e.target.id === 'mf-more') {
+    showHits($('#mf-more-hits'), e.target.value);
+    if (!$('#mf-more-hits').hidden) e.target.scrollIntoView({ block: 'start' }); // 選項在下面，別被「儲存」蓋住
+    return;
+  }
+  if (e.target.dataset && e.target.dataset.food) {
+    const i = +e.target.dataset.i, x = mfFoods[i], v = parseNum(e.target.value) || 0;
+    if (x) setFoodN(i, e.target.dataset.food === 'g' ? v / x.f[FD.g] : v, e.target.dataset.food);
+    return;
+  }
   const k = e.target.dataset && e.target.dataset.sync;
   if (!k) return;
   const v = parseNum(e.target.value) || 0;
   if (e.target.type === 'range') { const n = $(`#mf-${k}`); if (n) n.value = fmtW(v); }
   else { const r = $(`#mf-${k}-r`); if (r) { if (v > +r.max) r.max = v; r.value = v; } }
+  syncOwn(k);
   updateCalc();
 });
 
 document.addEventListener('change', (e) => {
+  if (e.target.dataset.food) { // 離開份量那格：空的或 0 就回到上次的份量，超過上限的也改回實際用的數字
+    const i = +e.target.dataset.i, x = mfFoods[i];
+    if (x) setFoodN(i, x.n || x.ok || x.f[FD.n]);
+    return;
+  }
   if (e.target.id === 'diet-date-input' && e.target.value) {
     dietDate = e.target.value >= todayKey() ? null : e.target.value;
     render();

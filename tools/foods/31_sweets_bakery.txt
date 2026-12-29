@@ -1,0 +1,334 @@
+# 麵包、蛋糕、中式糕餅、冰品、甜湯、餅乾糖果、零食、堅果。麵包用官方餐包／吐司當麵團，再加餡料
+## 麵包
+紅豆麵包|Red bean bread|紅豆沙麵包 麵包 bread|個|bun|0|Q1001101:55 + H0405101:12 + N0100201:14 + M1100101:1
+蔥花麵包|Scallion bun|蔥麵包 青蔥麵包 麵包 bread 鹹麵包|個|bun|0|Q1001101:65 + E23001:12 + M0200101:4 + K0100102:5
+克林姆麵包|Custard cream bun|奶油克林姆 卡士達麵包 麵包 bread|個|bun|0|Q1001101:50 + L01021:26 + K0100102:7 + N0100201:7 + A0420101:3 + M0900201:1
+大蒜麵包|Garlic bread|香蒜麵包 蒜香麵包 奶油大蒜麵包 麵包 bread|個|piece|0|=270,9,54,1.5,2:65 + P1301101:20
+起司麵包|Cheese bun|乳酪麵包 起司條 麵包 bread|個|bun|0|Q1001101:60 + L0500301:20
+熱狗麵包|Hot dog bun|熱狗捲 德式香腸麵包 麵包 bread|個|bun|0|Q1001101:60 + R5300501:40 + P1100101:6 + =110,1.5,26,0.2,22:4
+火腿麵包|Ham and cheese bun|火腿起司麵包 火腿玉米麵包 麵包 bread|個|bun|0|Q1001101:60 + R5100301:20 + R1600101:10 + P1100101:8 + L0500301:8
+玉米麵包|Corn bun|玉米起司麵包 麵包 bread|個|bun|0|Q1001101:60 + R1600101:25 + P1100101:10
+鮪魚麵包|Tuna bun|麵包 bread|個|bun|0|Q1001101:60 + =230,14,3,18,1:35
+芋頭麵包|Taro bun|芋泥麵包 麵包 bread|個|bun|0|Q1001101:55 + B0500101:35 + N0100201:8 + M0900201:3
+芝麻麵包|Black sesame bun|麵包 bread|個|bun|0|Q1001101:55 + C1610201:12 + N0100201:10
+花生麵包|Peanut bun|花生夾心麵包 麵包 bread|個|bun|0|Q1001101:55 + P1300901:14 + N0100201:8
+草莓夾心麵包|Strawberry jam bun|果醬麵包 夾心麵包 麵包 bread|個|bun|0|Q1001101:60 + P1300301:14 + M1000101:8 + N0100201:4
+維也納牛奶麵包|Vienna milk butter bread|維也納麵包 牛奶棒 牛奶麵包 煉乳麵包 麵包 bread|條|piece|0|Q1000101:65 + M0900201:14 + N0100201:8 + L0400201:6
+巧克力麵包|Chocolate bun|可可麵包 巧克力螺旋麵包 麵包 bread|個|bun|0|Q1001101:60 + P1300201:15 + Q6100101:10
+墨西哥麵包|Mexican-style sweet bun|麵包 bread|個|bun|90|=400,7.5,49,19,20
+菠蘿油|Pineapple bun with butter|冰火菠蘿油 冰火菠蘿 菠蘿麵包 麵包 bread 波蘿油|個|bun|0|Q1000801:90 + M0900201:20
+肉鬆蔥花麵包捲|Scallion pork floss roll|蔥花肉鬆捲 肉鬆捲 麵包 bread|個|roll|130|Q1000501
+牛奶麵包|Milk bread|北海道牛奶麵包 奶油餐包 小餐包 麵包 bread|個|bun|60|Q1001101
+波堤甜甜圈|Mochi ring doughnut|波提 蜜糖波堤 mister donut 甜甜圈 donut|個|piece|60|Q1000601
+巧克力甜甜圈|Chocolate-glazed doughnut|甜甜圈 donut|個|piece|70|=430,5.3,50,23,20
+沙拉麵包|Salad bun with ham and egg|火腿蛋沙拉麵包 麵包 bread|個|bun|0|Q1001101:70 + K0111101:25 + R5100301:15 + P1100101:18 + E6400101:15 + E74001:15
+紅豆吐司|Red bean toast|吐司 土司 bread|片|slice|60|Q1000301
+葡萄乾吐司|Raisin toast|葡萄吐司 吐司 土司 bread|片|slice|0|Q1000101:42 + D1710101:8
+生吐司|Hokkaido milk toast|鮮奶吐司 牛奶吐司 湯種吐司 吐司 土司 bread|片|slice|50|=295,8.5,48,7.5,7
+草莓果醬吐司|Toast with strawberry jam|果醬吐司 吐司 土司 bread 草莓吐司|片|slice|0|Q1000101:35 + P1300301:15
+蜜糖吐司|Honey toast box|吐司 土司 bread|份|serving|0|Q1000101:180 + M0900201:30 + N0700201:35 + Q2200201:60 + M0900301:25
+法國麵包|Baguette|長棍麵包 法棍 麵包 bread|份|serving|80|=270,9,54,1.5,2
+歐式雜糧麵包|Multigrain rustic bread|雜糧麵包 全麥麵包 裸麥麵包 歐包 堅果麵包 麵包 bread|片|slice|50|=260,9.5,48,3.5,3
+軟歐包|Soft European-style filled bread|歐式麵包 桂圓核桃麵包 酒釀桂圓麵包 麵包 bread|個|piece|180|=280,8.5,51,5,12
+酸種麵包|Sourdough bread|天然酵母麵包 麵包 bread|片|slice|50|=250,8.5,50,1.2,2
+佛卡夏|Focaccia|麵包 bread|片|piece|80|=285,8,43,8.5,2
+英式瑪芬麵包|English muffin|瑪芬 麵包 bread|個|piece|55|=230,8.5,44,2,3
+奶油捲麵包|Butter roll|奶油捲 麵包 bread|個|roll|0|Q1001101:60 + M0900201:10
+羅宋麵包|Buttery Luo Song bread|羅宋 奶油羅宋 麵包 bread|個|piece|120|=375,8,50,16,9
+鹽可頌|Salted butter roll|鹽麵包 海鹽奶油捲 麵包 bread|個|piece|65|=355,7.5,45,16.5,4
+巧克力可頌|Chocolate croissant|可頌 麵包 bread pain au chocolat|個|piece|0|Q0700101:55 + Q6100101:12
+丹麥麵包|Danish pastry|水果丹麥 丹麥吐司 肉桂捲丹麥 麵包 bread|個|piece|80|=380,7,46,18.5,15
+肉桂捲|Cinnamon roll|麵包 bread 肉桂麵包|個|roll|100|=360,6.5,52,14,23
+司康|Scone|英式鬆餅 麵包 司康餅|個|piece|70|=365,7.5,49,15.5,14
+貝果夾奶油乳酪|Bagel with cream cheese|貝果 乳酪貝果 bagel|個|piece|0|=265,10,53,1.5,5:100 + =340,6,4,34,3.5:30
+## 蛋糕、西點
+泡芙|Cream puff|奶油泡芙 卡士達泡芙|個|piece|75|=240,5.5,24,13.5,14
+菠蘿泡芙|Crispy cream puff|脆皮泡芙 泡芙|個|piece|90|=290,5.5,30,16.5,17
+閃電泡芙|Chocolate eclair|泡芙|個|piece|80|=290,5.5,30,16.5,18
+葡式蛋塔|Portuguese egg tart|蛋塔 蛋撻 原味蛋塔|個|piece|65|Q0700401
+生日蛋糕|Birthday cream cake|鮮奶油蛋糕 水果蛋糕 草莓蛋糕 蛋糕 cake|片|slice|0|Q0900201:50 + M0900301:35 + N0100201:5 + D1400101:15
+戚風蛋糕|Chiffon cake|海綿蛋糕 蛋糕 cake|片|slice|60|=300,6.5,41,12.5,24
+杯子蛋糕|Cupcake|小蛋糕 紙杯蛋糕 蛋糕 cake|個|piece|60|Q0900201
+瑪芬蛋糕|Muffin|瑪芬 巧克力瑪芬 藍莓瑪芬 馬芬 蛋糕 cake|個|piece|100|=390,5.5,49,19,27
+布朗尼|Brownie|巧克力布朗尼 蛋糕 cake|塊|piece|60|=430,5.5,48,24.5,33
+香蕉蛋糕|Banana cake|香蕉磅蛋糕 香蕉麵包 蛋糕 cake bread|片|slice|70|=350,5,48,15.5,27
+胡蘿蔔蛋糕|Carrot cake|紅蘿蔔蛋糕 蛋糕 cake|片|slice|100|=395,4.5,45,22,30
+鹹蛋糕|Savory steamed sponge cake|台式鹹蛋糕 肉燥蛋糕 蛋糕|塊|piece|80|=290,8.5,38,11.5,17
+年輪蛋糕|Baumkuchen|蛋糕 cake|片|slice|50|=420,6,48,22.5,28
+蛋黃派|Custard-filled snack cake|包裝蛋糕 小蛋糕 派 choco pie|個|piece|25|=440,5,58,21,30
+生乳捲|Fresh cream roll cake|奶凍捲 蛋糕捲 瑞士捲 蛋糕 cake|片|slice|80|=300,5,25,20,18
+瑞士捲|Swiss roll|蛋糕捲 蛋糕 cake|片|slice|60|=340,5.5,44,16,28
+千層蛋糕|Mille crepe cake|法式千層 蛋糕 cake|片|slice|110|=305,5.5,25.5,20,16
+巴斯克乳酪蛋糕|Basque burnt cheesecake|重乳酪蛋糕 起司蛋糕 乳酪蛋糕 蛋糕 cake|片|slice|100|=350,6.5,21,27,18
+輕乳酪蛋糕|Japanese cotton cheesecake|日式輕乳酪 起司蛋糕 乳酪蛋糕 蛋糕 cake|片|slice|70|=255,7,24,14.5,17
+生乳酪蛋糕|No-bake cheesecake|冷藏乳酪蛋糕 起司蛋糕 乳酪蛋糕 蛋糕 cake|片|slice|100|=320,4.5,25,22.5,18
+熔岩巧克力蛋糕|Molten lava cake|岩漿巧克力 巧克力蛋糕 蛋糕 cake 巧克力熔岩蛋糕 chocolate lava|個|piece|90|=400,6.5,39,24.5,29
+磅蛋糕|Pound cake|檸檬蛋糕 檸檬糖霜蛋糕 常溫蛋糕 蛋糕 cake|片|slice|60|=410,5.5,49,21.5,28
+古早味蛋糕|Taiwanese castella cake|現烤蛋糕 台式古早味蛋糕 蛋糕 cake|塊|piece|120|=285,7,32,14.5,18
+長崎蛋糕|Nagasaki castella|蜂蜜蛋糕 蛋糕 cake|片|slice|50|=315,6.5,61,4.5,40
+布丁蛋糕|Pudding cake|蛋糕 cake|片|slice|0|Q0900201:45 + Q2102301:45 + M0900301:12
+芋泥蛋糕|Taro cream cake|芋頭蛋糕 芋泥捲 蛋糕 cake|片|slice|0|Q0900201:45 + B0500101:40 + N0100201:8 + M0900301:22
+水果塔|Fruit tart|草莓塔 水果派|個|piece|90|=300,4,36,15.5,19
+檸檬塔|Lemon tart|檸檬派 key lime pie|個|piece|80|=385,5,46,20,28
+蘋果派|Apple pie|派 pie|份|slice|110|=255,2.5,35,11.8,15
+拿破崙派|Mille-feuille|千層派 千層酥 法式千層酥 派 mille feuille|個|piece|100|=360,5,35,22.5,16
+蝴蝶酥|Palmier|千層酥餅 酥餅 餅乾|個|piece|25|=525,6,58,30,22
+可麗露|Canele|法式甜點|個|piece|55|=290,5,50,7.5,31
+馬卡龍|Macaron|法式甜點|個|piece|18|=430,7,56,20,46
+費南雪|Financier|法式小蛋糕 常溫蛋糕|個|piece|35|=440,7,45,26,26
+瑪德蓮|Madeleine|貝殼蛋糕 常溫蛋糕|個|piece|30|=420,6,49,22.5,27
+舒芙蕾鬆餅|Souffle pancakes|舒芙蕾 厚鬆餅 鬆餅 pancake|份|serving|200|=215,6,24,10.5,13
+美式鬆餅|Pancakes with syrup and butter|熱蛋糕 鬆餅 pancake|份（3 片）|serving (3)|0|A0320202:70 + L01021:80 + K0100102:30 + N0100201:10 + M0900201:12 + =258,0.1,66.6,0.1,60:30
+蜂蜜鬆餅|Waffle with honey and cream|格子鬆餅 比利時鬆餅 鬆餅 waffle|份|serving|0|=320,7,43,13.5,13:110 + N0700201:15 + M0900301:20
+烤布蕾|Creme brulee|焦糖布蕾 布丁|個|piece|100|=260,4.5,20,18,18
+烤布丁|Baked custard pudding|焦糖布丁 雞蛋布丁 布丁 pudding|個|piece|110|Q2102201
+奶酪|Panna cotta|鮮奶酪 義式奶酪 白布丁 布丁|個|piece|100|Q2102101
+慕斯蛋糕|Mousse cake|巧克力慕斯 慕斯 蛋糕 cake|片|slice|90|=300,4.5,26,20,19
+麵包布丁|Bread pudding|布丁|份|serving|0|Q1000101:50 + K0100102:30 + L01021:80 + N0100201:14 + M0900201:5
+## 中式糕餅、傳統點心
+綠豆椪|Mung bean pastry|綠豆凸 綠豆碰 月餅 mooncake|個|piece|80|Q0300301
+滷肉綠豆椪|Mung bean pastry with braised pork|綠豆椪 豆沙肉餅 月餅 mooncake|個|piece|100|=395,8,51,17.5,18
+廣式月餅|Cantonese mooncake|雙黃月餅 蓮蓉月餅 伍仁月餅 棗泥月餅 月餅 mooncake|個|piece|125|=425,7,57,19,34
+小月餅|Small mooncake|廣式小月餅 迷你月餅 月餅 mooncake|個|piece|55|=420,6,59,18,36
+冰皮月餅|Snow skin mooncake|月餅 mooncake|個|piece|50|=280,3.5,50,7.5,29
+流心月餅|Lava custard mooncake|奶黃流心月餅 流沙月餅 奶黃月餅 月餅 mooncake|個|piece|50|=460,7,53,24.5,25
+芋頭酥|Taro pastry|芋頭酥餅 月餅|個|piece|60|=405,5,53,19.5,20
+咖哩酥|Curry pastry|咖哩餃 咖哩角|個|piece|60|=440,8.5,47,24.5,10
+老婆餅|Wife cake|冬瓜餅 台式糕餅|個|piece|60|=400,4.5,62,15,26
+牛舌餅|Ox-tongue-shaped sweet pastry|鹿港牛舌餅|片|piece|50|Q0500201
+宜蘭牛舌餅|Yilan ox-tongue-shaped crisp biscuit|牛舌餅 薄脆牛舌餅|片|piece|12|=410,8,78,7.5,28
+鳳梨酥（土鳳梨）|Pineapple cake (native pineapple)|土鳳梨酥 鳳梨酥|個|piece|50|=440,4.5,62,19.5,28
+喜餅大餅|Traditional wedding pastry|漢餅 大餅 肉餅 鳳梨大餅 訂婚喜餅 中式喜餅|份（1/8 個）|serving (1/8)|75|=400,7,58,15.5,29
+喜餅餅乾|Wedding gift cookies|西式喜餅 手工餅乾 餅乾 喜餅 cookies|片|piece|10|=510,6,60,27.5,24
+方塊酥|Taiwanese square crackers|嘉義方塊酥 恩典酥|片|piece|10|Q4100101|3
+竹塹餅|Hsinchu pork pastry|肉餅 新竹竹塹餅|個|piece|60|=430,7,58,19,25
+蘿蔔絲酥餅|Shredded radish pastry|蘿蔔酥 蘿蔔絲餅|個|piece|65|Q0500601
+沙其馬|Sachima|薩其馬 沙琪瑪|塊|piece|30|Q4900101
+米香|Puffed rice cake|爆米香 米花糖 米香餅|塊|piece|25|=420,5,82,8,30
+麻粩|Sesame puffed rice snack|米粩 花生粩 芝麻粩 寸棗|個|piece|20|Q0600801|2
+麻花|Fried dough twist|麻花捲 蜜麻花|條|piece|25|=500,7,63,24.5,18
+桃酥|Chinese walnut cookie|杏仁酥 核桃酥 酥餅|個|piece|30|=510,6,59,28,24
+奶油酥餅|Butter shortcake pastry|大甲奶油酥餅 酥餅|份（1/4 個）|serving (1/4)|50|=450,6,62,20,24
+鹼粽|Alkaline sticky rice dumpling|甜粽 鹼仔粽 粳粽 粽子|顆|piece|0|R0400201:100 + N0100201:12
+鬆糕|Steamed red bean rice flour cake|紅豆鬆糕 上海鬆糕|塊|piece|80|=235,4.3,52.5,0.8,18
+紅豆麻糬|Red bean mochi|麻糬 麻薯 大福 mochi|個|piece|50|Q0100501
+花生麻糬|Peanut mochi|麻糬 麻薯 客家麻糬 mochi|個|piece|50|=265,5.5,45,7,16
+芝麻麻糬|Sesame mochi|麻糬 麻薯 mochi|個|piece|50|=270,4.5,46,7.5,17
+草莓大福|Strawberry daifuku|大福 草莓麻糬 mochi|個|piece|75|=195,3.2,43.5,0.7,22
+烤麻糬|Grilled mochi|燒麻糬 麻糬 麻薯 客家麻糬 粢粑 糍粑|份|serving|0|A0520401:55 + C1720101:18 + N0100201:14
+車輪餅（奶油）|Custard wheel cake|奶油車輪餅 紅豆餅 奶油紅豆餅 今川燒|個|piece|90|=235,5.5,39,6.3,17
+車輪餅（芋頭）|Taro wheel cake|芋頭車輪餅 紅豆餅 今川燒|個|piece|90|=225,4.3,43,3.9,15
+車輪餅（菜脯）|Preserved radish wheel cake|菜脯車輪餅 蘿蔔絲車輪餅 高麗菜車輪餅 紅豆餅|個|piece|90|Q0400201
+鯛魚燒|Taiyaki|紅豆鯛魚燒 奶油鯛魚燒|個|piece|100|=225,5,43,3.3,18
+銅鑼燒|Dorayaki|紅豆銅鑼燒 哆啦A夢|個|piece|75|Q0800201
+甜年糕|Sweet New Year rice cake|年糕 紅豆年糕 黑糖年糕 甜粿 甜粄|片|piece|50|=241,2.3,57.2,0.4,28
+炸年糕|Fried sweet rice cake|年糕 炸甜年糕|片|piece|0|=241,2.3,57.2,0.4,28:50 + P1500101:10 + M1100101:7
+發糕|Steamed prosperity cake|發粿 黑糖發糕|個|piece|90|=215,3,49.5,0.5,20
+草仔粿（甜）|Mugwort rice cake (sweet)|艾草粿 鼠麴粿 甜草仔粿 紅豆草仔粿|個|piece|100|=230,4,50,1.6,17
+馬拉糕|Cantonese steamed sponge cake|蒸糕|塊|piece|60|=317,7.1,44,12.9,22
+黑糖糕|Brown sugar cake|澎湖黑糖糕 蒸糕|片|slice|60|=265,3,61,1,34
+桂花糕|Osmanthus jelly cake|馬蹄糕|塊|piece|50|=140,0.4,34.5,0.1,18
+綠豆糕|Mung bean cake|冰心綠豆糕 糕點|塊|piece|30|=380,11,61,10.5,28
+鳳眼糕|Rice flour cake|糕仔|塊|piece|15|Q0600701
+羊羹|Yokan|紅豆羊羹 栗羊羹|塊|piece|40|Q2106101
+涼糕|Chilled glutinous rice cake|紅豆涼糕 糯米涼糕|份|serving|100|=215,3.2,48,1,20
+驢打滾|Soybean flour red bean rice roll|豆沙卷 麻糬捲|塊|piece|40|=245,5,48,3.5,17
+豆沙鍋餅|Fried red bean pancake|棗泥鍋餅 豆沙煎餅|份（4 塊）|serving (4)|0|A0320301:30 + K0100102:15 + H0405101:22 + N0100201:20 + M1100101:16
+芝麻球|Fried sesame ball|煎堆 芝麻炸球 麻球 balls 糯米球|個|piece|45|=340,5,49,14,16
+拔絲地瓜|Candied sweet potato|蜜地瓜 地瓜|份|serving|0|B0400601:150 + N0100201:35 + M1100101:12
+蜜地瓜|Honey sweet potato|蜜番薯 麥芽地瓜 地瓜 番薯糖 地瓜糖|份|serving|0|B0400601:120 + N0200101:25 + N0100201:8
+蜜芋頭|Candied taro|芋頭 甜芋頭|份|serving|0|B0500101:100 + N0100201:20
+番薯椪|Sweet potato pastry|地瓜酥 蕃薯餅 番薯餅 花蓮薯|個|piece|50|=327,3.9,54.9,10.6,22
+## 冰品
+綜合剉冰|Mixed shaved ice|剉冰 刨冰 挫冰 八寶冰 四果冰 冰 shaved ice|碗|bowl|0|N0100401:30|1|加料=珍珠,紅豆,芋圓
+清冰|Plain shaved ice with syrup|黑糖剉冰 香蕉油清冰 剉冰 刨冰 冰 shaved ice|碗|bowl|0|N0100401:30|1|加料=
+芒果冰|Mango shaved ice|芒果牛奶冰 芒果剉冰 剉冰 刨冰 冰 shaved ice|碗|bowl|0|D2100204:260 + L0400201:40 + N0100201:30
+草莓冰|Strawberry shaved ice|草莓牛奶冰 剉冰 刨冰 冰 shaved ice|碗|bowl|0|D1400101:180 + L0400201:40 + N0100201:30
+紅豆牛奶冰|Red bean milk shaved ice|紅豆冰 剉冰 刨冰 冰 shaved ice|碗|bowl|0|H0405101:40 + N0100201:38 + L0400201:35
+煉乳冰|Condensed milk shaved ice|牛奶冰 牛奶剉冰 剉冰 刨冰 冰 shaved ice|碗|bowl|0|L0400201:45 + N0100201:20|1|加料=
+雪花冰|Milk snowflake ice|牛奶雪花冰 雪冰 綿綿冰 刨冰 冰 shaved ice|碗|bowl|0|L01021:240 + L0400201:30 + N0100201:32|1|加料=
+芒果雪花冰|Mango snowflake ice|雪花冰 雪冰 綿綿冰 刨冰 冰 shaved ice|碗|bowl|0|L01021:200 + L0400201:35 + N0100201:32 + D2100204:180
+巧克力雪花冰|Chocolate snowflake ice|雪花冰 雪冰 綿綿冰 刨冰 冰 shaved ice|碗|bowl|0|L01021:200 + L0400201:20 + N0100201:28 + P1300201:35
+抹茶紅豆雪花冰|Matcha red bean snowflake ice|宇治金時 抹茶雪花冰 雪花冰 刨冰 冰 shaved ice|碗|bowl|0|L01021:200 + L0400201:25 + N0100201:35 + O0901601:4 + H0405101:18
+韓式雪冰|Korean bingsu|韓式刨冰 雪冰 豆粉雪冰 冰 bingsu|碗|bowl|0|L01021:280 + L0400201:40 + H0405101:25 + N0100201:20 + H1120101:10
+巧克力冰淇淋|Chocolate ice cream|冰淇淋|球|scoop|60|Q2200101
+草莓冰淇淋|Strawberry ice cream|水果冰淇淋 冰淇淋|球|scoop|60|=180,2.7,24,8.2,18
+高級冰淇淋|Premium ice cream|哈根達斯 濃郁冰淇淋 冰淇淋 haagen dazs|杯|cup|80|=250,4.3,21,16.5,20
+義式冰淇淋|Gelato|冰淇淋 gelato|球|scoop|70|=190,3.8,25,8.2,21
+水果雪酪|Sorbet|雪貝 雪酪 冰淇淋 sorbet|球|scoop|70|=115,0.3,28.5,0.1,25
+霜淇淋|Soft serve cone|蛋捲冰淇淋 全家霜淇淋 冰淇淋 soft serve|支|cone|120|=165,4,23.5,6.2,17
+聖代|Ice cream sundae|巧克力聖代 新地 冰炫風 冰淇淋 sundae|杯|cup|180|=175,3.8,27,5.8,22
+甜筒|Ice cream cone|杜老爺甜筒 可愛多 脆皮甜筒 冰淇淋|支|cone|70|=275,3.5,33,14.2,21
+巧克力雪糕|Chocolate-coated ice cream bar|脆皮雪糕 雪糕 冰淇淋 夢龍 magnum|支|bar|75|=310,3.6,29,20,25
+冰淇淋三明治|Ice cream sandwich|三明治冰淇淋 餅乾冰淇淋 冰淇淋 冰淇淋餅乾|個|piece|70|=250,4,35,10.5,19
+燒冷冰|Hot and cold shaved ice|潮州冷熱冰 冷熱冰 燒冷冰湯圓|碗|bowl|400|=108,1.8,24.5,0.5,14
+古早味芋冰|Taiwanese taro ice|叭噗 叭噗冰 芋頭冰 芋冰 冰淇淋|球|scoop|60|=130,1.2,27.5,1.8,18
+芋仔冰|Taro ice cubes|三色冰 芋頭冰 芋冰 冰磚|塊|piece|50|=135,1,29,1.8,19
+水果冰棒|Fruit popsicle|冰棒 枝仔冰 冰棍 冰 popsicle 釋迦冰 百吉冰棒|支|bar|80|=85,0.2,21,0.1,18
+紅豆牛奶冰棒|Red bean milk popsicle|紅豆冰棒 冰棒 枝仔冰 冰 popsicle|支|bar|85|Q2200301
+牛奶冰棒|Milk popsicle|煉乳冰棒 雪糕 冰棒 冰 popsicle|支|bar|80|=150,3,23,5.2,19
+花生冰棒|Peanut popsicle|芋頭冰棒 綠豆冰棒 冰棒 枝仔冰 冰 popsicle|支|bar|85|=145,3,23,4.5,17
+雪見大福|Mochi ice cream|麻糬冰淇淋 冰淇淋大福 冰淇淋 冰淇淋麻糬|顆|piece|35|=235,2.8,36,8.8,21|2
+優格冰淇淋|Frozen yogurt|霜凍優格 優格冰 冰淇淋|杯|cup|130|=125,3.5,23,2.2,19
+冰棒（果汁棒）|Freezer pop|棒棒冰 果汁冰棒 冰棒 冰|支|stick|90|=55,0,13.8,0,12
+## 甜湯、豆花、凍
+豆花|Tofu pudding|傳統豆花 糖水豆花 甜豆花 冰豆花|碗|bowl|0|Q2104201:250 + N0100201:25|1|加料=
+綜合豆花|Tofu pudding with toppings|粉圓豆花 紅豆豆花 芋圓豆花 豆花 珍珠豆花 豆花冰|碗|bowl|0|Q2104201:220 + N0100201:25|1|加料=珍珠,紅豆
+豆漿豆花|Tofu pudding in soy milk|豆奶豆花 豆花|碗|bowl|0|Q2104201:220 + R5000101:200|1|加料=
+紅豆湯|Red bean soup|紅豆 甜湯|碗|bowl|0|H0405101:55 + N0100201:38
+紅豆湯圓|Red bean soup with rice balls|湯圓 甜湯 紅豆湯|碗|bowl|0|H0405101:40 + N0100201:30 + A0520401:35
+紅豆紫米粥|Red bean and purple rice soup|紫米紅豆湯 紫米粥 紫米露 甜湯|碗|bowl|0|H0405101:25 + A0500801:35 + N0100201:32
+椰汁紫米露|Purple rice in coconut milk|紫米露 甜湯 泰式紫米|碗|bowl|0|A0500801:35 + N0100201:25 + =200,2,3,21,3:40
+綠豆湯|Mung bean soup|綠豆 甜湯|碗|bowl|0|H0705102:52 + N0100201:38
+綠豆薏仁湯|Mung bean and barley soup|薏仁湯 綠豆湯 甜湯|碗|bowl|0|H0705102:30 + A0100101:20 + N0100201:36
+花豆湯|Kidney bean sweet soup|大紅豆湯 蜜花豆 甜湯|碗|bowl|0|H0305101:40 + N0100201:32
+花生湯|Peanut soup|花生仁湯 花生甜湯 甜湯 牛奶花生 牛奶花生湯 土豆仁湯|碗|bowl|350|Q2300101
+燒仙草|Hot grass jelly|綜合燒仙草 熱仙草 仙草 甜湯|碗|bowl|0|Q2100101:350 + N0100201:20|1|加料=芋圓,珍珠,紅豆
+仙草凍加配料|Grass jelly with toppings|仙草冰 嫩仙草 仙草|碗|bowl|0|Q2100101:300 + N0100201:20 + L0400101:20|1|加料=芋圓,珍珠
+芋圓冰|Taro ball dessert|芋圓 九份芋圓 地瓜圓 芋圓湯 甜湯 湯圓冰|碗|bowl|0|R4100101:120 + N0100201:28|1|加料=紅豆
+地瓜圓|Sweet potato balls in syrup|芋圓 地瓜圓湯 甜湯 番薯圓|碗|bowl|0|B0400601:60 + B0320101:35 + N0100201:28
+甜湯圓|Rice balls in sweet soup|小湯圓 冬至湯圓 紅白湯圓 桂花湯圓 薑汁湯圓 湯圓 開運湯圓|碗|bowl|0|A0520401:45 + N0100201:28
+酒釀湯圓|Rice balls in fermented rice soup|酒釀 桂花酒釀湯圓 酒釀蛋 湯圓 甜湯|碗|bowl|0|A0520401:40 + R0800101:50 + N0100201:12 + K0100102:15
+芝麻糊|Black sesame soup|黑芝麻糊 甜湯|碗|bowl|0|C1620101:28 + A0520201:12 + N0100201:22
+花生糊|Peanut paste soup|花生露 甜湯|碗|bowl|0|P1300901:25 + A0520201:12 + N0100201:22
+芋頭西米露|Taro sago soup|芋香西米露 西米露 甜湯|碗|bowl|0|B0500101:80 + R4100201:18 + N0100201:25 + =200,2,3,21,3:40
+椰汁西米露|Sago in coconut milk|西米露 西谷米 甜湯|碗|bowl|0|R4100201:28 + N0100201:25 + =200,2,3,21,3:50
+銀耳蓮子湯|Snow fungus and lotus seed soup|白木耳蓮子湯 白木耳湯 木耳露 銀耳湯 甜湯|碗|bowl|0|G0210101:6 + C2305101:12 + D3100401:6 + N0100201:15
+桂圓粥|Longan sweet porridge|桂圓糯米粥 甜粥 甜湯|碗|bowl|0|A05005:45 + D2310101:15 + N0100401:22
+地瓜湯|Sweet potato ginger soup|番薯湯 地瓜薑湯 甜湯|碗|bowl|0|B0400601:150 + N0100401:25
+芋頭湯|Sweet taro soup|甜芋頭 甜湯|碗|bowl|0|B0500101:130 + N0100201:28
+芋泥|Sweet taro paste|甜芋泥 八寶芋泥 芋頭|份|serving|0|B0500101:100 + N0100201:18 + M0200101:8
+麵茶|Toasted flour tea|麵茶粉 甜湯|碗|bowl|0|R8100601:45
+摩摩喳喳|Bubur cha cha|椰奶甜湯 南洋甜湯 甜湯|碗|bowl|0|B0400601:50 + B0500101:40 + R4100201:12 + N0100201:25 + =200,2,3,21,3:60
+粉圓冰|Tapioca pearls in syrup|粉圓 粉圓湯 剉冰|碗|bowl|0|R4100201:45 + N0100401:28
+粉粿|Starch jelly in brown sugar syrup|黑糖粉粿 粉粿冰|碗|bowl|0|Q2100601:200 + N0100401:28
+米苔目冰|Sweet rice noodle ice|甜米苔目 米苔目 剉冰|碗|bowl|0|R1100601:150 + N0100401:28
+杏仁豆腐|Almond jelly|杏仁凍 杏仁豆腐冰|碗|bowl|250|=75,1.4,14.5,1.4,12
+茶凍|Tea jelly|烏龍茶凍 紅茶凍|份|serving|150|=40,0.1,9.9,0,9
+咖啡凍|Coffee jelly|咖啡果凍|個|piece|120|Q2100201
+果凍|Fruit jelly|水果果凍 jelly jello|個|piece|100|Q2100301
+蒟蒻果凍|Konjac jelly|蒟蒻 蒟蒻凍 低卡果凍|包|pouch|25|=65,0,16.2,0,13|3
+低卡蒟蒻凍|Low-calorie konjac drink|蒟蒻飲 吸凍 低卡果凍 零卡果凍 寒天凍|包|pouch|180|=8,0,3,0,0.5
+龜苓膏|Guilinggao herbal jelly|龜苓凍|碗|bowl|0|=12,0.2,2.8,0,0:220 + N0700201:20
+## 餅乾、零食
+奶油餅乾|Butter cookies|曲奇 丹麥奶酥 手工餅乾 奶酥餅乾 餅乾 cookies 動物餅乾 寶寶餅乾 奶油曲奇 手指餅乾|片|piece|10|=510,5.5,63,26.5,24|3
+巧克力豆餅乾|Chocolate chip cookies|美式軟餅乾 巧克力餅乾 餅乾 cookies|片|piece|30|=485,5.5,64,23.5,36
+奧利奧|Chocolate sandwich cookies|巧克力夾心餅乾 夾心餅乾 餅乾 oreo|片|piece|10|=480,5,70,20.5,38|3
+威化餅乾|Wafer cookies|巧克力威化 歐斯麥 新貴派 餅乾 wafer|條|piece|15|=520,6,63,27.5,35|2
+巧克力棒|Chocolate biscuit sticks|pocky 百奇 巧克力餅乾棒 餅乾|盒|box|40|=495,8.5,66,21.5,30
+消化餅乾|Digestive biscuits|全麥餅乾 麥維他 餅乾 高纖餅乾 低卡餅乾|片|piece|15|=480,7,64,21,17|2
+營養口糧|Plain nutrition biscuits|口糧餅乾 牛奶餅乾 餅乾|片|piece|11|Q4100601|3
+起司餅乾|Cheese crackers|起司夾心餅乾 麗滋餅乾 乳酪餅乾 餅乾 crackers|片|piece|8|=505,8,60,26,7|4
+蛋捲|Crispy egg roll cookies|芝麻蛋捲 手工蛋捲 肉鬆蛋捲 餅乾|支|roll|20|Q4100401|2
+捲心酥|Rolled wafer|餅乾|支|roll|8|Q4100301|3
+煎餅|Crispy egg cracker|雞蛋煎餅 瓦煎燒 花生煎餅 餅乾|片|piece|12|Q4100501|2
+杏仁瓦片|Almond tuile|杏仁薄片 南瓜子酥 瓦片|片|piece|12|=530,12,45,34,28|2
+雪花餅|Marshmallow biscuit nougat|雪Q餅 牛軋餅 牛軋糖餅乾 雪花酥|塊|piece|20|=475,7,63,22,30
+牛軋餅|Nougat cracker sandwich|香蔥牛軋餅 雪花餅 餅乾|個|piece|18|=480,7.5,63,22.5,20|2
+仙貝|Rice crackers|旺旺仙貝 米果 米菓|包（2 片）|pack (2)|14|=480,5.5,76,17.5,8|2
+雪餅|Sweet rice crackers|旺旺雪餅 米果|包（2 片）|pack (2)|13|Q4300101|2
+乖乖|Corn puffs|奶油椰子乖乖 五香乖乖 玉米脆果 零食|包|bag|52|=440,5.5,75,13,20
+蝦味先|Shrimp chips|鮮蝦條 零食 餅乾|包|bag|60|=490,6.5,64,23,5
+可樂果|Pea crackers|豌豆酥 零食 餅乾|包|bag|57|=515,9.5,60,26.5,4
+多力多滋|Tortilla chips|玉米片 墨西哥玉米片 零食 doritos nachos|包|bag|48|=500,7,63,24,3
+玉米脆片|Corn snack|玉米餅乾 金牛角 玉米棒 零食|包|bag|50|Q4200101
+起司球|Cheese puffs|起司玉米棒 奇多 零食 cheetos|包|bag|50|=535,6,55,32,5
+品客洋芋片|Stacked potato crisps|罐裝洋芋片 洋芋片 薯片 pringles|份（半罐）|serving|55|=530,4.5,56,32,3
+薯條餅乾|Crunchy potato sticks|薯條三兄弟 卡迪那 洋芋條 零食 洋芋棒|包|bag|40|=520,6,58,29,2
+地瓜片|Sweet potato chips|地瓜脆片 甘藷片 地瓜酥 芋頭片 零食|份|serving|30|B0450101
+蔬果脆片|Vegetable and fruit chips|香菇脆片 香蕉脆片 綜合蔬果脆片 秋葵脆片 芋頭乾 蔬菜脆片|份|serving|30|=480,5,62,23.5,20
+爆米花（甜）|Sweet popcorn|焦糖爆米花 電影院爆米花 奶油爆米花 popcorn|份（中桶）|medium|100|=460,5,75,16,38
+爆米花（鹹）|Salted popcorn|奶油爆米花 微波爆米花 電影院爆米花 popcorn|份|serving|60|=510,8.5,56,28,1
+科學麵|Crushed instant noodle snack|王子麵 小雞麵 點心麵 零食泡麵 張君雅|包|pack|40|Q4200401
+麥片棒|Granola bar|穀物棒 燕麥棒 能量棒 堅果棒 granola bar|條|bar|35|=425,7.5,64,15.5,26
+高蛋白棒|Protein bar|蛋白棒 能量棒 protein bar|條|bar|55|=370,32,38,12,8
+早餐穀片|Breakfast cereal|玉米片 可可球 穀片 麥片 cereal 喜瑞爾 家樂氏 早餐玉米片 牛奶穀片|份|serving|30|=380,7,84,1.8,20
+烤燕麥穀片|Granola|格蘭諾拉 卡樂比 水果麥片 穀片 麥片 什穀麥 穀麥 格蘭諾拉麥片|份|serving|50|=440,8,69,15,22
+海苔|Seasoned seaweed snack|韓式海苔 烤海苔 海苔片 零食 nori 味付海苔|包|pack|5|=520,18,28,40,1
+海苔酥片|Crispy seaweed snack|海苔夾心脆片 杏仁海苔 泰式炸海苔 海苔|包|pack|30|=500,20,37,30,8
+魷魚絲|Dried shredded squid|魷魚片 碳烤魷魚絲 零食|份|serving|30|=300,38,33,2,24
+真魷味|Squid-flavored fried snack|華元真魷味 魷魚酥 魚酥 零食|包|bag|60|=435,13,56,17.5,14
+鱈魚香絲|Dried cod strips|鱈魚絲 鱈魚條 零食|份|serving|30|=325,20,53,3.5,28
+魚酥|Crispy fish snack|虱目魚酥 旗魚酥 零食|份|serving|30|Q4200301
+起司條（零食）|Cheese and fish snack sticks|鱈魚起司條 鱈魚起司 起司 零食 起司棒 乳酪條|份|serving|25|=330,20,25,16.5,10
+甘納豆|Sugared beans|蜜紅豆 蜜花豆 零食|份|serving|30|R4900501
+杏仁小魚乾|Almond and dried anchovies|小魚乾 小魚花生 丁香魚杏仁|份|serving|20|=490,34,26,28,16
+五香豆干（零食）|Spiced dried tofu snack|豆干丁 豆乾 黑胡椒豆干 沙嗲豆干 零食|份|serving|40|Q9100101
+沙茶豆干片|Shacha dried tofu slices|蜜汁豆干 豆干片 豆乾 零食 豆干零食|份|serving|40|Q9100202
+肉紙|Crispy pork paper|杏仁肉紙 豬肉紙 肉乾 零食|份|serving|20|=460,36,38,18.5,30
+辣味肉條|Beef or pork jerky sticks|肉條 肉角 豬肉條 牛肉條 肉乾|份|serving|30|=370,33,38,9.5,30
+## 巧克力、糖果
+金莎巧克力|Hazelnut chocolate balls|金莎 榛果巧克力 巧克力 ferrero rocher|顆|piece|12.5|=600,8,44.5,42.5,40|3
+白巧克力|White chocolate|巧克力 chocolate|份|serving|20|Q6100501
+黑巧克力（70%）|Dark chocolate (70%)|苦甜巧克力 巧克力 chocolate 黑巧克力70 70%黑巧克力|份|serving|20|=575,8,44,42,28
+生巧克力|Nama chocolate|松露巧克力 巧克力 chocolate|顆|piece|5|=530,5,46,37,39|4
+杏仁巧克力|Chocolate-covered almonds|堅果巧克力 榛果巧克力 巧克力 chocolate|顆|piece|4|=560,10,46,38,38|6
+彩色糖衣巧克力|Candy-coated chocolate|m&m 巧克力豆 巧克力 chocolate|包|pack|40|Q6100401
+花生巧克力|Peanut milk chocolate|巧克力 chocolate|份|serving|30|Q6100201
+巧克力威化棒|Chocolate wafer bar|kitkat 奇巧 巧克力|條|bar|40|=515,6.5,62,27,48
+士力架|Peanut caramel chocolate bar|花生焦糖巧克力棒 巧克力 snickers|條|bar|50|=490,8,61,24,51
+水果糖|Hard candy|硬糖 糖果 candy 跳跳糖 金柑糖 話梅糖|顆|piece|5|=390,0,97,0,72|2
+喉糖|Throat lozenge|枇杷糖 薄荷糖 糖果 candy|顆|piece|3|=390,0,97,0,70|2
+薄荷糖（無糖）|Sugar-free mints|無糖喉糖 無糖糖果 口香糖|顆|piece|1.5|=240,0,96,1,0|2
+口香糖|Chewing gum|無糖口香糖 泡泡糖 gum|顆|piece|1.5|=200,0,75,0,0|2
+棒棒糖|Lollipop|糖果 candy|支|piece|12|=390,0,97,0,72
+水果軟糖|Chewy fruit candy|嗨啾 瑞士糖 森永嗨啾 軟糖 糖果 candy 曼陀珠 酸糖 果汁軟糖|顆|piece|5|Q6300101|3
+情人糖|Nougat-style wafer candy|新港軟糖 夾心軟糖|顆|piece|10|=430,5,70,14.5,48
+柚子皮|Candied pomelo peel|糖漬柚子皮 蜜柚皮 糖漬橙皮 陳皮糖|份|serving|20|=310,0.4,77,0.2,68
+凍乾水果|Freeze-dried fruit|冷凍乾燥草莓 凍乾草莓 冷凍乾燥水果 草莓凍乾|份|serving|15|=370,6,85,2.2,60
+鹹蛋黃餅乾|Salted egg yolk crackers|鹹蛋黃蘇打餅 鹹蛋黃洋芋片|份|serving|30|=510,6.5,59,27.5,12
+高蛋白洋芋片|Protein crisps|高蛋白脆片 蛋白脆片 protein chips|包|pack|32|=410,58,18,12,3
+高蛋白抹醬|Protein spread|蛋白抹醬 高蛋白巧克力抹醬|湯匙|tbsp|15|=520,22,30,35,6
+QQ軟糖|Gummy candy|小熊軟糖 橡皮糖 軟糖 糖果 gummy|份|serving|25|Q6300201
+牛奶糖|Milk caramel candy|森永牛奶糖 太妃糖 軟糖 糖果 candy|顆|piece|5|Q6310101|3
+太妃糖|Toffee|焦糖糖果 糖果 candy|顆|piece|7|=438,2.7,75.6,13.9,55|2
+棉花糖|Marshmallow|烤棉花糖 糖果|顆|piece|7|Q6900501|3
+棉花糖（夜市）|Cotton candy|夜市棉花糖 糖|支|stick|20|N0100201
+花生糖|Peanut brittle|糖果 香蕉飴|塊|piece|15|Q6200301|2
+芝麻糖|Sesame candy|黑芝麻糖 白芝麻糖 糖果|塊|piece|12|Q6200201|2
+貢糖|Kinmen peanut candy|花生貢糖 金門貢糖 豬腳貢糖 糖果|塊|piece|14|Q6200401|2
+麥芽糖|Maltose candy|麥芽 maltose|湯匙|tbsp|20|N0200101
+麥芽餅|Maltose cracker sandwich|麥芽糖餅乾 麥芽糖|個|piece|0|Q4100701:8 + N0200101:14
+核棗糕|Date and walnut candy|南棗核桃糕 糖果|塊|piece|12|=422,2.5,71.1,14.6,45|2
+黑糖塊|Brown sugar cubes|黑糖 糖果|塊|piece|10|N0100401
+羊乳片|Goat milk tablets|牛奶片 牛乳片 糖果|片|piece|2|Q6900201|5
+仙楂片|Hawthorn candy|山楂餅 仙楂 仙楂餅 糖果|份|serving|15|=340,0.5,84,0.3,70
+## 蜜餞、果乾
+話梅|Dried preserved plums|酸梅 蜜餞 陳皮梅 鹹梅|顆|piece|4|=250,1.5,60,0.5,40|3
+蜜餞|Assorted preserved fruit|李鹹 橄欖蜜餞 化核應子 蜜李 金棗糕 情人果乾 洛神花蜜餞 蕃茄蜜餞|份|serving|25|=280,1,70,0.4,58
+脆梅|Crunchy pickled plums|梅子 醃梅子 紫蘇梅 蜜餞|顆|piece|12|=130,0.4,32,0.2,28|3
+芒果乾|Dried mango|果乾 蜜餞|份|serving|25|D2110101
+芒果青|Pickled green mango|情人果 蜜餞 醃芒果 青芒果|份|serving|60|Q8100201
+芭樂乾|Dried guava|果乾 蜜餞|份|serving|25|Q8100401
+鳳梨乾|Dried pineapple|鳳梨果乾 果乾 蜜餞|份|serving|25|Q8100501
+檸檬乾|Dried candied lemon|檸檬果乾 果乾 蜜餞|份|serving|15|Q8100601
+蔓越莓乾|Dried cranberries|小紅莓乾 果乾|份|serving|25|=325,0.1,82,1.3,66
+龍眼乾|Dried longan|桂圓 桂圓乾 果乾|份|serving|20|D2310101
+紅棗|Red dates (dried)|紅棗乾 黑棗 果乾|顆|piece|4|=215,3.2,59.5,0.3,45|5
+加州蜜棗乾|Prunes|黑棗乾 蜜棗 果乾 prune|顆|piece|9|=240,2.2,63.9,0.4,38|3
+柿餅|Dried persimmon|果乾 蜜餞|個|piece|45|D2700501
+無花果乾|Dried figs|無花果 果乾|顆|piece|10|=307,3.6,77.8,4.3,48|3
+地瓜乾|Dried sweet potato|番薯乾 甘藷蜜餞 果乾|份|serving|40|=339,0.9,84.3,0.6,55
+綜合水果乾|Mixed dried fruit|果乾 水果乾 蜜餞|份|serving|30|=325,1.5,82,0.5,58
+## 堅果、種子
+開心果|Pistachios|堅果 nuts|份（去殼）|serving (shelled)|25|C0710101
+夏威夷豆|Macadamia nuts|夏威夷果 火山豆 堅果 nuts|份（去殼）|serving (shelled)|20|C0310101
+榛果|Hazelnuts|堅果 nuts|份|serving|25|C0905101
+胡桃|Pecans|美國胡桃 堅果 nuts|份|serving|25|=690,9.2,13.9,72,4
+松子|Pine nuts|松子仁 堅果 nuts|份|serving|15|C0210101
+南瓜子|Pumpkin seeds|白瓜子 南瓜籽 瓜子 堅果|份（去殼）|serving (shelled)|20|R7101601
+葵瓜子|Sunflower seeds|葵花子 葵花籽 瓜子 堅果|份（去殼）|serving (shelled)|20|C2110101
+瓜子|Watermelon seeds|醬油瓜子 黑瓜子 西瓜子|份（去殼）|serving (shelled)|20|R7100901
+帶殼花生|Peanuts in shell (roasted)|炒花生 鹽酥花生 土豆 花生 堅果|份（去殼）|serving (shelled)|25|R7101001
+蒜味花生|Garlic fried peanuts|炸花生 油炸花生 辣味花生 花生 下酒菜|份|serving|25|R7101301
+蛋酥花生|Egg-coated crispy peanuts|花生 零食|份|serving|25|R7101401
+蜜汁腰果|Honey-glazed cashews|腰果 蜂蜜腰果 堅果 nuts|份|serving|25|=596,17.6,34.3,43.6,12
+蜜汁核桃|Candied walnuts|琥珀核桃 楓糖核桃 核桃 堅果 nuts|份|serving|25|=600,11,34,49,24
+蠶豆酥|Crispy broad beans|鹽酥蠶豆 蠶豆 零食|份|serving|30|R4900701
+烤黑豆|Roasted black beans|黑豆 炒黑豆 零食|份|serving|25|H0610201
+黑芝麻|Black sesame seeds|芝麻 芝麻粒|湯匙|tbsp|9|C1610201
+白芝麻|White sesame seeds|芝麻 熟芝麻|湯匙|tbsp|9|C1610101
+黑芝麻粉|Black sesame powder|芝麻粉 芝麻|湯匙|tbsp|8|C1620101
+花生粉|Peanut powder|花生糖粉 花生|湯匙|tbsp|8|C1720101
+奇亞籽|Chia seeds|奇異籽 鼠尾草籽 chia|湯匙|tbsp|12|C1505101
+亞麻仁籽|Flaxseed|亞麻籽 亞麻仁粉 flax|湯匙|tbsp|10|C1305101
