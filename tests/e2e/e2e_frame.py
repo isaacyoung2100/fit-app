@@ -13,7 +13,7 @@ with sync_playwright() as p:
     c, P = dev(True, True)
     check(P.evaluate("document.documentElement.classList.contains('frame')"), "home screen iPhone uses the frame")
     for t in ("train", "data", "me"):
-        P.click(f"[data-tab={t}]"); P.wait_for_timeout(300); P.mouse.move(190, 400); P.mouse.wheel(0, 700); P.wait_for_timeout(300)
+        P.click(f"[data-tab={t}]"); P.wait_for_timeout(300); P.mouse.move(190, 400); P.mouse.wheel(0, 700); P.wait_for_timeout(900)  # 點完 80、350、800 毫秒各歸位一次（捲 1px 再捲回來），等做完再量
         r = P.evaluate(BARS); check(r["bar"] == 0 and r["top"] == 0 and r["win"] == 0 and r["app"] > 100, f"{t}: page scrolls inside, bars stay put {r}")
     P.evaluate("window.scrollTo(0, 300)"); check(P.evaluate("scrollY") == 0, "the page itself can't be pushed")
     last = P.evaluate("(() => { const a = document.querySelector('#app'); a.scrollTop = 1e6; return document.querySelector('#view').getBoundingClientRect().bottom <= document.querySelector('.tabbar').getBoundingClientRect().top; })()"); check(last, "the last line isn't hidden behind the bar")
