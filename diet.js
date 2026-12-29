@@ -722,8 +722,9 @@ function avgDeficit(endKey, n) {
   for (let i = 0; i < n; i++) {
     const k = shiftDate(endKey, -i);
     const t = totalsOn(k);
-    if (t.n) vals.push(t.kcal - targetsFor(k).tdee);
+    if (t.n && k !== todayKey()) vals.push(t.kcal - targetsFor(k).tdee); // 今天還沒吃完，先不算
   }
+  if (!vals.length && endKey === todayKey() && totalsOn(endKey).n) vals.push(totalsOn(endKey).kcal - targetsFor(endKey).tdee); // 只有今天有記
   return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
 }
 
@@ -794,9 +795,9 @@ function renderDiet() {
         </div>
         <span class="spacer"></span>
         <div class="ds-chips">
-          <div class="w-chip${w ? ' has' : ''}" aria-label="${w ? `${L(`體重 ${fmtW(w)} kg`, `Weight ${fmtW(w)} kg`)}` : L('這天還沒記體重', 'No weight logged this day')}">
+          <button type="button" data-action="diet-weight-open" class="w-chip${w ? ' has' : ''}" aria-label="${w ? `${L(`體重 ${fmtW(w)} kg`, `Weight ${fmtW(w)} kg`)}` : L('這天還沒記體重', 'No weight logged this day')}">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0L5 8zM19 8l-2.5 6a3 3 0 0 0 5 0L19 8z"/></svg>
-            <span><b class="num">${w ? fmtW(w) : '--'}</b> kg</span></div>
+            <span><b class="num">${w ? fmtW(w) : '--'}</b> kg</span></button>
         </div>
       </div>
       <div class="kcal-bar${over ? ' over' : ''}"><div style="width:${pct}%"></div></div>
@@ -807,8 +808,8 @@ function renderDiet() {
       </div>
       </div>
       <div class="def-box">
-        <div class="def-tile"><span>${L(`今日赤字`, `Today's deficit`)}</span><b class="num ${deficit <= 0 ? 'good' : 'warn'}">${deficit > 0 ? '+' : ''}${deficit}<small>kcal</small></b></div>
-        <div class="def-tile"><span>${L(`週均赤字`, `Weekly avg. deficit`)}</span>${weekDef == null ? '<b class="muted">—</b>' : `<b class="num ${weekDef <= 0 ? 'good' : 'warn'}">${weekDef > 0 ? '+' : ''}${weekDef}<small>kcal</small></b>`}</div>
+        <div class="def-tile"><span>${key === today ? L('今日赤字', 'Today\'s deficit') : L('這天赤字', 'That day\'s deficit')}</span>${tot.n ? `<b class="num ${deficit <= 0 ? 'good' : 'warn'}">${deficit > 0 ? '+' : ''}${deficit}<small>kcal</small></b>` : '<b class="muted">—</b>'}</div>
+        <div class="def-tile"><span>${L(`週均赤字`, `7-day avg.`)}</span>${weekDef == null ? '<b class="muted">—</b>' : `<b class="num ${weekDef <= 0 ? 'good' : 'warn'}">${weekDef > 0 ? '+' : ''}${weekDef}<small>kcal</small></b>`}</div>
       </div>
       <div class="m-rings">${rings}</div>
     </div>
@@ -842,7 +843,7 @@ function openWeightForm(key) {
     <div class="row"><h2 style="margin:0">${L(`${dayLabel(key)}的體重`, `Weight on ${dayLabel(key)}`)}</h2><span class="spacer"></span>
       <button type="button" class="icon-btn" data-action="close-modal" aria-label="${L(`關閉`, `Close`)}">✕</button></div>
     <div class="row w-form">
-      <input class="inp" id="w-input" type="text" inputmode="decimal" placeholder="${prev ? fmtW(diet().weights[prev]) : L('輸入體重', 'Enter weight')}" value="${w ? fmtW(w) : ''}" aria-label="${L(`體重`, `Weight`)}">
+      <input class="inp" id="w-input" type="text" inputmode="decimal" placeholder="${L('輸入體重', 'Enter weight')}" value="${w ? fmtW(w) : ''}" aria-label="${L(`體重`, `Weight`)}">
       <span class="muted">kg</span>
     </div>
     ${prev ? `<p class="small muted" style="margin:8px 2px 0">${L(`上次 ${prev.slice(5).replace('-', '/')}：${fmtW(diet().weights[prev])} kg`, `Last time (${prev.slice(5).replace('-', '/')}): ${fmtW(diet().weights[prev])} kg`)}</p>` : ''}
@@ -860,9 +861,8 @@ function overviewHtml() {
   const days = Array.from({ length: n }, (_, i) => shiftDate(end, i - n + 1));
   const rows = days.map((k) => ({ k, t: totalsOn(k), tg: targetsFor(k) }));
   const logged = rows.filter((r) => r.t.n);
-  const avg = (f) => (logged.length ? logged.reduce((a, r) => a + f(r), 0) / logged.length : 0);
-  const mealCount = rows.reduce((a, r) => a + r.t.n, 0);
-  const avgTarget = Math.round(rows.reduce((a, r) => a + r.tg.kcal, 0) / rows.length);
+  const whole = logged.filter((r) => r.k !== end), base = whole.length ? whole : logged; // 平均不算還沒吃完的今天
+  const avg = (f) => (base.length ? base.reduce((a, r) => a + f(r), 0) / base.length : 0);
 
   const weights = Object.entries(diet().weights).filter(([k]) => k >= days[0] && k <= end).sort(([a], [b]) => a.localeCompare(b));
   const weightChart = weights.length
@@ -875,19 +875,18 @@ function overviewHtml() {
         <b>${L(`攝取總覽`, `Intake overview`)}</b>
         <span class="spacer"></span>
         <div class="seg">
-          <button type="button" class="${dietRange === 'week' ? 'active' : ''}" data-action="diet-range" data-v="week">${L(`本週`, `This week`)}</button>
-          <button type="button" class="${dietRange === 'month' ? 'active' : ''}" data-action="diet-range" data-v="month">${L(`本月`, `This month`)}</button>
+          <button type="button" class="${dietRange === 'week' ? 'active' : ''}" data-action="diet-range" data-v="week">${L(`近 7 天`, `7 days`)}</button>
+          <button type="button" class="${dietRange === 'month' ? 'active' : ''}" data-action="diet-range" data-v="month">${L(`近 30 天`, `30 days`)}</button>
         </div>
       </div>
-      <div class="ov-stats">
-        <div class="ov-stat ov-kcal"><span>${L(`日均大卡`, `Avg. kcal / day`)}</span><b class="num">${Math.round(avg((r) => r.t.kcal))}</b></div>
-        <div class="ov-stat ov-p"><span>${L(`日均蛋白質`, `Avg. protein / day`)}</span><b class="num">${Math.round(avg((r) => r.t.p))}<small>g</small></b></div>
-        <div class="ov-stat"><span>${L(`總紀錄數`, `Entries`)}</span><b class="num">${mealCount}</b></div>
+      <div class="ov-stats ov-stats-2">
+        <div class="ov-stat ov-kcal"><span>${L(`日均大卡`, `Kcal / day`)}</span><b class="num">${Math.round(avg((r) => r.t.kcal))}</b></div>
+        <div class="ov-stat ov-p"><span>${L(`日均蛋白質`, `Protein`)}</span><b class="num">${Math.round(avg((r) => r.t.p))}<small>g</small></b></div>
       </div>
 
       <div class="chart-head">
         <span>${L(`大卡趨勢`, `Calorie trend`)}</span>
-        <span class="lg"><i class="lg-target"></i>${L(`目標 ${avgTarget}`, `Target ${avgTarget}`)}</span>
+        <span class="lg"><i class="lg-target"></i>${L('目標', 'Target')}</span>
         <span class="lg"><i class="lg-intake"></i>${L(`攝取`, `Intake`)}</span>
       </div>
       ${kcalChartHtml(rows)}
@@ -1070,7 +1069,7 @@ function openMealForm(id) {
     </div>`).join('');
 
   openModal(`
-    <div class="row"><h2 style="margin:0">${m ? L('編輯紀錄', 'Edit entry') : L('新增紀錄', 'New entry')}</h2><span class="spacer"></span>
+    <div class="row"><h2 style="margin:0">${m ? L('編輯紀錄', 'Edit entry') : `${L('新增紀錄', 'New entry')}${curDate() === todayKey() ? '' : ` · ${dayLabel(curDate())}`}`}</h2><span class="spacer"></span>
       <button type="button" class="icon-btn" data-action="close-modal" aria-label="${L(`關閉`, `Close`)}">✕</button></div>
     <div id="mf-photo-box" data-id="${m ? esc(m.id) : ''}">${mfPhotoHtml(m)}</div>
     ${quick.length ? `<p class="small muted" style="margin-top:12px">${L(`常吃的`, `Frequent`)}</p>
@@ -1085,7 +1084,7 @@ function openMealForm(id) {
     <div class="mf-calc small" id="mf-calc"></div>
     <label class="small muted" for="mf-note" style="display:block;margin-top:10px">${L(`備註`, `Notes`)}</label>
     <textarea id="mf-note" placeholder="${L(`選填`, `Optional`)}" maxlength="500" style="min-height:56px">${esc(v.note)}</textarea>
-    <div class="btn-row">
+    <div class="btn-row modal-stick">
       ${m ? `<button type="button" class="btn btn-danger" data-action="diet-del" data-id="${esc(m.id)}">${L(`刪除`, `Delete`)}</button>
       <button type="button" class="btn btn-ghost" data-action="diet-share-meal" data-id="${esc(m.id)}">${L(`分享`, `Share`)}</button>` : ''}
       <button type="button" class="btn btn-primary" data-action="diet-save" data-id="${m ? esc(m.id) : ''}" style="flex:2">${L(`儲存`, `Save`)}</button>
@@ -1261,7 +1260,7 @@ function renderGoalBody() {
       <button type="button" class="btn btn-primary" data-action="diet-goal-addday-ok">${L(`加入`, `Add`)}</button>
     </div>
 
-    <div class="btn-row">
+    <div class="btn-row modal-stick">
       <button type="button" class="btn btn-ghost" data-action="close-modal">${L(`取消`, `Cancel`)}</button>
       <button type="button" class="btn btn-primary" data-action="diet-settings-save">${L(`儲存`, `Save`)}</button>
     </div>`;
@@ -1316,7 +1315,7 @@ document.addEventListener('click', async (e) => {
       render();
       break;
     case 'diet-next':
-      if (key < todayKey()) { dietDate = shiftDate(key, 1); render(); }
+      if (key < todayKey()) { dietDate = shiftDate(key, 1); if (dietDate >= todayKey()) dietDate = null; render(); }
       break;
     case 'diet-today': // 電腦版頁首「回到今天」
       dietDate = null;
@@ -1397,6 +1396,7 @@ document.addEventListener('click', async (e) => {
       const raw = $('#w-input').value.trim();
       if (!raw) {
         if (diet().weights[key]) { delete diet().weights[key]; saveState(); closeModal(); render(); toast(L('已刪除這天的體重', 'Deleted this day\'s weight')); }
+        else { $('#w-input').focus(); toast(L('先填體重', 'Enter your weight first')); }
         return;
       }
       const v = parseNum(raw);
@@ -1501,7 +1501,7 @@ document.addEventListener('input', (e) => {
 
 document.addEventListener('change', (e) => {
   if (e.target.id === 'diet-date-input' && e.target.value) {
-    dietDate = e.target.value > todayKey() ? todayKey() : e.target.value;
+    dietDate = e.target.value >= todayKey() ? null : e.target.value;
     render();
   }
 });

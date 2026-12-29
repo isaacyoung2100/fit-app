@@ -82,7 +82,7 @@
 <body>
   <!-- 介紹頁：只有第一次來的人看得到（welcome.js） -->
   <section id="welcome" aria-label="Fit App 介紹" data-en-aria="About Fit App">
-    <header class="wl-nav"><button type="button" class="wl-back" data-action="wl-back" hidden><span aria-hidden="true">‹</span><i data-en="Back">返回</i></button><b><img src="icon-192.png" alt="" width="30" height="30">Fit App</b><span class="wl-gap"></span><button type="button" class="link-btn" data-action="wl-login" data-en="Sign in">登入</button><button type="button" class="btn btn-primary wl-d wl-nav-cta" data-action="wl-go" data-en="Get started">立即開始</button></header>
+    <header class="wl-nav"><button type="button" class="wl-back" data-action="wl-back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg><i data-en="Back">返回</i></button><b><img src="icon-192.png" alt="" width="30" height="30">Fit App</b><span class="wl-gap"></span><button type="button" class="link-btn" data-action="wl-login" data-en="Sign in">登入</button><button type="button" class="btn btn-primary wl-d wl-nav-cta" data-action="wl-go" data-en="Get started">立即開始</button></header>
     <p id="wl-invite" class="wl-invite" hidden data-en="A friend invited you to train together. Tap Get started, and once you're set up you can add them.">朋友邀請你一起練。按「立即開始」，設定好就可以加好友。</p>
     <div class="wl-hero">
       <div class="wl-copy">
@@ -97,7 +97,7 @@
     </div>
     <div class="wl-row">
       <div class="wl-phone"><img src="landing/progress.webp" data-en-src="landing/progress-en.webp" width="780" height="1560" alt="動作進度：重量一路往上的折線圖" data-en-alt="Exercise progress: a line chart of weight going up" loading="lazy"></div>
-      <div><p class="wl-eyebrow wl-d" data-en="Progress">進度</p><h2 data-en-html="See what got stronger at a glance"><span class="nb">哪個動作變強了，</span><span class="nb">一眼就知道</span></h2><p data-en="Every exercise has a progress curve. What got heavier this week, what to add weight to next time, and what's stuck, all sorted for you.">每個動作都有進步曲線。這週誰變重了、下次哪個可以加重、哪個卡關了，都幫你整理好。</p></div>
+      <div><p class="wl-eyebrow wl-d" data-en="Progress">進度</p><h2 data-en-html="See what got stronger at a glance"><span class="nb">哪個動作變強了，</span><span class="nb">一眼就知道</span></h2><p data-en="Every exercise has a progress curve. What got heavier this week and what's stuck, all sorted for you.">每個動作都有進步曲線。這週哪些動作變重了、哪個卡關了，都幫你整理好。</p></div>
     </div>
     <div class="wl-row wl-flip">
       <div class="wl-phone"><img src="landing/diet.webp" data-en-src="landing/diet-en.webp" width="780" height="1560" alt="今天的飲食：吃了多少熱量和蛋白質、還可以吃多少" data-en-alt="Today's food: calories and protein eaten, and how much is left" loading="lazy"></div>
@@ -113,6 +113,8 @@
   </section>
   <section id="setup" aria-label="開始設定" data-en-aria="Setup"></section>
 
+  <!-- #app：iPhone 主畫面版的捲動範圍（style.css 的 html.frame）；其他裝置是 display: contents，等於沒有這一層 -->
+  <div id="app">
   <header class="topbar">
     <h1 id="title">Fit App</h1>
     <span id="topbar-sub" class="topbar-sub"></span>
@@ -120,6 +122,7 @@
   </header>
 
   <main id="view"></main>
+  </div>
 
   <div id="rest" class="rest" role="timer" hidden>
     <div class="rest-ring" aria-hidden="true">

@@ -345,6 +345,7 @@ function listen() {
       }
       if (!changed || saveState(true)) saveSynced();
       if (changed) softRender();
+      if (firstSnaps === 3 && space.own) regroupOnce();
       if (firstSnaps === 3) push();
     }, (err) => {
       console.warn('sync listen', err);
@@ -513,7 +514,7 @@ function closeSpace() {
 async function onUser(u) {
   user = u;
   others = null;
-  if (!u) { const had = !!soc; socialStop(); socCacheClear(); closeSpace(); if (had) socTell(); return; }
+  if (!u) { const had = !!soc; socialStop(); socCacheClear(); closeSpace(); regroupOnce(); if (had) socTell(); return; }
   const name = u.displayName || (u.email || '').split('@')[0] || L('我', 'Me');
   fb.setDoc(fb.doc(db, 'users', u.uid), { name, email: u.email || '', seen: Date.now() }, { merge: true }).catch(() => {});
   const want = localStorage.getItem(VIEW_KEY);
@@ -558,10 +559,8 @@ function refreshCard() {
   // 帳號那一列：使用者沒自己開關過的話，沒登入就展開（看得到登入按鈕），登入了就收起來
   const fold = $('details[data-fold=acct]');
   if (fold && typeof foldOpen === 'function') fold.open = foldOpen('acct', !!fb && !user);
-  const acct = $('#cloud-acct');
-  if (acct) acct.innerHTML = acctHtml('out');
   const del = $('#cloud-acct-del');
-  if (del) del.innerHTML = acctHtml('del');
+  if (del) del.innerHTML = acctHtml();
 }
 
 function showViewing() {
@@ -604,7 +603,8 @@ function html() {
       </div>
     </div>
     <p class="small cloud-status" id="cloud-status" data-s="${status}">${STATUS_TEXT[status]}</p>
-    ${pick}`;
+    ${pick}
+    <button type="button" class="me-row" data-action="cloud-out"><span>${L(`登出`, `Sign out`)}</span>${ROW_CHEV}</button>`;
 }
 
 // 「我的」帳號那一列收起來時顯示的一句話
@@ -629,13 +629,11 @@ function paintSide() {
   if (p) p.innerHTML = sideHtml();
 }
 
-// 「我的」最下面：登出、刪除帳號（常用的放上面，這些放最後）
+// 「我的」最下面：刪除帳號（登出在上面的「帳號與同步」裡，點開才看到，避免誤按）
 const ROW_CHEV = '<span class="chev" aria-hidden="true">›</span>';
-function acctHtml(part) {
+function acctHtml() {
   if (!fb || !user) return '';
-  return part === 'del'
-    ? `<button type="button" class="me-row danger" data-action="cloud-del"><span>${L(`刪除帳號…`, `Delete account…`)}</span>${ROW_CHEV}</button>`
-    : `<button type="button" class="me-row" data-action="cloud-out"><span>${L(`登出`, `Sign out`)}</span>${ROW_CHEV}</button>`;
+  return `<button type="button" class="me-row danger" data-action="cloud-del"><span>${L(`刪除帳號…`, `Delete account…`)}</span>${ROW_CHEV}</button>`;
 }
 
 function openEmailForm() {
@@ -775,7 +773,7 @@ function openDeleteForm() {
       <li>${L(`以前上傳過的餐點照片`, `Meal photos uploaded by older versions`)}</li>
       <li>${L(`這支手機上這個帳號的紀錄與餐點照片`, `This account's records and meal photos on this phone`)}</li>
     </ul>
-    <p class="small muted">${L(`想留一份紀錄，先取消並到「我的」→ 備份與資料 → 匯出備份。`, `Want to keep a copy? Cancel and go to Me → Backup & data → Export backup.`)}</p>
+    <p class="small muted">${L(`想留一份紀錄，先取消並到「我的」→ 其他 → 匯出備份。`, `Want to keep a copy? Cancel and go to Me → More → Export backup.`)}</p>
     ${usePass
     ? L('<label class="small muted" for="cd-pass">密碼（確認是你本人）</label><input class="inp" id="cd-pass" type="password" autocomplete="current-password">', '<label class="small muted" for="cd-pass">Password (to confirm it\'s you)</label><input class="inp" id="cd-pass" type="password" autocomplete="current-password">')
     : L('<p class="small muted">按下刪除後會請你再用 Google 登入一次，確認是你本人。</p>', '<p class="small muted">After you tap Delete, you\'ll sign in with Google again to confirm it\'s you.</p>')}

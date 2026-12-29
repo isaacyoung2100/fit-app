@@ -160,7 +160,7 @@ function dietDeskHtml(o) {
           <section class="dk-panel">
             <div class="dk-panel-h"><h2>${L('熱量赤字', 'Calorie deficit')}</h2></div>
             <div class="dk-pair">
-              <div><span class="dk-label">${L('今天', 'Today')}</span><b class="num ${deficit <= 0 ? 'good' : 'warn'}">${sign(deficit)}</b><small>kcal</small></div>
+              <div><span class="dk-label">${key === today ? L('今天', 'Today') : L('這天', 'That day')}</span>${tot.n ? `<b class="num ${deficit <= 0 ? 'good' : 'warn'}">${sign(deficit)}</b><small>kcal</small>` : '<b class="muted">—</b>'}</div>
               <div><span class="dk-label">${L('7 天平均', '7-day avg.')}</span>${weekDef == null ? '<b class="muted">—</b>' : `<b class="num ${weekDef <= 0 ? 'good' : 'warn'}">${sign(weekDef)}</b><small>kcal</small>`}</div>
             </div>
           </section>
@@ -175,7 +175,6 @@ function dietDeskHtml(o) {
               <div class="dk-wt"><span class="dk-label">${L('體重', 'Weight')}</span>
                 <button type="button" class="dk-type" data-action="diet-weight-open">${w ? `<b class="num">${fmtW(w)}</b> kg` : `<span class="muted">${L('還沒記', 'Not logged')}</span>`}<span aria-hidden="true">›</span></button></div>
             </div>
-            <div class="dk-targets"><span>${L('目標', 'Targets')}</span><b class="num">${fmtW(tg.kcal)}</b> kcal · ${L('蛋白質', 'P')} <b class="num">${tg.p}</b> · ${L('碳水', 'C')} <b class="num">${tg.c}</b> · ${L('油脂', 'F')} <b class="num">${tg.f}</b> g</div>
           </section>
         </div>
       </div>
@@ -186,10 +185,9 @@ function trainDeskHtml(o) {
   const { week, total, suggested, now, last, sets, others, weekActs } = o;
   const act = isActDay(suggested);
   const startLabel = act ? L('記錄運動', 'Log activity') : L('開始訓練', 'Start workout');
-  const lastLine = last ? L(`上次 ${md(last.startedAt)}（${daysAgo(last.startedAt)}）`, `Last ${md(last.startedAt)} (${daysAgo(last.startedAt)})`) : (act ? L('還沒記過', 'Not logged yet') : L('還沒練過', 'Not trained yet'));
   const exRows = act
     ? suggested.act.types.map((t) => `<tr><td>${ACT_TYPES[t].ico} ${ACT_TYPES[t].name}</td><td></td><td></td></tr>`).join('')
-    : suggested.items.map(([id, n, r]) => { const w = currentW(id); return `<tr><td>${esc(exById(id).name)}</td><td class="num">${n} × ${r}</td><td class="num">${w ? `${fmtW(w)} <small>${exUnit(id)}</small>` : '<span class="muted">—</span>'}</td></tr>`; }).join('');
+    : suggested.items.map(([id, n, r]) => { const w = currentW(id); return `<tr><td>${esc(exById(id).name)}</td><td class="num">${n} × ${r}</td><td class="num">${w ? `${fmtW(w)} <small>${exUnit(id)}</small>` : `<span class="muted">${isBw(id) ? L('自重', 'BW') : '—'}</span>`}</td></tr>`; }).join('');
   // 這週七天：哪天練了什麼
   const ws = startOfWeek(Date.now());
   const todayK = ymd(Date.now());
@@ -217,10 +215,9 @@ function trainDeskHtml(o) {
           <p class="dk-next-focus">${esc(suggested.focus) || '&nbsp;'}</p>
           <div class="dk-next-stats">
             ${act ? '' : `<div><b class="num">${suggested.items.length}</b><small>${L('個動作', 'exercises')}</small></div><div><b class="num">${sets(suggested)}</b><small>${L('組', 'sets')}</small></div>`}
-            <div><b>${last ? daysAgo(last.startedAt) : '—'}</b><small>${L('上次', 'last time')}</small></div>
+            <div><b>${last ? daysAgo(last.startedAt) : '—'}</b><small>${last ? L(`上次 ${md(last.startedAt)}`, `last time, ${md(last.startedAt)}`) : L('上次', 'last time')}</small></div>
           </div>
           <button type="button" class="btn btn-primary dk-start" data-action="start" data-day="${suggested.id}">${startLabel}<span aria-hidden="true">→</span></button>
-          <p class="dk-next-last">${lastLine}</p>
         </div>
         <table class="dk-ex">
           <thead><tr><th>${act ? L('運動', 'Activity') : L('動作', 'Exercise')}</th><th>${act ? '' : L('組 × 次', 'Sets × reps')}</th><th>${act ? '' : L('目前重量', 'Working weight')}</th></tr></thead>
@@ -261,7 +258,7 @@ const DK_ICO2 = {
 function deskHeadHtml() {
   if (tab === 'data') {
     const d = new Date(), m0 = new Date(d.getFullYear(), d.getMonth(), 1).getTime(), mon = state.sessions.filter((s) => s.startedAt >= m0).length, streak = weekStreak();
-    return dkHead(L('統計', 'Stats'), L(`本週 ${weekDone()} / ${perWeek()} 次${streak >= 2 ? ` · 已連續 ${streak} 週達標` : ''} · 本月 ${mon} 次`, `${weekDone()} / ${perWeek()} this week${streak >= 2 ? ` · ${streak} weeks on target in a row` : ''} · ${mon} this month`),
+    return dkHead(L('統計', 'Stats'), L(`本週 ${weekDone()} / ${perWeek()} 次${streak >= 2 ? ` · 已連續 ${streak} 週達標` : ''} · 本月 ${mon} 次`, `${weekDone()} / ${perWeek()} this week${streak >= 2 ? ` · ${streak}-week streak` : ''} · ${mon} this month`),
       dataView === 'train' && (state.sessions.length || (state.activities || []).length) ? `<button type="button" class="btn" data-action="train-share">${DK_ICO2.share}${L('分享訓練成果', 'Share results')}</button>` : '', ' dk-flat');
   }
   if (tab === 'me' && !planEditing && meView !== 'plan') {
