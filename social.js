@@ -39,7 +39,7 @@ function periodStats(period) {
     ...R, sessions, acts, unit,
     min: sessions.reduce((n, s) => n + minutes(s.endedAt - s.startedAt), 0),
     sets: sessions.reduce((n, s) => n + sessionSetCount(s), 0),
-    vol: sessions.reduce((n, s) => n + sessionVolume(s, unit), 0),
+    vol: sessions.reduce((n, s) => n + sessionVolume(s, unit, false), 0), // 分享圖用的，不含體重
     groups: Object.entries(groups).sort((x, y) => y[1] - x[1]),
     prs: periodPrs(sessions, a),
     changes: dayChanges(sessions),
@@ -356,7 +356,7 @@ function sharedExtra({ diet: withDiet = false, photos = false } = {}) {
     const ss = state.sessions.filter((s) => s.startedAt >= a && s.startedAt < b);
     const g = {};
     for (const s of ss) for (const it of s.items) { const k = exById(it.exId).group; g[k] = (g[k] || 0) + it.sets.length; }
-    wk.push({ w: ymd(a), n: ss.length + planActs().filter((x) => x.date >= ymd(a) && x.date < ymd(b)).length, sets: ss.reduce((n, s) => n + sessionSetCount(s), 0), vol: Math.round(ss.reduce((n, s) => n + sessionVolume(s, state.unit), 0)), g });
+    wk.push({ w: ymd(a), n: ss.length + planActs().filter((x) => x.date >= ymd(a) && x.date < ymd(b)).length, sets: ss.reduce((n, s) => n + sessionSetCount(s), 0), vol: Math.round(ss.reduce((n, s) => n + sessionVolume(s, state.unit, false), 0)), g }); // 好友看的，不含體重
   }
   const out = { ver: 2, vu: state.unit, prog, wk };
   if (withDiet && typeof dietOn === 'function' && dietOn()) {

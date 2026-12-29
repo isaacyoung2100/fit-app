@@ -234,6 +234,7 @@ const WD_NAMES = [L('日', 'Sunday'), L('一', 'Monday'), L('二', 'Tuesday'), L
 
 // 回傳有沒有存成功
 function saveState(fromCloud = false) {
+  weighDays = null;
   let ok = true;
   try {
     const raw = JSON.stringify(state);
@@ -446,6 +447,22 @@ function fmtW(w) {
 // 徒手的動作：重量可以不填，打勾就當 0（顯示「自重」）
 const BW_RE = /徒手|捲腹|卷腹|仰臥起坐|棒式|棒撐|平板支撐|死蟲|鳥狗|抬腿|舉腿|伏地挺身|引體|單槓|雙槓|撐體|俄羅斯轉體|波比|登山者|山羊挺身|bodyweight|crunch|sit-?up|plank|dead ?bug|bird ?dog|leg raise|push-?up|pull-?up|chin-?up|\bdips?\b|burpee/i;
 const isBw = (id) => BW_RE.test(exById(id).name) && !/機|滑輪|繩索|輔助|machine|cable|assisted/i.test(exById(id).name);
+// 引體、雙槓撐體：每一下都是舉起整個人，算訓練量和進步要加上那天的體重。
+// 伏地挺身、捲腹只舉起身體的一部分，不知道多少，照舊只看次數；輔助機、彈力帶會幫忙出力，也不算
+const countsBody = (id) => /引體|雙槓|撐體|拉單槓|^單槓$|pull[- ]?ups?\b|chin[- ]?ups?\b|\bchins\b|\bdips?\b/i.test(exById(id).name)
+  && !/機|滑輪|繩索|輔助|助力(?!帶)|彈力|彈性|阻力|棒|平板|椅|凳|箱|反向撐|側撐|支撐$|伏地|澳式|斜身|水平|肩胛|舉腿|抬腿|收腿|雙槓屈膝|[提抬收舉]膝|[捲卷]|划船|machine|cable|assist|band|loop|counterbalance|bench|chair|box|plank|austral|invert|\bhip|push|scap|\b(leg|knee)s?[- ]?(raise|lift|tuck|up)|\brow/i.test(exById(id).name);
+// 那天的體重（kg）：用那天以前最近一次的；更早的紀錄用第一次記的。沒記過回傳 0
+// 有記體重的日子先排好，同一輪畫面重複用（saveState 和下一輪會清掉），紀錄多年也不會變慢
+let weighDays = null;
+function bodyOn(t) {
+  const ws = (state.diet && state.diet.weights) || {};
+  if (!weighDays) { weighDays = Object.keys(ws).filter((k) => ws[k] > 0).sort(); queueMicrotask(() => { weighDays = null; }); }
+  const day = ymd(t);
+  let lo = 0, hi = weighDays.length; // 找第一個比那天晚的
+  while (lo < hi) { const m = (lo + hi) >> 1; if (weighDays[m] <= day) lo = m + 1; else hi = m; }
+  return ws[weighDays[lo - 1] || weighDays[0]] || 0;
+}
+const bodyLoad = (exId, t, unit) => (countsBody(exId) ? convert(bodyOn(t), 'kg', unit) || 0 : 0);
 const wText = (w) => (w === 0 ? L('自重', 'BW') : fmtW(w));
 function setText(x, conv = (w) => w) {
   return `${wText(conv(x.w))}×${x.r}` + (x.d || []).map((d) => `+${fmtW(conv(d.w))}×${d.r}`).join('');
@@ -502,12 +519,14 @@ function toastOnTop() {
 /* =========================================================
  * 紀錄查詢
  * ========================================================= */
-function sessionVolume(s, unit = volUnit(s)) {
+// body = false：不加體重。給別人看的（好友、分享圖）一律用這個，不然從訓練量就能反推體重
+function sessionVolume(s, unit = volUnit(s), body = true) {
   let v = 0;
   for (const it of s.items) {
+    const b = body ? bodyLoad(it.exId, s.startedAt, unit) : 0;
     for (const set of it.sets) {
-      v += convert(set.w || 0, itUnit(s, it), unit) * set.r;
-      for (const d of set.d || []) v += convert(d.w || 0, itUnit(s, it), unit) * d.r; // 遞減的也算進總量
+      v += (convert(set.w || 0, itUnit(s, it), unit) + b) * set.r;
+      for (const d of set.d || []) v += (convert(d.w || 0, itUnit(s, it), unit) + b) * d.r; // 遞減的也算進總量
     }
   }
   return v;
@@ -2181,39 +2200,52 @@ function progressPoints(exId) {
     const sets = setsIn(s, exId).map((x) => ({ ...x, w: x.w ?? 0, ...(x.d ? { d: x.d.map((d) => ({ ...d, w: d.w ?? 0 })) } : {}) }));
     if (!sets.length) continue;
     const top = sets.reduce((a, b) => (b.w > a.w || (b.w === a.w && b.r > a.r) ? b : a));
-    const vol = sets.reduce((n, x) => n + x.w * x.r + (x.d || []).reduce((m, d) => m + d.w * d.r, 0), 0);
-    pts.push({ t: s.startedAt, top, vol, sets });
+    const b = bodyLoad(exId, s.startedAt, exUnit(exId));
+    const vol = sets.reduce((n, x) => n + (x.w + b) * x.r + (x.d || []).reduce((m, d) => m + (d.w + b) * d.r, 0), 0);
+    pts.push({ t: s.startedAt, top, vol: Math.round(vol * 10) / 10, sets }); // 體重有小數：不取整的話，一樣的量會差 0.0000000000001
   }
   return pts;
 }
 
 /* ---------- 跟上次比：進步了沒 ---------- */
-// 比較用：沒填的重量、次數當 0；那次沒練這個動作回傳 null
+// 比較用：沒填的重量、次數當 0；那次沒練這個動作回傳 null。引體這類另外帶 b（沒記過體重是 0）：
+// 兩次都用最近的體重比，不然光是變胖就算進步、變瘦就算退步（訓練量才用那天的體重）
 function exSetsIn(s, exId) {
   const sets = setsIn(s, exId);
-  return sets.length ? sets.map((x) => ({ w: x.w || 0, r: x.r || 0 })) : null;
+  if (!sets.length) return null;
+  const b = countsBody(exId) ? { b: bodyLoad(exId, Date.now(), exUnit(exId)) } : {};
+  return sets.map((x) => ({ w: x.w || 0, r: x.r || 0, ...b }));
 }
 const topSet = (sets) => sets.reduce((m, x) => (x.w > m.w + 1e-9 || (Math.abs(x.w - m.w) < 1e-9 && x.r > m.r) ? x : m));
-const setsVol = (sets) => sets.reduce((n, x) => n + x.w * x.r, 0);
+const setsVol = (sets, body) => sets.reduce((n, x) => n + (x.w + ((body && x.b) || 0)) * x.r, 0);
+// 引體這類最強的一組：（體重＋加重）和次數一起看（估計只做一下能舉多重），加重少一點但多做幾下才比得出來
+const bodyPower = (x) => (x.w + x.b) * (1 + x.r / 30);
+const bestBody = (sets) => sets.reduce((m, x) => (bodyPower(x) > bodyPower(m) ? x : m));
 // now / prev：兩次的每一組。回傳 kind：w 變重、r 同重量多做幾下、v 總量變多、same、down、new
-function compareSets(now, prev) {
+// body = false：完全不看體重（要分享出去的用這個）
+function compareSets(now, prev, body = true) {
   const T = topSet(now);
   if (!prev) return { kind: 'new', top: T };
   const P = topSet(prev);
+  if (body && T.b && P.b && T.w < P.w - 1e-9) { // 引體這類加重變少：看有沒有用次數補回來
+    const A = bestBody(now), B = bestBody(prev), g = bodyPower(A) / bodyPower(B);
+    return g > 1.01 && A.r > B.r ? { kind: 'r', top: A, prevTop: B } : { kind: g < 0.99 ? 'down' : 'same', top: T, prevTop: P };
+  }
+  const vol = setsVol(now, body), prevVol = setsVol(prev, body);
   const kind = T.w > P.w + 1e-9 ? 'w'
     : Math.abs(T.w - P.w) < 1e-9 && T.r > P.r ? 'r'
-      : T.w >= P.w - 1e-9 && setsVol(now) > setsVol(prev) * 1.04 ? 'v'
+      : T.w >= P.w - 1e-9 && vol > prevVol * 1.04 ? 'v'
         : T.w < P.w - 1e-9 || (Math.abs(T.w - P.w) < 1e-9 && T.r < P.r) ? 'down' : 'same';
-  return { kind, top: T, prevTop: P, vol: setsVol(now), prevVol: setsVol(prev) };
+  return { kind, top: T, prevTop: P, vol, prevVol, body: !!(body && T.b) };
 }
 const UP_KINDS = ['w', 'r', 'v'];
-// 這一次（s）的這個動作，跟上一次練它比
+// 這一次（s）的這個動作，跟上一次練它比。分享圖和分享文字用的，所以不看體重
 function exChange(s, exId) {
   const now = exSetsIn(s, exId);
   if (!now) return null;
   let prev = null;
   for (const x of state.sessions) if (x.startedAt < s.startedAt && (!prev || x.startedAt > prev.startedAt) && exSetsIn(x, exId)) prev = x;
-  return { id: exId, u: exUnit(exId), prevAt: prev && prev.startedAt, ...compareSets(now, prev && exSetsIn(prev, exId)) };
+  return { id: exId, u: exUnit(exId), prevAt: prev && prev.startedAt, ...compareSets(now, prev && exSetsIn(prev, exId), false) };
 }
 // 進步了多少（短字）：+2.5 kg、+2 下、總量 +8%
 function gainText(c) {
@@ -2226,7 +2258,9 @@ function gainText(c) {
 function fromToText(c) {
   const t = (x) => (x.w ? `${fmtW(x.w)}${c.u === 'kg' || c.u === 'lb' ? '' : ''} × ${x.r}` : `${L(`${x.r} 下`, `${x.r} reps`)}`);
   if (c.kind === 'w') return c.top.w && c.prevTop.w ? `${fmtW(c.prevTop.w)} → ${fmtW(c.top.w)} ${c.u}` : `${t(c.prevTop)} → ${t(c.top)}`;
+  if (c.kind === 'r' && Math.abs(c.top.w - c.prevTop.w) > 1e-9) return [c.prevTop, c.top].map((x) => `${x.w ? `${fmtW(x.w)} ${c.u}` : wText(0)} × ${x.r}`).join(' → ');
   if (c.kind === 'r') return c.top.w ? `${L(`${fmtW(c.top.w)} ${c.u}：${c.prevTop.r} → ${c.top.r} 下`, `${fmtW(c.top.w)} ${c.u}: ${c.prevTop.r} → ${c.top.r} reps`)}` : `${L(`${c.prevTop.r} → ${c.top.r} 下`, `${c.prevTop.r} → ${c.top.r} reps`)}`;
+  if (c.kind === 'v' && c.body) return c.top.w === c.prevTop.w && c.top.r === c.prevTop.r ? L('最好的一組一樣，其他組做更多', 'Same best set, more in the others') : L('每組加起來做得更多', 'More work across all sets'); // 不寫公斤：圖上是用那天的體重算，數字會差一點
   if (c.kind === 'v') return `${fmtVolume(c.prevVol)} → ${fmtVolume(c.vol)} ${c.u}`;
   return c.top.w ? `${fmtW(c.top.w)} ${c.u} × ${c.top.r}` : `${L(`${c.top.r} 下`, `${c.top.r} reps`)}`;
 }
@@ -2244,10 +2278,13 @@ function overviewData(now = Date.now()) {
   const before = all.filter((s) => s.startedAt < mon);
   const prs = new Set(periodPrs(week, mon).map((p) => p.id));
   const changes = ids.map((id) => {
-    const nowSets = week.map((s) => exSetsIn(s, id)).filter(Boolean).flat();
     let prev = null;
     for (const s of before) if (exSetsIn(s, id) && (!prev || s.startedAt > prev.startedAt)) prev = s;
-    return { id, u: exUnit(id), pr: prs.has(id), ...compareSets(nowSets, prev && exSetsIn(prev, id)) };
+    const p = prev && exSetsIn(prev, id), rank = ['new', 'down', 'same', 'v', 'r', 'w'];
+    // 一次一次比，不能把一週的組數加起來：一週練兩次的話，總量永遠比上次多
+    const best = week.map((s) => exSetsIn(s, id)).filter(Boolean).map((x) => compareSets(x, p))
+      .reduce((a, c) => (rank.indexOf(c.kind) > rank.indexOf(a.kind) || (c.kind === a.kind && (c.kind === 'v' ? c.vol > a.vol : topSet([a.top, c.top]) === c.top)) ? c : a));
+    return { id, u: exUnit(id), pr: prs.has(id), ...best };
   });
   const order = { w: 0, r: 1, v: 2 };
   const up = changes.filter((c) => UP_KINDS.includes(c.kind)).sort((a, b) => order[a.kind] - order[b.kind]);
@@ -2255,31 +2292,38 @@ function overviewData(now = Date.now()) {
   // 每個動作最近幾次
   const hist = (id) => all.filter((s) => exSetsIn(s, id)).sort((a, b) => a.startedAt - b.startedAt);
   const planIds = [...new Set(prog().days.flatMap((d) => d.items.map(([id]) => id)))];
-  const stuck = [], idle = [];
+  const stuck = [], idle = [], upIds = new Set(up.map((c) => c.id)); // 剛列在變強的，不能又說卡關
   for (const id of planIds) {
     const h = hist(id);
     if (!h.length) continue;
     const last = h[h.length - 1];
     // 卡關：最近 4 次最重那組都沒變重、也沒多做
-    if (h.length >= 4) {
-      const tops = h.slice(-4).map((s) => topSet(exSetsIn(s, id)));
-      if (tops.every((t) => t.w <= tops[0].w + 1e-9 && (t.w < tops[0].w - 1e-9 || t.r <= tops[0].r))) stuck.push({ id, u: exUnit(id), top: tops[3], n: 4 });
+    if (h.length >= 4 && !upIds.has(id)) {
+      const four = h.slice(-4).map((s) => exSetsIn(s, id)), tops = four.map(topSet);
+      const power = four.map((x) => (x[0].b ? bodyPower(bestBody(x)) : 0)); // 引體這類：加重少一點但多做很多下，不算卡關
+      if (power.every((v) => v <= power[0] * 1.01) && tops.every((t) => t.w <= tops[0].w + 1e-9 && (t.w < tops[0].w - 1e-9 || t.r <= tops[0].r))) stuck.push({ id, u: exUnit(id), top: tops[3], n: 4 });
     }
     const days = Math.floor((now - last.startedAt) / 864e5);
     if (days >= 14) idle.push({ id, days });
   }
-  // 近 4 週各肌群進步：每個動作拿這 4 週第一次和最近一次最重那組比，同一個肌群的取平均
+  // 近 4 週各肌群進步：每個動作拿這 4 週第一次和最近一次最重那組比，同一個肌群的取平均。
+  // 引體這類比（體重＋加重）和次數；沒記過體重就不列，只比加重的話 5 → 10 kg 會變成 +100%
   const from4 = addDays(mon, -21).getTime();
   const byG = {};
   for (const id of planIds.concat(ids).filter((v, i, a) => a.indexOf(v) === i)) {
     const h = hist(id).filter((s) => s.startedAt >= from4);
     if (h.length < 2) continue;
-    const a = topSet(exSetsIn(h[0], id)), b = topSet(exSetsIn(h[h.length - 1], id));
-    if (a.w && b.w) (byG[exById(id).group] ||= []).push({ id, pct: (b.w / a.w - 1) * 100 });
+    const A = exSetsIn(h[0], id), B = exSetsIn(h[h.length - 1], id), a = topSet(A), b = topSet(B);
+    if (a.b != null) {
+      if (!a.b) continue;
+      // 方向跟「變強／退步」一致：變強不會是負的，退步不會是正的
+      const k = compareSets(B, A).kind, pct = (bodyPower(bestBody(B)) / bodyPower(bestBody(A)) - 1) * 100;
+      (byG[exById(id).group] ||= []).push({ id, up: k === 'w' || k === 'r', pct: UP_KINDS.includes(k) ? Math.max(0, pct) : k === 'down' ? Math.min(0, pct) : 0 });
+    } else if (a.w && b.w) (byG[exById(id).group] ||= []).push({ id, up: b.w > a.w || (b.w === a.w && b.r > a.r), pct: (b.w / a.w - 1) * 100 });
   }
   const gain4 = GROUPS.filter((g) => byG[g]).map((g) => {
     const l = byG[g].sort((a, b) => b.pct - a.pct);
-    return { g, n: l.length, up: l.filter((x) => x.pct > 0).length, pct: l.reduce((n, x) => n + x.pct, 0) / l.length, best: l[0] };
+    return { g, n: l.length, up: l.filter((x) => x.up).length, pct: l.reduce((n, x) => n + x.pct, 0) / l.length, best: l[0] };
   }).sort((a, b) => b.pct - a.pct);
   // 肌群：本週組數 vs 前 4 週平均
   const grp = (ss) => { const g = {}; for (const s of ss) for (const it of s.items) { const k = exById(it.exId).group; g[k] = (g[k] || 0) + it.sets.length; } return g; };
@@ -2338,7 +2382,7 @@ function exOverviewHtml() { // 不能叫 overviewHtml：diet.js 的飲食體重�
   const pctText = (v) => (Math.abs(v) < 0.5 ? L('持平', 'No change') : `${v > 0 ? '+' : '−'}${Math.round(Math.abs(v))}%`);
   const gain = sec(L('近 4 週各肌群進步', 'Progress by muscle group, last 4 weeks'), '', O.gain4.map((x) => `
     <button type="button" class="an-ex" data-action="pick-grp" data-v="${esc(x.g)}">
-      <span class="an-ex-name">${esc(groupName(x.g))}<small>${L(`${x.n} 個動作，${x.up} 個變重`, `${x.up} of ${x.n} exercises got heavier`)}</small></span>
+      <span class="an-ex-name">${esc(groupName(x.g))}<small>${L(`${x.n} 個動作，${x.up} 個進步`, `${x.up} of ${x.n} exercises improved`)}</small></span>
       <span class="an-ex-w num"><b class="${x.pct >= 0.5 ? 'ov-up' : x.pct <= -0.5 ? 'ov-down' : 'ov-flat'}">${pctText(x.pct)}</b></span><span class="chev" aria-hidden="true">›</span>
     </button>`));
   if (!state.sessions.some((s) => s.items.length)) return L('<div class="card empty"><b>還沒有訓練紀錄</b>練過之後，這裡會整理每週的進步</div>', '<div class="card empty"><b>No workouts yet</b>After you train, your weekly progress shows up here</div>');
@@ -2379,7 +2423,9 @@ function renderProgress() {
   const pts = progressPoints(progressEx);
   const unit = exUnit(progressEx);
   const bw = pts.length > 0 && pts.every((p) => p.top.w === 0); // 徒手：重量都是 0，改看最多做幾下
-  const top = !bw && progressMetric === 'top', pUnit = bw ? L('下', 'reps') : unit;
+  const kg = countsBody(progressEx) ? bodyOn(Date.now()) : 0; // 引體這類記過體重：次數之外也能看訓練量
+  const byReps = bw && !(kg && progressMetric === 'vol');
+  const top = !bw && progressMetric === 'top', pUnit = byReps ? L('下', 'reps') : unit;
   const best = bestWeight(progressEx);
 
   let body;
@@ -2388,13 +2434,13 @@ function renderProgress() {
   } else {
     const series = pts.map((p) => ({
       t: p.t,
-      v: bw ? p.top.r : top ? p.top.w : p.vol,
-      tip: bw ? `<b>${p.top.r}</b> ${L('下', 'reps')}` : top ? `<b>${fmtW(p.top.w)} ${unit}</b> × ${p.top.r}` : `<b>${fmtVolume(p.vol)}</b> ${unit}`,
-      label: bw ? String(p.top.r) : top ? `${fmtW(p.top.w)}` : fmtVolume(p.vol),
+      v: byReps ? p.top.r : top ? p.top.w : p.vol,
+      tip: byReps ? `<b>${p.top.r}</b> ${L('下', 'reps')}` : top ? `<b>${fmtW(p.top.w)} ${unit}</b> × ${p.top.r}` : `<b>${fmtVolume(p.vol)}</b> ${unit}`,
+      label: byReps ? String(p.top.r) : top ? `${fmtW(p.top.w)}` : fmtVolume(p.vol),
     }));
     const d0 = series[0].v, d1 = series[series.length - 1].v;
     const diff = d1 - d0;
-    const deltaHtml = series.length < 2 ? '' : `<span class="pg-delta ${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${diff > 0 ? '▲ +' : diff < 0 ? '▼ ' : L('持平 ', 'No change ')}${diff ? (bw ? Math.round(diff) : top ? fmtW(Math.round(diff * 10) / 10) : fmtVolume(diff)) + ' ' + pUnit : ''} <small>${L(`從 ${md(series[0].t)} 起`, `since ${md(series[0].t)}`)}</small></span>`;
+    const deltaHtml = series.length < 2 ? '' : `<span class="pg-delta ${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${diff > 0 ? '▲ +' : diff < 0 ? '▼ ' : L('持平 ', 'No change ')}${diff ? (byReps ? Math.round(diff) : top ? fmtW(Math.round(diff * 10) / 10) : fmtVolume(diff)) + ' ' + pUnit : ''} <small>${L(`從 ${md(series[0].t)} 起`, `since ${md(series[0].t)}`)}</small></span>`;
     const recent = [...pts].reverse().slice(0, 8).map((p) => `
       <div class="pr-row"><span>${md(p.t)}</span><span class="muted">${p.sets.map((x) => setText(x)).join(L('、', ', '))}</span></div>`).join('');
 
@@ -2402,20 +2448,21 @@ function renderProgress() {
       <div class="card">
         <div class="row pg-head">
           <div>
-            <div class="small muted">${bw ? L('每次最多做幾下', 'Most reps in a set each time') : top ? L('每次最重的一組', 'Heaviest set each time') : L('每次總訓練量（重量 × 次數）', 'Total volume each time (weight × reps)')}</div>
+            <div class="small muted">${byReps ? L('每次最多做幾下', 'Most reps in a set each time') : top ? L('每次最重的一組', 'Heaviest set each time') : kg ? L('每次總訓練量（含體重）', 'Total volume each time (with bodyweight)') : L('每次總訓練量（重量 × 次數）', 'Total volume each time (weight × reps)')}</div>
             <div class="pg-now"><b class="num">${series[series.length - 1].label}</b><small>${pUnit}</small>${deltaHtml}</div>
           </div>
           <span class="spacer"></span>
-          ${bw ? '' : `<div class="seg">
-            <button type="button" class="${progressMetric === 'top' ? 'active' : ''}" data-action="metric" data-v="top">${L(`重量`, `Weight`)}</button>
+          ${bw && !kg ? '' : `<div class="seg">
+            <button type="button" class="${progressMetric === 'top' ? 'active' : ''}" data-action="metric" data-v="top">${bw ? L(`次數`, `Reps`) : L(`重量`, `Weight`)}</button>
             <button type="button" class="${progressMetric === 'vol' ? 'active' : ''}" data-action="metric" data-v="vol">${L(`訓練量`, `Volume`)}</button>
           </div>`}
         </div>
         ${lineChartHtml(series, { pr: true })}
         ${pts.length > 1 ? L('<div class="pg-key"><i></i>突破紀錄</div>', '<div class="pg-key"><i></i>New best</div>') : ''}
+        ${!countsBody(progressEx) ? '' : `<p class="small muted" style="margin:8px 0 0">${kg ? L(`訓練量用那天的體重算，最近記的是 ${fmtW(kg)} kg`, `Volume uses your weight on that day. Latest: ${fmtW(kg)} kg`) : L('記過體重之後，訓練量會把體重算進去', 'Log your weight and it will count toward volume')}</p>`}
       </div>
       <div class="stats" style="grid-template-columns:1fr 1fr">
-        <div class="stat"><div class="v">${bw ? Math.max(...pts.map((p) => p.top.r)) : best ? fmtW(best.w) : '—'}<span class="muted" style="font-size:calc(14px * var(--fs))"> ${pUnit}</span></div><div class="k">${bw ? L('最多紀錄', 'Best') : `${L(`最重紀錄`, `Best`)}${best ? `${L(`（${md(best.t)}，${best.r} 下）`, ` (${md(best.t)}, ${best.r} reps)`)}` : ''}`}</div></div>
+        <div class="stat"><div class="v">${bw ? Math.max(...pts.map((p) => p.top.r)) : best ? fmtW(best.w) : '—'}<span class="muted" style="font-size:calc(14px * var(--fs))"> ${bw ? L('下', 'reps') : unit}</span></div><div class="k">${bw ? L('最多紀錄', 'Best') : `${L(`最重紀錄`, `Best`)}${best ? `${L(`（${md(best.t)}，${best.r} 下）`, ` (${md(best.t)}, ${best.r} reps)`)}` : ''}`}</div></div>
         <div class="stat"><div class="v">${pts.length}</div><div class="k">${L(`練過次數`, `Times trained`)}</div></div>
       </div>
       <div class="section-title">${L(`最近紀錄`, `Recent records`)}</div>
@@ -2430,7 +2477,7 @@ function lineChartHtml(series, opts = {}) {
   const W = 340, H = 196, PL = 34, R = 20, T = 22, B = 26;
   const vals = series.map((p) => p.v);
   let lo = Math.min(...vals), hi = Math.max(...vals);
-  if (lo === hi) { lo -= Math.max(1, lo * 0.1); hi += Math.max(1, hi * 0.1); }
+  if (hi - lo < 1e-6) { lo -= Math.max(1, lo * 0.1); hi += Math.max(1, hi * 0.1); }
   const pad = (hi - lo) * 0.18; // 上下留白，線不會貼著邊
   lo = Math.max(0, lo - pad); hi += pad;
   const step = niceStep((hi - lo) / 3);
@@ -2521,9 +2568,10 @@ function groupAnalysis(g, weeks) {
       if (exById(it.exId).group !== g || !it.sets.length) continue;
       hit = true;
       const e = ex[it.exId] || (ex[it.exId] = { sets: 0, vol: 0, avgSets: 0, sub: exSub(exById(it.exId)) });
+      const b = bodyLoad(it.exId, s.startedAt, unit);
       const wk = weekly.find((w) => s.startedAt >= w.t && s.startedAt < w.t + WEEK);
       for (const x of it.sets) {
-        const v = [x, ...(x.d || [])].reduce((n, y) => n + (convert(y.w || 0, itUnit(s, it), unit) || 0) * (y.r || 0), 0);
+        const v = [x, ...(x.d || [])].reduce((n, y) => n + ((convert(y.w || 0, itUnit(s, it), unit) || 0) + b) * (y.r || 0), 0);
         sets++; vol += v; e.sets++; e.vol += v;
         if (counts(s.startedAt)) { avgSets++; e.avgSets++; }
         if (wk) { wk.sets++; wk.vol += v; }
@@ -2577,7 +2625,7 @@ function groupAnalysisHtml(g) {
   const rows = A.list.map((e) => `
     <button type="button" class="an-ex" data-action="pick-ex" data-id="${esc(e.id)}">
       <span class="an-ex-name">${esc(exById(e.id).name)}<small>${e.sub ? `<i class="an-tag">${esc(subName(e.sub))}</i>` : ''}<span>${L(`${e.sets} 組`, `${e.sets} sets`)}</span> · <span>${fmtVolume(e.vol)} ${A.unit}</span></small></span>
-      <span class="an-ex-w num">${e.best == null ? '—' : e.prev != null && e.best !== e.prev ? `${fmtW(e.prev)} → <b>${fmtW(e.best)}</b>` : `<b>${fmtW(e.best)}</b>`} <small>${exUnit(e.id)}</small></span>
+      <span class="an-ex-w num">${e.best == null ? '—' : e.prev != null && e.best !== e.prev ? `${wText(e.prev)}${e.best === 0 ? ` <small>${exUnit(e.id)}</small>` : ''} → <b>${wText(e.best)}</b>` : `<b>${wText(e.best)}</b>`} <small>${e.best === 0 ? '' : exUnit(e.id)}</small></span>
       <span class="chev" aria-hidden="true">›</span>
     </button>`).join('');
 
