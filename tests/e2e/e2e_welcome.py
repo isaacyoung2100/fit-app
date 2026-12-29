@@ -12,7 +12,9 @@ def fresh(b, w=390, h=844, url=URL, init=""):
     c = b.new_context(viewport={"width": w, "height": h}); c.add_init_script(EMU_RAW + init)
     P = c.new_page(); P.on("pageerror", lambda e: errors.append(str(e))); P.goto(url); P.wait_for_timeout(1200); return c, P
 vis = lambda P, s: P.locator(s).first.is_visible()
-def pick(P, k, v): P.click(f"[data-action=su-pick][data-k={k}][data-v='{v}']")
+def pick(P, k, v):
+    if k == "days" and v != "own": P.click(f"[data-action=su-set][data-k=days][data-v='{v}']"); P.click("[data-action=su-next]"); return  # 天數和程度在同一頁，按「下一步」
+    P.click(f"[data-action=su-pick][data-k={k}][data-v='{v}']")
 def nums(P, sex, age, cm, kg):
     P.click(f"[data-action=su-sex][data-v={sex}]"); P.fill("#su-age", str(age)); P.fill("#su-cm", str(cm)); P.fill("#su-kg", str(kg)); P.click("[data-action=su-calc]")
 def login(P, email, up):
@@ -35,7 +37,7 @@ with sync_playwright() as p:
     pick(A, "days", "3"); pick(A, "diet", "1"); pick(A, "goal", "cut"); A.click("[data-action=su-calc]"); check("性別" in A.inner_text("#su-msg"), "sex asked")
     nums(A, "f", 9, 160, 55); check("13 歲" in A.inner_text("#su-msg"), "under 13 refused")
     nums(A, "f", 30, 16, 55); check("身高" in A.inner_text("#su-msg"), "height checked"); A.screenshot(path=OUT / "su_body.png")
-    nums(A, "f", 30, 165, 60); t = A.inner_text("#setup"); check("全身三日" in t and "kcal" in t, "summary"); A.screenshot(path=OUT / "su_done.png")
+    nums(A, "f", 30, 165, 60); t = A.inner_text("#setup"); check("全身 3 日" in t and "腿 ＋ 胸 ＋ 背" in t and "kcal" in t, "summary"); A.screenshot(path=OUT / "su_done.png")
     A.click("[data-action=su-back]"); check(A.input_value("#su-cm") == "165", "back keeps numbers"); A.click("[data-action=su-calc]")
     A.click("[data-action=su-finish]"); A.wait_for_timeout(400); s = S(A)
     check(s["program"]["id"] == "fit-full-3" and len(s["program"]["days"]) == 3 and s["features"]["diet"], "program applied")
@@ -72,8 +74,8 @@ with sync_playwright() as p:
     cs.close()
     # 從介紹頁註冊新帳號 → 引導 → 上傳
     c5, N = fresh(b); N.click(".wl-nav [data-action=wl-login]"); N.wait_for_selector("#modal [data-action=cloud-email]"); login(N, "new@test.dev", True)
-    N.wait_for_selector("[data-action=su-pick]", timeout=15000); check(not N.evaluate("document.querySelector('#modal').open"), "new account → setup"); pick(N, "days", "4"); pick(N, "diet", "0"); N.click("[data-action=su-finish]")
-    nu, _ = uid_of("new@test.dev"); check(wait(lambda: (cloud_doc(nu, "main") or {}).get("program", {}).get("id") == "fit-split-4"), "new account: program synced")
+    N.wait_for_selector("[data-action=su-next]", timeout=15000); check(not N.evaluate("document.querySelector('#modal').open"), "new account → setup"); pick(N, "days", "4"); pick(N, "diet", "0"); N.click("[data-action=su-finish]")
+    nu, _ = uid_of("new@test.dev"); check(wait(lambda: (cloud_doc(nu, "main") or {}).get("program", {}).get("id") == "fit-ul-4"), "new account: program synced")
     N.reload(); N.wait_for_timeout(2500); check(vis(N, ".tabbar") and not vis(N, "#setup"), "signed-in reload: app")
     N.evaluate("state.program.title='我改過的'; state.features.diet=true; state.diet.settings.types.rest.kcal=1777; saveState()"); check(wait(lambda: cloud_doc(nu, "main")["program"]["title"] == "我改過的" and cloud_doc(nu, "diet")["settings"]["types"]["rest"]["kcal"] == 1777), "edited")
     # 舊帳號在新手機：直接登入
@@ -90,7 +92,7 @@ with sync_playwright() as p:
     check(not vis(Q, "#setup") and cloud_doc(qu, "main")["program"]["id"] == "fit-full-2", "setup then sign-up: kept, not asked again")
     # 同一支手機換另一個新帳號：要再問
     Q.click("[data-tab=me]"); Q.click("[data-action=cloud-out]"); Q.click("[data-confirm='1']"); Q.wait_for_timeout(1000); check(not vis(Q, "#welcome"), "sign-out: no landing")
-    Q.click("#cloud-card [data-action=cloud-email]"); Q.fill("#ce-email", "r@test.dev"); Q.fill("#ce-pass", "test-pass-123"); Q.click("[data-action=cloud-email-up]"); Q.wait_for_timeout(4000); check(vis(Q, "[data-action=su-pick]"), "another new account on same phone is asked")
+    Q.click("#cloud-card [data-action=cloud-email]"); Q.fill("#ce-email", "r@test.dev"); Q.fill("#ce-pass", "test-pass-123"); Q.click("[data-action=cloud-email-up]"); Q.wait_for_timeout(4000); check(vis(Q, "[data-action=su-next]"), "another new account on same phone is asked")
     # 邀請連結
     c9, I = fresh(b, url=URL.rstrip("/") + "/?add=ABCD2345"); check(vis(I, "#wl-invite"), "invite banner"); I.locator("[data-action=wl-start]").first.click(); I.click("[data-action=su-skip]"); I.wait_for_timeout(300); check(I.inner_text("#title") == "好友", "invite → friends page")
     # 雲端連不上

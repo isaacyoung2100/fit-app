@@ -1,4 +1,4 @@
-"""我的：課表、外觀直接看得到，其他（含休息與通知、字體語言圖示）收起來點開；登出、刪除帳號在最下面"""
+"""我的：課表、外觀直接看得到，其他（含休息與通知、字體語言圖示）收起來點開；登出在「帳號與同步」裡、刪除帳號在最下面"""
 from common import *  # noqa: F401,F403
 http("DELETE", f"{AUTH}/emulator/v1/projects/demo-gymlog/accounts")
 with sync_playwright() as p:
@@ -36,12 +36,13 @@ with sync_playwright() as p:
     A.screenshot(path=OUT / "me_signed_in.png", full_page=True)
     A.click("details[data-fold=data] > summary"); A.wait_for_timeout(200)
     rows = A.locator("details[data-fold=data] .me-row").all_inner_texts()
-    check([r.split("\n")[0] for r in rows] == ["登出", "清除所有紀錄", "刪除帳號…", "刪除帳號說明"], f"bottom rows {rows}")
-    check(A.locator("#cloud-card [data-action=cloud-out]").count() == 0, "account card has no sign out")
+    check([r.split("\n")[0] for r in rows] == ["清除所有紀錄", "刪除帳號…", "刪除帳號說明"], f"bottom rows {rows}")
+    check(A.locator("[data-action=cloud-out]").count() == 1 and not A.locator("[data-action=cloud-out]").is_visible(), "sign out hidden while folded")
     A.screenshot(path=OUT / "me_data_open.png", full_page=True)
+    A.click("details[data-fold=acct] > summary"); check(A.locator("#cloud-card [data-action=cloud-out]").is_visible(), "sign out inside Account & sync"); A.screenshot(path=OUT / "me_acct_open.png")
     A.click("[data-action=cloud-out]"); A.click("[data-confirm='1']")
     check(wait(lambda: A.locator("[data-action=cloud-email]").is_visible(), 10), "signed out: sign-in buttons visible again")
-    check(A.locator("#cloud-acct .me-row, #cloud-acct-del .me-row").count() == 0, "signed out: no sign out/delete rows")
+    check(A.locator("[data-action=cloud-out], #cloud-acct-del .me-row").count() == 0, "signed out: no sign out/delete rows")
     # 說明頁、介紹頁都回得去
     A.evaluate("meOpen = 'all'; render()")  # 連結在「其他」裡
     A.click(".me-row[href^='privacy.html']"); A.wait_for_load_state()

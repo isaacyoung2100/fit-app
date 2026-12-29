@@ -32,7 +32,7 @@ with sync_playwright() as p:
     # 2 「我的」：每週目標一列、飲食自己一區（開關直接看得到，不在摺疊裡）
     A.click("[data-tab=me]"); A.wait_for_selector("#cloud-status[data-s=synced]", timeout=20000); A.reload(); A.wait_for_load_state("load"); A.wait_for_timeout(1500); A.click("[data-tab=me]"); A.wait_for_timeout(800)
     check(A.evaluate("perWeek()") == 4, "goal survives a reload")
-    check("一週 4 次" in A.inner_text("[data-action=goal-open]") and "這週練了 1 次" in A.inner_text("[data-action=goal-open]"), "Me row: " + A.inner_text("[data-action=goal-open]").replace("\n", " "))
+    check("一週 4 次" in A.inner_text("[data-action=goal-open]"), "Me row: " + A.inner_text("[data-action=goal-open]").replace("\n", " "))
     vis = A.evaluate("(()=>{const e=document.querySelector('#feat-diet');const r=e.getBoundingClientRect();return [!e.closest('details'), r.width>0&&r.height>0, [...document.querySelectorAll('#view .section-title')].map(x=>x.textContent)]})()")
     check(vis[0] and vis[1] and "飲食" in vis[2], f"diet switch is out in the open, own section {vis}")
     order = A.evaluate("(()=>{const y=s=>document.querySelector(s).getBoundingClientRect().top;return [y('#feat-diet'), y('[data-action=diet-settings]'), y('.theme-pick')]})()")

@@ -18,15 +18,15 @@ with sync_playwright() as p:
     ca, A = dev("amy@test.dev"); cb, B = dev("bob@test.dev")
     EX, NAME = A.evaluate(SEED); A.wait_for_timeout(300); print(EX, NAME)
     # 1 「我的 → 我的目標」：每週目標和重量目標在同一個視窗
-    A.click("[data-tab=me]"); check("還沒訂重量目標" in A.inner_text("[data-action=goal-open]"), "Me row says no lift goal yet")
+    A.click("[data-tab=me]"); check("kg" not in A.inner_text("[data-action=goal-open]"), "Me row has no lift goal yet")
     A.click("[data-action=goal-open]"); A.wait_for_selector("#lift-ex")
     t = A.inner_text("#modal"); check("每週目標" in t and "重量目標" in t and A.locator(".goal-opt").count() == 7, "one window, both kinds of goal")
-    check(A.locator("#lift-ex option").first.inner_text() == f"{NAME}（現在 62.5 kg）" and A.inner_text("#lift-u") == "kg", "exercise list shows current best: " + A.locator("#lift-ex option").first.inner_text())
+    check(A.locator("#lift-ex option").first.inner_text() == f"{NAME}（最重 62.5 kg）" and A.inner_text("#lift-u") == "kg", "exercise list shows current best: " + A.locator("#lift-ex option").first.inner_text())
     A.click("[data-action=lift-add]"); check("填一個目標重量" in A.inner_text("#toast") and A.evaluate("liftGoals().length") == 0, "needs a weight")
     A.fill("#lift-w", "60"); A.click("[data-action=lift-add]"); check("已經做到 62.5 kg" in A.inner_text("#toast") and A.evaluate("liftGoals().length") == 0, "must be heavier than now: " + A.inner_text("#toast"))
     A.fill("#lift-w", "70"); A.click("[data-action=lift-add]"); A.wait_for_selector(".lift-mine")
     g = A.evaluate("liftGoals()[0]"); check(g["ex"] == EX and g["w"] == 70 and g["u"] == "kg" and g["from"] == 62.5, f"saved {g}")
-    row = A.inner_text(".lift-mine"); check(NAME in row and "70 kg" in row and "現在 62.5 kg，還差 7.5 kg" in row, "row: " + row.replace("\n", " "))
+    row = A.inner_text(".lift-mine"); check(NAME in row and "70 kg" in row and "最重 62.5 kg，還差 7.5 kg" in row, "row: " + row.replace("\n", " "))
     check(A.evaluate("document.querySelector('.lift-mine .lift-bar i').style.width") == "0%" and A.locator(f"#lift-ex option[value='{EX}']").count() == 0, "bar starts at 0, exercise leaves the list")
     A.screenshot(path=OUT / "lift_modal.png")
     A.click("#modal [data-action=close-modal]"); check(f"{NAME} 70 kg" in A.inner_text("[data-action=goal-open]"), "Me row lists it: " + A.inner_text("[data-action=goal-open]").replace("\n", " "))
@@ -40,7 +40,7 @@ with sync_playwright() as p:
     B.goto(f"{URL}?add={ka}"); check(wait(lambda: B.locator("[data-confirm='1']").count() == 1), "bob asked to add amy"); B.click("[data-confirm='1']")
     check(wait(lambda: "想加你好友" in A.inner_text("#view")), "amy sees request"); A.click("[data-action=fr-accept]")
     check(wait(lambda: B.locator(".fr-row-btn").count() == 1), "friends"); B.click(".fr-row-btn"); B.wait_for_selector(".fr-act[data-kind=lift]")
-    t = B.inner_text(".fr-act[data-kind=lift]"); check(f"{NAME} 70 kg" in t and "現在 62.5 kg，還差 7.5 kg" in t and B.locator(".fr-act[data-kind=lift] .st-q").count() == 0 and B.locator(".fr-act[data-kind=lift] .lift-bar").count() == 1, "bob sees amy's lift goal, nothing to send yet: " + t.replace("\n", " "))
+    t = B.inner_text(".fr-act[data-kind=lift]"); check(f"{NAME} 70 kg" in t and "最重 62.5 kg，還差 7.5 kg" in t and B.locator(".fr-act[data-kind=lift] .st-q").count() == 0 and B.locator(".fr-act[data-kind=lift] .lift-bar").count() == 1, "bob sees amy's lift goal, nothing to send yet: " + t.replace("\n", " "))
     # 3 練到 67.5：進度一半多；再練到 70：慶祝，好友可以誇
     def train(w):
         A.evaluate(f"""(() => {{ const p = prog(), d = p.days[0]; state.active = {{ id: 'a' + Date.now(), dayId: d.id, dayName: d.name, programId: p.id, unit: 'kg', startedAt: Date.now() - 30 * 6e4,
@@ -59,7 +59,7 @@ with sync_playwright() as p:
     B.screenshot(path=OUT / "lift_friend_reached.png", full_page=True)
     A.click("[data-tab=friends]"); check(wait(lambda: "健身之王" in A.inner_text("#view")), "amy gets the sticker")
     # 4 拿掉目標：好友那邊也不見
-    A.evaluate("tab='me'; render(); true"); A.click("[data-action=goal-open]"); A.click("[data-action=lift-del]"); A.wait_for_timeout(300)
+    A.evaluate("tab='me'; render(); true"); A.click("[data-action=goal-open]"); A.click("[data-action=lift-del]"); A.click("[data-confirm='1']"); A.wait_for_timeout(300)
     check(A.evaluate("liftGoals().length") == 0 and A.evaluate("'lifts' in state.features") is False and A.locator(".lift-mine").count() == 0 and A.locator(f"#lift-ex option[value='{EX}']").count() == 1, "removed; exercise is back in the list")
     A.evaluate("closeModal()"); check(wait(lambda: B.locator(".fr-act[data-kind=lift]").count() == 0, 25), "bob no longer sees it")
     # 最多 3 個

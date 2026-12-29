@@ -1,7 +1,7 @@
 (() => {
   const D = 864e5, t0 = new Date(); t0.setHours(19, 5, 0, 0); const base = t0.getTime();
   state.program = presetProgram('3'); const p = state.program;
-  const W = { 'leg-press': [60, 5], 'chest-press': [20, 1.25], 'cable-row': [25, 1.25], crunch: [10, .5], rdl: [12, 1], 'lat-pulldown': [27.5, 1.25], 'db-shoulder-press': [6, .5], 'db-curl': [5, .5], 'hip-thrust': [40, 5], 'db-incline-press': [8, .5], 'lateral-raise': [3, .25], 'cable-triceps': [12.5, 1.25] };
+  const W = { 'leg-press': [60, 5], 'goblet-squat': [10, 1], 'chest-press': [20, 1.25], 'cable-row': [25, 1.25], crunch: [0, 0], rdl: [12, 1], 'lat-pulldown': [27.5, 1.25], 'db-shoulder-press': [6, .5], 'db-curl': [5, .5], 'hip-thrust': [40, 5], 'db-incline-press': [8, .5], 'lateral-raise': [3, .25], 'cable-triceps': [12.5, 1.25] };
   const out = []; const n = 27;
   for (let k = 0; k < n; k++) {
     const d = p.days[k % 3], wk = Math.floor(k / 3), ago = Math.round((n - k) * 7 / 3);

@@ -56,7 +56,9 @@ with sync_playwright() as p:
     # 新手引導
     P.locator("[data-action=wl-start]").first.click()
     scan(P, "setup days")
-    P.click("[data-action=su-pick][data-k=days][data-v='3']")
+    P.click("[data-action=su-set][data-k=days][data-v='6']")
+    scan(P, "setup days tip")
+    P.click("[data-action=su-next]")
     scan(P, "setup diet")
     P.click("[data-action=su-pick][data-k=diet][data-v='1']")
     scan(P, "setup goal")

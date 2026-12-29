@@ -60,7 +60,7 @@ with sync_playwright() as p:
         assert "open" not in page.locator(".ex-card[data-i='0']").get_attribute("class")
         assert page.locator(".ex-card.is-current").get_attribute("data-i") == "1"
         assert page.is_visible("#rest")
-        assert "接著" in page.inner_text("#rest-next")
+        assert page.locator(".ex-card.is-current .ex-main b").inner_text() in page.inner_text("#rest-next")
         assert page.locator("#topbar-progress > div").evaluate("e => parseFloat(e.style.width)") > 0
         shot(page, "light_3_after_first.png")
 

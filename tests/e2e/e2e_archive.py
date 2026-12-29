@@ -38,8 +38,8 @@ with sync_playwright() as p:
     P.evaluate("meView = 'plan'; render(); true"); P.click("[data-action=arch-view]"); P.wait_for_timeout(200)
     P.click("[data-action=arch-del]"); P.wait_for_timeout(200); P.click("dialog .btn-danger:has-text('移除'), dialog button:has-text('移除') >> nth=-1"); P.wait_for_timeout(300)
     check(P.evaluate("state.archived.length") == 0 and P.evaluate("state.sessions.length") == n, "remove keeps records")
-    # 還原預設也會封存
-    P.evaluate(f"planImportDraft = {NEW}; applyPlanImport(); resetProgram(); true")
+    # 改用起始課表也會封存
+    P.evaluate(f"planImportDraft = {NEW}; applyPlanImport(); openSetup('plan'); applySetup(false); true")
     check(P.evaluate("state.archived.map((p) => p.title)") == ["新課表", "推拉二分化"] or P.evaluate("state.archived.map((p) => p.title)")[0] == "新課表", f"reset archives {P.evaluate('state.archived.map((p) => p.title)')}")
     # 雲端文件、備份
     docs = P.evaluate("typeof localDocs === 'function' ? Object.keys(localDocs()) : []")

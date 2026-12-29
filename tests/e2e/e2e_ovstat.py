@@ -1,4 +1,4 @@
-"""統計的數字：訓練紀錄有「已連續幾週達標」；動作進度最上面三格是本月破紀錄、本週變重、本月訓練量（跟上月同期比），不再有本週組數和累計組數"""
+"""統計的數字：訓練紀錄有「已連續幾週達標」；動作進度最上面三格是本月破紀錄、本週變強、本月訓練量（跟上月同期比），不再有本週組數和累計組數"""
 from playwright.sync_api import sync_playwright
 URL = "http://127.0.0.1:8031/"; fails = []; er = []
 def check(ok, m):
@@ -38,7 +38,7 @@ with sync_playwright() as p:
     J("(()=>{dataView='ex';progressGroup=null;progressEx=null;setTab('data')})()"); P.wait_for_timeout(300)
     tiles = J("[...document.querySelectorAll('.ov-stats .stat')].map(e=>e.dataset.ov+':'+e.querySelector('.v').textContent.trim().replace(/\\s+/g,' '))")
     check([x.split(":")[0] for x in tiles] == ["prs", "up", "vol"], f"動作進度三格 {tiles}")
-    check(tiles[1].startswith("up:1 "), f"本週變重 1 個動作 {tiles[1]}")
+    check(tiles[1].startswith("up:1 "), f"本週變強 1 個動作 {tiles[1]}")
     v = P.inner_text("#view")
     check("跟上週整週比" not in v and "本週訓練量" not in v and "本週訓練" not in P.inner_text(".ov-stats"), "動作進度沒有本週次數、本週訓練量和跟上週比那一行")
     check("本月破紀錄" in v and "本月訓練量" in v, "有本月破紀錄、本月訓練量")

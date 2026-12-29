@@ -44,7 +44,9 @@ with sync_playwright() as p:
     m = measure("normal", 5); check(m < 500, f"under 0.5 s: {m:.0f}")
     check(wait(lambda: A.evaluate("window.cloud.social.get().cached") is not True), "then connects")
     A.click(".fr-row-btn"); check(wait(lambda: A.locator(".fr-act[data-kind=poke] .st-q[data-s=go]").count() == 1), "poke button after connect")
-    A.click(".fr-act[data-kind=poke] .st-q[data-s=go]"); check(wait(lambda: "戳了" in A.inner_text("#toast")), "poke works after connecting: " + A.inner_text("#toast"))
+    # 剛連上、寄件匣還沒讀完會說「還在載入，等一下再試一次」：照著等一下再按
+    def poke(): A.click(".fr-act[data-kind=poke] .st-q[data-s=go]"); A.wait_for_timeout(700); return "戳了" in A.inner_text("#toast")
+    check(wait(poke), "poke works after connecting: " + A.inner_text("#toast"))
     # 沒存過（第一次）的對照
     C2 = ca.new_page(); C2.goto(URL); C2.evaluate("localStorage.removeItem('fitapp.socCache')"); C2.close()
     A.goto(f"{URL}?n=nc#friends"); A.wait_for_selector(".fr-row-btn .fr-wk", timeout=20000); print("no cache (old behaviour), ms:", round(A.evaluate("window.__frAt")))

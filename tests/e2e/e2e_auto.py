@@ -20,9 +20,12 @@ with sync_playwright() as p:
     b = p.chromium.launch(channel="chrome")
     ORI = "http://localhost:8031"
     # 1 訊息要在視窗上面
-    ca, A = device(b); A.evaluate("openModal('<h2>x</h2><div style=height:500px></div>'); toast('這個帳號沒有開通 AI 估算'); true"); A.wait_for_timeout(600)
-    check(A.evaluate("document.querySelector('#toast').matches(':popover-open')"), "toast is in the top layer"); A.screenshot(path=OUT / "toast_over.png")
-    bx = A.locator("#toast").bounding_box(); check(bx["y"] > 0 and abs(bx["x"] + bx["width"] / 2 - A.viewport_size["width"] / 2) < 2, f"toast centred at top {bx}")
+    # 頁面自己記下訊息滑到最下面時的位置：剛開的瀏覽器第一次畫面慢，固定等幾秒再量會時好時壞
+    ca, A = device(b); A.evaluate("""() => { window.__bx = null; const f = () => { const e = document.querySelector('#toast'), r = e.getBoundingClientRect(); if (e.matches(':popover-open')) { window.__top = true; if (!window.__bx || r.y > window.__bx.y) window.__bx = { x: r.x, y: r.y, width: r.width }; } requestAnimationFrame(f); }; f();
+      openModal('<h2>x</h2><div style=height:500px></div>'); toast('這個帳號沒有開通 AI 估算'); }""")
+    bx = {}
+    def seen(): bx.update(A.evaluate("window.__bx || {}")); return bx.get("y", -1) > 0
+    check(wait(seen, 5) and abs(bx["x"] + bx["width"] / 2 - A.viewport_size["width"] / 2) < 2, f"toast slides in, centred at top {bx}"); check(A.evaluate("window.__top"), "toast is in the top layer"); A.screenshot(path=OUT / "toast_over.png")
     A.wait_for_timeout(3200); check(not A.evaluate("document.querySelector('#toast').matches(':popover-open')"), "toast goes away")
     A.evaluate("closeModal(); toast('先出現'); openModal('<h2>y</h2>'); true"); A.wait_for_timeout(500); A.screenshot(path=OUT / "toast_before.png"); A.evaluate("closeModal(); true")
     ca.close()
@@ -32,7 +35,7 @@ with sync_playwright() as p:
     B.click("[data-tab=train]"); B.locator("[data-action=start]").first.click(); wait(lambda: B.evaluate("pushOn()"), 10)
     check(B.evaluate("pushOn()"), "on after first workout start"); check(B.evaluate("!!state.active"), "workout running"); check("不想要" in B.inner_text("#toast"), "tells how to turn off")
     # 3 自己關掉：下次不會又打開
-    B.evaluate("state.active = null; saveState(); tab='me'; meView='main'; render(); true"); B.locator("#rest-notify").uncheck(force=True); B.wait_for_timeout(500)
+    B.evaluate("discardSession(); tab='me'; meView='main'; render(); true"); B.locator("#rest-notify").uncheck(force=True); B.wait_for_timeout(500)
     B.click("[data-tab=train]"); B.locator("[data-action=start]").first.click(); B.wait_for_timeout(1500); check(not B.evaluate("restNotifyOn()") and B.evaluate("localStorage.getItem('fitapp.restNotify')") == "off", "stays off when turned off"); cb.close()
     # 4 按不允許：記下來不再問
     cc, C = device(b); cc.add_init_script("Notification.requestPermission = async () => { window.__asked = (window.__asked||0)+1; return 'default'; }; Object.defineProperty(Notification,'permission',{get:()=>'default'});"); C.reload(); C.wait_for_timeout(800)

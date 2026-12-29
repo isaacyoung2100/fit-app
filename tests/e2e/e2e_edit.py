@@ -46,13 +46,13 @@ with sync_playwright() as p:
     page.fill("[data-pe=day-name][data-d='0']", "臀腿背日")
     page.click("[data-action=item-step][data-d='0'][data-i='0'][data-k='1'][data-v='1']")
     page.click("[data-action=item-del][data-d='0'][data-i='3']")
+    page.click("[data-confirm='1']")
 
     # 新增一天 + 新動作
     page.click("[data-action=day-add]")
     page.click("[data-action=item-add][data-d='3']")
     page.screenshot(path=OUT / "3_add_modal.png")
     page.fill("#ef-name", "保加利亞分腿蹲")
-    page.fill("#ef-muscle", "臀大肌")
     page.select_option("#ef-group", "臀腿")
     page.click("[data-action=item-new][data-d='3']")
     # 再從動作庫選一個既有動作
@@ -90,8 +90,8 @@ with sync_playwright() as p:
     # 開新的一天來練：會出現新動作
     page.click("[data-action=start][data-day='%s']" % d3["id"])
     assert "保加利亞分腿蹲" in page.inner_text("#view")
-    page.click("[data-action=discard]")
-    page.click("[data-confirm='1']")
+    page.click("#si-cancel")  # 什麼都還沒填：直接取消，不用再問
+    assert page.evaluate("state.active") is None
 
     # 紀錄：舊紀錄顯示改過的天名（天還在 → 用現在的名字）
     page.goto(URL + "#history")
@@ -119,13 +119,14 @@ with sync_playwright() as p:
     exported = page.evaluate("JSON.stringify({...state, active: null})")
     assert "保加利亞分腿蹲" in exported
 
-    # 還原預設
+    # 幫我配一份新的
     page.goto(URL + "#plan")
     page.click("[data-action=plan-edit]")
-    page.click("[data-action=plan-reset]")
-    page.click("[data-confirm='1']")
+    page.click("[data-action=plan-pick]")
+    page.click("[data-action=su-next]")
+    page.click("[data-action=su-finish]")
     prog = page.evaluate("JSON.parse(localStorage.getItem('gymlog.v1')).program")
-    assert [d["name"] for d in prog["days"]] == ["跟推1", "跟推2", "跟拉2"]
+    assert [d["name"] for d in prog["days"]] == ["全身 A", "全身 B", "全身 C"]
     assert "保加利亞分腿蹲" in json.dumps(prog["exercises"], ensure_ascii=False)  # 自訂動作名稱保留
 
     # 深色模式截一張編輯畫面

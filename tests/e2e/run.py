@@ -99,11 +99,17 @@ def main():
             procs.append(subprocess.Popen([sys.executable, "-m", "http.server", str(port), *bind, "--directory", str(folder)],
                                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         emulator_rules()
+        fresh = False
         if not port_open(8089):
             npx = "npx.cmd" if os.name == "nt" else "npx"
             log = open(OUT / "emulator.log", "w", encoding="utf-8")
+            fresh = True
             procs.append(subprocess.Popen([npx, "-y", FIREBASE_TOOLS, "emulators:start", "--project", "demo-gymlog", "--only", "auth,firestore"],
                                           cwd=EMU, stdout=log, stderr=subprocess.STDOUT))
+        # 模擬器開機時會先試著佔一下連接埠再放掉，光看埠有沒有開會太早開始；等它自己說好了
+        end = time.time() + 180
+        while fresh and "All emulators ready" not in (OUT / "emulator.log").read_text(encoding="utf-8", errors="replace") and time.time() < end:
+            time.sleep(0.5)
         if not (wait_port(8089, 180) and wait_port(9099, 30) and wait_port(8031, 10)):
             sys.exit("emulators or web server did not start; see tests/e2e/out/emulator.log")
 

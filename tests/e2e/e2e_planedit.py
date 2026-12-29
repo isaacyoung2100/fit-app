@@ -51,7 +51,7 @@ with sync_playwright() as p:
     # 加動作：新的直接展開
     P.click("[data-action=item-add][data-d='0']"); P.locator("#modal [data-action=item-pick]").first.click()
     check(P.locator(".edit-ex").count() == 1 and P.evaluate("prog().days[0].items.length") == 5 and P.evaluate("document.querySelector('.pe-day .pe-list').lastElementChild.classList.contains('edit-ex')"), "a new exercise opens right away")
-    P.click(".edit-ex [data-action=item-del]"); check(P.evaluate("prog().days[0].items.length") == 4 and P.locator(".edit-ex").count() == 0, "remove")
+    P.click(".edit-ex [data-action=item-del]"); P.click("[data-confirm='1']"); check(wait(lambda: P.locator(".edit-ex").count() == 0) and P.evaluate("prog().days[0].items.length") == 4 and P.locator(".edit-ex").count() == 0, "remove")
     # 一天的設定
     P.locator("[data-action=pe-day]").first.click(); check(P.locator("[data-pe=day-name]").count() == 1 and P.locator(".pe-day-panel .color-dot").count() >= 4, "day settings open")
     P.fill("[data-pe=day-name]", "腿日"); check(P.locator(".pe-day-name").first.inner_text() == "腿日" and P.evaluate("prog().days[0].name") == "腿日", "renaming updates the header as you type")

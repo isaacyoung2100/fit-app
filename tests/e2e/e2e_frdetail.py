@@ -55,7 +55,7 @@ with sync_playwright() as p:
     t = B.inner_text("#view")
     check("連續達標" in t and "本週組數" not in t and "最近 12 週的組數" in t and "各肌群組數" in t, "train view")
     check("最近的訓練" not in t.replace("回應最近的訓練", ""), "no recent sessions list")
-    check("amy沒有分享飲食" in t and B.locator("[data-action=fr-sub][data-v=diet]").count() == 0, "no diet tab")
+    check("沒有分享飲食" not in t and B.locator("[data-action=fr-sub][data-v=diet]").count() == 0, "no diet tab")
     B.screenshot(path=OUT / "frd_train.png", full_page=True)
     B.click("[data-action=fr-sub][data-v=prog]"); B.wait_for_timeout(200)
     check(B.locator(".frd-prog").count() >= 3 and B.locator(".frd-spark polyline").count() >= 3, "progress lines")
