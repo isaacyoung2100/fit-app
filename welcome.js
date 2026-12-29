@@ -75,6 +75,8 @@ const PRESET_DAYS = {
   xp2: [dayTxt('推 B', 'Push B'), dayTxt('上胸 ＋ 肩 ＋ 三頭', 'Upper chest, delts, triceps'), [['db-incline-press', '3/4/4', '10/10/8'], ['cable-fly', '2/3/4', 12], ['db-shoulder-press', '2/2/3', 10], ['lateral-raise', '3/3/4', 12], ['oh-triceps', '2/3/3', 12]]],
   xl2: [dayTxt('拉 B', 'Pull B'), dayTxt('背 ＋ 二頭', 'Back + biceps'), [['cable-row', '3/4/4', 10], ['lat-pulldown', '3/3/4', 10], ['rear-delt', '2/3/3', 15], ['hammer-curl', '2/3/4', 12]]],
   xg2: [dayTxt('腿 B', 'Legs B'), dayTxt('臀 ＋ 大腿前側', 'Glutes + quads'), [['hip-thrust', '3/4/4', 10], ['goblet-squat/leg-press/leg-press', '3/4/4', 10], ['split-squat', '0/2/3', 10], ['leg-curl', '2/3/3', 10], ['leg-raise', '2/3/3', 12]]],
+  q1: [dayTxt('胸', 'Chest'), dayTxt('胸 ＋ 三頭', 'Chest + triceps'), [['chest-press/bench/bench', '4/4/5', '10/8/6'], ['db-incline-press', '3/4/4', '10/10/8'], ['cable-fly', '2/3/4', 12], ['cable-triceps', '2/3/3', 12], ['oh-triceps', '2/2/3', 12]]],
+  q2: [dayTxt('背', 'Back'), dayTxt('背 ＋ 二頭', 'Back + biceps'), [['lat-pulldown/lat-pulldown/pull-up', '4/4/4', '10/10/8'], ['cable-row/cable-row/bb-row', '3/4/4', '10/10/8'], ['db-row', '2/3/4', 10], ['db-curl', '2/3/4', 12], ['hammer-curl', '2/2/3', 12]]],
   b1: [dayTxt('胸', 'Chest'), dayTxt('胸 ＋ 腹', 'Chest + abs'), [['chest-press/bench/bench', '4/4/5', '10/8/6'], ['db-incline-press', '3/4/4', '10/10/8'], ['cable-fly', '3/3/4', 12], ['crunch', '2/3/3', 12]]],
   b2: [dayTxt('背', 'Back'), dayTxt('背闊肌 ＋ 中背', 'Lats + mid back'), [['lat-pulldown/lat-pulldown/pull-up', '4/4/4', '10/10/8'], ['cable-row/cable-row/bb-row', '3/4/4', '10/10/8'], ['db-row', '2/3/4', 10], ['lat-pulldown', '0/0/3', 12]]],
   b3: [dayTxt('腿', 'Legs'), dayTxt('大腿 ＋ 臀 ＋ 小腿', 'Thighs + glutes + calves'), [['leg-press/squat/squat', '4/4/5', '10/8/6'], ['rdl/bb-rdl/bb-rdl', '3/4/4', '10/8/8'], ['leg-ext', '2/3/4', 12], ['leg-curl', '2/3/4', 10], ['calf', '0/2/3', 15]]],
@@ -88,16 +90,18 @@ const PRESET_SPLITS = {
   pp: [L('推拉二分化', 'Push / pull'), L('一天練推的（胸、肩、三頭、大腿前側），一天練拉的（背、二頭、臀腿後側）。', 'One day of pushes (chest, shoulders, triceps, quads), one day of pulls (back, biceps, glutes, hamstrings).'), { 2: 'p0 l0', 4: 'p1 l1 p2 l2' }],
   ppl: [L('推拉腿三分化', 'Push / pull / legs'), L('推（胸肩三頭）、拉（背二頭）、腿，各練一天。', 'Pushes (chest, shoulders, triceps), pulls (back, biceps) and legs, a day each.'), { 3: 'xp1 xl1 xg1', 6: 'xp1 xl1 xg1 xp2 xl2 xg2' }],
   mix: [L('推拉腿＋上下肢', 'PPL + upper / lower'), L('前三天推、拉、腿，後兩天上半身、下半身，每個部位一週練兩次。', 'Push, pull, legs, then upper and lower: every muscle twice a week.'), { 5: 'xp1 xl1 xg1 ub lb' }],
+  four: [L('四分化', 'Body part split'), L('胸和三頭、背和二頭、腿、肩，各練一天，每個部位一週一次。', 'Chest and triceps, back and biceps, legs, shoulders: a day each, once a week.'), { 4: 'q1 q2 b3 b4' }],
   bro: [L('五分化', 'One muscle a day'), L('胸、背、腿、肩、手臂，一天專心練一個，每個部位一週一次。', 'Chest, back, legs, shoulders, arms: one a day, each once a week.'), { 5: 'b1 b2 b3 b4 b5' }],
 };
 // 一週幾天 → 適合的分法，第一個是推薦的。ul 只有四天份，練 5、6 天就接著輪
-const PRESET_FOR = { 2: ['full', 'pp'], 3: ['full', 'ppl'], 4: ['ul', 'pp'], 5: ['mix', 'ul', 'bro'], 6: ['ppl', 'ul'] };
+const PRESET_FOR = { 2: ['full', 'pp'], 3: ['full', 'ppl'], 4: ['ul', 'pp', 'four'], 5: ['mix', 'ul', 'bro'], 6: ['ppl', 'ul'] };
 // 第幾種程度的值：'3/4/4' → 新手 3、中手 4、老手 4
 const presetAt = (v, i) => { const a = String(v).split('/'); return a[i] || a[0]; };
-const presetSplits = (n) => PRESET_FOR[n] || PRESET_FOR[3];
+// 四分化每個部位一週只練一次，新手練兩次比較好，所以不給新手選
+const presetSplits = (n, level) => (PRESET_FOR[n] || PRESET_FOR[3]).filter((k) => k !== 'four' || level !== 'new');
 // n：一週幾天；split：分法（沒給就用推薦的）；level：new / mid / pro
 function presetProgram(n = 3, split = '', level = 'new') {
-  const key = PRESET_SPLITS[split] ? split : presetSplits(n)[0];
+  const key = PRESET_SPLITS[split] ? split : presetSplits(n, level)[0];
   const [name, , packs] = PRESET_SPLITS[key];
   const len = packs[n] ? +n : Math.max(...Object.keys(packs).filter((d) => +d <= n));
   const lv = Math.max(0, LEVELS.findIndex(([k]) => k === level));
@@ -108,7 +112,7 @@ function presetProgram(n = 3, split = '', level = 'new') {
   const ids = new Set(days.flatMap((d) => d.items.map((x) => x[0])));
   return cleanProgram({
     id: `fit-${key}-${len}${lv ? `-${level}` : ''}`,
-    title: len === 5 && key === 'bro' ? name : L(`${name} ${len} 日`, `${name}, ${len} days`),
+    title: key === 'bro' || (key === 'four' && !EN) ? name : L(`${name} ${len} 日`, `${name}, ${len} days`),
     subtitle: L(`一週 ${n} 練 · ${LEVELS[lv][1]}`, `${n} days a week · ${LEVELS[lv][1]}`),
     notes: [PRESET_NOTE], days,
     ...(+n !== len ? { week: +n } : {}), // 四天份、一週練五天：輪著練，每週目標是五次
@@ -198,7 +202,7 @@ function closeSetup() {
   toTop();
 }
 const setupSeg = (k, v, html, label) => { const on = String(setup[k]) === v; return `<button type="button" class="${on ? 'on' : ''}" aria-pressed="${on}"${label ? ` aria-label="${label}"` : ''} data-action="su-set" data-k="${k}" data-v="${v}">${html}</button>`; };
-const setupSplit = () => (presetSplits(setup.days).includes(setup.split) ? setup.split : presetSplits(setup.days)[0]);
+const setupSplit = () => (presetSplits(setup.days, setup.level).includes(setup.split) ? setup.split : presetSplits(setup.days, setup.level)[0]);
 // 配好的課表；不喜歡推薦的分法，點「換一種」才展開其他的
 function setupPlanHtml() {
   const s = setup, key = setupSplit(), p = presetProgram(+s.days, key, s.level);
@@ -206,7 +210,7 @@ function setupPlanHtml() {
   const lo = Math.min(...sets), hi = Math.max(...sets);
   return `<div class="card su-sum">
     <div class="row"><small>${L(`你的課表`, `Your program`)}</small><span class="spacer"></span><button type="button" class="link-btn small" data-action="su-more" aria-expanded="${!!s.more}">${s.more ? L('收起來', 'Close') : L('換一種分法', 'Change split')}</button></div>
-    ${s.more ? presetSplits(s.days).map((k, i) => setupChoice('split', k, `${PRESET_SPLITS[k][0]}${i ? '' : ` <i class="su-rec">${L('推薦', 'Recommended')}</i>`}`, PRESET_SPLITS[k][1], k === key)).join('') : `
+    ${s.more ? presetSplits(s.days, s.level).map((k, i) => setupChoice('split', k, `${PRESET_SPLITS[k][0]}${i ? '' : ` <i class="su-rec">${L('推薦', 'Recommended')}</i>`}`, PRESET_SPLITS[k][1], k === key)).join('') : `
     <b>${p.title}</b><p>${PRESET_SPLITS[key][1]}</p>
     <div class="su-days">${p.days.map((d) => `<details class="${dayCls(d)}"><summary><span class="day-dot"></span><strong>${d.name}</strong><span>${d.focus}</span></summary>
       <p>${d.items.map(([id, n, r]) => `${p.exercises[id].name} <i class="num">${n}×${r}</i>`).join('<br>')}</p></details>`).join('')}</div>

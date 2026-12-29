@@ -1,7 +1,7 @@
 """起始課表：練多久＋幾天 → 推薦的分法、可以換；每種組合的份量都合理；已經在用的人也能換一份"""
 from common import *  # noqa: F401,F403
 CHECK = """(() => { const bad = []; let n = 0; const big = { '胸肌': 0, '背部': 0, '臀腿': 0 };
-  for (const [lv] of LEVELS) for (const d of [2, 3, 4, 5, 6]) for (const k of presetSplits(d)) { n++; const p = presetProgram(d, k, lv), tag = `${lv}/${d}/${k}`;
+  for (const [lv] of LEVELS) for (const d of [2, 3, 4, 5, 6]) for (const k of presetSplits(d, lv)) { n++; const p = presetProgram(d, k, lv), tag = `${lv}/${d}/${k}`;
     if (!p || p.days.length > d || p.days.length < 2) { bad.push(tag + ' days'); continue; }
     if (new Set(p.days.map((x) => x.id)).size !== p.days.length || new Set(p.days.map((x) => x.name)).size !== p.days.length) bad.push(tag + ' same day twice');
     if (!isPreset(p)) bad.push(tag + ' not recognised'); const q = structuredClone(p); q.days[0].items[0][1]++; if (isPreset(q)) bad.push(tag + ' edited still preset');
@@ -30,6 +30,16 @@ with sync_playwright() as p:
     P.click("[data-action=su-pick][data-v=ul]"); t = P.inner_text("#setup"); check("上下肢二分化 4 日" in t and "4 天輪流練，一週練 5 次" in t, "switched, explains the rotation"); P.screenshot(path=OUT / "pr_ul.png", full_page=True)
     P.click("[data-action=su-finish]"); P.wait_for_timeout(300); s = P.evaluate("[prog().id, prog().days.length, perWeek()]"); check(s == ["fit-ul-4-pro", 4, 5], f"applied with a weekly goal of 5 {s}"); P.screenshot(path=OUT / "pr_train.png")
     c.close()
+    # 四分化：一週 4 天的中手、老手才有；改回新手就換回推薦的
+    c, P = dev(); P.locator("[data-action=wl-start]").first.click(); check(P.evaluate("LEVELS.map(([l]) => presetSplits(4, l).includes('four'))") == [False, True, True], "four-day split is not offered to beginners")
+    P.click("[data-action=su-set][data-v=pro]"); P.click("[data-action=su-set][data-v='4']"); P.click("[data-action=su-next]"); P.click("[data-action=su-pick][data-k=diet][data-v='0']"); check("上下肢二分化 4 日" in P.inner_text("#setup"), "still recommends upper / lower")
+    P.click("[data-action=su-more]"); check(P.locator(".su-sum .su-choice").count() == 3 and "四分化" in P.inner_text(".su-sum"), "three choices for 4 days"); P.screenshot(path=OUT / "pr_four_more.png", full_page=True)
+    P.click("[data-action=su-pick][data-v=four]"); t = P.inner_text("#setup"); check(P.locator(".su-days strong").all_inner_texts() == ["胸", "背", "腿", "肩"] and "輪流練" not in t, "chest, back, legs, shoulders"); P.locator(".su-days summary").first.click(); P.screenshot(path=OUT / "pr_four.png", full_page=True)
+    P.click("[data-action=su-back]"); P.click("[data-action=su-back]"); P.click("[data-action=su-set][data-v=new]"); P.click("[data-action=su-next]"); P.click("[data-action=su-pick][data-k=diet][data-v='0']"); check("上下肢二分化 4 日" in P.inner_text("#setup"), "back to beginner: recommended split again")
+    P.click("[data-action=su-back]"); P.click("[data-action=su-back]"); P.click("[data-action=su-set][data-v=mid]"); P.click("[data-action=su-next]"); P.click("[data-action=su-pick][data-k=diet][data-v='0']")
+    if P.locator("[data-action=su-pick][data-v=four]").count() == 0 and "四分化" not in P.inner_text("#setup"): P.click("[data-action=su-more]")
+    if P.locator("[data-action=su-pick][data-v=four]").count(): P.click("[data-action=su-pick][data-v=four]")
+    P.click("[data-action=su-finish]"); P.wait_for_timeout(300); s = P.evaluate("[prog().id, prog().title, prog().days.length, perWeek(), isPreset(prog())]"); check(s == ["fit-four-4-mid", "四分化", 4, 4, True], f"applied {s}"); P.screenshot(path=OUT / "pr_four_train.png"); c.close()
     # 我有自己的課表 → 上一步 → 改成配一份
     c, P = dev(); P.locator("[data-action=wl-start]").first.click(); P.click("[data-action=su-pick][data-v=own]"); P.click("[data-action=su-back]"); check(P.locator(".su-seg .on").count() == 2, "back from own program"); P.click("[data-action=su-next]"); P.click("[data-action=su-pick][data-k=diet][data-v='0']"); P.click("[data-action=su-finish]"); check(P.evaluate("prog().id") == "fit-full-3", "default beginner program"); c.close()
     # 已經在用的人：封存 → 幫我配一份新的
