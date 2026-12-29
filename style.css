@@ -73,7 +73,9 @@ dialog .btn-row.modal-stick { position: sticky; bottom: -24px; z-index: 2; margi
 #app { display: contents; }
 html.frame:not(.is-new):not(.is-setup), html.frame:not(.is-new):not(.is-setup) body { height: 100%; overflow: hidden; }
 html.frame:not(.is-new):not(.is-setup) body { padding-bottom: 0; }
-html.frame #app { display: block; position: fixed; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
+html.frame.nudge:not(.is-new):not(.is-setup), html.frame.nudge:not(.is-new):not(.is-setup) body { height: calc(100% + 2px); overflow: visible; }
+html.frame.nudge:not(.is-new):not(.is-setup) #app { margin: 1px 0 -1px; } /* 捲 1px 的那一瞬間先往下 1px，畫面看起來沒動 */
+html.frame #app { display: block; position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
   scroll-padding-top: calc(var(--topbar-h) + var(--safe-t) + 12px); padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 28px); }
 html.frame body.has-rest #app { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 110px); }
 html.frame body.viewing-other #app { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 70px); }

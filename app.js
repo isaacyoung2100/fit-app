@@ -4174,7 +4174,9 @@ function render() {
  * 貼在畫面底部的選單就停在中間、上面的標題跑到畫面外。做法：
  * 1. html.frame：整頁不捲，改成只有 #app 裡面捲（style.css），系統就沒有東西可以推歪
  * 2. 輸入框要被重畫掉之前先正常收鍵盤（dropFocus）
- * 3. 鍵盤收起後把整頁拉回原位（healViewport）；用 Safari 直接開的沒有第 1 項，靠這個 */
+ * 3. 鍵盤收起後把整頁拉回原位（healViewport）；用 Safari 直接開的沒有第 1 項，靠這個
+ * 同一個問題還會讓「看到的」和「點到的」差一截：點第 2 組的勾，勾到第 3 組。只有固定定位（fixed）的東西會這樣，
+ * 所以 #app 用 absolute；拉回原位也要真的捲動 1px 系統才會重算，整頁不能捲的時候先讓它能捲（nudge） */
 function toTop() { window.scrollTo(0, 0); $('#app').scrollTop = 0; }
 const isField = (a) => !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !/^(checkbox|radio|range|file|button)$/.test(a.type);
 let dropping = false;
@@ -4186,7 +4188,13 @@ function dropFocus(box) {
 }
 function healViewport() {
   if (isField(document.activeElement) || (window.visualViewport && visualViewport.scale > 1.01)) return; // 還在打字、放大看：不要動
-  if (document.documentElement.matches('.frame:not(.is-new):not(.is-setup)')) { window.scrollTo(0, 1); window.scrollTo(0, 0); return; } // 介紹頁和第一次設定是整頁捲的
+  const root = document.documentElement;
+  if (root.matches('.frame:not(.is-new):not(.is-setup)')) { // 介紹頁和第一次設定是整頁捲的
+    root.classList.add('nudge');
+    window.scrollTo(0, 1);
+    setTimeout(() => { window.scrollTo(0, 0); root.classList.remove('nudge'); }, 30);
+    return;
+  }
   const y = window.scrollY, d = y > 0 ? -1 : 1;
   window.scrollTo(0, y + d);
   window.scrollTo(0, y);

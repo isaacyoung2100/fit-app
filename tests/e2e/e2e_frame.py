@@ -28,6 +28,22 @@ with sync_playwright() as p:
     r = P.evaluate(BARS); check(r["bar"] == 0 and r["win"] == 0, f"bars in place after typing {r}")
     rest = P.evaluate("(() => { const a = document.querySelector('.rest').getBoundingClientRect(), b = document.querySelector('.tabbar').getBoundingClientRect(); return b.top - a.bottom; })()"); check(8 <= rest <= 16, f"rest bar sits right above the menu {rest}")
     P.screenshot(path=OUT / "frame_live.png")
+    # 收鍵盤後真的有捲一下（系統才會重算點的位置），而且捲完回到原位、裡面的位置不變
+    P.evaluate("(() => { document.querySelector('#app').scrollTop = 120; window.__ys = []; addEventListener('scroll', () => window.__ys.push(scrollY)); })()")
+    r = P.evaluate("(() => { const q = () => { const b = document.querySelector('#app').getBoundingClientRect(); return [b.top, b.height]; }; const a = q(); healViewport(); const m = [...q(), scrollY]; return [a, m]; })()")
+    check(r[1][:2] == r[0] and r[1][2] == 1, f"nothing on screen moves during the nudge {r}"); P.wait_for_timeout(100)
+    P.evaluate("healViewport()"); P.wait_for_timeout(300)
+    r = P.evaluate("[Math.max(0, ...window.__ys), scrollY, document.documentElement.classList.contains('nudge'), Math.round(document.querySelector('#app').scrollTop), getComputedStyle(document.querySelector('#app')).position]")
+    check(r == [1, 0, False, 120, "absolute"], f"closing the keyboard really nudges the page and puts it back {r}")
+    # 打完字馬上點每一組的勾：勾到的就是點的那一組
+    P.evaluate("document.querySelector('#app').scrollTop = 0")
+    n = P.evaluate("state.active.items[0].sets.length")
+    for k in range(1, n - 1):
+        P.locator(f".set[data-i='0'][data-s='{k}'] input[data-field=r]").tap(); P.keyboard.type("9")
+        P.locator(f".set[data-i='0'][data-s='{k}'] [data-action=tick]").tap(); P.wait_for_timeout(60)
+        got = P.evaluate("state.active.items[0].sets.map((s) => !!s.done)")
+        check(got == [j <= k for j in range(n)], f"ticking set {k + 1} right after typing ticks that set {got}")
+        P.wait_for_timeout(120)
     P.evaluate("scrollToCard(state.active.items.length - 1)"); P.wait_for_timeout(900); r = P.evaluate(BARS); check(r["app"] > 100 and r["win"] == 0 and r["top"] == 0, f"jumping to a card scrolls inside {r}")
     P.click("[data-tab=me]"); P.evaluate("document.querySelector('.me-foot').scrollIntoView()")
     for _ in range(5): P.locator("[data-action=vp-report]").click()
