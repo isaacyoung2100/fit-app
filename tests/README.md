@@ -32,6 +32,12 @@ python tests/e2e/run.py e2e_flow     # 只跑某幾個
 
 結果：每個測試一行 `ok` 或 `FAIL`，詳細輸出和截圖在 `tests/e2e/out/`（不進 git）。
 
+### 沒過的時候先看這幾個
+
+- **等不到「用 Email 登入」（`cloud-email`）**：登入元件每次都要從 Google 的網站下載，下載卡住時所有要登入的測試會一起沒過，紀錄裡會寫 `sign_up stuck: 雲端同步載入中…`。過一陣子重跑那幾個；換成本機的同一份檔案時，71 項全過。
+- **`e2e_auto` 的「toast slides in」**：剛開的瀏覽器第一次畫面很慢，量不到動畫。單獨重跑；2026-12-29 比過新舊版，動畫一樣。
+- 其他的不要當成偶發：2026-12-29 `e2e_review` 只差 1px，就是真的改壞了。
+
 ### 需要先裝
 
 - Python 套件：`pip install playwright pillow` 和 `ai/requirements.txt`

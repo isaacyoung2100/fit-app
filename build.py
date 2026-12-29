@@ -1,4 +1,4 @@
-"""把 index.html + style.css + program.js + diet.js + app.js 打包成單一檔案 dist/index.html。
+"""把 index.html、style.css 和它載入的 JS 打包成 dist/index.html；食物表 foods.js 太大，另外放。
 
 打包後的檔案可以直接丟到 GitHub Pages / Netlify / Cloudflare Pages，
 或用手機瀏覽器打開後「加入主畫面」當 App 用。
